@@ -1,12 +1,19 @@
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
+import type { ReactNode } from "react";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
+import { translator } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconCamera } from "@/ui/components/icons";
-import { BackLink } from "@/ui/presenters/coachForms/kit";
 import { PhotoImage } from "@/ui/presenters/progressPhotos/PhotoTile";
-import type { PastResponseView } from "@/domain/services/athleteFormHistory.service";
+import type {
+  PastAnswer,
+  PastResponseView,
+} from "@/domain/services/athleteFormHistory.service";
 
 /**
  * PER-154 — a past response, opened from the Coach tab's "Done and missed"
@@ -26,15 +33,20 @@ export type PastFormResponsePresenterProps = {
   onClose(): void;
 };
 
-/** New copy (PER-154). */
-export const PHOTO_NEEDS_CONNECTION = "This photo shows when you’re online.";
-export const RESPONSE_GONE = "This response isn’t on this phone";
-export const PHOTO_FAILED = "This photo couldn’t load.";
+const english = translator("en");
+
+/** New copy (PER-154). The English; the screen gets its own language. */
+export const PHOTO_NEEDS_CONNECTION = english(
+  "train:forms.past.photoNeedsConnection",
+);
+export const RESPONSE_GONE = english("train:forms.past.responseGone");
+export const PHOTO_FAILED = english("train:forms.past.photoFailed");
 
 function Photo(p: {
   photo: PastPhoto | "failed" | undefined;
   online: boolean;
 }) {
+  const t = useT();
   if (p.photo && p.photo !== "failed") {
     return (
       <View
@@ -62,28 +74,69 @@ function Photo(p: {
       <IconCamera size={16} color="#8A8A98" />
       <Text fontFamily="$body" fontSize={13.5} color="$text3">
         {!p.online
-          ? PHOTO_NEEDS_CONNECTION
+          ? t("train:forms.past.photoNeedsConnection")
           : p.photo === "failed"
-            ? PHOTO_FAILED
-            : "Loading photo…"}
+            ? t("train:forms.past.photoFailed")
+            : t("train:forms.past.loadingPhoto")}
       </Text>
     </View>
   );
 }
 
+function Answer(p: {
+  answer: PastAnswer;
+  coachName: string | null;
+  photo: ReactNode;
+  first: boolean;
+  testID: string;
+}) {
+  const { translated } = p.answer;
+  const shown = useCoachText()(
+    translated?.prompt ?? { original: p.answer.prompt },
+    ...(translated?.picked ?? []),
+  );
+  const [prompt, ...picked] = shown.texts;
+  return (
+    <View
+      paddingVertical={14}
+      borderTopWidth={p.first ? 1 : 0}
+      borderBottomWidth={1}
+      borderColor="$border"
+      gap={6}
+      testID={p.testID}
+    >
+      <CoachText shown={shown} authorName={p.coachName}>
+        <Text fontFamily="$body" fontSize={12.5} lineHeight={17} color="$text3">
+          {prompt}
+        </Text>
+      </CoachText>
+      {p.photo ?? (
+        <Text
+          fontFamily="$body"
+          fontWeight="500"
+          fontSize={15}
+          lineHeight={21}
+          color="$text"
+        >
+          {picked.length > 0 ? picked.join(", ") : p.answer.text}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const view = p.view;
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <View
-        flexDirection="row"
-        alignItems="center"
-        paddingHorizontal={10}
-        height={52}
-      >
-        <BackLink label="Coach" onPress={p.onClose} testID="past-close" />
-      </View>
+    <ScreenShell
+      template="pushed"
+      title={t("train:forms.fill.title")}
+      onBack={p.onClose}
+      backLabel={t("train:forms.fill.backToCoach")}
+      backTestID="past-close"
+    >
       {p.state === "loading" ? (
         <View flex={1} testID="past-response-loading" />
       ) : p.state === "missing" || !view ? (
@@ -103,7 +156,7 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
             color="$text"
             accessibilityRole="header"
           >
-            {RESPONSE_GONE}
+            {t("train:forms.past.responseGone")}
           </Text>
           <Btn
             variant="filled"
@@ -112,13 +165,14 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
             full
             onPress={p.onClose}
           >
-            Back to Coach
+            {t("train:forms.fill.backToCoach")}
           </Btn>
         </View>
       ) : (
         <ScrollView
           contentContainerStyle={{
             paddingHorizontal: 20,
+            paddingTop: 12,
             paddingBottom: Math.max(insets.bottom, 12) + 24,
           }}
           testID="past-response"
@@ -178,41 +232,22 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
           ) : null}
           <View marginTop={18}>
             {view.answers.map((a, i) => (
-              <View
+              <Answer
                 key={a.questionId}
-                paddingVertical={14}
-                borderTopWidth={i === 0 ? 1 : 0}
-                borderBottomWidth={1}
-                borderColor="$border"
-                gap={6}
+                answer={a}
+                coachName={view.coachName}
+                photo={
+                  a.photoMediaId ? (
+                    <Photo photo={p.photos[a.photoMediaId]} online={p.online} />
+                  ) : null
+                }
+                first={i === 0}
                 testID={`past-answer-${i}`}
-              >
-                <Text
-                  fontFamily="$body"
-                  fontSize={12.5}
-                  lineHeight={17}
-                  color="$text3"
-                >
-                  {a.prompt}
-                </Text>
-                {a.photoMediaId ? (
-                  <Photo photo={p.photos[a.photoMediaId]} online={p.online} />
-                ) : (
-                  <Text
-                    fontFamily="$body"
-                    fontWeight="500"
-                    fontSize={15}
-                    lineHeight={21}
-                    color="$text"
-                  >
-                    {a.text}
-                  </Text>
-                )}
-              </View>
+              />
             ))}
           </View>
         </ScrollView>
       )}
-    </View>
+    </ScreenShell>
   );
 }

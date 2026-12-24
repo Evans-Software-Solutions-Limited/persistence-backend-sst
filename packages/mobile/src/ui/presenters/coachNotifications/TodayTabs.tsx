@@ -1,96 +1,66 @@
 import type { ReactNode } from "react";
-import { Pressable } from "react-native";
-import { Text, View } from "@tamagui/core";
+import { Text } from "@tamagui/core";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { useT } from "@/ui/hooks/useT";
 
 /**
- * <TodayTabs> — the coach Today header on iPhone (canvas C4b, PER-195):
- * the date eyebrow over "Queue | Calendar", tabs not pills. The open tab is
- * 24pt white with a violet underline; the other 18pt grey. Both sit on one
- * hairline. Replaces the "Today" title and the Calendar header icon, and the
- * Calendar page's back link and title (Brad's 29 Nov call, reversed by the
- * canvas on 2 Dec).
- *
- * `trailing` holds the Queue's header buttons (C2b) on the date's line, so
- * the tabs keep the full width on a 375pt phone; C4b draws none on the
- * Calendar. Pure.
+ * The coach Today tab's two pages share one layout: the app header with
+ * Queue | Calendar as its tabs (PER-195, canvas C4b; PER-242, canvas FC1)
+ * and the date eyebrow at the top of the page.
  */
 
 export type TodayView = "queue" | "calendar";
 
-const TABS: { id: TodayView; label: string }[] = [
-  { id: "queue", label: "Queue" },
-  { id: "calendar", label: "Calendar" },
+const TABS: readonly { id: TodayView; testID: string }[] = [
+  { id: "queue", testID: "today-tabs-queue" },
+  { id: "calendar", testID: "today-tabs-calendar" },
 ];
 
-export function TodayTabs(p: {
-  /** "Tue 28 Oct". */
-  dateLabel: string;
+/** The tab route clears the status bar: its sync banners sit above this. */
+export function TodayShell(p: {
   active: TodayView;
+  /** Also called when the open tab is tapped again. */
   onSelect(view: TodayView): void;
-  trailing?: ReactNode;
+  children: ReactNode;
   testID?: string;
 }) {
-  const testID = p.testID ?? "today-tabs";
+  const t = useT();
   return (
-    <View testID={testID}>
-      <View flexDirection="row" alignItems="center" gap={8}>
-        <Text
-          flex={1}
-          fontFamily="$body"
-          fontWeight="600"
-          fontSize={11}
-          lineHeight={14}
-          letterSpacing={2.6}
-          textTransform="uppercase"
-          color="$text3"
-          numberOfLines={1}
-          testID={`${testID}-date`}
-        >
-          {p.dateLabel}
-        </Text>
-        {p.trailing}
-      </View>
-      <View
-        flexDirection="row"
-        gap={4}
-        borderBottomWidth={1}
-        borderBottomColor="rgba(255,255,255,0.08)"
-        accessibilityRole="tablist"
-      >
-        {TABS.map((t) => {
-          const on = t.id === p.active;
-          return (
-            <Pressable
-              key={t.id}
-              onPress={() => p.onSelect(t.id)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={t.label}
-              testID={`${testID}-${t.id}`}
-            >
-              <View
-                height={44}
-                paddingHorizontal={12}
-                justifyContent="center"
-                borderBottomWidth={2}
-                borderBottomColor={on ? "$accentTrainer" : "transparent"}
-                marginBottom={-1}
-              >
-                <Text
-                  fontFamily="$display"
-                  fontWeight="800"
-                  fontSize={on ? 24 : 18}
-                  lineHeight={on ? 30 : 24}
-                  letterSpacing={on ? -0.6 : -0.3}
-                  color={on ? "$text" : "$text3"}
-                >
-                  {t.label}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
+    <ScreenShell
+      template="tab"
+      topInset={false}
+      testID={p.testID}
+      tabs={{
+        tabs: TABS.map((tab) => ({
+          ...tab,
+          label: t(`coach:today.${tab.id}`),
+        })),
+        value: p.active,
+        onChange: (id) => p.onSelect(id === "calendar" ? "calendar" : "queue"),
+        accessibilityLabel: t("coach:today.sections"),
+        testID: "today-tabs",
+      }}
+    >
+      {p.children}
+    </ScreenShell>
+  );
+}
+
+/** "TUE 28 OCT". */
+export function TodayDate(p: { label: string }) {
+  return (
+    <Text
+      fontFamily="$body"
+      fontWeight="600"
+      fontSize={11}
+      lineHeight={14}
+      letterSpacing={2.6}
+      textTransform="uppercase"
+      color="$text3"
+      numberOfLines={1}
+      testID="today-tabs-date"
+    >
+      {p.label}
+    </Text>
   );
 }

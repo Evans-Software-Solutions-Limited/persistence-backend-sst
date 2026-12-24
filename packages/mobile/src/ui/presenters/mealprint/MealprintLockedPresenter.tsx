@@ -1,8 +1,8 @@
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { IconCheck, IconCrown } from "@/ui/components/icons";
-import { BackBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import { MealprintPage, MealprintTitle } from "./MealprintChrome";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealprintLockedPresenter> — canvas N26 (PER-134): the full-page locked
@@ -17,23 +17,25 @@ export type MealprintLockedProps = {
   testID?: string;
 };
 
-const BENEFITS: readonly [string, string][] = [
-  ["One meal, right now", "Ideas that fit what you have left today"],
-  ["A whole day, planned", "Your meals, filled to your target"],
-  ["A shopping list", "Everything the day needs, by aisle"],
-  ["Your preferences, respected", "Diet, allergens and foods you dislike"],
-];
+const BENEFITS = [
+  ["fuel:mealprintLocked.oneTitle", "fuel:mealprintLocked.oneSub"],
+  ["fuel:mealprintLocked.dayTitle", "fuel:mealprintLocked.daySub"],
+  ["fuel:mealprintLocked.shopTitle", "fuel:mealprintLocked.shopSub"],
+  ["fuel:mealprintLocked.prefsTitle", "fuel:safety.dietAllergensFoods"],
+] as const;
 
 export function MealprintLockedPresenter({
   onBack,
   onUpgrade,
   testID = "mealprint-locked",
 }: MealprintLockedProps) {
+  const t = useT();
   return (
     <MealprintPage
       testID={testID}
-      left={<BackBtn onPress={onBack} testID={`${testID}-back`} />}
-      eyebrow="Mealprint"
+      title={t("fuel:mealprint.name")}
+      onBack={onBack}
+      backTestID={`${testID}-back`}
       footer={
         <>
           <Btn
@@ -44,7 +46,7 @@ export function MealprintLockedPresenter({
             onPress={onUpgrade}
             testID={`${testID}-upgrade`}
           >
-            See Premium+
+            {t("fuel:mealprintEntry.seePremium")}
           </Btn>
           <Btn
             variant="ghost"
@@ -54,7 +56,7 @@ export function MealprintLockedPresenter({
             onPress={onBack}
             testID={`${testID}-not-now`}
           >
-            Not now
+            {t("fuel:mealprintLocked.notNow")}
           </Btn>
         </>
       }
@@ -80,11 +82,11 @@ export function MealprintLockedPresenter({
           textTransform="uppercase"
           color="$gold"
         >
-          Premium+
+          {t("fuel:mealprint.premiumPlus")}
         </Text>
       </View>
       <MealprintTitle size={38} marginTop={16}>
-        {"Meals that fit\nwhat's left."}
+        {t("fuel:mealprintLocked.headline")}
       </MealprintTitle>
       <Text
         marginTop={12}
@@ -93,7 +95,7 @@ export function MealprintLockedPresenter({
         lineHeight={20}
         color="$text2"
       >
-        Unlock ideas that fit the calories and protein you have left.
+        {t("fuel:mealprintLocked.body")}
       </Text>
       <View marginTop={30} borderTopWidth={1} borderColor="$border">
         {BENEFITS.map(([title, sub]) => (
@@ -114,10 +116,10 @@ export function MealprintLockedPresenter({
                 fontWeight="500"
                 color="$text"
               >
-                {title}
+                {t(title)}
               </Text>
               <Text fontFamily="$body" fontSize={12} color="$text3">
-                {sub}
+                {t(sub)}
               </Text>
             </View>
           </View>

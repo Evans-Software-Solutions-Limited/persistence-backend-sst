@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import { Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,12 +10,11 @@ import {
   type NotificationCategory,
   type NotificationPreferences,
 } from "@/domain/models/notification-preferences";
-import { HeaderBar } from "@/ui/components/foundation/HeaderBar";
-import { IconBtn } from "@/ui/components/foundation/IconBtn";
 import { Section } from "@/ui/components/composite/Section";
-import { IconAlert, IconBack } from "@/ui/components/icons";
+import { IconAlert } from "@/ui/components/icons";
 import { NotificationPreferenceRow } from "@/ui/components/notifications/NotificationPreferenceRow";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <NotificationPreferencesPresenter> — categorized per-type opt-in toggles.
@@ -44,22 +44,11 @@ export function NotificationPreferencesPresenter({
   onBack,
   categories = CATEGORIES,
 }: NotificationPreferencesProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
 
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <HeaderBar
-        title="Notifications"
-        leading={
-          <IconBtn
-            icon={<IconBack size={18} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Back"
-          />
-        }
-      />
-
+    <ScreenShell template="pushed" title={t("notifications")} onBack={onBack}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 16,
@@ -72,7 +61,7 @@ export function NotificationPreferencesPresenter({
             testID="notifications-permission-banner"
             onPress={onOpenSettings}
             accessibilityRole="button"
-            accessibilityLabel="Open device notification settings"
+            accessibilityLabel={t("account:notices.openSettings")}
           >
             <View
               flexDirection="row"
@@ -86,8 +75,7 @@ export function NotificationPreferencesPresenter({
             >
               <IconAlert size={18} color={color.$gold} />
               <Text flex={1} fontFamily="$body" fontSize={13} color="$text">
-                Notifications are off in your device settings. Tap to open
-                Settings and turn them on.
+                {t("account:notices.off")}
               </Text>
             </View>
           </Pressable>
@@ -108,6 +96,6 @@ export function NotificationPreferencesPresenter({
           </Section>
         ))}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

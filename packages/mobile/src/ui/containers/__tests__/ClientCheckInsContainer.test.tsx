@@ -14,6 +14,7 @@ import {
   makeResponse,
   setupCoachForms,
 } from "./coachFormsTestKit";
+import { settle } from "../../../../__tests__/settle";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -286,7 +287,7 @@ describe("ClientCheckInsContainer (C3.3b)", () => {
     ]);
   });
 
-  it("Inspector Brad #556 sweep 2: paused comes from Sam's own targets, not a rule paused for everyone", () => {
+  it("Inspector Brad #556 sweep 2: paused comes from Sam's own targets, not a rule paused for everyone", async () => {
     const h = setupCoachForms();
     const base = makeClientForm("f-week", "Weekly check-in", "notDoneYet");
     const pausedForAll = {
@@ -333,6 +334,7 @@ describe("ClientCheckInsContainer (C3.3b)", () => {
     expect(
       setupPaused({ ...base, state: "paused", rule: null, rules: [] }),
     ).toBe(false);
+    await settle();
   });
 
   it("Inspector Brad #555 sweep 4: Save keeps the edited rule's own pause, even when the form isn't paused", async () => {
@@ -421,7 +423,7 @@ describe("ClientCheckInsContainer (C3.3b)", () => {
     });
   });
 
-  it("a join form keeps its cadence: no When, just due and reminders", () => {
+  it("a join form keeps its cadence: no When, just due and reminders", async () => {
     const h = setupCoachForms();
     seed(h);
     const view = h.render(
@@ -458,6 +460,7 @@ describe("ClientCheckInsContainer (C3.3b)", () => {
     );
     expect(input.status).toBe("paused");
     expect(input.override).not.toHaveProperty("trigger");
+    await settle();
   });
 
   it("+ Add picks a library form and opens its send sheet for this client", async () => {
@@ -548,7 +551,38 @@ describe("FormResponseContainer (review)", () => {
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
-  it("the oldest has nothing to compare; a missing one says so", () => {
+  it("shows a saved translation offline, still after a queued review (PER-246)", async () => {
+    const h = setupCoachForms({ online: false });
+    seed(h);
+    h.server.offline = true;
+    const [written] = Object.entries(LATEST.answers).find(
+      ([, a]) => a === "Work deadline",
+    )!;
+    h.storage.cacheCoachFormResponses(COACH, "c1", [
+      {
+        ...LATEST,
+        translations: {
+          answers: {
+            [written]: { id: "t1", text: "Abgabefrist", sourceLanguage: "de" },
+          },
+        },
+      },
+      EARLIER,
+    ]);
+    mockParams = { id: "c1", responseId: "r2" };
+    const view = h.render(<FormResponseContainer />);
+    expect(view.getByText("“Abgabefrist”")).toBeTruthy();
+    expect(view.queryByText("“Work deadline”")).toBeNull();
+    fireEvent.press(view.getByTestId("form-response-mark"));
+    await waitFor(() =>
+      expect(view.getByTestId("form-response-reviewed")).toBeTruthy(),
+    );
+    expect(view.getByText("Translated from German")).toBeTruthy();
+    fireEvent.press(view.getByText("Show original"));
+    expect(view.getByText("“Work deadline”")).toBeTruthy();
+  });
+
+  it("the oldest has nothing to compare; a missing one says so", async () => {
     const h = setupCoachForms();
     seed(h);
     mockParams = { id: "c1", responseId: "r0" };
@@ -558,5 +592,6 @@ describe("FormResponseContainer (review)", () => {
     mockParams = { id: "c1", responseId: "nope" };
     const missing = h.render(<FormResponseContainer />);
     expect(missing.getByTestId("form-response-missing")).toBeTruthy();
+    await settle();
   });
 });

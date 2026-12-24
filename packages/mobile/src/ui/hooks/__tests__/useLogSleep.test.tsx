@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
@@ -70,9 +70,12 @@ describe("useLogSleep", () => {
       wrapper: wrap(adapters),
     });
 
-    const res = await result.current.mutate({
-      sleepDate: "2026-07-16",
-      durationMinutes: 450,
+    let res!: Awaited<ReturnType<typeof result.current.mutate>>;
+    await act(async () => {
+      res = await result.current.mutate({
+        sleepDate: "2026-07-16",
+        durationMinutes: 450,
+      });
     });
 
     expect(res.ok).toBe(true);
@@ -91,9 +94,12 @@ describe("useLogSleep", () => {
       wrapper: wrap(adapters),
     });
 
-    const res = await result.current.mutate({
-      sleepDate: "2026-07-16",
-      durationMinutes: 450,
+    let res!: Awaited<ReturnType<typeof result.current.mutate>>;
+    await act(async () => {
+      res = await result.current.mutate({
+        sleepDate: "2026-07-16",
+        durationMinutes: 450,
+      });
     });
 
     expect(res.ok).toBe(false);
@@ -114,9 +120,12 @@ describe("useLogSleep", () => {
       wrapper: wrap(adapters),
     });
 
-    const res = await result.current.mutate({
-      sleepDate: "2026-07-16",
-      durationMinutes: 0,
+    let res!: Awaited<ReturnType<typeof result.current.mutate>>;
+    await act(async () => {
+      res = await result.current.mutate({
+        sleepDate: "2026-07-16",
+        durationMinutes: 0,
+      });
     });
 
     expect(res.ok).toBe(false);

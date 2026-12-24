@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, type ServerFieldMap } from "@/lib/form";
 import type {
@@ -34,15 +35,19 @@ import { PORTION_MAX, newKey, recipePortion } from "./mealPlans";
 export const RECIPE_PORTIONS_MAX = 100;
 export const LIBRARY_ITEMS_MAX = 50;
 
-export const RECIPE_NAME_MESSAGE = "Give the recipe a name.";
-export const MEAL_NAME_MESSAGE = "Give the meal a name.";
-export const PORTIONS_MESSAGE = `Portions must be more than 0 and up to ${RECIPE_PORTIONS_MAX}.`;
-export const INGREDIENTS_MESSAGE = `Add 1 to ${LIBRARY_ITEMS_MAX} foods.`;
-export const QUANTITY_MESSAGE = "Enter an amount more than 0.";
-export const SERVINGS_MESSAGE = `Enter more than 0 and up to ${PORTION_MAX}.`;
-export const SOURCE_CHANGED_MESSAGE =
-  "One of these foods is no longer available. Remove it and try again.";
-export const UNAVAILABLE_NAME = "Food no longer available";
+// Called when a message is shown, so it is in the language in use then.
+export const recipeNameMessage = () => t("webCoachTools:recipe.nameMissing");
+export const mealNameMessage = () => t("webCoachTools:savedMeal.nameMissing");
+export const portionsMessage = () =>
+  t("webCoachTools:recipe.portionsRange", { max: RECIPE_PORTIONS_MAX });
+export const ingredientsMessage = () =>
+  t("webCoachTools:foodLibrary.itemsRange", { max: LIBRARY_ITEMS_MAX });
+export const quantityMessage = () => t("webCoachTools:recipe.quantityMissing");
+export const servingsMessage = () =>
+  t("webCoachTools:savedMeal.servingsRange", { max: PORTION_MAX });
+export const sourceChangedMessage = () =>
+  t("webCoachTools:foodLibrary.sourceChanged");
+export const unavailableName = () => t("webCoachTools:foodLibrary.unavailable");
 
 /** One food in the builder, with what one of its servings holds. */
 export interface PickedFood {
@@ -70,6 +75,30 @@ export interface PickedFood {
    * unchanged list stays unchanged on the server (and keeps its totals).
    */
   stored?: { text: string; value: number };
+  /** The food is gone: its name is written when shown (`pickedName`). */
+  unavailable?: boolean;
+  /**
+   * What a saved-meal row counts in, when `unit` is words and not a unit
+   * of measure; written when shown (`pickedUnit`).
+   */
+  counts?: "serving" | "portion" | { servingSize: number; servingUnit: string };
+}
+
+/** The name on screen, in the language in use now. */
+export function pickedName(p: PickedFood): string {
+  return p.unavailable ? unavailableName() : p.name;
+}
+
+/** "g", "× 100 g", "× portion": the unit on screen. */
+export function pickedUnit(p: PickedFood): string {
+  if (p.counts === undefined) return p.unit;
+  if (p.counts === "portion") {
+    return t("webCoachTools:foodLibrary.timesPortion");
+  }
+  if (p.counts === "serving") {
+    return t("webCoachTools:foodLibrary.timesServing");
+  }
+  return `× ${servingSize(p.counts)}`;
 }
 
 /** The amount to send: the stored one until the coach edits the field. */
@@ -81,6 +110,20 @@ export function pickedAmount(p: PickedFood): number | null {
 function storedAmount(value: number): Pick<PickedFood, "amount" | "stored"> {
   const text = amountText(value);
   return { amount: text, stored: { text, value } };
+}
+
+/** The same amount, written for a new language (see `useRewriteNumbers`). */
+export function rewriteAmount(
+  p: PickedFood,
+  inNewLanguage: (text: string) => string,
+): PickedFood {
+  return {
+    ...p,
+    amount: inNewLanguage(p.amount),
+    ...(p.stored
+      ? { stored: { ...p.stored, text: inNewLanguage(p.stored.text) } }
+      : {}),
+  };
 }
 
 export interface RecipeFormValues {
@@ -117,6 +160,7 @@ export function mealItemFromFood(f: FoodResult): PickedFood {
     id: f.id,
     name: foodName(f),
     unit: `× ${servingSize(f)}`,
+    counts: { servingSize: f.servingSize, servingUnit: f.servingUnit },
     per: 1,
     macros: foodMacros(f),
     amount: "1",
@@ -131,6 +175,7 @@ export function mealItemFromRecipe(r: CoachRecipe): PickedFood {
     id: r.id,
     name: r.name,
     unit: "× portion",
+    counts: "portion",
     per: 1,
     macros: recipePortion(r),
     amount: "1",
@@ -167,7 +212,8 @@ export function ingredientFromDetail(
       ...base,
       kind: "food",
       id: ing.foodId,
-      name: UNAVAILABLE_NAME,
+      name: unavailableName(),
+      unavailable: true,
       per: 1,
       macros: NO_MACROS,
     };
@@ -208,8 +254,10 @@ export function mealItemFromDetail(
     key: newKey("item"),
     kind: item.foodId ? "food" : "recipe",
     id,
-    name: UNAVAILABLE_NAME,
+    name: unavailableName(),
+    unavailable: true,
     unit: item.foodId ? "× serving" : "× portion",
+    counts: item.foodId ? "serving" : "portion",
     per: 1,
     macros: NO_MACROS,
     ...amount,
@@ -237,7 +285,7 @@ export function perPortion(values: RecipeFormValues): Macros {
 
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
-const picked = (message: string, max?: number) =>
+const picked = (message: () => string, max?: number) =>
   Type.Object({
     key: Type.String(),
     id: Type.String(),
@@ -249,11 +297,11 @@ const picked = (message: string, max?: number) =>
   });
 
 const recipeFields = {
-  name: Type.String({ minLength: 1, errorMessage: RECIPE_NAME_MESSAGE }),
+  name: Type.String({ minLength: 1, errorMessage: recipeNameMessage }),
   portions: Type.Number({
     exclusiveMinimum: 0,
     maximum: RECIPE_PORTIONS_MAX,
-    errorMessage: PORTIONS_MESSAGE,
+    errorMessage: portionsMessage,
   }),
   instructions: Type.String(),
 };
@@ -261,10 +309,10 @@ const recipeFields = {
 /** New recipe: a name, portions and at least one food with an amount. */
 export const newRecipeSchema = Type.Object({
   ...recipeFields,
-  ingredients: Type.Array(picked(QUANTITY_MESSAGE), {
+  ingredients: Type.Array(picked(quantityMessage), {
     minItems: 1,
     maxItems: LIBRARY_ITEMS_MAX,
-    errorMessage: INGREDIENTS_MESSAGE,
+    errorMessage: ingredientsMessage,
   }),
 });
 
@@ -284,14 +332,14 @@ export const newRecipeResolver = schemaResolver<RecipeFormValues>(
   { prepare: prepareRecipe },
 );
 
-const mealName = Type.String({ minLength: 1, errorMessage: MEAL_NAME_MESSAGE });
+const mealName = Type.String({ minLength: 1, errorMessage: mealNameMessage });
 
 export const newSavedMealSchema = Type.Object({
   name: mealName,
-  items: Type.Array(picked(SERVINGS_MESSAGE, PORTION_MAX), {
+  items: Type.Array(picked(servingsMessage, PORTION_MAX), {
     minItems: 1,
     maxItems: LIBRARY_ITEMS_MAX,
-    errorMessage: INGREDIENTS_MESSAGE,
+    errorMessage: ingredientsMessage,
   }),
 });
 
@@ -348,24 +396,24 @@ export function toSavedMealInput(v: SavedMealFormValues): SavedMealInput {
 // ─── The server's refusals → the forms' fields ───────────────────────────────
 
 /** Elysia's 422 schema check (`validation[].path`) → the recipe form. */
-export const RECIPE_SERVER_FIELDS: ServerFieldMap<RecipeFormValues> = {
-  name: { field: "name", message: RECIPE_NAME_MESSAGE },
-  servings: { field: "portions", message: PORTIONS_MESSAGE },
+export const recipeServerFields = (): ServerFieldMap<RecipeFormValues> => ({
+  name: { field: "name", message: recipeNameMessage() },
+  servings: { field: "portions", message: portionsMessage() },
   instructions: { field: "instructions" },
-  ingredients: { field: "ingredients", message: INGREDIENTS_MESSAGE },
-};
+  ingredients: { field: "ingredients", message: ingredientsMessage() },
+});
 
-export const MEAL_SERVER_FIELDS: ServerFieldMap<SavedMealFormValues> = {
-  name: { field: "name", message: MEAL_NAME_MESSAGE },
-  items: { field: "items", message: INGREDIENTS_MESSAGE },
-};
+export const mealServerFields = (): ServerFieldMap<SavedMealFormValues> => ({
+  name: { field: "name", message: mealNameMessage() },
+  items: { field: "items", message: ingredientsMessage() },
+});
 
 /**
  * The routes' own codes: 400 `unresolvable_items` (a food the coach can't
  * use) and 409 `nutrition_source_changed` (a food withdrawn while the form
  * was open). Both are about the list of foods.
  */
-export const LIST_ERROR_CODES: Record<string, string> = {
-  unresolvable_items: SOURCE_CHANGED_MESSAGE,
-  nutrition_source_changed: SOURCE_CHANGED_MESSAGE,
-};
+export const listErrorCodes = (): Record<string, string> => ({
+  unresolvable_items: sourceChangedMessage(),
+  nutrition_source_changed: sourceChangedMessage(),
+});

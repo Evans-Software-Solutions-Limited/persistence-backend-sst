@@ -1,0 +1,187 @@
+[
+  ["Crunch", "Crunches", "Ab Crunch"],
+  ["Hanging Leg Raise", "Hanging Leg Raises"],
+  ["Hammer Curl", "Hammer Curls"],
+  ["Incline Hammer Curl", "Incline Hammer Curls"],
+  ["Machine Preacher Curl", "Machine Preacher Curls"],
+  ["Push-up", "Pushups"],
+  ["Pull-up", "Pull-Ups"],
+  [
+    "Incline Dumbbell Fly",
+    "Incline Dumbbell Flyes",
+    "Incline Dumbbell Chest Fly"
+  ],
+  ["Walking High Knee", "Walking High Knees"],
+  ["Walking Lunge", "Walking Lunges", "Bodyweight Walking Lunge"],
+  ["Lying Leg Curl", "Lying Leg Curls"],
+  ["Barbell Squat", "Barbell Back Squat", "Barbell Back Squats"],
+  ["Burpee Box Jump", "Burpee Box Jumps"],
+  ["Narrow-Stance Hack Squat", "Narrow Stance Hack Squats"],
+  ["Kneeling Cable Crunch", "Kneeling Cable Crunches", "Cable Rope Crunch"],
+  ["Dumbbell Bicep Curl", "Dumbbell Biceps Curl"],
+  ["Alternating Hammer Curl", "Alternate Hammer Curl"],
+  ["Bent Over Barbell Row", "Bent-Over Barbell Row", "Barbell Bent-Over Row"],
+  ["Dumbbell Bent-Over Row", "Bent-Over Dumbbell Row"],
+  [
+    "One-Arm Dumbbell Row",
+    "Single-Arm Dumbbell Row",
+    "Single-arm Dumbbell Row",
+    "Single-Arm Bench Dumbbell Row"
+  ],
+  ["Single-Arm Push-Up", "One-Arm Push-Up"],
+  ["Seated Cable Rows", "Cable Seated Row"],
+  ["Seated Machine Row", "Machine Seated Row"],
+  ["Dumbbell Stiff-Legged Deadlift", "Stiff-Legged Dumbbell Deadlift"],
+  [
+    "Barbell Front-To-Back Squat",
+    "Front-To-Back Barbell Squat",
+    "Barbell Front Squat to Back Squat"
+  ],
+  ["Dumbbell Split Squat", "Split Squat with Dumbbells"],
+  ["Single-Arm Dumbbell Snatch", "Dumbbell Single-Arm Snatch"],
+  [
+    "Single-arm kettlebell overhead squat",
+    "Single Arm Overhead Kettlebell Squat"
+  ],
+  ["Single-Leg Knee-Tap Squat", "Single-Leg Squat With Knee Tap"],
+  ["Band Lateral Raise", "Lateral Raise with Bands"],
+  ["Front Plate Raise", "Plate Front Raise"],
+  ["Dumbbell Triceps Kickback", "Tricep Dumbbell Kickback"],
+  ["Dumbbell Suitcase Carry", "Suitcase Dumbbell Carry"],
+  ["Ab Machine Crunch", "Ab Crunch Machine", "Machine Crunch"],
+  ["Machine Chest Fly", "Chest Machine Fly", "Machine Chest Fly (Butterfly)"],
+  ["Smith Machine Push-Up", "Bar Push-Up Smith Machine"],
+  ["Holman Elbow Plank to Towel Pike", "Holman Towel Elbow Plank Pike"],
+  ["Holman Right Arm Heavy Biceps Curl", "Holman Heavy Right Arm Biceps Curl"],
+  ["Holman Left Arm Heavy Biceps Curl", "Holman Heavy Left Arm Biceps Curl"],
+  [
+    "Holman Right Arm Heavy Overhead Press",
+    "Holman Heavy Right Arm Overhead Press"
+  ],
+  [
+    "Holman Left Arm Heavy Overhead Press",
+    "Holman Heavy Left Arm Overhead Press"
+  ],
+  ["Bench Press", "Barbell Bench Press"],
+  ["Incline Bench Press", "Incline Barbell Bench Press"],
+  ["Stiff-Legged Deadlift", "Barbell Stiff-Legged Deadlift"],
+  ["Barbell Shoulder Press", "Standing Barbell Shoulder Press"],
+  ["Seated Dumbbell Press", "Seated Dumbbell Shoulder Press"],
+  ["EZ-Bar Curl", "Standing EZ-Bar Curl"],
+  [
+    "Cable Straight-Bar Curl",
+    "Cable Straight-Bar Biceps Curl",
+    "Standing Biceps Cable Curl"
+  ],
+  ["Reverse Cable Curl", "Standing Reverse-Grip Cable Curl"],
+  ["Standing Dumbbell Reverse Curl", "Reverse-Grip Dumbbell Curl"],
+  ["Standing One-Arm Cable Curl", "Single-arm cable biceps curl"],
+  ["Seated Hammer Curl", "Seated Biceps Hammer Curl"],
+  [
+    "Alternate Incline Dumbbell Curl",
+    "Alternating Incline Dumbbell Biceps Curl"
+  ],
+  ["Dumbbell Alternate Bicep Curl", "Alternating Biceps Curl"],
+  [
+    "Incline Dumbbell Triceps Extension",
+    "Incline Dumbbell Overhead Triceps Extension"
+  ],
+  ["Dumbbell Flyes", "Dumbbell Chest Fly"],
+  ["Decline Dumbbell Flyes", "Decline Dumbbell Chest Fly"],
+  ["Incline Dumbbell Reverse Fly", "Incline Bench Dumbbell Reverse Fly"],
+  ["Cable Chest Press", "Standing Cable Chest Press"],
+  [
+    "Decline Smith Press",
+    "Smith Machine Decline Press",
+    "Smith Machine Decline Bench Press"
+  ],
+  ["Smith Machine Incline Bench Press", "Smith Machine Incline Chest Press"],
+  ["Smith Machine Squat", "Smith Machine Back Squat"],
+  ["Smith Machine Calf Raise", "Smith Machine Standing Calf Raise"],
+  ["Hack Squat", "Machine Hack Squat"],
+  ["Leg Press", "Seated Leg Press"],
+  ["Single-Leg Press", "Single-Leg Leg Press"],
+  ["Machine Chest Press", "Leverage Chest Press"],
+  ["Reverse Lunge", "Bodyweight Reverse Lunge"],
+  ["Dumbbell Reverse Lunge", "Dumbbell Alternating Reverse Lunge"],
+  [
+    "Holman Prisoner Reverse Lunge",
+    "Holman Alternating Reverse Prisoner Lunge"
+  ],
+  ["Holman Lunge Jump", "Holman Alternating Lunge Jump"],
+  [
+    "Holman Hands-Elevated Lunge Jump",
+    "Holman Hands-Elevated Alternating Lunge Jump"
+  ],
+  [
+    "Holman Weighted Lunge Jump with Chest Press",
+    "Holman Alternating Weighted Lunge Jump to Chest Press"
+  ],
+  ["Holman Feet-Elevated Push-Up", "Holman Foot-Elevated Push-Up"],
+  [
+    "Holman Feet-Elevated Plank Pike Pull",
+    "Holman Feet-Elevated Straight Plank Pike Pull"
+  ],
+  ["Dumbbell Lateral Raise", "Side Lateral Raise"],
+  ["Seated Dumbbell Lateral Raise", "Seated Side Lateral Raise"],
+  ["Dumbbell Shrug", "Standing Dumbbell Shrug"],
+  [
+    "Straight-Arm Pulldown",
+    "Straight-Arm Cable Pulldown",
+    "Straight-Arm Bar Pull-Down"
+  ],
+  ["Cable Rope Face Pull", "Standing Face Pull"],
+  ["Partner Bench Back Extension", "Partner Flat-Bench Back Extension"],
+  ["Flat Bench Leg Raise", "Flat Bench Lying Leg Raise"],
+  ["Kettlebell Windmill", "Single-Kettlebell Windmill"],
+  ["Weighted Push-Up", "Plate-weighted Push-up"],
+  ["Knee To Chest", "One Knee To Chest"],
+  ["Triceps Stretch", "Overhead Triceps Stretch"],
+  ["Shuttle Run", "Shuttle Run Training"],
+  [
+    "Barbell Deadlift Bent-Over Row Complex",
+    "Barbell Deadlift Bent Row Complex"
+  ],
+  ["Side Plank", "Side Bridge"],
+  ["Jump Lunge", "Alternating Lunge Jump", "Split Jump", "Scissors Jump"],
+  ["Side Leg Raises", "Side-lying Leg Lift"],
+  ["Close-Grip Push-Up", "Close Push-Up", "Close-Hands Push-Up"],
+  ["Triceps Pushdown", "Triceps Pressdown"],
+  [
+    "Reverse Grip Triceps Pushdown",
+    "Reverse-Grip Cable Straight-Bar Push-Down",
+    "Underhand Cable Straight-Bar Push-Down"
+  ],
+  ["Reverse-Grip Bent-Over Row", "Underhand Bent-Over Barbell Row"],
+  ["Chin-Up", "Reverse-Grip Pull-Up"],
+  [
+    "Assisted Chin-Up",
+    "Band-Assisted Chin-Up",
+    "Reverse-Grip Band-Assisted Pull-Up"
+  ],
+  ["Band Overhead Triceps Extension", "Band Overhead Triceps Press"],
+  ["Machine Triceps Dip", "Dip Machine"],
+  ["Bench Press with Chains", "Chain Press"],
+  ["Toe-touch", "Toe Touchers"],
+  ["Cocoon Crunch", "Cocoons"],
+  ["Hanging Toes-to-Bar", "Hanging Toes-To-Bar"],
+  ["Push-up to Side Plank", "Push Up to Side Plank"],
+  ["EZ-bar preacher curl", "EZ-Bar Preacher Curl"],
+  ["Single-arm Dumbbell Preacher Curl", "Single-Arm Dumbbell Preacher Curl"],
+  ["Cable Crossover", "Cable Cross-over"],
+  [
+    "Single-Arm Incline Cable Cross-Over",
+    "Single-arm Incline Cable Cross-over"
+  ],
+  ["Single-arm kettlebell row", "Single-Arm Kettlebell Row"],
+  ["Cable Pull Through", "Cable Pull-Through"],
+  ["Glute-Ham Raise", "Glute Ham Raise"],
+  ["Band-assisted Pull-up", "Band-Assisted Pull-Up"],
+  ["Straight-Arm Rope Pull-Down", "Straight-Arm Rope Pulldown"],
+  ["Reverse-grip lat pull-down", "Reverse-Grip Lat Pulldown"],
+  ["Neutral-Grip Lat Pull-Down", "Neutral-Grip Lat Pulldown"],
+  ["Dumbbell Pullover", "Dumbbell Pull-Over"],
+  ["Double Kettlebell Push Press", "Double-Kettlebell Push-Press"],
+  ["Single-arm cable front raise", "Single-Arm Cable Front Raise"],
+  ["Cable V-bar Push-down", "Cable V-Bar Push-Down"]
+]

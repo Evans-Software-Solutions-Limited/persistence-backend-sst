@@ -1,5 +1,8 @@
 import Elysia, { t } from "elysia";
+import { SUPPORTED_LANGUAGES } from "@persistence/i18n";
+import { safeUpdateChatLanguage } from "../../chat/chatChannels";
 import { ProfileService } from "../../repositories/profileService";
+import { SUPPORTED_LOCALES } from "../../nutrition/mealprint/preferences/vocabulary";
 import {
   getAuthUser,
   requireAuth,
@@ -51,7 +54,10 @@ export const profilesUpdateHandler = new Elysia()
         // Reject it here with a structured 400 instead (PR #94 medium find).
         if (body.dateOfBirth !== null && !isValidIsoDate(body.dateOfBirth)) {
           ctx.set.status = 400;
-          return { error: "dateOfBirth must be a valid YYYY-MM-DD date" };
+          return {
+            code: "invalid_date_of_birth",
+            error: "dateOfBirth must be a valid YYYY-MM-DD date",
+          };
         }
         updateData.dateOfBirth = body.dateOfBirth;
       }
@@ -75,6 +81,10 @@ export const profilesUpdateHandler = new Elysia()
         updateData.weightUnit = body.weightUnit;
       if (body.heightUnit !== undefined)
         updateData.heightUnit = body.heightUnit;
+      // PER-246: the food market for search and Mealprint, not the language.
+      if (body.nutritionMarket !== undefined)
+        updateData.nutritionMarket = body.nutritionMarket;
+      if (body.language !== undefined) updateData.language = body.language;
       if (body.isProfilePublic !== undefined)
         updateData.isProfilePublic = body.isProfilePublic;
       if (body.showTemplateWorkouts !== undefined)
@@ -82,15 +92,19 @@ export const profilesUpdateHandler = new Elysia()
 
       if (Object.keys(updateData).length === 0) {
         ctx.set.status = 400;
-        return { error: "No valid fields to update" };
+        return {
+          code: "nothing_to_update",
+          error: "No valid fields to update",
+        };
       }
 
       const profile = await ctx.ProfileRepository.update(userId, updateData);
 
       if (!profile) {
         ctx.set.status = 404;
-        return { error: "Profile not found" };
+        return { code: "profile_not_found", error: "Profile not found" };
       }
+      if (body.language !== undefined) await safeUpdateChatLanguage(userId);
 
       return { data: profile };
     },
@@ -127,6 +141,12 @@ export const profilesUpdateHandler = new Elysia()
         accessibilityNeeds: t.Optional(t.Array(t.String())),
         weightUnit: t.Optional(t.Union([t.Literal("kg"), t.Literal("lb")])),
         heightUnit: t.Optional(t.Union([t.Literal("cm"), t.Literal("ftin")])),
+        nutritionMarket: t.Optional(
+          t.Union(SUPPORTED_LOCALES.map((l) => t.Literal(l))),
+        ),
+        language: t.Optional(
+          t.Union(SUPPORTED_LANGUAGES.map((l) => t.Literal(l))),
+        ),
         isProfilePublic: t.Optional(t.Boolean()),
         showTemplateWorkouts: t.Optional(t.Boolean()),
       }),

@@ -3,6 +3,7 @@ import { AppUpdateGate } from "@/ui/containers/AppUpdateGate";
 import { useEffect, useMemo } from "react";
 import { View } from "react-native";
 import {
+  enableLegacyHeaderAppearance,
   Slot,
   useGlobalSearchParams,
   useRouter,
@@ -39,6 +40,8 @@ import { useReferenceListBootstrap } from "@/ui/hooks/useReferenceListBootstrap"
 import { useChatDeviceRelease } from "@/ui/hooks/useChatDeviceRelease";
 import { initAuthCallbackCapture } from "@/ui/hooks/useAuthCallbackUrl";
 import { usePurchasesIdentity } from "../src/ui/hooks/usePurchasesIdentity";
+import { useAccountLanguage } from "../src/ui/hooks/useAccountLanguage";
+import { useFoodMarketDefault } from "../src/ui/hooks/useFoodMarketDefault";
 import { usePushNotifications } from "../src/ui/hooks/usePushNotifications";
 import { useUserModeEligibility } from "../src/ui/hooks/useUserModeEligibility";
 import { useMetaAttribution } from "../src/ui/hooks/useMetaAttribution";
@@ -47,6 +50,7 @@ import { shouldAutoShowOnboarding } from "../src/ui/state/onboardingEligibility"
 import { type Href } from "expo-router";
 import { color } from "../src/ui/theme/tokens";
 import { lockPortrait } from "@/lib/screenOrientation";
+import { useT } from "@/ui/hooks/useT";
 
 // Initialise Sentry at module load, before the app renders. No-op when
 // `EXPO_PUBLIC_SENTRY_DSN` is unset (fail-safe — DSN-less builds run
@@ -56,6 +60,10 @@ initSentry();
 // Staging and development builds send one "Sentry check" per build, so a
 // build whose events never arrive is visible (PER-60). Production never does.
 void sendSentryCheck(AsyncStorage);
+
+// SDK 58 draws native Stack headers as transparent Liquid Glass on iOS 26+, with
+// content running underneath. Keep the opaque header the design uses.
+enableLegacyHeaderAppearance();
 
 /**
  * Foreground-display behaviour for local notifications fired by the
@@ -214,7 +222,20 @@ function AuthCallbackCaptureBootstrap() {
   return null;
 }
 
+/** Follows the signed-in account's language (PER-246). */
+function AccountLanguage() {
+  useAccountLanguage();
+  return null;
+}
+
+/** Gives an account with no food market the phone's (PER-246). */
+function AccountFoodMarket() {
+  useFoodMarketDefault();
+  return null;
+}
+
 function AuthGate() {
+  const t = useT();
   const { session, isLoading } = useAuth();
   // Cluster 2b (account-deletion soft-delete): drives the redirect below
   // off the cached/refreshed profile-page payload. `useProfilePage` is
@@ -465,8 +486,8 @@ function AuthGate() {
   if (onboardingUnavailable) {
     return (
       <ErrorState
-        title="Persistence is temporarily unavailable"
-        message="We couldn't finish loading your account. Your data is safe. Check your connection and try again."
+        title={t("train:screens.unavailable.title")}
+        message={t("train:screens.unavailable.message")}
         onRetry={onboarding?.retryLoad}
         testID="core-service-unavailable"
       />
@@ -483,7 +504,10 @@ function AuthGate() {
         }}
         testID="onboarding-bootstrap-loading"
       >
-        <PLogoDrawLoader size={120} accessibilityLabel="Loading your account" />
+        <PLogoDrawLoader
+          size={120}
+          accessibilityLabel={t("train:screens.loadingAccount")}
+        />
       </View>
     );
   }
@@ -554,6 +578,8 @@ function RootLayout() {
                 navigator below draws its own per screen, and this one then
                 steps aside. */}
               <ScreenBackground>
+                <AccountLanguage />
+                <AccountFoodMarket />
                 <AuthGate />
               </ScreenBackground>
             </AppProviders>

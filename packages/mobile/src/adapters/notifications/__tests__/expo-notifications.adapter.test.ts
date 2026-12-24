@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -195,6 +196,24 @@ describe("Android 13+: denied before ever asking (canAskAgain)", () => {
       NOTIFICATION_PROMPTED_KEY,
       "true",
     );
+  });
+
+  it("renames the channel when the language is restored or changed", async () => {
+    await ensureDefaultNotificationChannel();
+    await ensureDefaultNotificationChannel();
+    const named = () =>
+      jest
+        .mocked(Notifications.setNotificationChannelAsync)
+        .mock.calls.map(([, channel]) => channel.name);
+    expect(named()).toEqual(["Default"]);
+    try {
+      setCurrentLanguage("de");
+      await ensureDefaultNotificationChannel();
+      expect(named()).toEqual(["Default", "Standard"]);
+    } finally {
+      setCurrentLanguage("en");
+      resetNotificationChannelForTests();
+    }
   });
 
   it("once prompted (this launch or an earlier one), a refusal is final", async () => {
@@ -624,7 +643,13 @@ it("forwards received notifications and unsubscribes", () => {
     Notifications.addNotificationReceivedListener,
   ).mock.calls;
   callback({} as Notifications.Notification);
-  expect(listener).toHaveBeenCalledTimes(1);
+  expect(listener).toHaveBeenLastCalledWith({ type: null });
+  // PER-254: a listener can act on its own type only.
+  callback({
+    request: { content: { data: { notification_type: "sent_workout" } } },
+  } as unknown as Notifications.Notification);
+  expect(listener).toHaveBeenLastCalledWith({ type: "sent_workout" });
+  expect(listener).toHaveBeenCalledTimes(2);
   unsubscribe();
   expect(
     jest.mocked(Notifications.addNotificationReceivedListener).mock.results[0]
@@ -704,7 +729,7 @@ it.each(["notification_type", "type"])(
 );
 
 describe("PER-144 session pushes", () => {
-  it("open the session in the Coach tab, warm and cold (killed app)", async () => {
+  it("open the session in Train › Plan, warm and cold (killed app)", async () => {
     const push = response({
       notification_type: "coach_session",
       action: "moved",
@@ -718,24 +743,24 @@ describe("PER-144 session pushes", () => {
     callback(push);
     expect(listener).toHaveBeenCalledWith({
       id: push.notification.request.identifier,
-      deepLink: "/(app)/(tabs)/coach?sessionId=s-1",
+      deepLink: "/(app)/(tabs)/train?sessionId=s-1",
     });
     jest
       .mocked(Notifications.getLastNotificationResponseAsync)
       .mockResolvedValueOnce(push);
     await expect(adapter.getLastNotificationResponse()).resolves.toEqual({
       id: push.notification.request.identifier,
-      deepLink: "/(app)/(tabs)/coach?sessionId=s-1",
+      deepLink: "/(app)/(tabs)/train?sessionId=s-1",
     });
   });
 
-  it("without a session id, open the Coach tab", async () => {
+  it("without a session id, open Train › Plan", async () => {
     jest
       .mocked(Notifications.getLastNotificationResponseAsync)
       .mockResolvedValueOnce(response({ notification_type: "coach_session" }));
     await expect(adapter.getLastNotificationResponse()).resolves.toEqual({
       id: "notification-id",
-      deepLink: "/(app)/(tabs)/coach",
+      deepLink: "/(app)/(tabs)/train",
     });
   });
 });

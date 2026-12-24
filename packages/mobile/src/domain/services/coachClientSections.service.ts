@@ -1,9 +1,12 @@
+import { t } from "@persistence/i18n";
 import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
 import type { PrHighlight } from "@/domain/models/clientDetail";
 import { kgToLb, type WeightUnit } from "@/shared/utils/units";
+import { displayLocale, fixedNumber } from "@/shared/utils/locale";
+import { dayAndMonth, weekdaysLabel } from "./coachCalendar.service";
 
 /**
  * PER-159: how the coach's client Overview (C3b–c) and Training tab
@@ -11,21 +14,9 @@ import { kgToLb, type WeightUnit } from "@/shared/utils/units";
  * "Fri 24", "Squat 142.5", "Hip thrust 160 kg × 8". Pure.
  */
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** "24 Oct" for a day and a month counted from 0. */
+const dayOfMonth = (day: number, month: number) =>
+  dayAndMonth(new Date(2000, month, day));
 
 /** A `YYYY-MM-DD` day as a UTC date, so no time zone shifts it. */
 function utcDay(date: string): Date {
@@ -35,12 +26,15 @@ function utcDay(date: string): Date {
 
 /** "Mon" for a `YYYY-MM-DD` day. */
 export function weekdayOf(date: string): string {
-  return WEEKDAYS[utcDay(date).getUTCDay()]!;
+  return weekdaysLabel([utcDay(date).getUTCDay() || 7]);
 }
 
 /** "Fri 24" for a `YYYY-MM-DD` day. */
 export function dayLabel(date: string): string {
-  return `${weekdayOf(date)} ${utcDay(date).getUTCDate()}`;
+  return t("coach:sections.dayNumber", {
+    weekday: weekdayOf(date),
+    day: utcDay(date).getUTCDate(),
+  });
 }
 
 /**
@@ -50,28 +44,28 @@ export function dayLabel(date: string): string {
  */
 export function dayMonth(dateOrIso: string, timeZone?: string): string {
   if (dateOrIso.length > 10) {
-    const t = new Date(dateOrIso);
-    if (!Number.isNaN(t.getTime())) {
-      if (!timeZone) return `${t.getDate()} ${MONTHS[t.getMonth()]}`;
+    const when = new Date(dateOrIso);
+    if (!Number.isNaN(when.getTime())) {
+      if (!timeZone) return dayAndMonth(when);
       // A named zone (tests, or a caller that knows the zone): its day.
       const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone,
         day: "numeric",
         month: "numeric",
-      }).formatToParts(t);
+      }).formatToParts(when);
       const n = (type: string) =>
         Number(parts.find((x) => x.type === type)?.value);
-      return `${n("day")} ${MONTHS[n("month") - 1]}`;
+      return dayOfMonth(n("day"), n("month") - 1);
     }
   }
   const d = utcDay(dateOrIso);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return dayOfMonth(d.getUTCDate(), d.getUTCMonth());
 }
 
 /** Volume: "18.6 t" from 1 t up, "850 kg" below. */
 export function volumeText(kg: number): string {
-  if (kg >= 1000) return `${(kg / 1000).toFixed(1)} t`;
-  return `${Math.round(kg).toLocaleString("en-GB")} kg`;
+  if (kg >= 1000) return `${fixedNumber(kg / 1000, 1)} t`;
+  return `${Math.round(kg).toLocaleString(displayLocale("en-GB"))} kg`;
 }
 
 /** Total time: "4:05" (the canvas' Time strip). */
@@ -82,12 +76,12 @@ export function hoursText(seconds: number): string {
 
 /** One workout's length: "58 min". */
 export function minutesText(seconds: number): string {
-  return `${Math.round(seconds / 60)} min`;
+  return t("coach:days.minutes", { number: Math.round(seconds / 60) });
 }
 
 /** Up to one decimal, no trailing ".0". */
 function num(n: number): string {
-  return (Math.round(n * 10) / 10).toLocaleString("en-GB", {
+  return (Math.round(n * 10) / 10).toLocaleString(displayLocale("en-GB"), {
     maximumFractionDigits: 1,
   });
 }
@@ -106,7 +100,7 @@ export function recordValue(
   unit: WeightUnit = "kg",
 ): string {
   const v = `${inUnit(valueKg, unit)} ${unit}`;
-  if (type === "max_volume") return `${v} volume`;
+  if (type === "max_volume") return t("coach:sections.volume", { weight: v });
   const reps = REPS[type];
   return reps ? `${v} × ${reps}` : v;
 }
@@ -121,16 +115,18 @@ export function stripRecord(
 
 /** A coach change as one line: "Lunges → Split squats". */
 export function changeText(c: CoachClientChanges["changes"][number]): string {
-  const name = c.name ?? "A workout";
+  const name = c.name ?? t("coach:sections.aWorkout");
   switch (c.kind) {
     case "programme_added":
-      return `${c.name ?? "A"} programme added`;
+      return c.name
+        ? t("coach:sections.programmeAdded", { name: c.name })
+        : t("coach:sections.aProgrammeAdded");
     case "workout_added":
-      return `${name} added`;
+      return t("coach:sections.added", { name });
     case "workout_removed":
-      return `${name} removed`;
+      return t("coach:sections.removed", { name });
     case "workout_swapped":
-      return `${c.fromName ?? "A workout"} → ${c.name ?? "another workout"}`;
+      return `${c.fromName ?? t("coach:sections.aWorkout")} → ${c.name ?? t("coach:sections.anotherWorkout")}`;
   }
 }
 

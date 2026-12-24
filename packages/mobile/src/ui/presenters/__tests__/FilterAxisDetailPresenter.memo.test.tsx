@@ -1,33 +1,31 @@
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 
-// spec-12.5 (T-12.5.2, PER-163): the checklist rows are memoised. Count real
-// row renders by spying on the `Text` each row draws its label with.
-const mockLabelRender = jest.fn();
-jest.mock("@/ui/components", () => {
-  const actual = jest.requireActual("@/ui/components");
-  const React = jest.requireActual("react") as typeof import("react");
-  function SpiedText(props: { children?: unknown; variant?: string }) {
-    if (props.variant === "body") mockLabelRender(props.children);
-    return React.createElement(actual.Text, props);
-  }
-  return { ...actual, Text: SpiedText };
-});
-
-// eslint-disable-next-line import/first
 import { FilterAxisDetailPresenter } from "../FilterAxisDetailPresenter";
 
+// spec-12.5 (T-12.5.2, PER-163): the checklist rows are memoised. Count real
+// row renders: a row reads its item's `sublabel` once each time it renders,
+// and nothing else reads it here (that needs a search).
+const mockRowRender = jest.fn();
+const item = (key: string, label: string) => ({
+  key,
+  label,
+  get sublabel() {
+    mockRowRender(label);
+    return undefined;
+  },
+});
 const ITEMS = [
-  { key: "chest", label: "Chest" },
-  { key: "back", label: "Back" },
-  { key: "legs", label: "Legs" },
+  item("chest", "Chest"),
+  item("back", "Back"),
+  item("legs", "Legs"),
 ];
 
 function rendersOf(label: string): number {
-  return mockLabelRender.mock.calls.filter(([c]) => c === label).length;
+  return mockRowRender.mock.calls.filter(([c]) => c === label).length;
 }
 
-beforeEach(() => mockLabelRender.mockClear());
+beforeEach(() => mockRowRender.mockClear());
 
 describe("FilterAxisDetailPresenter row memoisation", () => {
   it("doesn't re-render rows on an unrelated parent update, and still calls the newest onToggle", () => {

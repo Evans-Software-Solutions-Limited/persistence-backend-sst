@@ -1,5 +1,5 @@
 import { Dimensions, StyleSheet, Text, type TextStyle } from "react-native";
-import { fireEvent } from "@testing-library/react-native";
+import { act, fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import type { Food } from "@/domain/models/nutrition";
 import {
@@ -533,7 +533,9 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
   it("the amount stage shows the editor", () => {
     // An iPhone 16 Pro at default text size: the editor clears the keyboard.
     const before = Dimensions.get("window");
-    Dimensions.set({ window: { ...before, height: 874, fontScale: 1 } });
+    act(() =>
+      Dimensions.set({ window: { ...before, height: 874, fontScale: 1 } }),
+    );
     const onDone = jest.fn();
     const v = render({
       stage: "amount",
@@ -567,14 +569,16 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
         .keyboardBehavior,
     ).toBe("interactive");
     // An iPhone 15 (852pt) lifts for the editor too.
-    Dimensions.set({ window: { ...before, height: 852, fontScale: 1 } });
+    act(() =>
+      Dimensions.set({ window: { ...before, height: 852, fontScale: 1 } }),
+    );
     expect(
       render({
         stage: "amount",
         amountEditor: v.props.amountEditor,
       }).getByTestId("gorhom-bottom-sheet").props.keyboardBehavior,
     ).toBe("interactive");
-    Dimensions.set({ window: before });
+    act(() => Dimensions.set({ window: before }));
   });
 
   it("a short screen still lifts the amount editor so Done stays visible", () => {

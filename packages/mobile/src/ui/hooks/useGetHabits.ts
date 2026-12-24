@@ -1,3 +1,4 @@
+import { useLanguage } from "@/ui/hooks/useT";
 import { bootstrapSettled } from "@/application/bootstrap/gate";
 import {
   BOOTSTRAP_FRESH_MS,
@@ -12,11 +13,14 @@ import type {
 import type { HabitConfigEntry } from "@/domain/ports/api.port";
 import {
   HABIT_CATEGORY_META,
+  habitConfigFromEntry,
   isHabitCategory,
+  type HabitConfig,
 } from "@/domain/models/habit-config";
 import { localDayISO, weekStartMondayISO } from "@/shared/utils";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useToday } from "@/ui/hooks/useToday";
 import {
   useCachedResource,
   type CachedResourceState,
@@ -29,6 +33,11 @@ export type HabitsState = CachedResourceState<HabitCompletion[]> & {
    *  the grid header so the two halves share one source and can never drift
    *  apart (e.g. across a midnight refresh). */
   weekDates: string[];
+  /**
+   * Gym and Calories days are worked out by the server and never cached, so
+   * before a read lands (offline, say) an unticked day proves nothing.
+   */
+  derivedKnown: boolean;
 };
 
 function dayISO(value: string | Date): string {
@@ -41,12 +50,37 @@ function addDays(iso: string, delta: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * Sessions on each day of the week, from a habit's derived rows, which carry
+ * one count a day. A row without one (an older server) makes the whole week
+ * unknown: its days would undercount anyone who trained twice.
+ */
+function sessionsByDay(
+  completions: readonly HabitCompletion[],
+  goalId: string,
+  weekDates: readonly string[],
+): number[] | null {
+  const sessions = weekDates.map(() => 0);
+  for (const c of completions) {
+    if (c.goalId !== goalId || !isDerivedRow(c)) continue;
+    const day = weekDates.indexOf(
+      c.localCompletedDate ?? dayISO(c.completedAt),
+    );
+    if (day === -1) continue;
+    // The API sends numeric columns as text ("2").
+    const count = c.value === null ? NaN : Number(c.value);
+    if (!Number.isFinite(count)) return null;
+    sessions[day]! += count;
+  }
+  return sessions;
+}
+
 /** Build the per-goal boolean grid over the supplied Mon→Sun ISO window.
  *  Now config-aware: shows ALL enabled habits even when no completions exist. */
 export function buildHabitGrid(
   completions: readonly HabitCompletion[],
   weekDates: readonly string[],
-  configs?: readonly HabitConfigEntry[],
+  configs?: readonly (HabitConfigEntry | HabitConfig)[],
 ): Habit[] {
   const byGoal = new Map<string, Set<string>>();
   for (const c of completions) {
@@ -95,9 +129,13 @@ export function buildHabitGrid(
           const requiresValue = cfg.completionRule === "value_gte";
           return {
             id: cfg.goalId!,
+            category: cfg.category,
             label: meta?.name ?? cfg.category,
             tone: (meta?.tone ?? "primary") as HabitTileTone,
             days: weekDates.map((d) => completionDays.has(d)),
+            ...(cfg.category === "gym"
+              ? { sessions: sessionsByDay(completions, cfg.goalId!, weekDates) }
+              : {}),
             targetValue: requiresValue ? cfg.targetValue : null,
             toggleable: !isCalories,
           };
@@ -105,12 +143,14 @@ export function buildHabitGrid(
     );
   }
 
-  // Fallback: build from completions alone (legacy path)
+  // Fallback: build from completions alone (legacy path, or before the
+  // configs load). The category isn't known here, so any habit may be Gym.
   return [...byGoal.entries()].map(([goalId, days]) => ({
     id: goalId,
     label: goalId,
     tone: "primary" as const,
     days: weekDates.map((d) => days.has(d)),
+    sessions: sessionsByDay(completions, goalId, weekDates),
   }));
 }
 
@@ -160,10 +200,12 @@ function derivedRows(
 }
 
 export function useGetHabits(): HabitsState {
-  const { api } = useAdapters();
+  const { api, storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
-  const [configs, setConfigs] = useState<HabitConfigEntry[]>([]);
+  const [configs, setConfigs] = useState<
+    readonly (HabitConfigEntry | HabitConfig)[]
+  >([]);
 
   // Derived Gym/Calories rows are STRIPPED from the SQLite cache (write, below),
   // so they live only in-memory. `useCachedResource.reload()` — fired after
@@ -177,6 +219,8 @@ export function useGetHabits(): HabitsState {
   // change calorie/gym derivation, so persisting them across the reload is
   // correct. `refresh()` reconciles with the server.
   const derivedRowsRef = useRef<HabitCompletion[]>([]);
+  // The week (its Monday) they were last read for.
+  const derivedReadRef = useRef<string | null>(null);
 
   // Drop a prior user's derived rows on a session change so they can't flash
   // under the newly signed-in user before their first fetch lands.
@@ -184,6 +228,7 @@ export function useGetHabits(): HabitsState {
   if (derivedUserRef.current !== userId) {
     derivedUserRef.current = userId;
     derivedRowsRef.current = [];
+    derivedReadRef.current = null;
   }
 
   const res = useCachedResource<HabitCompletion[]>({
@@ -204,6 +249,7 @@ export function useGetHabits(): HabitsState {
       // they survive the cache-backed reload() the toggle path triggers.
       if (result.ok) {
         derivedRowsRef.current = result.value.filter(isDerivedRow);
+        derivedReadRef.current = weekStartMondayISO(localDayISO());
       }
       return result;
     },
@@ -214,9 +260,11 @@ export function useGetHabits(): HabitsState {
       storage.cacheHabitCompletions(userId, stripDerivedRows(value)),
   });
 
-  // Fetch habit configs (fire-and-forget; non-blocking)
+  // Fetch habit configs (fire-and-forget; non-blocking). The phone's own copy
+  // shows first, so the rows are there offline too.
   useEffect(() => {
     if (!userId) return;
+    setConfigs(storage.getHabitConfigs(userId));
     let cancelled = false;
     void (async () => {
       await bootstrapSettled(userId);
@@ -231,19 +279,30 @@ export function useGetHabits(): HabitsState {
         return;
       }
       const result = await api.getHabitConfigs();
-      if (!cancelled && result.ok) setConfigs(result.value);
+      if (cancelled || !result.ok) return;
+      setConfigs(result.value);
+      // Logging ticks a habit from the phone's copy, so a phone without one
+      // needs it. An existing copy may hold edits that haven't been sent.
+      if (storage.getHabitConfigs(userId).length === 0) {
+        storage.cacheHabitConfigs(
+          userId,
+          result.value
+            .map(habitConfigFromEntry)
+            .filter((c): c is HabitConfig => c !== null),
+        );
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [api, userId]);
+  }, [api, storage, userId]);
 
   // The Mon→Sun ISO window, recomputed only when the device-local day actually
   // changes (todayISO is a primitive, so ordinary re-renders are stable). Both
   // `weekDates` and `habits` derive from it, so the grid header and the
   // completion columns are always built from the same week — they can't drift
   // apart, including across a midnight refresh or a Home→You→Home round trip.
-  const todayISO = localDayISO();
+  const todayISO = useToday();
   const weekDates = useMemo(() => {
     const monday = weekStartMondayISO(todayISO);
     return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
@@ -254,13 +313,20 @@ export function useGetHabits(): HabitsState {
   // derived rows from the ref — so the Gym/Calories tiles stay ticked across a
   // reload() and only change on a real refresh. `res.data` identity changing on
   // fetch/reload drives the recompute; the ref is read at that point.
+  const language = useLanguage();
   const habits = useMemo(() => {
+    void language; // The habits' names follow the language.
     const realRows = (res.data ?? []).filter((r) => !isDerivedRow(r));
     return buildHabitGrid(
       [...realRows, ...derivedRows(derivedRowsRef.current, userId)],
       weekDates,
       configs,
     );
-  }, [res.data, weekDates, configs, userId]);
-  return { ...res, habits, weekDates };
+  }, [res.data, weekDates, configs, userId, language]);
+  const derivedKnown =
+    derivedReadRef.current === weekDates[0] ||
+    (userId !== null &&
+      recallBootstrapSection(userId, "habitCompletions", BOOTSTRAP_FRESH_MS) !=
+        null);
+  return { ...res, habits, weekDates, derivedKnown };
 }

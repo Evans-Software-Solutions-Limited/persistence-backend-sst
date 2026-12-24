@@ -1,14 +1,15 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { Pressable, Switch } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconCheck, IconChevronD, IconChevronUp } from "@/ui/components/icons";
 import type { CoachChannel } from "@/domain/models/coachNotifications";
 import { color } from "@/ui/theme/tokens";
-import { BackButton, NoteLine, Title } from "./kit";
+import { NoteLine } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <CoachNotificationSettingsPresenter> — notification settings on iPhone
@@ -132,7 +133,7 @@ function SectionLabel(p: { children: string }) {
 export function CoachNotificationSettingsPresenter(
   p: CoachNotificationSettingsPresenterProps,
 ) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   let body: ReactNode;
   if (p.isLoading) {
     body = (
@@ -178,7 +179,9 @@ export function CoachNotificationSettingsPresenter(
             onPress={p.onToggleQuiet}
             accessibilityRole="button"
             accessibilityState={{ expanded: p.quietOpen }}
-            accessibilityLabel={`Quiet hours, ${p.quietSummary}`}
+            accessibilityLabel={t("coach:settings.quietSummary", {
+              summary: p.quietSummary,
+            })}
             testID="coach-settings-quiet-row"
           >
             <Text
@@ -187,7 +190,7 @@ export function CoachNotificationSettingsPresenter(
               fontSize={14.5}
               color="$text"
             >
-              Quiet hours
+              {t("coach:settings.quietHours")}
             </Text>
             <Text fontFamily="$body" fontSize={12} color="$text3">
               {p.quietSummary}
@@ -203,7 +206,7 @@ export function CoachNotificationSettingsPresenter(
             }}
             thumbColor={p.quietEnabled ? color.$accentTrainerInk : color.$text2}
             ios_backgroundColor={color.$surface3}
-            accessibilityLabel="Use quiet hours"
+            accessibilityLabel={t("coach:settings.useQuiet")}
             testID="coach-settings-quiet-switch"
           />
         </View>
@@ -216,12 +219,16 @@ export function CoachNotificationSettingsPresenter(
             testID="coach-settings-quiet"
           >
             <Text fontFamily="$body" fontSize={12.5} color="$text3">
-              {`Notifications wait until quiet hours end.${p.emailAvailable ? " Emails still arrive." : ""}`}
+              {t(
+                p.emailAvailable
+                  ? "coach:settings.waitEmails"
+                  : "coach:settings.wait",
+              )}
             </Text>
             {p.quietEnabled ? (
               <View flexDirection="row" gap={12}>
                 <TimeField
-                  label="From"
+                  label={t("coach:settings.from")}
                   value={p.quietFrom}
                   error={p.errors.quietFrom}
                   disabled={p.disabled}
@@ -231,7 +238,7 @@ export function CoachNotificationSettingsPresenter(
                   testID="coach-settings-quiet-from"
                 />
                 <TimeField
-                  label="Until"
+                  label={t("coach:settings.until")}
                   value={p.quietUntil}
                   error={p.errors.quietUntil}
                   disabled={p.disabled}
@@ -243,12 +250,12 @@ export function CoachNotificationSettingsPresenter(
               </View>
             ) : null}
             <Text fontFamily="$body" fontSize={12} color="$text3">
-              {`In your time zone (${p.timeZone}).`}
+              {t("coach:settings.timeZone", { zone: p.timeZone })}
             </Text>
           </View>
         ) : null}
 
-        <SectionLabel>Client events</SectionLabel>
+        <SectionLabel>{t("coach:settings.events")}</SectionLabel>
         {p.rows.map((r) => {
           const open = p.openKind === r.kind;
           return (
@@ -347,23 +354,29 @@ export function CoachNotificationSettingsPresenter(
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-settings">
+    <ScreenShell
+      template="pushed"
+      title={t("notifications")}
+      onBack={p.onBack}
+      backLabel={t("coach:plans.backTo", {
+        name: p.backLabel ?? t("notifications"),
+      })}
+      backTestID="coach-settings-back"
+      testID="coach-settings"
+    >
       <KeyboardAwareScroll
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 60,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         {/* C6e: "You" when opened from Coach You (PER-216). Notifications'
             settings button still opens it until PER-187 removes it. */}
-        <View height={52} justifyContent="center">
-          <BackButton
-            label={p.backLabel ?? "Notifications"}
-            onPress={p.onBack}
-            testID="coach-settings-back"
-          />
-        </View>
-        <Title size="lg">Notifications</Title>
+
         {body}
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }

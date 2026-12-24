@@ -3,6 +3,7 @@ import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 import type { ApiError } from "@/shared/errors";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { useLanguage } from "./useT";
 
 export type CoachTrainingReviewState = {
   /** The last answer (cached or live), or null before the first one. */
@@ -93,9 +94,10 @@ export function useCoachTrainingReview(
     }
   }, [api, storage, userId, clientId]);
 
+  const language = useLanguage();
   useEffect(() => {
     void refresh();
-  }, [refresh, opts.refreshKey]);
+  }, [refresh, opts.refreshKey, language]);
 
   return { review, denied, error, isRefreshing, refresh };
 }

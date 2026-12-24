@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { ok, fail, type ApiError } from "@/shared/errors";
@@ -6,6 +7,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { LogClientWeightProps } from "@/ui/presenters/LogClientWeightPresenter";
 
 import { LogClientWeightContainer } from "@/ui/containers/LogClientWeightContainer";
+import { backToEnglish } from "../../../../__tests__/coachLeftInEnglish";
 
 const mockBack = jest.fn();
 const mockParams: { id?: string; name?: string } = {
@@ -79,6 +81,31 @@ describe("LogClientWeightContainer", () => {
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
   });
 
+  it.each([
+    ["while the success message shows", true],
+    ["while the save is still running", false],
+  ])("doesn't go back again if the coach left %s", async (_when, saved) => {
+    jest.useFakeTimers();
+    try {
+      let finish!: () => void;
+      const { unmount } = renderWithApi(
+        jest.fn(() => new Promise((r) => (finish = () => r(ok({}))))),
+      );
+      act(() => void props().onSave({ weightKg: 82, bodyFatPercentage: null }));
+      if (saved) {
+        await act(async () => finish());
+        expect(props().success).toBe(true);
+      }
+      props().onBack();
+      unmount();
+      await act(async () => finish());
+      jest.advanceTimersByTime(2000);
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("includes bodyFatPercentage when the coach filled it in", async () => {
     const logClientWeight = jest.fn(async () => ok({}));
     renderWithApi(logClientWeight);
@@ -109,5 +136,25 @@ describe("LogClientWeightContainer", () => {
       await props().onSave({ weightKg: 82, bodyFatPercentage: null });
     });
     expect(logClientWeight).not.toHaveBeenCalled();
+  });
+});
+
+describe("LogClientWeightContainer in German (PER-246)", () => {
+  beforeEach(() => {
+    mockParams.id = "client-1";
+  });
+  afterEach(backToEnglish);
+
+  it("a failed save already on screen changes with the language", async () => {
+    const err: ApiError = { kind: "api", code: "server", message: "no" };
+    renderWithApi(jest.fn(async () => fail(err)));
+    await act(async () => {
+      await props().onSave({ weightKg: 82, bodyFatPercentage: null });
+    });
+    expect(props().error).toBe("Couldn't log the weight. Please try again.");
+    act(() => setCurrentLanguage("de"));
+    expect(props().error).toBe(
+      "Das Gewicht konnte nicht eingetragen werden. Bitte versuche es noch einmal.",
+    );
   });
 });

@@ -1,9 +1,8 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderBar, IconBtn } from "@/ui/components/foundation";
-import { IconBack, iconDefaults } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 // [08-profile-settings shell refresh 2026]
 // Header chrome moved to <HeaderBar> + <IconBtn> foundation primitives and
@@ -49,23 +48,15 @@ export type PrivacyPolicyPresenterProps = {
 export function PrivacyPolicyPresenter({
   onBack,
 }: PrivacyPolicyPresenterProps) {
-  const insets = useSafeAreaInsets();
-
+  const t = useT();
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <HeaderBar
-        title="Privacy Policy"
-        leading={
-          <IconBtn
-            icon={<IconBack {...iconDefaults({ size: 20 })} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Go back"
-            testID="privacy-policy-back"
-          />
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      title={t("account:privacy.policy")}
+      onBack={onBack}
+      backLabel={t("account:goBack")}
+      backTestID="privacy-policy-back"
+    >
       <ScrollView style={styles.content} testID="privacy-policy-scroll">
         <Text style={styles.lastUpdated}>Last Updated: 22 December 2026</Text>
 
@@ -342,11 +333,11 @@ export function PrivacyPolicyPresenter({
             consent, and only with the coaches you choose.
           </Text>
           <Text style={styles.bodyText}>
-            You can change what a coach sees at any time from your Coach tab,
-            and the change applies straight away. You can withdraw all consent
-            by ending coaching with that coach, which immediately stops all
-            further sharing. If you later start coaching with them again, you
-            choose again.
+            You can change what a coach sees at any time from Train › Plan, and
+            the change applies straight away. You can withdraw all consent by
+            ending coaching with that coach, which immediately stops all further
+            sharing. If you later start coaching with them again, you choose
+            again.
           </Text>
           <Text style={styles.bodyText}>
             We keep a record of what you agreed to share, and when you changed
@@ -603,14 +594,11 @@ export function PrivacyPolicyPresenter({
           </Text>
         </View>
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   content: {
     flex: 1,
     padding: 16,

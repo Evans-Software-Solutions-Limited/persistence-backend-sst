@@ -1,162 +1,234 @@
+import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { Card } from "@/ui/components/foundation";
-import { HabitTile, type HabitTone } from "@/ui/components/composite";
-import { localDayISO } from "@/shared/utils";
+import {
+  HabitTile,
+  habitTilePressStyle,
+  type HabitTone,
+} from "@/ui/components/composite";
+import { localDayISO, displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
+import { currentLanguage } from "@persistence/i18n";
 
 /**
- * <HabitsGridPresenter> — Home Mon→Sun habit grid (06-progress-goals,
- * STORY-004; home.jsx:227–268). Dense 18pt <HabitTile> cells. `weekDates` is
- * the 7 YYYY-MM-DD of the current week, Monday-first.
+ * <HabitsGridPresenter> — Home's Mon→Sun habit grid (06-progress-goals
+ * STORY-004; PER-247, canvas H2: straight on the page, no card).
+ * `weekDates` is the seven YYYY-MM-DD of the current week, Monday first.
  *
- * READ-ONLY: the grid is a reflection of what the user has actually logged —
- * it is NOT a manual toggle surface. Every habit category now ticks from its
- * real logging flow (water/sleep/steps reflect on log; gym/calories derive
- * server-side), so a cell is filled iff the day's habit was genuinely hit.
- * Cells are non-interactive; the card opens the habit-setup screen. Today is
- * highlighted wherever it falls; days
- * after today read as locked (upcoming), days before today without a
- * completion read as missed.
+ * The grid reflects what was actually logged; nothing here toggles a day.
+ * Every habit ticks from its own logging flow (water, sleep and steps on log;
+ * gym and calories on the server), so a tile is filled only when the day's
+ * habit was hit. A habit in `onLog` can be logged from its row: today's cell
+ * shows a plus and the whole row opens that habit's sheet for today.
+ * Two or more gym sessions in a day show their number in the tick's place.
+ * "Manage" beside the section's heading opens the habit setup screen. Days
+ * after today read as locked; days before today without a tick as missed.
  */
 
 export type HabitVM = {
   id: string; // goalId
+  category?: string;
   label: string;
   tone: HabitTone;
   days: boolean[]; // length 7, Mon→Sun (aligns with weekDates)
+  /** Gym: sessions on each of `days`; absent or null when not known. */
+  sessions?: number[] | null;
 };
 
 export type HabitsGridProps = {
   habits: HabitVM[];
   weekDates: string[]; // 7 YYYY-MM-DD, Monday-first
-  /**
-   * Navigate to the habit-setup screen (18-habit-setup STORY-007). Drives the
-   * empty-state CTA and the persistent "Manage" affordance in the header. When
-   * omitted the affordances render as plain (non-pressable) text — keeps older
-   * callers that predate the setup screen unbroken.
-   */
+  /** Opens habit setup from the empty state (18-habit-setup STORY-007). */
   onManageHabits?: () => void;
+  /** Habits that can be logged from here, and what opens their sheet. */
+  onLog?: HabitLoggers;
   testID?: string;
 };
 
-const DOW = ["S", "M", "T", "W", "T", "F", "S"];
-const letterFor = (iso: string) =>
-  DOW[new Date(`${iso}T00:00:00.000Z`).getUTCDay()] ?? "";
+export type HabitLoggers = { water?: () => void; sleep?: () => void };
 
-// Dense, prototype-style cell (home.jsx HabitsGrid ≈ 18pt squares), not the
-// 36pt design-system default. Header letters share the width so columns align.
-const CELL = 18;
+/**
+ * Whether today's cell keeps its plus once the habit is hit. Water adds up
+ * through the day; a night's sleep is logged once, so it shows the tick (its
+ * row still opens the sheet, to correct it).
+ */
+const PLUS_WHEN_DONE = { water: true, sleep: false };
+const LOG_LABEL = {
+  water: "train:habits.grid.logWater",
+  sleep: "train:habits.grid.logSleep",
+} as const;
+
+const letterFor = (iso: string) =>
+  new Date(`${iso}T00:00:00.000Z`).toLocaleDateString(displayLocale("en-GB"), {
+    weekday: "narrow",
+    timeZone: "UTC",
+  });
+
+/** "Gym Monday, 2 sessions"; one session, or any other habit, as "done". */
+function dayLabel(
+  t: ReturnType<typeof useT>,
+  h: HabitVM,
+  i: number,
+  iso: string,
+): string {
+  const sessions = h.sessions?.[i] ?? 0;
+  if (h.days[i] && sessions > 1) {
+    const day = new Date(`${iso}T00:00:00.000Z`).toLocaleDateString(
+      displayLocale("en-GB"),
+      { weekday: "long", timeZone: "UTC" },
+    );
+    return t("train:habits.grid.sessions", {
+      habit: h.label,
+      day,
+      count: sessions,
+    });
+  }
+  const date =
+    currentLanguage() === "en"
+      ? iso
+      : new Date(`${iso}T00:00:00.000Z`).toLocaleDateString(displayLocale(), {
+          day: "numeric",
+          month: "short",
+          timeZone: "UTC",
+        });
+  return t(h.days[i] ? "train:habits.grid.done" : "train:habits.grid.notDone", {
+    habit: h.label,
+    date,
+  });
+}
+
+const LABEL_WIDTH = 84;
+const CELL = 20;
+/** A row that opens a sheet is a full touch target. */
+const TAP_HEIGHT = 44;
+const LOG_ROW = {
+  flexDirection: "row",
+  alignItems: "center",
+  minHeight: TAP_HEIGHT,
+  // Takes up the gap between rows, so the week stays close together.
+  marginVertical: -4,
+} as const;
 
 export function HabitsGridPresenter({
   habits,
   weekDates,
   onManageHabits,
+  onLog,
   testID = "habits-grid",
 }: HabitsGridProps) {
+  const t = useT();
   const todayISO = localDayISO();
-  return (
-    <Card
-      pad={14}
-      radius={16}
-      testID={testID}
-      onPress={onManageHabits}
-      accessibilityLabel={onManageHabits ? "Manage habits" : undefined}
-    >
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        marginBottom={10}
-        paddingHorizontal={4}
+  if (habits.length === 0) {
+    const text = (
+      <Text
+        fontFamily="$display"
+        fontSize={13}
+        lineHeight={18}
+        fontWeight="600"
+        color="$primary"
       >
-        <View flexDirection="row" alignItems="center" gap={8}>
-          <Text fontSize={13} fontWeight="600" color="$text2">
-            Habits
+        {t("train:habits.grid.empty")}
+      </Text>
+    );
+    return onManageHabits ? (
+      <Pressable
+        onPress={onManageHabits}
+        accessibilityRole="button"
+        hitSlop={13}
+        testID={`${testID}-empty`}
+      >
+        {text}
+      </Pressable>
+    ) : (
+      <View testID={`${testID}-empty`}>{text}</View>
+    );
+  }
+  return (
+    <View gap={9} testID={testID}>
+      <View flexDirection="row" alignItems="center">
+        <View width={LABEL_WIDTH} />
+        {weekDates.map((iso) => (
+          <Text
+            key={iso}
+            flex={1}
+            textAlign="center"
+            fontFamily="$mono"
+            fontWeight="600"
+            fontSize={10}
+            lineHeight={12}
+            color={iso === todayISO ? "$primary" : "$text3"}
+          >
+            {letterFor(iso)}
           </Text>
-          {/* Persistent "Manage" affordance once habits exist (STORY-007 7.2). */}
-          {onManageHabits && habits.length > 0 ? (
-            <Text fontSize={11} fontWeight="600" color="$primary">
-              Manage
-            </Text>
-          ) : null}
-        </View>
-        <View flexDirection="row" gap={8}>
-          {weekDates.map((iso) => (
-            <Text
-              key={iso}
-              width={CELL}
-              textAlign="center"
-              fontSize={10}
-              fontWeight="600"
-              letterSpacing={0.5}
-              color={iso === todayISO ? "$primary" : "$text3"}
-            >
-              {letterFor(iso)}
-            </Text>
-          ))}
-        </View>
+        ))}
       </View>
-
-      {habits.length === 0 ? (
-        // Empty-state CTA → the habit-setup screen (18-habit-setup STORY-007
-        // 7.1). Pressable when a handler is wired; plain text otherwise.
-        <View
-          paddingTop={16}
-          paddingBottom={8}
-          alignItems="center"
-          borderTopWidth={1}
-          borderColor="$border"
-          testID="habits-grid-empty"
-        >
-          <Text fontSize={13} fontWeight="600" color="$primary">
-            Get started by setting your habits
-          </Text>
-        </View>
-      ) : null}
-
-      {habits.map((h) => (
-        <View
-          key={h.id}
-          flexDirection="row"
-          alignItems="center"
-          paddingVertical={4}
-          paddingHorizontal={4}
-          borderTopWidth={1}
-          borderColor="$border"
-        >
-          <Text flex={1} fontSize={13} fontWeight="500" color="$text">
-            {h.label}
-          </Text>
-          <View flexDirection="row" gap={8}>
+      {habits.map((h) => {
+        const kind =
+          h.category === "water" || h.category === "sleep" ? h.category : null;
+        const log = kind ? onLog?.[kind] : undefined;
+        const cells = (
+          <>
+            <Text
+              width={LABEL_WIDTH}
+              paddingRight={6}
+              fontFamily="$display"
+              fontWeight="500"
+              fontSize={13}
+              lineHeight={16}
+              color="$text"
+              numberOfLines={1}
+            >
+              {h.label}
+            </Text>
             {h.days.map((done, i) => {
-              const iso = weekDates[i];
-              // YYYY-MM-DD compares lexicographically = chronologically.
+              const iso = weekDates[i]!;
               const isToday = iso === todayISO;
-              const isFuture = iso > todayISO;
+              // YYYY-MM-DD compares lexicographically = chronologically.
               const state = done
                 ? "done"
                 : isToday
                   ? "today"
-                  : isFuture
-                    ? "locked" // upcoming day this week — not "missed"
+                  : iso > todayISO
+                    ? "locked"
                     : "missed";
-              // READ-ONLY: no onPress — the grid reflects logged activity, it
-              // is not a toggle surface. Habits are hit via their own logging
-              // flows (water/sleep/steps reflect on log; gym/calories derive).
+              const logToday = isToday && kind && log ? kind : null;
               return (
-                <HabitTile
-                  key={weekDates[i]}
-                  state={state}
-                  tone={h.tone}
-                  size={CELL}
-                  accessibilityLabel={`${h.label} ${weekDates[i]} ${
-                    done ? "done" : "not done"
-                  }`}
-                />
+                <View key={iso} flex={1} alignItems="center">
+                  <HabitTile
+                    state={state}
+                    tone={h.tone}
+                    current={isToday}
+                    size={CELL}
+                    count={h.sessions?.[i]}
+                    plus={logToday ? !done || PLUS_WHEN_DONE[logToday] : false}
+                    onPress={logToday ? log : undefined}
+                    accessibilityLabel={
+                      logToday ? t(LOG_LABEL[logToday]) : dayLabel(t, h, i, iso)
+                    }
+                    testID={logToday ? `${testID}-log-${logToday}` : undefined}
+                  />
+                </View>
               );
             })}
+          </>
+        );
+        // Not one accessibility element: a screen reader still reads each day,
+        // and today's cell is the button.
+        return log ? (
+          <Pressable
+            key={h.id}
+            onPress={log}
+            accessible={false}
+            style={({ pressed }) => [LOG_ROW, habitTilePressStyle({ pressed })]}
+            testID={`${testID}-row-${h.category}`}
+          >
+            {cells}
+          </Pressable>
+        ) : (
+          <View key={h.id} flexDirection="row" alignItems="center">
+            {cells}
           </View>
-        </View>
-      ))}
-    </Card>
+        );
+      })}
+    </View>
   );
 }

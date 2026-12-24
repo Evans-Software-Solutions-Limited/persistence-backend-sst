@@ -3,6 +3,10 @@ import { Btn } from "@/ui/components/foundation/Btn";
 import { Card } from "@/ui/components/foundation/Card";
 import type { TogetherWorkoutReview } from "@/domain/ports/togetherWorkout.port";
 import { kgToLb, weightInUnit, type WeightUnit } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
+import { displayLocale, plainNumber } from "@/shared/utils/locale";
+import { omissionText } from "@/domain/services/togetherOmissions";
 
 export interface TogetherRecoveryPresenterProps {
   name: string;
@@ -13,7 +17,6 @@ export interface TogetherRecoveryPresenterProps {
   exerciseNames: Readonly<Record<string, string>>;
   onReview(): void;
   onSave(): void;
-  onBack(): void;
   onDone(): void;
   onDiscard?(): void;
   /** The athlete's weight-display preference (PER-98); defaults to kg. */
@@ -24,8 +27,23 @@ const Copy = ({ children }: { children: React.ReactNode }) => (
     {children}
   </Text>
 );
+/** The review page's header title. */
+export function togetherRecoveryTitle(
+  review: { status: string } | null | undefined,
+): string {
+  switch (review?.status) {
+    case "finished_empty":
+      return t("together:review.finished");
+    case "saved":
+      return t("together:review.workoutSaved");
+    default:
+      return t("together:review.title");
+  }
+}
+
 /** Reviewed recovery heading/card/action layout; explicit review replaces prototype auto-save. */
 export function TogetherRecoveryPresenter(p: TogetherRecoveryPresenterProps) {
+  const t = useT();
   const saved =
     p.review?.status === "saved" || p.review?.status === "finished_empty";
   const sets =
@@ -36,51 +54,37 @@ export function TogetherRecoveryPresenter(p: TogetherRecoveryPresenterProps) {
   const unit = p.weightUnit ?? "kg";
   const volumeText =
     unit === "lb"
-      ? Math.round(kgToLb(volume)).toLocaleString()
-      : volume.toLocaleString();
+      ? Math.round(kgToLb(volume)).toLocaleString(displayLocale())
+      : volume.toLocaleString(displayLocale());
   return (
     <View gap={16} testID="together-recovery">
-      <Btn variant="ghost" onPress={p.onBack}>
-        Back
-      </Btn>
-      <Text
-        fontFamily="$display"
-        fontSize={10}
-        letterSpacing={2}
-        color="$text3"
-      >
-        MY TOGETHER WORKOUT
-      </Text>
-      <Text fontFamily="$display" fontSize={28} color="$text">
-        {saved
-          ? p.review?.status === "finished_empty"
-            ? "Workout finished"
-            : "Workout saved"
-          : "Review your workout"}
-      </Text>
       <Copy>{p.name}</Copy>
       <Card>
         <View gap={12}>
           <Text fontFamily="$display" fontSize={17} color="$text">
             {saved
               ? p.review?.status === "finished_empty"
-                ? "Finished without a result"
-                : `Saved with ${sets.length} sets`
+                ? t("together:review.finishedEmpty")
+                : t("together:review.savedWith", { count: sets.length })
               : p.review
-                ? "Ready for your review"
-                : "Your workout is on this device"}
+                ? t("together:review.ready")
+                : t("together:review.onDevice")}
           </Text>
           {p.review?.retainedLocalChanges && (
             <Copy>
               {saved
-                ? "Reviewed sets saved; other changes remain on this device."
-                : "Only the listed sets can be saved. Other changes remain on this device."}
+                ? t("together:review.retainedSaved")
+                : t("together:review.retained")}
             </Copy>
           )}
           {p.review ? (
             <>
               <Copy>
-                {sets.length} completed sets · {volumeText} {unit}
+                {t("together:review.completed", {
+                  count: sets.length,
+                  volume: volumeText,
+                  unit,
+                })}
               </Copy>
               {p.review.execution.exercises.map((e) => {
                 const plan = p.review!.plan.exercises.find(
@@ -90,44 +94,47 @@ export function TogetherRecoveryPresenter(p: TogetherRecoveryPresenterProps) {
                 return (
                   <View key={e.planExerciseId} gap={4}>
                     <Text fontFamily="$body" color="$text">
-                      {id ? (p.exerciseNames[id] ?? "Exercise") : "Exercise"}
-                      {e.skipped ? " · skipped" : ""}
+                      {id
+                        ? (p.exerciseNames[id] ?? t("together:exercise"))
+                        : t("together:exercise")}
+                      {e.skipped ? ` · ${t("together:view.skipped")}` : ""}
                     </Text>
                     {!e.skipped &&
                       e.sets
                         .filter((s) => s.completed)
                         .map((s, i) => (
                           <Copy key={s.setId}>
-                            Set {i + 1} · {s.reps} reps ·{" "}
-                            {weightInUnit(s.weightKg, unit)} {unit}
+                            {t("together:review.setLine", {
+                              number: i + 1,
+                              reps: s.reps,
+                              weight: plainNumber(
+                                weightInUnit(s.weightKg, unit),
+                              ),
+                              unit,
+                            })}
                           </Copy>
                         ))}
                   </View>
                 );
               })}
               {p.review.omissions.map((value) => (
-                <Copy key={value}>Kept on this device: {value}</Copy>
+                <Copy key={value}>
+                  {t("together:review.kept", { what: omissionText(value) })}
+                </Copy>
               ))}
               <Copy>
                 {saved
                   ? p.review.status === "finished_empty"
-                    ? "No completed sets were saved to history."
-                    : "Your account has accepted this result."
-                  : "Uploaded for review. Nothing is saved to workout history until you confirm."}
+                    ? t("together:review.noneSaved")
+                    : t("together:review.accepted")
+                  : t("together:review.uploaded")}
               </Copy>
               {p.review.effectsPending && (
-                <Copy>
-                  Your result is saved. Records and statistics are still
-                  updating.
-                </Copy>
+                <Copy>{t("together:review.effects")}</Copy>
               )}
             </>
           ) : (
-            <Copy>
-              Connect when you can to upload your own sets for review. You can
-              keep your workout on this device without sharing or renewing a
-              subscription.
-            </Copy>
+            <Copy>{t("together:review.connect")}</Copy>
           )}
         </View>
       </Card>
@@ -138,16 +145,16 @@ export function TogetherRecoveryPresenter(p: TogetherRecoveryPresenterProps) {
       )}
       {saved ? (
         <Btn full disabled={p.busy || !p.available} onPress={p.onDone}>
-          Continue
+          {t("together:continue")}
         </Btn>
       ) : (
         <>
           <Btn full disabled={p.busy || !p.available} onPress={p.onReview}>
             {p.busy
-              ? "Working…"
+              ? t("together:review.working")
               : p.review
-                ? "Refresh review"
-                : "Review my result"}
+                ? t("together:review.refresh")
+                : t("together:review.mine")}
           </Btn>
           {p.review && (
             <Btn
@@ -156,7 +163,7 @@ export function TogetherRecoveryPresenter(p: TogetherRecoveryPresenterProps) {
               disabled={p.busy || !p.available}
               onPress={p.onSave}
             >
-              Save reviewed result
+              {t("together:review.save")}
             </Btn>
           )}
           {p.onDiscard && (
@@ -167,13 +174,10 @@ export function TogetherRecoveryPresenter(p: TogetherRecoveryPresenterProps) {
               disabled={p.busy}
               onPress={p.onDiscard}
             >
-              Discard without saving
+              {t("together:discard")}
             </Btn>
           )}
-          <Copy>
-            Each athlete saves their own result. A peer receipt does not mean it
-            has reached your account.
-          </Copy>
+          <Copy>{t("together:review.everyone")}</Copy>
         </>
       )}
     </View>

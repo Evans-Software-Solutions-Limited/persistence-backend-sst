@@ -17,6 +17,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "expo-router";
+import {
+  currentLanguage,
+  parseTypedNumber as parseIn,
+} from "@persistence/i18n";
 
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useDashboard } from "@/ui/hooks/useDashboard";
@@ -34,7 +38,12 @@ import {
   type FuelCalculatorInputs,
 } from "@/state/fuel-calculator-inputs";
 import { useAuth } from "@/ui/hooks/useAuth";
-import { computeAge, localDayISO, preferredVolumeUnit } from "@/shared/utils";
+import {
+  computeAge,
+  localDayISO,
+  plainNumber,
+  preferredVolumeUnit,
+} from "@/shared/utils";
 import {
   computeFuelTargetsPreview,
   computeManualFuelTargetsPreview,
@@ -48,13 +57,34 @@ import {
   type MacroSplit,
 } from "@/domain/services/nutrition.service";
 import { useFuelProfileEditor } from "@/ui/hooks/useFuelProfileEditor";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 import { FuelProfileEditor } from "@/ui/presenters/FuelProfileEditor";
 import { WeighInSheetContainer } from "./WeighInSheetContainer";
 import { FuelTargetsPresenter } from "@/ui/presenters/FuelTargetsPresenter";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 const DEFAULT_WATER_CUPS = 8;
 const DEFAULT_GOAL = 0;
 const DEFAULT_MACRO_MODE: MacroPresetMode = "recommended";
+
+/** The typed kcal as the device keeps it: as English writes it. */
+function storedKcalText(text: string): string {
+  if (currentLanguage() === "en") return text;
+  const value = parseTypedNumber(text);
+  return value === null ? text : String(value);
+}
+
+/**
+ * A kept kcal as the language on screen writes it. Kept text is read as
+ * English: older saves hold what was typed in English, such as "2,000".
+ */
+function shownKcalText(stored: string): string {
+  if (currentLanguage() === "en") return stored;
+  const value = parseIn(stored, "en");
+  return value === null ? stored : plainNumber(value);
+}
 
 /**
  * `onboarding` marks the `(onboarding)/fuel-targets` mount. The root layout
@@ -67,7 +97,9 @@ const DEFAULT_MACRO_MODE: MacroPresetMode = "recommended";
 export function FuelTargetsContainer({
   onboarding = false,
 }: { onboarding?: boolean } = {}) {
+  const t = useT();
   const router = useRouter();
+  const leaveAfterSave = useLeaveAfterSave();
   const userId = useAuth().session?.userId ?? null;
   const profilePage = useProfilePage();
   // Device-QA #5/#7 — the water goal's display unit follows the user's
@@ -100,6 +132,7 @@ export function FuelTargetsContainer({
   // the weigh-in fields (PR #144): deriving the input's value from a parsed
   // number makes the field impossible to clear mid-edit.
   const [manualKcalText, setManualKcalText] = useState("");
+  useRewriteNumbers((again) => setManualKcalText(again));
   const [macroMode, setMacroMode] =
     useState<MacroPresetMode>(DEFAULT_MACRO_MODE);
   const [customSplit, setCustomSplit] = useState<MacroSplit>(
@@ -107,7 +140,7 @@ export function FuelTargetsContainer({
   );
   const [waterCups, setWaterCups] = useState(DEFAULT_WATER_CUPS);
   const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   // PER-97 — reopen on the inputs the athlete last saved. The device record
   // (activity, goal, calorie mode, split) wins; without one (another device,
@@ -129,7 +162,7 @@ export function FuelTargetsContainer({
       setActivityId(saved.activityId);
       setGoal(saved.goal);
       setCalorieMode(saved.calorieMode);
-      setManualKcalText(saved.manualKcalText);
+      setManualKcalText(shownKcalText(saved.manualKcalText));
       setMacroMode(saved.macroMode);
       setCustomSplit(saved.customSplit);
     });
@@ -145,8 +178,23 @@ export function FuelTargetsContainer({
     setMacroMode(restored.macroMode);
     if (restored.customSplit) setCustomSplit(restored.customSplit);
   }, [storedInputs, target.data]);
+  // Save shows once the athlete changes something on this screen, details
+  // included (PER-242, canvas FA10). Numbers that merely differ from the saved
+  // target don't count: a coach may have set it, or another device, and saving
+  // unprompted would replace theirs with this calculator's. The exception is a
+  // first target, once the server confirms there is none; a failed read
+  // doesn't, since one may exist.
+  const [edited, setEdited] = useState(false);
+  const markEdited = useCallback(() => setEdited(true), []);
+  const hasNoTarget =
+    target.data === null &&
+    !target.isRefreshing &&
+    !target.isStale &&
+    target.error === null;
+  const hasChanges = edited || hasNoTarget;
   const touchInputs = useCallback(() => {
     inputsTouchedRef.current = true;
+    setEdited(true);
   }, []);
 
   // One-shot: carry over the water goal from an existing target once it's
@@ -169,6 +217,7 @@ export function FuelTargetsContainer({
 
   const onWaterCupsChange = useCallback((cups: number) => {
     waterHydratedRef.current = true;
+    setEdited(true);
     setWaterCups(cups);
   }, []);
 
@@ -189,16 +238,14 @@ export function FuelTargetsContainer({
   const quickProfile = useFuelProfileEditor(
     profile,
     latestWeightKg ?? profile?.weightKg ?? null,
+    markEdited,
   );
   const age = computeAge(quickProfile.profile?.dateOfBirth ?? null);
   const gender = quickProfile.profile?.gender ?? null;
   const heightCm = quickProfile.profile?.heightCm ?? null;
   const weightKg = quickProfile.weightKg;
 
-  const manualKcal = useMemo(() => {
-    const parsed = parseFloat(manualKcalText);
-    return Number.isNaN(parsed) ? null : parsed;
-  }, [manualKcalText]);
+  const manualKcal = parseTypedNumber(manualKcalText);
 
   const preview = useMemo(
     () =>
@@ -240,7 +287,7 @@ export function FuelTargetsContainer({
       touchInputs();
       if (mode === "manual" && manualKcalText === "") {
         const seed = preview.kcal ?? target.data?.dailyKcal ?? null;
-        if (seed !== null) setManualKcalText(String(seed));
+        if (seed !== null) setManualKcalText(plainNumber(seed));
       }
       setCalorieMode(mode);
     },
@@ -316,17 +363,18 @@ export function FuelTargetsContainer({
   }, [onboarding, router]);
 
   const onSave = useCallback(async () => {
-    // Guarded by the presenter's disabled Save button too (incomplete
-    // profile / invalid split), but re-checked here since this is the actual
+    // Guarded by the presenter too (no Save bar without a change; Save is
+    // disabled on an incomplete profile / invalid split), but re-checked here since this is the actual
     // write boundary.
     if (
+      !hasChanges ||
       preview.kcal === null ||
       preview.macroGrams === null ||
       !macroSplitSumsTo100(preview.macroSplit)
     )
       return;
     setIsSaving(true);
-    setErrorMessage(null);
+    setSaveFailed(false);
     try {
       const result = await setTargets(
         {
@@ -340,7 +388,7 @@ export function FuelTargetsContainer({
         localDayISO(),
       );
       if (result === null) {
-        setErrorMessage("Couldn't save your targets. Please try again.");
+        setSaveFailed(true);
         return;
       }
       // PER-97 — remember the inputs behind these targets for the next open.
@@ -349,7 +397,7 @@ export function FuelTargetsContainer({
           activityId,
           goal,
           calorieMode,
-          manualKcalText,
+          manualKcalText: storedKcalText(manualKcalText),
           macroMode,
           customSplit,
         });
@@ -359,16 +407,18 @@ export function FuelTargetsContainer({
       // next cold start. Same mechanism the Scan/QuickAdd/Snap sheets and
       // recipe/meal logging already use.
       notifyFuelMutated();
-      router.back();
+      leaveAfterSave(() => router.back());
     } finally {
       setIsSaving(false);
     }
   }, [
+    hasChanges,
     preview,
     waterCups,
     macroMode,
     setTargets,
     notifyFuelMutated,
+    leaveAfterSave,
     router,
     userId,
     activityId,
@@ -387,7 +437,8 @@ export function FuelTargetsContainer({
     <FuelTargetsPresenter
       isLoadingInitial={isLoadingInitial}
       isSaving={isSaving}
-      errorMessage={errorMessage}
+      hasChanges={hasChanges}
+      errorMessage={saveFailed ? t("fuel:targets.saveFailed") : null}
       onCancel={onCancel}
       onSave={() => void onSave()}
       trainerName={target.data?.setByName ?? null}
@@ -404,7 +455,10 @@ export function FuelTargetsContainer({
           <WeighInSheetContainer
             visible
             onClose={quickProfile.close}
-            onSaved={body.reload}
+            onSaved={() => {
+              markEdited();
+              body.reload();
+            }}
           />
         ) : quickProfile.editor ? (
           <FuelProfileEditor

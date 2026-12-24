@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
@@ -8,7 +9,8 @@ import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { DateCalendarModal } from "@/ui/components/DatePickerField";
 import { IconChevronR } from "@/ui/components/icons";
 import { PLAN_NAME_MAX } from "@/domain/models/nutritionPlans";
-import { BackBtn, Eyebrow, PlanTopBar, SheetTitle } from "./PlanChrome";
+import { Eyebrow, SheetTitle } from "./PlanChrome";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <NewPlanPresenter> — canvas N28 "New plan" (PER-133): Name, Target (the
@@ -132,30 +134,26 @@ export function NewPlanPresenter({
   onClosePlanPicker,
   testID = "new-plan",
 }: NewPlanProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <PlanTopBar
-        left={<BackBtn onPress={onBack} testID={`${testID}-back`} />}
-        eyebrow="New plan"
-      />
+    <ScreenShell
+      template="pushed"
+      title={t("fuel:planNew.title")}
+      onBack={onBack}
+      backTestID={`${testID}-back`}
+      testID={testID}
+    >
       <KeyboardAwareScroll
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 140,
+        }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text
-          fontFamily="$display"
-          fontSize={30}
-          lineHeight={36}
-          fontWeight="800"
-          letterSpacing={-0.8}
-          color="$text"
-          accessibilityRole="header"
-        >
-          New plan
-        </Text>
-        <Text fontFamily="$body" fontSize={14} color="$text2" marginTop={6}>
-          A plan is a set of meals for a kind of day.
+        <Text fontFamily="$body" fontSize={14} color="$text2">
+          {t("fuel:planNew.intro")}
         </Text>
 
         <View marginTop={12}>
@@ -173,16 +171,16 @@ export function NewPlanPresenter({
               fontWeight="500"
               color="$text"
             >
-              Name
+              {t("fuel:planNew.name")}
             </Text>
             <TextInput
               value={name}
               onChangeText={onName}
               maxLength={PLAN_NAME_MAX}
-              placeholder="Name your plan"
+              placeholder={t("fuel:planNew.namePlaceholder")}
               placeholderTextColor="#8A8A98"
               returnKeyType="done"
-              accessibilityLabel="Name"
+              accessibilityLabel={t("fuel:planNew.name")}
               testID={`${testID}-name`}
               style={{
                 height: 40,
@@ -199,10 +197,12 @@ export function NewPlanPresenter({
             />
           </View>
           <Row
-            title="Target"
-            sub="Opens your targets calculator"
+            title={t("fuel:planNew.target")}
+            sub={t("fuel:planNew.targetSub")}
             onPress={onTarget}
-            accessibilityLabel={`Target: ${targetValue}. Opens your targets calculator`}
+            accessibilityLabel={t("fuel:planNew.targetLabel", {
+              value: targetValue,
+            })}
             testID={`${testID}-target`}
             right={
               <View flexDirection="row" alignItems="center" gap={6}>
@@ -219,10 +219,12 @@ export function NewPlanPresenter({
             }
           />
           <Row
-            title="Meals"
+            title={t("fuel:planNew.meals")}
             sub={mealsText}
             onPress={onEditMeals}
-            accessibilityLabel={`Meals: ${mealsText}. Edit meals`}
+            accessibilityLabel={t("fuel:planNew.mealsLabel", {
+              meals: mealsText,
+            })}
             testID={`${testID}-meals`}
             right={
               <Text
@@ -231,14 +233,17 @@ export function NewPlanPresenter({
                 fontWeight="600"
                 color="$primary"
               >
-                Edit
+                {t("fuel:planNew.edit")}
               </Text>
             }
           />
         </View>
 
-        <Eyebrow marginTop={22}>Start from</Eyebrow>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Start from">
+        <Eyebrow marginTop={22}>{t("fuel:planNew.startFrom")}</Eyebrow>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t("fuel:planNew.startFrom")}
+        >
           {options.map((o) => (
             <Pressable
               key={o.key}
@@ -305,7 +310,7 @@ export function NewPlanPresenter({
                       fontWeight="600"
                       color="$gold"
                     >
-                      Premium+
+                      {t("fuel:planUnit.premiumPlus")}
                     </Text>
                   </View>
                 ) : null}
@@ -340,7 +345,7 @@ export function NewPlanPresenter({
         maximumDate={maxDay}
         onSelectDate={onPickDay}
         onClose={onCloseCalendar}
-        label="A day you logged"
+        label={t("fuel:planNew.loggedDay")}
         testID={`${testID}-calendar`}
       />
 
@@ -351,7 +356,7 @@ export function NewPlanPresenter({
         testID={`${testID}-plans`}
       >
         <View>
-          <SheetTitle>Your plans</SheetTitle>
+          <SheetTitle>{t("fuel:planNew.yourPlans")}</SheetTitle>
           {plans.map((p) => (
             <Row
               key={p.id}
@@ -365,6 +370,6 @@ export function NewPlanPresenter({
           ))}
         </View>
       </BottomSheet>
-    </View>
+    </ScreenShell>
   );
 }

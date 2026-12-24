@@ -25,6 +25,7 @@ import {
   skipOnboardingWithReferralCancellation,
   SubscriptionSelectionContainer,
 } from "@/ui/containers/SubscriptionSelectionContainer";
+import { settleDelay } from "../../../../__tests__/settle";
 
 // CI runners are markedly slower than local — async `waitFor` chains
 // across React Query providers + AdapterProvider can exceed Jest's
@@ -503,6 +504,33 @@ describe("SubscriptionSelectionContainer", () => {
     const okButton = successAlert?.[2]?.find((b) => b.text === "OK");
     okButton?.onPress?.();
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("left while cancelling: OK doesn't leave the page opened next", async () => {
+    const { adapters, api } = makeAdapters();
+    api.mySubscription = freeSub({
+      subscriptionId: "us_1",
+      tierName: "premium",
+      paymentStatus: "active",
+      billingCycle: "monthly",
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    });
+    render(
+      <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+        <SubscriptionSelectionContainer />
+      </Wrapper>,
+    );
+    fireEvent.press(await screen.findByTestId("cancel-subscription-button"));
+    mockBack.mockClear();
+    fireEvent.press(await screen.findByTestId("cancel-modal-confirm"));
+    screen.unmount();
+    await settleDelay(50);
+    expect(api.cancelSubscriptionCalls).toBe(1);
+    const done = alertSpy.mock.calls.find(
+      ([title]) => title === "Subscription Cancelled",
+    );
+    done?.[2]?.find((b) => b.text === "OK")?.onPress?.();
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it("cancel modal dismiss closes the modal without firing cancelSubscription", async () => {

@@ -1,3 +1,6 @@
+import { currentLanguage, t } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
+import { weekdayName as dayName } from "../lib/schedule";
 import type {
   AttendeeStatus,
   CoachSession,
@@ -12,12 +15,14 @@ import type {
 
 const DAY_MS = 86_400_000;
 
-export const KIND_LABEL: Record<SessionKind, string> = {
-  in_person: "In person",
-  video: "Video call",
-  check_in_call: "Check-in call",
-  own_training: "Your training",
-};
+const KIND_KEY = {
+  in_person: "webCoach:say.inPerson",
+  video: "webCoach:calendar.video",
+  check_in_call: "webCoach:calendar.checkInCall",
+  own_training: "webCoach:calendar.ownTraining",
+} as const;
+
+export const kindLabel = (kind: SessionKind) => t(KIND_KEY[kind]);
 
 /** Legend colours from the canvas (C4a). */
 export const KIND_TONE: Record<SessionKind | "forms", string> = {
@@ -28,22 +33,23 @@ export const KIND_TONE: Record<SessionKind | "forms", string> = {
   forms: "#8a8a98",
 };
 
-export const LEGEND: { key: SessionKind | "forms"; label: string }[] = [
-  { key: "in_person", label: "In person" },
-  { key: "video", label: "Video call" },
-  { key: "check_in_call", label: "Check-in call" },
-  { key: "own_training", label: "Your training" },
-  { key: "forms", label: "Forms due" },
-];
+export const LEGEND = [
+  { key: "in_person", labelKey: KIND_KEY.in_person },
+  { key: "video", labelKey: KIND_KEY.video },
+  { key: "check_in_call", labelKey: KIND_KEY.check_in_call },
+  { key: "own_training", labelKey: KIND_KEY.own_training },
+  { key: "forms", labelKey: "webCoach:calendar.formsDue" },
+] as const;
 
-export const STATUS_LABEL: Record<AttendeeStatus, string> = {
-  invited: "Invited",
-  accepted: "Accepted",
-  declined: "Declined",
-  cancelled: "Cancelled",
-};
+const STATUS_KEY = {
+  invited: "webCoach:calendar.invited",
+  accepted: "webCoach:calendar.accepted",
+  declined: "webCoach:calendar.declined",
+  cancelled: "webCoach:calendar.cancelled",
+} as const;
 
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const statusLabel = (status: AttendeeStatus) => t(STATUS_KEY[status]);
+
 const MONTH = [
   "Jan",
   "Feb",
@@ -102,24 +108,47 @@ export function isoWeek(d: Date): number {
   return Math.ceil(((t.getTime() - yearStart) / DAY_MS + 1) / 7);
 }
 
+/** "27 Oct"; German "27. Okt.". */
+function dayMonth(d: Date): string {
+  const locale = displayLocale();
+  return locale
+    ? d.toLocaleDateString(locale, { day: "numeric", month: "short" })
+    : `${d.getDate()} ${MONTH[d.getMonth()]}`;
+}
+
 /** "Week 44 · 27 Oct – 2 Nov". */
 export function weekTitle(start: Date): string {
   const end = addDays(start, 6);
-  return `Week ${isoWeek(start)} · ${start.getDate()} ${MONTH[start.getMonth()]} – ${end.getDate()} ${MONTH[end.getMonth()]}`;
+  return t("webCoach:calendar.weekTitle", {
+    week: isoWeek(start),
+    from: dayMonth(start),
+    to: dayMonth(end),
+  });
 }
 
 /** "Mon 27" (C4a column heads). */
 export function dayHead(d: Date): string {
-  return `${WEEKDAY[d.getDay()]} ${d.getDate()}`;
+  return t("webCoach:calendar.dayHead", {
+    weekday: weekdayName(d),
+    day: d.getDate(),
+  });
 }
 
 /** "Thu 30 Oct". */
 export function longDay(d: Date): string {
-  return `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()]}`;
+  const locale = displayLocale();
+  return locale
+    ? d.toLocaleDateString(locale, {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      })
+    : `${weekdayName(d)} ${dayMonth(d)}`;
 }
 
+/** "Mon", for a date (`dayName` counts 1 as Monday). */
 export function weekdayName(d: Date): string {
-  return WEEKDAY[d.getDay()]!;
+  return dayName(((d.getDay() + 6) % 7) + 1, "abbr");
 }
 
 export function sameDay(a: Date, b: Date): boolean {
@@ -128,17 +157,18 @@ export function sameDay(a: Date, b: Date): boolean {
 
 /** "45 min", "1 h", "1 h 30 min". */
 export function lengthLabel(min: number): string {
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  if (min < 60) return t("webCoach:calendar.minutes", { minutes: min });
+  const hours = Math.floor(min / 60);
+  const minutes = min % 60;
+  return minutes
+    ? t("webCoach:calendar.hoursMinutes", { hours, minutes })
+    : t("webCoach:calendar.hours", { hours });
 }
 
 /** "15 min", "2 h", "1 day". */
 export function reminderLabel(min: number): string {
   if (min % 1440 === 0) {
-    const d = min / 1440;
-    return `${d} day${d === 1 ? "" : "s"}`;
+    return t("webCoach:calendar.days", { count: min / 1440 });
   }
   return lengthLabel(min);
 }
@@ -150,22 +180,31 @@ export function bookedAttendees(s: CoachSession) {
 
 /** Block title: the client, a group, or "Your training". */
 export function sessionTitle(s: CoachSession): string {
-  if (s.kind === "own_training") return KIND_LABEL.own_training;
+  if (s.kind === "own_training") return kindLabel("own_training");
   const people = bookedAttendees(s);
   if (people.length === 1) return people[0]!.name;
-  if (people.length > 1) return `Group · ${people.length} booked`;
-  return KIND_LABEL[s.kind];
+  if (people.length > 1) {
+    return t("webCoach:calendar.group", { count: people.length });
+  }
+  return kindLabel(s.kind);
 }
 
 /** Block subtitle: "In person · Studio A", "Upper A", "Video call · declined". */
 export function sessionSubtitle(s: CoachSession): string {
-  if (s.cancelledAt) return `Cancelled · ${KIND_LABEL[s.kind].toLowerCase()}`;
-  if (s.kind === "own_training") return s.workout?.name ?? "Training";
-  const parts: string[] = [KIND_LABEL[s.kind]];
+  if (s.cancelledAt) {
+    const name = kindLabel(s.kind);
+    // German nouns keep their capital.
+    const kind = currentLanguage() === "en" ? name.toLowerCase() : name;
+    return t("webCoach:calendar.cancelledKind", { kind });
+  }
+  if (s.kind === "own_training") {
+    return s.workout?.name ?? t("webCoach:say.training");
+  }
+  const parts: string[] = [kindLabel(s.kind)];
   if (s.kind === "in_person" && s.location) parts.push(s.location);
   const people = bookedAttendees(s);
   if (people.length === 1 && people[0]!.status === "declined") {
-    parts.push("declined");
+    parts.push(t("webCoach:calendar.declinedNote"));
   }
   return parts.join(" · ");
 }
@@ -205,7 +244,7 @@ export function groupFormsDue(forms: FormDue[]): FormsDueGroup[] {
 }
 
 export function clientsLabel(n: number): string {
-  return `${n} client${n === 1 ? "" : "s"}`;
+  return t("webCoach:calendar.clients", { count: n });
 }
 
 /** Hours shown on the grid: 06:00–21:00, widened to fit what's booked. */

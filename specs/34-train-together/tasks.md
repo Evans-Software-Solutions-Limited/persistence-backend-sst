@@ -120,3 +120,15 @@ Earlier T0–T7 items remain historical and unchecked; use this superseding chec
 - [x] One bounded authenticated foreground reconnect; lifecycle cancellation tests.
 - [x] Ten-minute heartbeat simulation, focused coverage and phone-width layout evidence.
 - [ ] Two-phone staging acceptance and exact 09:42 disconnect attribution.
+
+### One-phone partner workouts, backend (D18 / PER-253)
+
+- [x] Tables, notification type and rollbacks (AC21–25).
+- [x] Send, waiting list, read, accept, decline and sender status (AC21–24).
+- [x] Logging switch, mute, previous-numbers permission and gated read (AC25).
+- [x] Partner list flag; block and remove clean-up (AC25).
+- [x] Reminder and expiry sweep with alarms (AC23).
+- [x] App, partner's side: requests, waiting list, review, settings, Home
+      ([frontend brief](../milestones/TRAIN-TOGETHER/ONE-PHONE-FRONTEND-BRIEF.md), PER-254).
+- [ ] App, athlete's side: partner list, one-phone logging, hand-over ratings, send outbox, statuses (PER-254).
+- [ ] Staging acceptance with two and four accounts.

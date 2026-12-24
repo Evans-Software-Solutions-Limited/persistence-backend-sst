@@ -10,6 +10,7 @@ import {
   setRowView,
   showingOffline,
 } from "./coachPhotoViews";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * C3.4b Photos tab on the client page (PER-138): the latest set, then the
@@ -23,6 +24,7 @@ export function ClientPhotosContainer(p: {
   /** Bumped by the page's pull-to-refresh. */
   refreshKey?: number;
 }) {
+  useLanguage(); // The services below give text in it.
   const router = useRouter();
   const online = useOnlineStatus();
   const photos = useCoachClientPhotos(p.clientId, {

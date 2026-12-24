@@ -37,6 +37,11 @@ import {
   type AthleteStatus,
   type CoachView,
 } from "./requestsRepository";
+import { withAnswerTranslations } from "../../translation/clientTextReads";
+import {
+  withFormHistoryTranslations,
+  withFormRequestTranslations,
+} from "../../translation/coachTextReads";
 
 /**
  * PER-116 (BE-C1, design C D3): coach forms library, send rules, per-client
@@ -547,7 +552,14 @@ export const coachClientFormsHandler = authed()
         cursor: ctx.query.cursor,
         limit: ctx.query.limit,
       });
-      return { data: page.responses, nextCursor: page.nextCursor };
+      return {
+        data: await withAnswerTranslations(
+          scoped.view.trainerId,
+          scoped.view.clientId,
+          page.responses,
+        ),
+        nextCursor: page.nextCursor,
+      };
     },
     {
       params: t.Object({ clientId: uuid }),
@@ -579,7 +591,12 @@ export const coachClientFormsHandler = authed()
         ctx.set.status = 404;
         return { code: "response_not_found", message: "Response not found" };
       }
-      return { data: response };
+      const [data] = await withAnswerTranslations(
+        scoped.view.trainerId,
+        scoped.view.clientId,
+        [response],
+      );
+      return { data };
     },
     {
       params: t.Object({ clientId: uuid, id: uuid }),
@@ -615,10 +632,11 @@ export const athleteFormRequestsHandler = authed()
           message: "status must be pending and/or missed",
         };
       }
-      const result = await listAthleteRequests(getUser(ctx).sub, wanted, since);
+      const userId = getUser(ctx).sub;
+      const result = await listAthleteRequests(userId, wanted, since);
       return {
         data: {
-          requests: result.requests,
+          requests: await withFormRequestTranslations(userId, result.requests),
           ...(since ? { deletedIds: result.deletedIds } : {}),
           asOf: result.asOf,
         },
@@ -648,7 +666,7 @@ export const athleteFormRequestsHandler = authed()
       ]);
       return {
         data: {
-          items: history.items,
+          items: await withFormHistoryTranslations(userId, history.items),
           paused,
           nextCursor: history.nextCursor,
           asOf: history.asOf,

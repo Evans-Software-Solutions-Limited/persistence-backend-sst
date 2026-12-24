@@ -1,12 +1,15 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useAcceptInviteCode } from "@/ui/hooks/useTrainerInviteCodes";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { usePendingInvite } from "@/state/pending-invite";
 import { useUserMode } from "@/state/user-mode";
 import { CONSENT_VERSION, PRIVACY_POLICY_URL } from "@/domain/models/consent";
@@ -30,6 +33,7 @@ import {
 import { AcceptInvitePresenter } from "@/ui/presenters/AcceptInvitePresenter";
 import { InvitePreviewPresenter } from "@/ui/presenters/InvitePreviewPresenter";
 import { coachInitials } from "@/ui/presenters/coaching/coachingKit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <AcceptInviteContainer> — the athlete's invite flow (PER-126, APP-A3):
@@ -52,7 +56,9 @@ import { coachInitials } from "@/ui/presenters/coaching/coachingKit";
  * accept; the athlete can change them later from the Coach tab.
  */
 export function AcceptInviteContainer() {
+  const t = useT();
   const router = useRouter();
+  const leaveAfterSave = useLeaveAfterSave();
   const params = useLocalSearchParams<{ code?: string }>();
   const { api, storage } = useAdapters();
   const { session } = useAuth();
@@ -78,7 +84,8 @@ export function AcceptInviteContainer() {
   const areas = consentForm.watch("areas");
   const [isLooking, setIsLooking] = useState(false);
   const [preview, setPreview] = useState<InvitePreview | null>(null);
-  const [acceptError, setAcceptError] = useState("");
+  const [acceptError, setAcceptError] =
+    useState<AcceptInviteCodeApiError | null>(null);
   const [expired, setExpired] = useState(false);
   // Accepted, still loading the coach before leaving: keep Accept disabled so
   // a second tap can't re-submit (Inspector Brad, #547).
@@ -105,7 +112,7 @@ export function AcceptInviteContainer() {
         setPreview(result.value);
         // The ticks reset for every preview.
         consentForm.reset({ agreed: false, areas: { ...NOTHING_SHARED } });
-        setAcceptError("");
+        setAcceptError(null);
         setExpired(false);
         return;
       }
@@ -162,7 +169,7 @@ export function AcceptInviteContainer() {
         setExpired(true);
         return;
       }
-      setAcceptError("");
+      setAcceptError(null);
       const result = await accept.mutate(
         code.trim(),
         true,
@@ -173,13 +180,13 @@ export function AcceptInviteContainer() {
       if (result.ok) {
         const data = result.value;
         if (data.relationshipStatus === "active") {
-          // Personal code: connected now. Load the coach before landing on the
-          // Coach tab, which only shows while someone coaches you.
+          // Personal code: connected now. Load the coach before landing on
+          // Train › Plan, which only shows while someone coaches you.
           setFinishing(true);
           await myCoaches.refresh({ silent: true });
-          // The Coach tab exists only once the coach is cached (every
+          // Plan shows the coach only once they're cached (every
           // `useMyCoaches` re-reads synchronously on write). If that read
-          // failed, land on You rather than be bounced Home by the tab guard.
+          // failed, land on You.
           const userId = session?.userId;
           const cached = userId ? storage.getCachedMyCoaches(userId) : null;
           const hasCoach =
@@ -188,22 +195,29 @@ export function AcceptInviteContainer() {
             ) ?? false;
           // Open on the coach just accepted (with an existing coach it would be
           // the last chip), as a fresh navigation (Inspector Brad, #547).
-          // The Coach tab is athlete-mode only; a trainer still in coach mode
+          // Train is athlete-mode only; a trainer still in coach mode
           // (QR / deep link) would be bounced Home too (Inspector Brad, #547).
-          router.replace(
-            hasCoach && useUserMode.getState().mode === "athlete"
-              ? `/(app)/(tabs)/coach?coachId=${encodeURIComponent(data.relationshipId)}&nav=${Date.now()}`
-              : "/(app)/(tabs)/you",
+          leaveAfterSave(() =>
+            router.replace(
+              (hasCoach && useUserMode.getState().mode === "athlete"
+                ? trainPlanRoute({ coachId: data.relationshipId })
+                : "/(app)/(tabs)/you") as never,
+            ),
           );
-          Alert.alert(`You're connected with ${data.trainerName}`);
+          Alert.alert(t("coach:join.connected", { name: data.trainerName }));
           return;
         }
         // General code (or a backend without `relationshipStatus`): the coach
         // still has to accept.
         Alert.alert(
-          "Request sent",
-          `Request sent to ${data.trainerName} — awaiting their acceptance.`,
-          [{ text: "OK", onPress: onBack }],
+          t("coach:join.sentTitle"),
+          t("coach:join.sentBody", { name: data.trainerName }),
+          [
+            {
+              text: t("coach:words.ok"),
+              onPress: () => leaveAfterSave(onBack),
+            },
+          ],
         );
         return;
       }
@@ -212,9 +226,7 @@ export function AcceptInviteContainer() {
         setExpired(true);
         return;
       }
-      setAcceptError(
-        acceptErrorCopy(result.error, firstName(preview.coach.name)),
-      );
+      setAcceptError(result.error);
     },
     [
       preview,
@@ -226,6 +238,8 @@ export function AcceptInviteContainer() {
       onBack,
       session,
       storage,
+      leaveAfterSave,
+      t,
     ],
   );
 
@@ -244,7 +258,11 @@ export function AcceptInviteContainer() {
         isSubmitting={accept.isPending || finishing}
         isOffline={!online}
         isExpired={expired}
-        errorMessage={acceptError}
+        errorMessage={
+          acceptError
+            ? acceptErrorCopy(acceptError, firstName(preview.coach.name))
+            : ""
+        }
         onToggleAgree={onToggleAgree}
         onAccept={() => void consentForm.handleSubmit(handleAccept)()}
         onCancel={onCancelPreview}
@@ -270,24 +288,20 @@ function isPastExpiry(p: InvitePreview): boolean {
   return new Date(p.expiresAt).getTime() <= Date.now();
 }
 
-const OFFLINE_LOOKUP = "You're offline. Entering a code needs a connection.";
-const OFFLINE_ACCEPT = "You're offline. Accepting needs a connection.";
-const RATE_LIMITED = "Too many tries. Wait a while, then try again.";
-
 function isConnectionError(e: AcceptInviteCodeApiError): boolean {
   return e.code === "network" || e.code === "timeout";
 }
 
 /** Inline copy for a failed code lookup. */
 export function previewErrorCopy(e: AcceptInviteCodeApiError): string {
-  if (isConnectionError(e)) return OFFLINE_LOOKUP;
+  if (isConnectionError(e)) return t("coach:join.offline");
   switch (e.acceptCode) {
     case "invalid_code":
-      return "Invalid or expired code. Ask your coach for a new one.";
+      return t("coach:join.invalid");
     case "rate_limited":
-      return RATE_LIMITED;
+      return t("coach:join.acceptTooMany");
     default:
-      return e.message || "Couldn't check the code. Please try again.";
+      return e.message || t("coach:join.checkFailed");
   }
 }
 
@@ -296,24 +310,24 @@ export function acceptErrorCopy(
   e: AcceptInviteCodeApiError,
   coachFirstName: string,
 ): string {
-  if (isConnectionError(e)) return OFFLINE_ACCEPT;
+  if (isConnectionError(e)) return t("coach:join.acceptOffline");
   switch (e.acceptCode) {
     case "invalid_code":
-      return `This code no longer works. Ask ${coachFirstName} for a new one.`;
+      return t("coach:join.stopped", { name: coachFirstName });
     case "coach_client_limit_reached":
-      return "This coach's client list is full.";
+      return t("coach:join.full");
     case "exists":
-      return "You're already connected to this coach.";
+      return t("coach:join.already");
     case "code_already_used":
-      return "This code has already been used.";
+      return t("coach:join.used");
     case "self_invite":
-      return "You can't use your own code.";
+      return t("coach:join.own");
     case "rate_limited":
-      return RATE_LIMITED;
+      return t("coach:join.acceptTooMany");
     case "consent_required":
       // Unreachable from this screen (Accept needs the tick), typed defensively.
-      return "Please confirm you agree to share your data.";
+      return t("coach:forms.consent");
     default:
-      return e.message || "Couldn't accept the invite. Please try again.";
+      return e.message || t("coach:join.acceptFailed");
   }
 }

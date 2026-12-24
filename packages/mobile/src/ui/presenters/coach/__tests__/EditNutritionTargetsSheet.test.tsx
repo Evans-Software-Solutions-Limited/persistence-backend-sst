@@ -1,4 +1,8 @@
 import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
+import {
   act,
   fireEvent,
   render,
@@ -91,6 +95,7 @@ beforeEach(() => {
 describe("parseTargetField", () => {
   it("parses whole numbers, rejects blank/negative/decimals", () => {
     expect(parseTargetField("2400")).toBe(2400);
+    expect(parseTargetField("2,400")).toBe(2400);
     expect(parseTargetField("0")).toBe(0);
     expect(parseTargetField("")).toBeNull();
     expect(parseTargetField("  ")).toBeNull();
@@ -410,5 +415,48 @@ describe("EditNutritionTargetsSheet", () => {
     expect(weightKgFromInput("80", "kg")).toBe(80);
     expect(weightKgFromInput("176.37", "lb")).toBeCloseTo(80, 2);
     expect(weightKgFromInput("", "lb")).toBeNull();
+  });
+});
+
+describe("EditNutritionTargetsSheet in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("follows the language, and an open field keeps its number", async () => {
+    const { adapters, api } = makeAdapters();
+    act(() =>
+      useEditNutritionTargetsSheet.getState().openSheet("c-1", {
+        dailyKcal: 2000,
+        proteinG: 150,
+        carbsG: 200,
+        fatG: 60,
+        waterCups: 10,
+      } as never),
+    );
+    const v = render(
+      <Wrapper adapters={adapters}>
+        <EditNutritionTargetsSheet />
+      </Wrapper>,
+    );
+    fireEvent.changeText(v.getByTestId("edit-target-waterCups"), "2.125");
+    expect(leftAfterGerman(v)).toEqual([]);
+    // German would read "2.125" as two thousand litres.
+    expect(v.getByTestId("edit-target-waterCups").props.value).toBe("2,125");
+    expect(v.getByText("Wasser · l / Tag")).toBeTruthy();
+    expect(v.getByText("Eiweiß · g / Tag")).toBeTruthy();
+    backToEnglish();
+    fireEvent.press(v.getByTestId("edit-nutrition-mode-calculator"));
+    expect(leftAfterGerman(v)).toEqual([]);
+    expect(v.getByText("Weiblich")).toBeTruthy();
+    const save = jest
+      .spyOn(api, "setClientNutritionTarget")
+      .mockResolvedValue({ ok: false, error: { kind: "api" } } as never);
+    backToEnglish();
+    fireEvent.press(v.getByTestId("edit-nutrition-mode-manual"));
+    await act(async () => {
+      fireEvent.press(v.getByText("Save targets"));
+    });
+    expect(save).toHaveBeenCalled();
+    expect(leftAfterGerman(v)).toEqual([]);
+    expect(v.getByText(/^Die Ziele konnten nicht/)).toBeTruthy();
   });
 });

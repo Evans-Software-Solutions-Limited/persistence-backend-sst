@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ScrollView } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
@@ -15,7 +15,8 @@ import { useMealQuickActions } from "@/ui/hooks/useMealQuickActions";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { usePlanSheets } from "@/state/plan-sheets";
-import { addDaysISO, localDayISO } from "@/shared/utils";
+import { addDaysISO, displayLocale, localDayISO } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import {
   defaultMealSlot,
   detectDailyGoalHit,
@@ -24,10 +25,12 @@ import {
   type EntryNameLookups,
 } from "@/domain/services";
 import {
-  FIRST_DAY_NOTE,
   copyYesterdayLabel,
   defaultUserMealIdForSlot,
+  displayDefaultName,
+  shownEntryName,
   entryPortionLabel,
+  firstDayNote,
   groupEntriesByUserMeal,
   isNewAccount,
   mealIdsWithEntries,
@@ -69,25 +72,35 @@ import {
  * Implements: specs/milestones/M9-nutrition/FRONTEND_BRIEF.md § <FuelContainer>
  */
 
-const DAY_LABEL = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
-const DAY_NAME = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
-
-/** "Fri 23 Oct" (canvas N1). */
+/** "Fri 23 Oct" (canvas N1); German keeps its comma, "Fr., 23. Okt.". */
 export function fuelDayLabel(iso: string): string {
-  return DAY_LABEL.format(new Date(`${iso}T12:00:00`)).replace(",", "");
+  const locale = displayLocale("en-GB");
+  const label = new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(`${iso}T12:00:00`));
+  return locale === "en-GB" ? label.replace(",", "") : label;
+}
+
+function macroColumn(
+  label: MacroColumnVM["label"],
+  eatenG: number,
+  targetG: number,
+  color: string,
+): MacroColumnVM {
+  return { label, eatenG, targetG, color };
 }
 
 export function FuelContainer() {
+  const t = useT();
+  const locale = displayLocale("en-GB");
   const router = useRouter();
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTopOnTabPress(scrollRef);
 
   // The viewed day (QA-19). Starts on today; prev/next chevrons + the
@@ -210,12 +223,12 @@ export function FuelContainer() {
         return {
           key: meal.id,
           slot: meal.logSlot,
-          label: meal.name,
+          label: displayDefaultName(meal.name),
           kcal: totals.kcal,
           macroLine: mealMacroLine(totals),
           rows: inMeal.map((e) => ({
             id: e.id,
-            name: entryDisplayLabel(e, lookups),
+            name: shownEntryName(e, entryDisplayLabel(e, lookups)),
             sub: entryPortionLabel(
               e,
               e.foodId ? storage.getCachedFoodById(e.foodId) : null,
@@ -225,10 +238,12 @@ export function FuelContainer() {
           copyLabel: yesterdayMeals.has(meal.id)
             ? copyYesterdayLabel(meal.name)
             : undefined,
-          note: firstDay && index === 0 ? FIRST_DAY_NOTE : undefined,
+          note: firstDay && index === 0 ? firstDayNote() : undefined,
         };
       },
     );
+    // `t`: the names and lines above are in the language on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     data,
     lookups,
@@ -238,13 +253,15 @@ export function FuelContainer() {
     todayIso,
     yesterdayFuel,
     accountCreatedAt,
+    t,
   ]);
 
   // The week strip: each day's dot from the offline day cache.
   const week: WeekDayVM[] = useMemo(() => {
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
     return weekDaysFor(date).map((iso) => ({
       iso,
-      dayName: DAY_NAME.format(new Date(`${iso}T12:00:00`)),
+      dayName: weekday.format(new Date(`${iso}T12:00:00`)),
       dayNum: String(Number(iso.slice(8, 10))),
       state: weekDayState(
         iso,
@@ -259,7 +276,7 @@ export function FuelContainer() {
     }));
     // `sheetRev` re-reads the cache after a log from a sheet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date, todayIso, userId, storage, data, sheetRev]);
+  }, [date, todayIso, userId, storage, data, sheetRev, locale]);
 
   // The quick buttons on Log aim at the meal for the time of day.
   const quickMeal = useMemo(() => {
@@ -285,24 +302,19 @@ export function FuelContainer() {
 
   const macros: MacroColumnVM[] = useMemo(
     () => [
-      {
-        label: "Protein",
-        eatenG: consumed.proteinG,
-        targetG: target?.proteinG ?? 0,
-        color: MACRO_HEX.protein,
-      },
-      {
-        label: "Carbs",
-        eatenG: consumed.carbsG,
-        targetG: target?.carbsG ?? 0,
-        color: MACRO_HEX.carbs,
-      },
-      {
-        label: "Fat",
-        eatenG: consumed.fatG,
-        targetG: target?.fatG ?? 0,
-        color: MACRO_HEX.fat,
-      },
+      macroColumn(
+        "Protein",
+        consumed.proteinG,
+        target?.proteinG ?? 0,
+        MACRO_HEX.protein,
+      ),
+      macroColumn(
+        "Carbs",
+        consumed.carbsG,
+        target?.carbsG ?? 0,
+        MACRO_HEX.carbs,
+      ),
+      macroColumn("Fat", consumed.fatG, target?.fatG ?? 0, MACRO_HEX.fat),
     ],
     [consumed.proteinG, consumed.carbsG, consumed.fatG, target],
   );
@@ -370,9 +382,11 @@ export function FuelContainer() {
       const tapped = data
         ? flattenFuelEntries(data).find((e) => e.id === id)
         : undefined;
-      openFood(id, row?.name ?? "", tapped);
+      // The stored name: the view shows it in the language on screen.
+      const title = tapped ? entryDisplayLabel(tapped, lookups) : row?.name;
+      openFood(id, title ?? "", tapped);
     },
-    [slots, data, openFood],
+    [slots, data, lookups, openFood],
   );
 
   // Log · Plan · Meals (canvas N1). PER-133: Plan is the meal plans tab

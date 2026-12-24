@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -19,8 +20,8 @@ import { CoachSharingSection } from "@/ui/presenters/coaching/CoachSharingSectio
  * <CoachSharingContainer> — the Coach tab's "<coach> can see" rows (PER-212).
  * A react-hook-form over the six areas, seeded from the coach's current
  * sharing (`GET /users/me/coaching`), saved with
- * `PUT /clients/me/relationships/:id/sharing`. A save refreshes the coach
- * list so every screen reads the new choice; switching to another coach
+ * `PUT /clients/me/relationships/:id/sharing`. A save goes into the coach
+ * list, so every screen reads the new choice at once; switching to another coach
  * resets the rows to theirs. PER-239: every save sends `CONSENT_VERSION`,
  * the consent copy this build shows; the server logs it and stores Sleep
  * only from `v2-2026-12` or later.
@@ -29,8 +30,8 @@ export function CoachSharingContainer(p: {
   relationshipId: string;
   firstName: string;
   sharing: SharingAreas;
-  /** After a save, so the cached coach list carries the new areas. */
-  onSaved(): void;
+  /** After a save, with the areas the server kept, for the coach list. */
+  onSaved(areas: SharingAreas): void;
 }) {
   const { api } = useAdapters();
   const online = useOnlineStatus();
@@ -39,13 +40,13 @@ export function CoachSharingContainer(p: {
     defaultValues: { areas: { ...p.sharing } },
   });
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
 
   // Another coach, or the server's choice changed: start from theirs.
   const key = `${p.relationshipId}:${JSON.stringify(p.sharing)}`;
   useEffect(() => {
     form.reset({ areas: { ...p.sharing } });
-    setError("");
+    setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -71,7 +72,7 @@ export function CoachSharingContainer(p: {
     async (values: CoachSharingValues) => {
       if (!online) return;
       setIsSaving(true);
-      setError("");
+      setError(null);
       const result = await api.updateCoachSharing(
         p.relationshipId,
         values.areas,
@@ -80,10 +81,10 @@ export function CoachSharingContainer(p: {
       setIsSaving(false);
       if (result.ok) {
         form.reset({ areas: { ...result.value.areas } });
-        p.onSaved();
+        p.onSaved(result.value.areas);
         return;
       }
-      setError(saveErrorCopy(result.error, p.firstName));
+      setError(result.error);
     },
     [api, online, form, p],
   );
@@ -91,13 +92,14 @@ export function CoachSharingContainer(p: {
   return (
     <CoachSharingSection
       firstName={p.firstName}
+      saved={p.sharing}
       areas={areas}
       onToggle={onToggle}
       onToggleAll={onToggleAll}
       dirty={form.formState.isDirty}
       isSaving={isSaving}
       isOffline={!online}
-      errorMessage={error}
+      errorMessage={error ? saveErrorCopy(error, p.firstName) : ""}
       onSave={() => void form.handleSubmit(save)()}
     />
   );
@@ -106,10 +108,10 @@ export function CoachSharingContainer(p: {
 /** Inline copy for a failed save. */
 export function saveErrorCopy(e: ApiError, coachFirstName: string): string {
   if (e.code === "network" || e.code === "timeout") {
-    return "You're offline. Saving needs a connection.";
+    return t("coach:share.saveOffline");
   }
   if ("status" in e && e.status === 404) {
-    return `${coachFirstName} isn't coaching you any more.`;
+    return t("coach:share.ended", { name: coachFirstName });
   }
-  return "Couldn't save. Please try again.";
+  return t("coach:share.saveFailed");
 }

@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Translate } from "@persistence/i18n";
 import { useForm } from "react-hook-form";
 import * as Haptics from "expo-haptics";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useLogEntry } from "@/ui/hooks/useLogEntry";
 import { useMealChoice } from "@/ui/hooks/useMealChoice";
 import { useNutritionAiGate } from "@/ui/hooks/useNutritionAiGate";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 import {
-  SNAP_CAMERA_UNAVAILABLE,
+  SNAP_CAMERA_UNAVAILABLE_KEY,
   useSnapPhotoCapture,
 } from "@/ui/hooks/useSnapPhotoCapture";
-import { loggedAtNoonUtc } from "@/shared/utils";
+import { displayLocale, loggedAtNoonUtc } from "@/shared/utils";
 import {
+  displayDefaultName,
   quickLogDraft,
   quickLogFromLabel,
   type QuickLogValues,
@@ -28,37 +33,38 @@ import {
   quickLogResolver,
 } from "@/ui/forms/fuelForms";
 
-/** The line under the title (canvas N2e / N2d) and its error copy. */
-export const QUICK_LOG_LABEL_HINT = "Or tap the camera to read a label";
-export const QUICK_LOG_LABEL_READING = "Reading the label…";
-export const QUICK_LOG_LABEL_READ = "Read from your photo · check the numbers";
-export const QUICK_LOG_LABEL_FAILED =
-  "Couldn't read this label. Type the numbers in.";
-export const QUICK_LOG_LABEL_NONE =
-  "Couldn't find a label in this photo. Type the numbers in.";
-export const QUICK_LOG_LABEL_LIMIT =
-  "Daily AI limit reached. It resets tomorrow; type the numbers in.";
-export const QUICK_LOG_CAMERA_DENIED =
-  "Camera access is off. Allow it in Settings, or type the numbers in.";
-export const QUICK_LOG_PHOTO_UNREADABLE =
-  "Couldn't read this photo. Try another one.";
+/** Why the label wasn't read; the copy is looked up when it's shown. */
+type LabelError =
+  | "failed"
+  | "none"
+  | "limit"
+  | "cameraDenied"
+  | "cameraUnavailable"
+  | "photoUnreadable";
 
 type LabelState =
   | { kind: "idle" }
   | { kind: "reading" }
   | { kind: "read" }
-  | { kind: "error"; message: string };
+  | { kind: "error"; error: LabelError };
 
-function labelLine(state: LabelState): QuickLogLabelLine {
+/** The line under the title (canvas N2e / N2d) and its error copy. */
+function labelLine(state: LabelState, t: Translate): QuickLogLabelLine {
   switch (state.kind) {
     case "idle":
-      return { text: QUICK_LOG_LABEL_HINT, tone: "muted" };
+      return { text: t("fuel:quickLog.label.hint"), tone: "muted" };
     case "reading":
-      return { text: QUICK_LOG_LABEL_READING, tone: "accent" };
+      return { text: t("fuel:quickLog.label.reading"), tone: "accent" };
     case "read":
-      return { text: QUICK_LOG_LABEL_READ, tone: "accent" };
+      return { text: t("fuel:quickLog.label.read"), tone: "accent" };
     case "error":
-      return { text: state.message, tone: "warning" };
+      return {
+        text:
+          state.error === "cameraUnavailable"
+            ? t(SNAP_CAMERA_UNAVAILABLE_KEY)
+            : t(`fuel:quickLog.label.${state.error}`),
+        tone: "warning",
+      };
   }
 }
 
@@ -78,6 +84,7 @@ function labelLine(state: LabelState): QuickLogLabelLine {
  * estimate with the photo's confidence.
  */
 export function QuickLogSheetContainer() {
+  const t = useT();
   const { api } = useAdapters();
   const sheet = useFuelSheets((s) => s.sheet);
   const date = useFuelSheets((s) => s.date);
@@ -96,6 +103,10 @@ export function QuickLogSheetContainer() {
   const form = useForm<QuickLogValues>({
     resolver: quickLogResolver,
     defaultValues: EMPTY,
+  });
+  useRewriteNumbers((again) => {
+    for (const field of ["kcal", "protein", "carbs", "fat"] as const)
+      form.setValue(field, again(form.getValues(field)));
   });
   const values = form.watch();
   const [label, setLabel] = useState<LabelState>({ kind: "idle" });
@@ -130,6 +141,7 @@ export function QuickLogSheetContainer() {
   const onClose = useCallback(() => {
     if (visible) close();
   }, [visible, close]);
+  const startSave = useCloseAfterSave(visible, close);
 
   const readLabel = useCallback(
     async (requestId: number) => {
@@ -138,12 +150,10 @@ export function QuickLogSheetContainer() {
       if (shot.kind !== "photo") {
         setLabel({
           kind: "error",
-          message:
-            shot.kind === "cameraDenied"
-              ? QUICK_LOG_CAMERA_DENIED
-              : shot.kind === "cameraUnavailable"
-                ? SNAP_CAMERA_UNAVAILABLE
-                : QUICK_LOG_PHOTO_UNREADABLE,
+          error:
+            shot.kind === "cameraDenied" || shot.kind === "cameraUnavailable"
+              ? shot.kind
+              : "photoUnreadable",
         });
         return;
       }
@@ -157,16 +167,13 @@ export function QuickLogSheetContainer() {
       if (!result.ok) {
         setLabel({
           kind: "error",
-          message:
-            result.error.status === 429
-              ? QUICK_LOG_LABEL_LIMIT
-              : QUICK_LOG_LABEL_FAILED,
+          error: result.error.status === 429 ? "limit" : "failed",
         });
         return;
       }
       const filled = quickLogFromLabel(result.value);
       if (!filled) {
-        setLabel({ kind: "error", message: QUICK_LOG_LABEL_NONE });
+        setLabel({ kind: "error", error: "none" });
         return;
       }
       form.reset(filled.values);
@@ -195,6 +202,7 @@ export function QuickLogSheetContainer() {
 
   const onLog = useCallback(async () => {
     if (draft.kcal === null) return;
+    const save = startSave();
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await logEntry.mutate({
       ...choice.target,
@@ -208,7 +216,7 @@ export function QuickLogSheetContainer() {
       loggedAt: loggedAtNoonUtc(date),
     });
     notifyMutated();
-    close();
+    save.close();
   }, [
     draft,
     choice.target,
@@ -216,7 +224,7 @@ export function QuickLogSheetContainer() {
     logEntry,
     date,
     notifyMutated,
-    close,
+    startSave,
   ]);
 
   return (
@@ -232,15 +240,18 @@ export function QuickLogSheetContainer() {
       onSelectMeal={choice.setMealKey}
       warning={
         draft.mismatch && draft.kcal !== null && draft.macroKcal !== null
-          ? `Your macros add up to ${draft.macroKcal} kcal. We'll log the ${Math.round(draft.kcal)} you typed.`
+          ? t("fuel:quickLog.mismatch", {
+              macros: draft.macroKcal,
+              typed: Math.round(draft.kcal),
+            })
           : null
       }
       kcalLabel={
         draft.kcal !== null && draft.kcal > 0
-          ? Math.round(draft.kcal).toLocaleString("en-GB")
+          ? Math.round(draft.kcal).toLocaleString(displayLocale("en-GB"))
           : ""
       }
-      mealLabel={meal.name}
+      mealLabel={displayDefaultName(meal.name)}
       ring={{
         kcal: draft.kcal ?? 0,
         proteinG: draft.proteinG,
@@ -249,7 +260,7 @@ export function QuickLogSheetContainer() {
       }}
       canLog={quickLogAccepts(values)}
       onLog={() => void form.handleSubmit(onLog)()}
-      labelLine={labelLine(label)}
+      labelLine={labelLine(label, t)}
       amountLabel={amountLabel}
       onCamera={() => void onCamera()}
       cameraDisabled={!online || label.kind === "reading"}

@@ -9,7 +9,10 @@ import { useDeleteAccountFlow } from "@/ui/hooks/useDeleteAccountFlow";
 import { useGetAchievements } from "@/ui/hooks/useGetAchievements";
 import { useHealthData } from "@/ui/hooks/useHealthData";
 import { useModeSwitch } from "@/ui/hooks/useModeSwitch";
+import { marketsOffered } from "@/application/foodMarket";
+import { languagesOffered } from "@/application/language";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
+import { useSavedFoodMarket } from "@/ui/hooks/useSavedFoodMarket";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { computeAge, initialsOf } from "@/shared/utils";
 import { ProfileDrawerPresenter } from "@/ui/presenters/ProfileDrawerPresenter";
@@ -21,9 +24,9 @@ import { ProfileDrawerPresenter } from "@/ui/presenters/ProfileDrawerPresenter";
  *       + § Revised 2026-05-31 § G (authoritative plumbing — real hooks)
  *       specs/14-navigation/design.md § <ProfileDrawer> mount-point
  *
- * Mounted ALWAYS at (app)/_layout.tsx (14-navigation); the <BottomSheet>'s
+ * Mounted ALWAYS at (app)/_layout.tsx (14-navigation); the <SideMenu>'s
  * `visible` prop (from useDrawer().open) drives the slide animation so a
- * parent-driven close animates DOWN rather than unmounting.
+ * parent-driven close slides OUT rather than unmounting.
  */
 export function ProfileDrawerContainer() {
   const open = useDrawer((s) => s.open);
@@ -57,6 +60,7 @@ export function ProfileDrawerContainer() {
     !isProfileRefreshing &&
     !isProfileAutoRetrying;
   const { data: subscription } = useMySubscription(open);
+  const foodMarket = useSavedFoodMarket(open);
   const health = useHealthData();
   const { signOut } = useAuth();
   // App Store Guideline 5.1.1(v) — same flow the Privacy screen runs.
@@ -127,9 +131,9 @@ export function ProfileDrawerContainer() {
   // in-memory zustand with no reset on auth change, so an open drawer survives
   // the session teardown: signing back in within the 30-day window routes to
   // `(app)/restore-account`, where this drawer is permanently mounted, and it
-  // would render 88%-tall over the one screen the user needs to recover their
+  // would render over the one screen the user needs to recover their
   // account. `onSignOut` below closes for the same reason. The native alerts
-  // render above the sheet regardless, so closing first costs nothing.
+  // render above the menu regardless, so closing first costs nothing.
   const onDeleteAccount = useCallback(() => {
     closeDrawer();
     deleteAccountFlow();
@@ -198,6 +202,17 @@ export function ProfileDrawerContainer() {
       onOpenSubscription={() => pushFrom("/(auth)/subscription-selection")}
       onOpenNotifications={() => pushFrom("/(app)/profile/notifications")}
       onOpenSettings={() => pushFrom("/(app)/profile/privacy-settings")}
+      onOpenLanguage={
+        languagesOffered().length > 1
+          ? () => pushFrom("/(app)/profile/language")
+          : undefined
+      }
+      foodMarket={foodMarket}
+      onOpenFoodMarket={
+        marketsOffered().length > 1
+          ? () => pushFrom("/(app)/profile/food-market")
+          : undefined
+      }
       onDeleteAccount={onDeleteAccount}
       onSignOut={onSignOut}
     />

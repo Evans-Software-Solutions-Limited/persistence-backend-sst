@@ -77,10 +77,13 @@ describe("useSyncSubscription", () => {
     const { result } = renderHook(() => useSyncSubscription(), {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
-    const sub = await result.current.mutateAsync();
+    // Waited on with `waitFor`: React Query notifies on a later timer.
+    const synced = result.current.mutateAsync();
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const sub = await synced;
     expect(api.syncSubscriptionCalls).toBe(1);
     expect(sub.tierName).toBe("premium");
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.isSuccess).toBe(true);
   });
 
   it("surfaces an api error when the sync call rejects (e.g. 502 subscription_sync_failed)", async () => {
@@ -94,11 +97,14 @@ describe("useSyncSubscription", () => {
     const { result } = renderHook(() => useSyncSubscription(), {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
-    await expect(result.current.mutateAsync()).rejects.toMatchObject({
-      kind: "api",
-      message: "subscription_sync_failed",
-    });
+    const rejected = expect(result.current.mutateAsync()).rejects.toMatchObject(
+      {
+        kind: "api",
+        message: "subscription_sync_failed",
+      },
+    );
     await waitFor(() => expect(result.current.isError).toBe(true));
+    await rejected;
   });
 
   it("invalidates the user-subscription / user-profile / profile-data caches on success", async () => {
@@ -109,7 +115,9 @@ describe("useSyncSubscription", () => {
     const { result } = renderHook(() => useSyncSubscription(), {
       wrapper: wrapper(adapters, queryClient),
     });
-    await result.current.mutateAsync();
+    const synced = result.current.mutateAsync();
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await synced;
     const keys = spy.mock.calls.map((call) => call[0]?.queryKey);
     expect(keys).toEqual(
       expect.arrayContaining([

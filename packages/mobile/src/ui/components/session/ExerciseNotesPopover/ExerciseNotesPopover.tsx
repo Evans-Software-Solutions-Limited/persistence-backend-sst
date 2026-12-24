@@ -30,7 +30,9 @@ import {
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useT } from "@/ui/hooks/useT";
 import { color } from "@/ui/theme/tokens";
+import { fitWord } from "@/shared/utils/fitWord";
 
 export type ExerciseNotesPopoverProps = {
   visible: boolean;
@@ -47,6 +49,7 @@ export function ExerciseNotesPopover({
   onSave,
   onCancel,
 }: ExerciseNotesPopoverProps) {
+  const t = useT();
   const [notes, setNotes] = useState(initialNotes);
 
   useEffect(() => {
@@ -75,13 +78,15 @@ export function ExerciseNotesPopover({
         <KeyboardAvoider style={styles.container}>
           <View style={styles.modalContent} testID="exercise-notes-popover">
             <View style={styles.header}>
-              <Text style={styles.headerTitle}>Exercise Notes</Text>
+              <Text style={styles.headerTitle}>
+                {t("train:session.notes.title")}
+              </Text>
               <TouchableOpacity
                 onPress={handleCancel}
                 style={styles.closeButton}
                 testID="exercise-notes-close"
                 accessibilityRole="button"
-                accessibilityLabel="Close"
+                accessibilityLabel={t("close")}
               >
                 <Ionicons name="close" size={24} color={color.$text} />
               </TouchableOpacity>
@@ -99,7 +104,7 @@ export function ExerciseNotesPopover({
                   style={styles.notesInput}
                   value={notes}
                   onChangeText={setNotes}
-                  placeholder="Add a note about this exercise..."
+                  placeholder={t("train:session.notes.placeholder")}
                   placeholderTextColor={color.$text3}
                   multiline
                   numberOfLines={8}
@@ -123,7 +128,12 @@ export function ExerciseNotesPopover({
                   activeOpacity={0.7}
                   testID="exercise-notes-cancel"
                 >
-                  <Text style={styles.cancelButtonText}>Cancel</Text>
+                  <Text
+                    style={styles.cancelButtonText}
+                    {...fitWord(t("cancel"))}
+                  >
+                    {t("cancel")}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={handleSave}
@@ -131,7 +141,12 @@ export function ExerciseNotesPopover({
                   activeOpacity={0.7}
                   testID="exercise-notes-save"
                 >
-                  <Text style={styles.saveButtonText}>Save</Text>
+                  <Text
+                    style={styles.saveButtonText}
+                    {...fitWord(t("train:session.notes.save"))}
+                  >
+                    {t("train:session.notes.save")}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </TouchableWithoutFeedback>

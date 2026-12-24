@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
@@ -7,12 +8,12 @@ import { Globe, QrCode, Radio, ShieldCheck } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "@/ui/components/foundation";
 import { IconSearch, IconWifiOff, iconDefaults } from "@/ui/components/icons";
-import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 export type TogetherJoinRowKind =
   | "partner-nearby"
@@ -23,6 +24,8 @@ export interface TogetherJoinRow {
   id: string;
   /** Partner name, or the workout name when the nearby host is not a partner. */
   title: string;
+  /** The host’s photo, when they are a partner. */
+  avatarUrl?: string | null;
   /** "Lower Body B · 3 of 4" */
   subtitle: string;
   kind: TogetherJoinRowKind;
@@ -35,10 +38,10 @@ export type TogetherJoinSearch =
   | "empty"
   | "failed"
   | "unavailable"
-  /** Nearby off (TOGETHER_NEARBY_ENABLED): partners' Online sessions only, no search. */
+  /** Partners' Online sessions only: Nearby is off, or not chosen yet. */
   | "online";
 
-/** Canvas row 1: Join a session. Searches on open, stops at 30 s, refreshes on pull-down. */
+/** Canvas row 1: Join a session. A Nearby search starts when asked for, stops at 30 s, refreshes on pull-down. */
 export function TogetherJoinPresenter(p: {
   code: string;
   onCode(value: string): void;
@@ -52,12 +55,15 @@ export function TogetherJoinPresenter(p: {
   failure?: string;
   refreshing: boolean;
   onRefresh(): void;
+  /** Starts the Nearby search, and with it the phone's permission prompts. Omitted while Nearby is off. */
+  onFindNearby?(): void;
   onOpenSettings(): void;
   onSelect(id: string): void;
   busy?: boolean;
   notice?: string;
   onBack(): void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const searching = p.search === "searching";
@@ -78,7 +84,11 @@ export function TogetherJoinPresenter(p: {
   const row = (r: TogetherJoinRow, first: boolean) => {
     const full = r.kind === "full";
     const action =
-      r.kind === "nearby" ? "Ask to join" : full ? undefined : "Join";
+      r.kind === "nearby"
+        ? t("together:join.ask")
+        : full
+          ? undefined
+          : t("together:join.action");
     return (
       <View
         key={r.id}
@@ -93,6 +103,7 @@ export function TogetherJoinPresenter(p: {
       >
         <TogetherAthleteAvatar
           name={r.title}
+          avatarUrl={r.avatarUrl}
           size={36}
           tone={r.kind === "online" ? "info" : "neutral"}
         />
@@ -115,21 +126,21 @@ export function TogetherJoinPresenter(p: {
                 color={color.$success}
                 strokeWidth={1.75}
               />,
-              "Verified partner · Nearby",
+              t("together:join.verified"),
               color.$success,
             )}
           {r.kind === "nearby" &&
             stat(
               <Radio size={16} color={color.$text3} strokeWidth={1.75} />,
               r.hostName
-                ? `Nearby · ${r.hostName} lets you in`
-                : "Nearby · the host lets you in",
+                ? t("together:join.letsYouIn", { name: r.hostName })
+                : t("together:join.hostLetsYouIn"),
             )}
           {r.kind === "online" &&
-            p.search !== "online" &&
+            (p.search !== "online" || !!p.onFindNearby) &&
             stat(
               <Globe size={16} color={color.$text3} strokeWidth={1.75} />,
-              "Online · internet required",
+              t("together:connect.online"),
             )}
         </View>
         {action ? (
@@ -144,7 +155,7 @@ export function TogetherJoinPresenter(p: {
           </TogetherBtn>
         ) : (
           <Text fontFamily="$body" fontSize={12} lineHeight={17} color="$text3">
-            Full
+            {t("together:join.full")}
           </Text>
         )}
       </View>
@@ -153,12 +164,17 @@ export function TogetherJoinPresenter(p: {
   const elapsed = p.elapsedSeconds ?? 0;
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
   return (
-    <View flex={1} paddingTop={insets.top} testID="together-join-screen">
+    <ScreenShell
+      template="pushed"
+      title={t("together:join.title")}
+      onBack={p.onBack}
+      testID="together-join-screen"
+    >
       <KeyboardAwareScroll
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: 0,
+          paddingTop: 16,
           paddingBottom: insets.bottom + 30,
           gap: 16,
         }}
@@ -168,27 +184,15 @@ export function TogetherJoinPresenter(p: {
             refreshing={p.refreshing}
             onRefresh={p.onRefresh}
             tintColor={theme.primary.val}
-            title="Release to search again"
+            title={t("together:join.release")}
             titleColor={color.$text2}
           />
         }
         testID="together-join-scroll"
       >
-        <TogetherBackButton onPress={p.onBack} />
         <View gap={6}>
-          <TogetherEyebrow>Train together</TogetherEyebrow>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={32}
-            lineHeight={38}
-            letterSpacing={-1}
-            color="$text"
-          >
-            Join a session
-          </Text>
           <Text fontFamily="$body" fontSize={13} lineHeight={19} color="$text2">
-            Enter the code they shared, or scan their QR.
+            {t("together:join.enter")}
           </Text>
         </View>
         <Card surface={0}>
@@ -200,7 +204,7 @@ export function TogetherJoinPresenter(p: {
               lineHeight={18}
               color="$text"
             >
-              Session code
+              {t("together:join.code")}
             </Text>
             <TextInput
               value={p.code}
@@ -208,9 +212,9 @@ export function TogetherJoinPresenter(p: {
               autoCapitalize="none"
               autoCorrect={false}
               maxLength={12000}
-              accessibilityLabel="Session code"
+              accessibilityLabel={t("together:join.code")}
               testID="together-code"
-              placeholder="4KQ-928"
+              placeholder={t("together:join.codeExample")}
               placeholderTextColor={color.$text4}
               style={{
                 height: 48,
@@ -233,7 +237,7 @@ export function TogetherJoinPresenter(p: {
                   disabled={!p.code.trim() || p.busy}
                   onPress={p.onContinue}
                 >
-                  Continue
+                  {t("together:continue")}
                 </TogetherBtn>
               </View>
               <View flex={1.3}>
@@ -250,7 +254,7 @@ export function TogetherJoinPresenter(p: {
                   }
                   onPress={p.onScan}
                 >
-                  Scan a QR code
+                  {t("together:join.scan")}
                 </TogetherBtn>
               </View>
             </View>
@@ -274,11 +278,14 @@ export function TogetherJoinPresenter(p: {
           gap={8}
           minHeight={20}
         >
-          <TogetherEyebrow>Sessions you can join</TogetherEyebrow>
+          <TogetherEyebrow>{t("together:join.list")}</TogetherEyebrow>
           {searching &&
             stat(
-              <LoadingSpinner size="xs" accessibilityLabel="Searching" />,
-              `Searching nearby · ${clock}`,
+              <LoadingSpinner
+                size="xs"
+                accessibilityLabel={t("together:join.searching")}
+              />,
+              t("together:join.searchingFor", { time: clock }),
             )}
           {(p.search === "found" ||
             (p.search === "online" && p.rows.length > 0)) && (
@@ -286,7 +293,7 @@ export function TogetherJoinPresenter(p: {
             <Pressable
               onPress={p.onRefresh}
               accessibilityRole="button"
-              accessibilityLabel="Search again"
+              accessibilityLabel={t("together:join.again")}
               style={{ minHeight: 44, justifyContent: "center" }}
             >
               <Text
@@ -295,7 +302,7 @@ export function TogetherJoinPresenter(p: {
                 lineHeight={17}
                 color="$text3"
               >
-                Pull down to refresh
+                {t("together:join.pull")}
               </Text>
             </Pressable>
           )}
@@ -350,7 +357,7 @@ export function TogetherJoinPresenter(p: {
               lineHeight={17}
               color="$text3"
             >
-              Stops by itself after 30 seconds.
+              {t("together:join.stops")}
             </Text>
           </View>
         )}
@@ -369,7 +376,7 @@ export function TogetherJoinPresenter(p: {
                 fontSize={14}
                 color="$text"
               >
-                No partners training right now
+                {t("together:join.none")}
               </Text>
               <Text
                 fontFamily="$body"
@@ -377,11 +384,20 @@ export function TogetherJoinPresenter(p: {
                 lineHeight={17}
                 color="$text3"
               >
-                A training partner’s session shows here while they train. Pull
-                down to refresh, or use the host’s code.
+                {t("together:join.noneBody")}
               </Text>
             </View>
           </Card>
+        )}
+        {p.search === "online" && p.onFindNearby && (
+          <TogetherBtn
+            size="md"
+            variant="quiet"
+            disabled={p.busy}
+            onPress={p.onFindNearby}
+          >
+            {t("together:join.findOpen")}
+          </TogetherBtn>
         )}
         {p.search === "empty" && (
           <Card surface={0} pad={0} padX={20} padY={24}>
@@ -405,7 +421,7 @@ export function TogetherJoinPresenter(p: {
                 fontSize={14}
                 color="$text"
               >
-                No sessions nearby
+                {t("together:join.noNearby")}
               </Text>
               <Text
                 fontFamily="$body"
@@ -414,11 +430,10 @@ export function TogetherJoinPresenter(p: {
                 color="$text3"
                 textAlign="center"
               >
-                Searched for 30 seconds. Ask the host to show their QR. Scanning
-                it works even when a search doesn’t.
+                {t("together:join.noNearbyBody")}
               </Text>
               <TogetherBtn size="md" variant="soft" onPress={p.onRefresh}>
-                Search again
+                {t("together:join.again")}
               </TogetherBtn>
             </View>
           </Card>
@@ -449,7 +464,7 @@ export function TogetherJoinPresenter(p: {
                       fontSize={14}
                       color="$text"
                     >
-                      Can’t search nearby
+                      {t("together:join.cantSearch")}
                     </Text>
                     <Text
                       fontFamily="$body"
@@ -457,8 +472,7 @@ export function TogetherJoinPresenter(p: {
                       lineHeight={17}
                       color="$text2"
                     >
-                      {p.failure ??
-                        "Wi-Fi is off. Turn it on in Settings. You don’t need to join a network."}
+                      {p.failure ?? t("together:radio.join")}
                     </Text>
                   </View>
                 </View>
@@ -469,12 +483,12 @@ export function TogetherJoinPresenter(p: {
                       variant="quiet"
                       onPress={p.onOpenSettings}
                     >
-                      Open Settings
+                      {t("together:radio.settings")}
                     </TogetherBtn>
                   </View>
                   <View flex={1}>
                     <TogetherBtn size="md" variant="soft" onPress={p.onRefresh}>
-                      Try again
+                      {t("tryAgain")}
                     </TogetherBtn>
                   </View>
                 </View>
@@ -491,7 +505,7 @@ export function TogetherJoinPresenter(p: {
               lineHeight={17}
               color="$text3"
             >
-              Online sessions from partners still show when you have internet.
+              {t("together:join.onlineStill")}
             </Text>
           </View>
         )}
@@ -508,12 +522,11 @@ export function TogetherJoinPresenter(p: {
               lineHeight={17}
               color="$text3"
             >
-              Nearby search is not available on this phone. Scan the host’s QR
-              or use their code.
+              {t("together:join.unavailable")}
             </Text>
           </View>
         )}
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }

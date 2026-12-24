@@ -1,8 +1,9 @@
+import type { SupportedLocale } from "@/domain/models/mealprint";
 import { Text, View } from "@tamagui/core";
 import { useState } from "react";
 import { Platform, Pressable } from "react-native";
 
-import { Avatar, BottomSheet, Card, Pill } from "@/ui/components/foundation";
+import { Avatar, Card, Pill, SideMenu } from "@/ui/components/foundation";
 import type { PillTone } from "@/ui/components/foundation/tones";
 import { DrawerRow } from "@/ui/components/composite";
 import { DrawerSection } from "@/ui/components/profile/DrawerSection";
@@ -10,6 +11,8 @@ import {
   IconBell,
   IconChevronR,
   IconHealth,
+  IconBasket,
+  IconLanguage,
   IconLogout,
   IconMedal,
   IconSettings,
@@ -22,6 +25,8 @@ import { type SubscriptionTierName } from "@/domain/models/subscription";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
 import { ModeSwitchCardPresenter } from "./ModeSwitchCardPresenter";
 import { SignOutConfirmDialog } from "./SignOutConfirmDialog";
+import { currentLanguage } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ProfileDrawerPresenter> — the ProfileDrawer body (identity + mode-switch +
@@ -31,6 +36,9 @@ import { SignOutConfirmDialog } from "./SignOutConfirmDialog";
  *       + § Revised 2026-05-31 (real hooks / routes / tall height)
  *       specs/08-profile-settings/requirements.md STORY-001/002/004/005/006/007
  * Source: extra.jsx:7–108.
+ *
+ * PER-242 (canvas FA9 / FC8): it opens from the left as a <SideMenu>. The rows
+ * and the mode-switch card are as they were in the bottom sheet.
  *
  * Pure presenter — the container (ProfileDrawerContainer) owns all data +
  * navigation + the sign-out mutation. The mode-switch card renders when
@@ -127,6 +135,11 @@ export type ProfileDrawerPresenterProps = {
   onOpenSubscription: () => void;
   onOpenNotifications: () => void;
   onOpenSettings: () => void;
+  /** Left out while there is only one language to choose (PER-246). */
+  onOpenLanguage?: () => void;
+  foodMarket?: SupportedLocale;
+  /** Left out while the UK is the only food market to choose (PER-246). */
+  onOpenFoodMarket?: () => void;
   onDeleteAccount: () => void;
   onSignOut: () => void | Promise<void>;
 };
@@ -156,8 +169,9 @@ function profileDetailsSub(p: ProfileDrawerProfile): string {
  * (and App Review) with no way to delete their account at all.
  */
 function DeleteAccountSection({ onPress }: { onPress: () => void }) {
+  const t = useT();
   return (
-    <DrawerSection title="Account deletion">
+    <DrawerSection title={t("account:menu.deletionSection")}>
       <DrawerRow
         icon={
           <IconTrash
@@ -165,11 +179,11 @@ function DeleteAccountSection({ onPress }: { onPress: () => void }) {
             color={toneHex("error").base}
           />
         }
-        title="Delete account"
-        sub="Permanently delete your account and data"
+        title={t("account:menu.deleteAccount")}
+        sub={t("account:menu.deleteAccountSub")}
         onPress={onPress}
         testID="row-delete-account"
-        accessibilityLabel="Delete account"
+        accessibilityLabel={t("account:menu.deleteAccount")}
       />
     </DrawerSection>
   );
@@ -195,9 +209,13 @@ export function ProfileDrawerPresenter({
   onOpenSubscription,
   onOpenNotifications,
   onOpenSettings,
+  onOpenLanguage,
+  foodMarket,
+  onOpenFoodMarket,
   onDeleteAccount,
   onSignOut,
 }: ProfileDrawerPresenterProps) {
+  const t = useT();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   // First-paint / cache-loading state — profile hasn't resolved yet. When the
@@ -206,7 +224,7 @@ export function ProfileDrawerPresenter({
   // pull-to-refresh, so a permanent loader was a dead end after logout→login).
   if (!profile) {
     return (
-      <BottomSheet visible={visible} onClose={onClose} height="tall">
+      <SideMenu visible={visible} onClose={onClose} testID="profile-menu">
         <View
           flexDirection="row"
           alignItems="center"
@@ -221,22 +239,22 @@ export function ProfileDrawerPresenter({
               fontSize={24}
               color="$text3"
             >
-              {profileErrored ? "Couldn't load profile" : "Loading…"}
+              {profileErrored
+                ? t("account:menu.loadFailed")
+                : t("loadingEllipsis")}
             </Text>
           </View>
         </View>
         {profileErrored ? (
           <View gap={12} testID="profile-drawer-error">
             <Text fontFamily="$body" fontSize={13} color="$text2">
-              {
-                "We couldn't load your profile. Check your connection and try again."
-              }
+              {t("account:menu.loadFailedBody")}
             </Text>
             {onRetryProfile ? (
               <Pressable
                 onPress={onRetryProfile}
                 accessibilityRole="button"
-                accessibilityLabel="Retry loading profile"
+                accessibilityLabel={t("account:menu.retry")}
                 testID="profile-drawer-retry"
                 style={({ pressed }) => ({
                   paddingVertical: 14,
@@ -254,26 +272,26 @@ export function ProfileDrawerPresenter({
                   fontSize={13}
                   color="$text"
                 >
-                  Try again
+                  {t("tryAgain")}
                 </Text>
               </Pressable>
             ) : null}
           </View>
         ) : null}
         <DeleteAccountSection onPress={onDeleteAccount} />
-      </BottomSheet>
+      </SideMenu>
     );
   }
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} height="tall">
+    <SideMenu visible={visible} onClose={onClose} testID="profile-menu">
       {/* Identity block — extra.jsx:30–41 */}
       <View flexDirection="row" alignItems="center" gap={14} marginBottom={16}>
         <Avatar
           initials={profile.initials}
           size={56}
           tone="primary"
-          badge={mode === "coach" ? "COACH" : undefined}
+          badge={mode === "coach" ? t("coachMode") : undefined}
         />
         <View flex={1}>
           <Text
@@ -307,7 +325,7 @@ export function ProfileDrawerPresenter({
               // `inTrial`), but we don't fabricate a day count: the real length
               // comes from Apple's offer, not a client constant.
               <Pill tone="ember" size="xs">
-                FREE TRIAL
+                {t("account:menu.freeTrial")}
               </Pill>
             ) : null}
           </View>
@@ -331,24 +349,24 @@ export function ProfileDrawerPresenter({
       ) : null}
 
       {/* Account section */}
-      <DrawerSection title="Account">
+      <DrawerSection title={t("account:menu.account")}>
         <DrawerRow
           icon={<IconUser {...iconDefaults({ size: 16 })} />}
-          title="Profile details"
+          title={t("account:menu.profileDetails")}
           sub={profileDetailsSub(profile)}
           onPress={onOpenProfile}
           testID="row-profile-details"
         />
         <DrawerRow
           icon={<IconMedal {...iconDefaults({ size: 16 })} />}
-          title="Achievements"
+          title={t("account:menu.achievements")}
           // Badge the count of unlocked achievements once there's at least one;
           // a fresh account (0 / undefined) keeps the neutral "View" framing to
           // match the encouraging empty states on the screen itself.
           sub={
             achievementsCount
-              ? `${achievementsCount} unlocked`
-              : "View your achievements"
+              ? t("account:menu.unlocked", { number: achievementsCount })
+              : t("account:menu.viewAchievements")
           }
           trailing={
             achievementsCount ? (
@@ -362,11 +380,13 @@ export function ProfileDrawerPresenter({
         />
         <DrawerRow
           icon={<IconHealth {...iconDefaults({ size: 16 })} />}
-          title="Health & integrations"
+          title={t("account:menu.health")}
           sub={
             healthConnected
-              ? `${Platform.OS === "android" ? "Health Connect" : "Apple Health"} connected`
-              : "Not connected"
+              ? Platform.OS === "android"
+                ? t("account:menu.healthConnectConnected")
+                : t("account:menu.appleHealthConnected")
+              : t("account:menu.notConnected")
           }
           trailing={
             healthConnected ? (
@@ -387,14 +407,14 @@ export function ProfileDrawerPresenter({
       {/* Subscription section — Card style with chevron aligned to match
           DrawerRow positioning (paddingHorizontal 12, same as the rows above). */}
       {subscription ? (
-        <DrawerSection title="Subscription">
+        <DrawerSection title={t("account:menu.subscription")}>
           <Card
             pad={12}
             radius={12}
             surface={1}
             onPress={onOpenSubscription}
             testID="subscription-card"
-            accessibilityLabel="Manage subscription"
+            accessibilityLabel={t("account:menu.manageSubscription")}
           >
             <View flexDirection="row" alignItems="center" gap={12}>
               <View flex={1}>
@@ -405,11 +425,13 @@ export function ProfileDrawerPresenter({
                   marginBottom={4}
                 >
                   <Pill tone={tierPillTone(subscription.tier)} size="xs">
-                    {tierBadge(subscription.tier) ?? "FREE"}
+                    {tierBadge(subscription.tier) ?? t("account:menu.free")}
                   </Pill>
                   {subscription.expiresAt ? (
                     <Text fontFamily="$body" fontSize={11} color="$text3">
-                      Ends {fmtDate(subscription.expiresAt)}
+                      {t("account:menu.ends", {
+                        date: fmtDate(subscription.expiresAt),
+                      })}
                     </Text>
                   ) : null}
                 </View>
@@ -424,21 +446,43 @@ export function ProfileDrawerPresenter({
       ) : null}
 
       {/* Preferences section */}
-      <DrawerSection title="Preferences">
+      <DrawerSection title={t("account:menu.preferences")}>
         <DrawerRow
           icon={<IconBell {...iconDefaults({ size: 16 })} />}
-          title="Notifications"
-          sub="Daily reminder · 7:00 AM"
+          title={t("notifications")}
+          sub={t("account:menu.dailyReminder")}
           onPress={onOpenNotifications}
           testID="row-notifications"
         />
         <DrawerRow
           icon={<IconSettings {...iconDefaults({ size: 16 })} />}
-          title="Privacy"
-          sub="Data & policy · Account"
+          title={t("account:menu.privacy")}
+          sub={t("account:menu.privacySub")}
           onPress={onOpenSettings}
           testID="row-settings"
         />
+        {onOpenLanguage ? (
+          <DrawerRow
+            icon={<IconLanguage {...iconDefaults({ size: 16 })} />}
+            title={t("language.title")}
+            sub={t(`language.${currentLanguage()}`)}
+            onPress={onOpenLanguage}
+            testID="row-language"
+          />
+        ) : null}
+        {onOpenFoodMarket ? (
+          <DrawerRow
+            icon={<IconBasket {...iconDefaults({ size: 16 })} />}
+            title={t("account:foodMarket.title")}
+            sub={t(
+              foodMarket === "de-DE"
+                ? "account:foodMarket.germany"
+                : "account:foodMarket.uk",
+            )}
+            onPress={onOpenFoodMarket}
+            testID="row-food-market"
+          />
+        ) : null}
       </DrawerSection>
 
       {/* Account deletion — App Store Guideline 5.1.1(v). The action also lives
@@ -450,11 +494,13 @@ export function ProfileDrawerPresenter({
           no such row) — required by the guideline, not a redesign. */}
       <DeleteAccountSection onPress={onDeleteAccount} />
 
-      {/* Sign out — extra.jsx:98–104 */}
+      {/* Sign out — extra.jsx:98–104. Sits at the foot of the menu when the
+          rows leave room (canvas FA9). */}
+      <View flexGrow={1} />
       <Pressable
         onPress={() => setConfirmSignOut(true)}
         accessibilityRole="button"
-        accessibilityLabel="Sign out"
+        accessibilityLabel={t("account:signOut.action")}
         testID="sign-out-row"
         style={({ pressed }) => ({
           marginTop: 12,
@@ -483,7 +529,7 @@ export function ProfileDrawerPresenter({
             fontSize={13}
             color="$error"
           >
-            Sign out
+            {t("account:signOut.action")}
           </Text>
         </View>
       </Pressable>
@@ -495,6 +541,6 @@ export function ProfileDrawerPresenter({
           onConfirm={onSignOut}
         />
       ) : null}
-    </BottomSheet>
+    </SideMenu>
   );
 }

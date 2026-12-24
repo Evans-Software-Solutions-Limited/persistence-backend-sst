@@ -1,15 +1,19 @@
-import { View, Text as TamaguiText, styled } from "@tamagui/core";
+import { Text, View } from "@tamagui/core";
+import { Pressable } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { Column, Input, Text } from "@/ui/components";
+import { FLAT_HAIRLINE } from "@/ui/components/composite/Flat";
+import { SearchBar } from "@/ui/components/composite/SearchBar";
+import { IconCheck } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
+import { color } from "@/ui/theme/tokens";
 
 /**
  * Pure presenter for a single filter axis (muscles, equipment, difficulty,
  * created-by). Shared across all four axis screens to keep visual parity
  * and ensure the checklist semantics are identical.
  *
- * Layout (ported 1:1 from legacy `persistence-mobile`
- * `components/exercises/FilterDetailScreen`):
+ * Layout (PER-247, canvas T7: flat rows with a square check):
  *   - Optional search input at the top (long lists only; `searchable` prop).
  *   - Scrollable checklist below.
  *   - Checklist items show the item's display name + a check icon when
@@ -55,49 +59,10 @@ export type FilterAxisDetailPresenterProps = {
   testID?: string;
 };
 
-const Row = styled(View, {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
-  paddingHorizontal: "$base",
-  paddingVertical: "$md",
-  borderBottomWidth: 1,
-  borderBottomColor: "$borderColor",
-
-  pressStyle: {
-    backgroundColor: "$surfaceSecondary",
-  },
-});
-
-const CheckBadge = styled(View, {
-  width: 22,
-  height: 22,
-  borderRadius: 11,
-  borderWidth: 2,
-  borderColor: "$borderColor",
-  alignItems: "center",
-  justifyContent: "center",
-
-  variants: {
-    selected: {
-      true: {
-        backgroundColor: "$primary",
-        borderColor: "$primary",
-      },
-    },
-  } as const,
-});
-
-const CheckMark = styled(TamaguiText, {
-  fontSize: 14,
-  fontWeight: "700",
-  color: "$colorInverse",
-  lineHeight: 14,
-});
-
 type FilterAxisRowProps = {
   item: FilterAxisItem;
   selected: boolean;
+  first: boolean;
   onToggle: (key: string) => void;
   testIDPrefix: string;
 };
@@ -105,29 +70,67 @@ type FilterAxisRowProps = {
 function FilterAxisRowBase({
   item,
   selected,
+  first,
   onToggle,
   testIDPrefix,
 }: FilterAxisRowProps) {
   return (
-    <Row
+    <Pressable
       onPress={() => onToggle(item.key)}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={item.label}
       testID={`${testIDPrefix}-row-${item.key}`}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
-      <View flex={1}>
-        <Text variant="body">{item.label}</Text>
-        {item.sublabel ? (
-          <Text variant="bodySmall" color="$colorSecondary">
-            {item.sublabel}
+      <View
+        flexDirection="row"
+        alignItems="center"
+        gap={12}
+        paddingVertical={12}
+        minHeight={48}
+        borderTopWidth={first ? 0 : 1}
+        style={{ borderTopColor: FLAT_HAIRLINE }}
+      >
+        <View flex={1}>
+          <Text
+            fontFamily="$display"
+            fontWeight="600"
+            fontSize={14}
+            lineHeight={18}
+            color="$text"
+          >
+            {item.label}
           </Text>
-        ) : null}
+          {item.sublabel ? (
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              lineHeight={17}
+              color="$text3"
+            >
+              {item.sublabel}
+            </Text>
+          ) : null}
+        </View>
+        <View
+          width={22}
+          height={22}
+          borderRadius={7}
+          borderWidth={1.5}
+          alignItems="center"
+          justifyContent="center"
+          style={{
+            backgroundColor: selected ? color.$primary : "transparent",
+            borderColor: selected ? color.$primary : "rgba(255,255,255,0.22)",
+          }}
+        >
+          {selected ? (
+            <IconCheck size={14} color={color.$primaryInk} strokeWidth={3} />
+          ) : null}
+        </View>
       </View>
-      <CheckBadge selected={selected}>
-        {selected ? <CheckMark>✓</CheckMark> : null}
-      </CheckBadge>
-    </Row>
+    </Pressable>
   );
 }
 
@@ -148,6 +151,7 @@ export function FilterAxisDetailPresenter({
   onSearchChange,
   testID,
 }: FilterAxisDetailPresenterProps) {
+  const t = useT();
   // Local filter — keep case-insensitive + trim so users can paste whole
   // words without precision. We don't score / rank here; legacy UX was a
   // simple contains-filter.
@@ -173,10 +177,11 @@ export function FilterAxisDetailPresenter({
   const toggle = useCallback((key: string) => onToggleRef.current(key), []);
 
   const renderItem = useCallback(
-    ({ item }: { item: FilterAxisItem }) => (
+    ({ item, index }: { item: FilterAxisItem; index: number }) => (
       <FilterAxisRow
         item={item}
         selected={selectedSet.has(item.key)}
+        first={index === 0}
         onToggle={toggle}
         testIDPrefix={testIDPrefix}
       />
@@ -187,29 +192,31 @@ export function FilterAxisDetailPresenter({
   return (
     <View flex={1} testID={testID}>
       {searchable && onSearchChange ? (
-        <View paddingHorizontal="$base" paddingTop="$sm" paddingBottom="$xs">
-          <Input
-            placeholder={searchPlaceholder ?? "Search"}
+        <View paddingHorizontal={16} paddingTop={14} paddingBottom={6}>
+          <SearchBar
+            tall
+            placeholder={
+              searchPlaceholder ?? t("train:exercise.filters.search")
+            }
             value={searchValue ?? ""}
             onChangeText={onSearchChange}
-            autoCorrect={false}
-            autoCapitalize="none"
             testID={`${testID ?? "filter-axis"}-search`}
           />
         </View>
       ) : null}
       {visibleItems.length === 0 ? (
-        <Column padding="$lg" gap="sm" centered>
-          <Text variant="bodySmall" color="$colorSecondary">
-            No matches
+        <View padding={24} alignItems="center">
+          <Text fontFamily="$body" fontSize={13} color="$text3">
+            {t("train:exercise.filters.noMatches")}
           </Text>
-        </Column>
+        </View>
       ) : (
         <FlashList
           data={visibleItems}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
           extraData={selectedSet}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
         />
       )}
     </View>

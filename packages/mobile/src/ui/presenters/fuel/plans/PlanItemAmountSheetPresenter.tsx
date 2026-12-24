@@ -8,6 +8,9 @@ import { IconChevronD, IconPlus } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import { MACRO_HEX, ringSegments } from "../FuelLogSummaryPresenter";
 import { Chip } from "./PlanChrome";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
+import { displayLocale } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlanItemAmountSheetPresenter> — canvas N31 "Pick an amount" (PER-133),
@@ -52,7 +55,7 @@ export type PlanItemAmountSheetProps = {
   testID?: string;
 };
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 const SIZE = 96;
 const R = 40;
 const C = 2 * Math.PI * R;
@@ -61,6 +64,11 @@ const HEX: Record<MacroShareVM["label"], string> = {
   Carbs: MACRO_HEX.carbs,
   Fat: MACRO_HEX.fat,
 };
+const LABEL_KEYS = {
+  Protein: "fuel:macro.protein",
+  Carbs: "fuel:planSummary.carbs",
+  Fat: "fuel:macro.fat",
+} as const;
 
 function Field({
   label,
@@ -143,6 +151,7 @@ export function PlanItemAmountSheetPresenter({
   onRemove,
   testID = "plan-amount",
 }: PlanItemAmountSheetProps) {
+  const t = useT();
   const [pickingMeal, setPickingMeal] = useState(false);
   useEffect(() => {
     if (!visible) setPickingMeal(false);
@@ -172,7 +181,10 @@ export function PlanItemAmountSheetPresenter({
               onPress={onSave}
               testID={`${testID}-save`}
             >
-              {`Add to ${mealName} · ${fmt(kcal)} kcal`}
+              {t("fuel:planAmount.addTo", {
+                meal: displayDefaultName(mealName),
+                kcal: fmt(kcal),
+              })}
             </Btn>
           ) : (
             <>
@@ -185,7 +197,7 @@ export function PlanItemAmountSheetPresenter({
                 onPress={onSave}
                 testID={`${testID}-save`}
               >
-                Save
+                {t("fuel:planAmount.save")}
               </Btn>
               <Btn
                 variant="outline"
@@ -195,7 +207,7 @@ export function PlanItemAmountSheetPresenter({
                 onPress={onRemove}
                 testID={`${testID}-remove`}
               >
-                Remove from plan
+                {t("fuel:planAmount.remove")}
               </Btn>
             </>
           )}
@@ -214,16 +226,19 @@ export function PlanItemAmountSheetPresenter({
           {sub}
         </Text>
         <View>
-          <Field label="Serving size">
+          <Field label={t("fuel:planAmount.servingSize")}>
             <ValueBox>{servingSize}</ValueBox>
           </Field>
-          <Field label="Amount" hint="type any amount">
+          <Field
+            label={t("fuel:planAmount.amount")}
+            hint={t("fuel:planAmount.amountHint")}
+          >
             <TextInput
               value={amount}
               onChangeText={onAmount}
               keyboardType="decimal-pad"
               maxLength={6}
-              accessibilityLabel="Amount"
+              accessibilityLabel={t("fuel:planAmount.amount")}
               testID={`${testID}-amount`}
               style={{
                 height: 40,
@@ -243,11 +258,13 @@ export function PlanItemAmountSheetPresenter({
           <Pressable
             onPress={() => setPickingMeal((v) => !v)}
             accessibilityRole="button"
-            accessibilityLabel={`Meal: ${mealName}`}
+            accessibilityLabel={t("fuel:planAmount.mealLabel", {
+              meal: displayDefaultName(mealName),
+            })}
             testID={`${testID}-meal`}
           >
-            <Field label="Meal">
-              <ValueBox chevron>{mealName}</ValueBox>
+            <Field label={t("fuel:planAmount.meal")}>
+              <ValueBox chevron>{displayDefaultName(mealName)}</ValueBox>
             </Field>
           </Pressable>
           {pickingMeal ? (
@@ -255,7 +272,7 @@ export function PlanItemAmountSheetPresenter({
               {meals.map((m) => (
                 <Chip
                   key={m.id}
-                  label={m.name}
+                  label={displayDefaultName(m.name)}
                   selected={m.name === mealName}
                   onPress={() => {
                     setPickingMeal(false);
@@ -292,7 +309,7 @@ export function PlanItemAmountSheetPresenter({
             height={SIZE}
             accessible
             accessibilityRole="image"
-            accessibilityLabel={`${fmt(kcal)} kcal`}
+            accessibilityLabel={t("fuel:unit.kcal", { number: fmt(kcal) })}
           >
             <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
               <G rotation={-90} origin={`${SIZE / 2}, ${SIZE / 2}`}>
@@ -345,7 +362,7 @@ export function PlanItemAmountSheetPresenter({
                 textTransform="uppercase"
                 color="$text3"
               >
-                kcal
+                {t("fuel:planUnit.kcal")}
               </Text>
             </View>
           </View>
@@ -360,16 +377,16 @@ export function PlanItemAmountSheetPresenter({
                   textTransform="uppercase"
                   color={HEX[m.label]}
                 >
-                  {m.label}
+                  {t(LABEL_KEYS[m.label])}
                 </Text>
                 <Text fontFamily="$mono" fontSize={17} fontWeight="700">
                   <Text color="$text">{String(m.grams)}</Text>
                   <Text fontSize={11} fontWeight="500" color="$text3">
-                    g
+                    {t("fuel:planUnit.g")}
                   </Text>
                 </Text>
                 <Text fontFamily="$body" fontSize={10} color="$text3">
-                  {`${m.pct}%`}
+                  {t("fuel:planAmount.percent", { number: m.pct })}
                 </Text>
               </View>
             ))}

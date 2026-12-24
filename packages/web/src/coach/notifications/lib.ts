@@ -1,4 +1,9 @@
+import { t } from "@persistence/i18n";
+import { displayLocale, fixedNumber, plainNumber } from "@/lib/locale";
+import type { TextTranslation } from "../api/types";
+import { kindLabel } from "../calendar/lib";
 import { initials } from "../lib/people";
+import { weekdayName } from "../lib/schedule";
 import type {
   Channel,
   CheckInHighlights,
@@ -24,7 +29,6 @@ const str = (v: unknown): string | null =>
 const num = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = [
   "Jan",
   "Feb",
@@ -42,7 +46,16 @@ const MONTHS = [
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const clock = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+/** "3 Nov"; German "3. Nov.". */
+function dayMonth(d: Date): string {
+  const locale = displayLocale();
+  return locale
+    ? d.toLocaleDateString(locale, { day: "numeric", month: "short" })
+    : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+/** "Mon", for a date (`weekdayName` counts 1 as Monday). */
+const shortWeekday = (d: Date) =>
+  weekdayName(((d.getDay() + 6) % 7) + 1, "abbr");
 
 /**
  * A programme's end date is a calendar day ("2026-11-30"). `new Date()` reads
@@ -72,13 +85,18 @@ export function shortTime(isoString: string, now: Date): string {
   const mins = Math.floor((now.getTime() - d.getTime()) / 60_000);
   const ago = daysAgo(d, now);
   if (ago === 0) {
-    if (mins < 1) return "now";
-    if (mins < 60) return `${mins}m`;
-    if (mins < 6 * 60) return `${Math.floor(mins / 60)}h`;
+    if (mins < 1) return t("webCoach:notifications.now");
+    if (mins < 60) {
+      return t("webCoach:notifications.minutesAgo", { count: mins });
+    }
+    if (mins < 6 * 60) {
+      const hours = Math.floor(mins / 60);
+      return t("webCoach:notifications.hoursAgo", { count: hours });
+    }
     return clock(d);
   }
-  if (ago === 1) return "Yest.";
-  if (ago > 1 && ago < 7) return WEEKDAYS[d.getDay()];
+  if (ago === 1) return t("webCoach:notifications.yesterday");
+  if (ago > 1 && ago < 7) return shortWeekday(d);
   return dayMonth(d);
 }
 
@@ -87,22 +105,23 @@ export function dayTime(isoString: string, now: Date): string {
   const d = new Date(isoString);
   if (Number.isNaN(d.getTime())) return "";
   const ago = daysAgo(d, now);
-  if (ago === 0) return `Today ${clock(d)}`;
-  if (ago > 0 && ago < 7) return `${WEEKDAYS[d.getDay()]} ${clock(d)}`;
+  if (ago === 0) {
+    return t("webCoach:notifications.todayAt", { time: clock(d) });
+  }
+  if (ago > 0 && ago < 7) return `${shortWeekday(d)} ${clock(d)}`;
   return dayMonth(d);
 }
 
 /** "Wednesday 28 October" for Today's header. */
 export function longDate(now: Date): string {
-  const long = [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-  ];
+  const locale = displayLocale();
+  if (locale) {
+    return now.toLocaleDateString(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+  }
   const months = [
     "January",
     "February",
@@ -117,7 +136,8 @@ export function longDate(now: Date): string {
     "November",
     "December",
   ];
-  return `${long[now.getDay()]} ${now.getDate()} ${months[now.getMonth()]}`;
+  const day = weekdayName(((now.getDay() + 6) % 7) + 1, "long");
+  return `${day} ${now.getDate()} ${months[now.getMonth()]}`;
 }
 
 // ─── Who an event is about ───────────────────────────────────────────────────
@@ -137,7 +157,7 @@ export function whoOf(
   payload: Record<string, unknown>,
 ): Who {
   if (client) {
-    const name = client.name ?? "A client";
+    const name = client.name ?? t("webCoach:notifications.aClient");
     return {
       key: `client:${client.id}`,
       name,
@@ -147,7 +167,8 @@ export function whoOf(
     };
   }
   const profileId = str(payload.profileId);
-  const name = str(payload.displayName) ?? "Your practice";
+  const name =
+    str(payload.displayName) ?? t("webCoach:notifications.yourPractice");
   return {
     key: profileId ? `profile:${profileId}` : "practice",
     name,
@@ -193,6 +214,8 @@ export type FeedIcon =
 export interface EventView {
   title: string;
   detail: string;
+  /** `detail` with the client's note translated (PER-246). */
+  detailTranslation?: TextTranslation;
   tone: FeedTone;
   icon: FeedIcon;
   /** Pill text on the right ("Done", "Outstanding"…), if any. */
@@ -215,15 +238,16 @@ function recordsText(payload: Record<string, unknown>): {
   return { count: Math.max(list.length, 1), names: names.join(" · ") };
 }
 
-const SESSION_KIND: Record<string, string> = {
-  in_person: "In person",
-  video: "Video call",
-  check_in_call: "Check-in call",
-  own_training: "Your training",
-};
+const SESSION_KINDS = [
+  "in_person",
+  "video",
+  "check_in_call",
+  "own_training",
+] as const;
 
 export function sessionKindLabel(kind: string): string {
-  return SESSION_KIND[kind] ?? "Session";
+  const known = SESSION_KINDS.find((k) => k === kind);
+  return known ? kindLabel(known) : t("webCoach:notifications.session");
 }
 
 /** A form's icon: joining forms are about a new client (C10e person-plus). */
@@ -245,96 +269,132 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
     case "check_in_completed":
     case "form_completed":
       return {
-        title: `${str(p.formTitle) ?? "A form"} done`,
-        detail: join(when, p.late === true && "answered late"),
+        title: t("webCoach:notifications.done", {
+          name: str(p.formTitle) ?? t("webCoach:notifications.aForm"),
+        }),
+        detail: join(
+          when,
+          p.late === true && t("webCoach:notifications.answeredLate"),
+        ),
         tone: "done",
         icon: formIcon(p),
-        pill: "Done",
+        pill: t("webCoach:say.done"),
         action:
           who.clientId && !e.actionedAt
             ? {
-                label: e.kind === "check_in_completed" ? "Review" : "Read",
+                label:
+                  e.kind === "check_in_completed"
+                    ? t("webCoach:notifications.review")
+                    : t("webCoach:notifications.read"),
                 href: checkinsHref(who.clientId),
               }
             : null,
       };
     case "form_missed":
       return {
-        title: `${str(p.formTitle) ?? "A form"} not done`,
+        title: t("webCoach:notifications.notDone", {
+          name: str(p.formTitle) ?? t("webCoach:notifications.aForm"),
+        }),
         detail: when,
         tone: "outstanding",
         icon: formIcon(p),
-        pill: "Outstanding",
+        pill: t("webCoach:notifications.outstanding"),
         action: null,
       };
     case "workout_completed": {
       const rating = num(p.rating);
       const difficulty = num(p.difficulty);
-      const note = str(p.note);
-      return {
-        title: `${str(p.workoutName) ?? "A workout"} done`,
-        detail: join(
+      const detail = (note: string | null) =>
+        join(
           when,
           rating !== null
-            ? `rated ${rating}/5`
-            : difficulty !== null && `difficulty ${difficulty}/10`,
-          note && `“${note}”`,
-        ),
+            ? t("webCoach:notifications.rated", {
+                rating: plainNumber(rating),
+              })
+            : difficulty !== null &&
+                t("webCoach:notifications.difficulty", {
+                  difficulty: plainNumber(difficulty),
+                }),
+          note && t("webCoach:notifications.note", { note }),
+        );
+      const translated = e.translations?.note;
+      return {
+        title: t("webCoach:notifications.done", {
+          name: str(p.workoutName) ?? t("webCoach:notifications.aWorkout"),
+        }),
+        detail: detail(str(p.note)),
+        ...(translated
+          ? {
+              detailTranslation: {
+                ...translated,
+                text: detail(translated.text),
+              },
+            }
+          : {}),
         tone: "trained",
         icon: "workout",
-        pill: "Trained",
+        pill: t("webCoach:notifications.trained"),
         action: null,
       };
     }
     case "record_hit": {
       const r = recordsText(p);
       return {
-        title: r.count === 1 ? "New record" : `${r.count} new records`,
+        title: t("webCoach:notifications.newRecords", { count: r.count }),
         detail: join(when, r.names || null),
         tone: "record",
         icon: "workout",
-        pill: "Record",
+        pill: t("webCoach:notifications.record"),
         action: null,
       };
     }
     case "client_accepted":
       return {
-        title: "Accepted your invite",
+        title: t("webCoach:notifications.acceptedInvite"),
         detail: when,
         tone: "info",
         icon: "client",
-        pill: "Joined",
+        pill: t("webCoach:notifications.joined"),
         action: null,
       };
     case "client_left":
       return {
-        title: "Left your coaching",
+        title: t("webCoach:notifications.leftCoaching"),
         detail: when,
         tone: "info",
         icon: "client",
-        pill: "Left",
+        pill: t("webCoach:notifications.left"),
         action: null,
       };
     case "invite_expired":
       return {
-        title: "Invite code expired",
-        detail: join(when, "you can resend it"),
+        title: t("webCoach:notifications.inviteExpired"),
+        detail: join(when, t("webCoach:notifications.canResend")),
         tone: "outstanding",
         icon: "client",
-        pill: "Expired",
+        pill: t("webCoach:notifications.expired"),
         action: who.profileId
-          ? { label: "Resend", href: invitedHref(who.profileId) }
+          ? {
+              label: t("webCoach:notifications.resend"),
+              href: invitedHref(who.profileId),
+            }
           : null,
       };
     case "programme_ending": {
       const end = str(p.endDate);
       const left = num(p.remaining);
       return {
-        title: `${str(p.programName) ?? "Programme"} ends soon`,
+        title: t("webCoach:notifications.endsSoon", {
+          name: str(p.programName) ?? t("webCoach:say.programme"),
+        }),
         detail: join(
           when,
-          end && `ends ${dayMonth(calendarDate(end))}`,
-          left !== null && `${left} workout${left === 1 ? "" : "s"} left`,
+          end &&
+            t("webCoach:notifications.ends", {
+              date: dayMonth(calendarDate(end)),
+            }),
+          left !== null &&
+            t("webCoach:notifications.workoutsLeft", { count: left }),
         ),
         tone: "info",
         icon: "workout",
@@ -352,57 +412,69 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
       return {
         title:
           missed !== null
-            ? `Missed ${missed} session${missed === 1 ? "" : "s"}`
-            : "Missed sessions",
+            ? t("webCoach:notifications.missedSessions", { count: missed })
+            : t("webCoach:notifications.missedSomeSessions"),
         detail: join(
           when,
           str(p.label) ??
             (done !== null && target !== null
-              ? `${done} of ${target} sessions`
+              ? t("webCoach:notifications.doneOfSessions", { done, target })
               : null),
         ),
         tone: "outstanding",
         icon: "workout",
-        pill: "Outstanding",
+        pill: t("webCoach:notifications.outstanding"),
         action: null,
       };
     }
     case "progress_photos_added": {
       const n = num(p.photoCount);
       return {
-        title: "Progress photos added",
-        detail: join(when, n !== null && `${n} photo${n === 1 ? "" : "s"}`),
+        title: t("webCoach:notifications.photosAdded"),
+        detail: join(
+          when,
+          n !== null && t("webCoach:notifications.photos", { count: n }),
+        ),
         tone: "info",
         icon: "photo",
         pill: null,
         action: who.clientId
-          ? { label: "View", href: `${clientHref(who.clientId)}/photos` }
+          ? {
+              label: t("webCoach:notifications.view"),
+              href: `${clientHref(who.clientId)}/photos`,
+            }
           : null,
       };
     }
     case "meal_plan_not_opened": {
       const days = num(p.days) ?? 3;
       return {
-        title: `${str(p.planName) ?? "Meal plan"} not opened for ${days} days`,
+        title: t("webCoach:notifications.planNotOpened", {
+          name: str(p.planName) ?? t("webCoach:say.mealPlan"),
+          count: days,
+        }),
         detail: when,
         tone: "outstanding",
         icon: "meal",
-        pill: "Outstanding",
+        pill: t("webCoach:notifications.outstanding"),
         action: null,
       };
     }
     case "habit_streak_broken": {
       const streak = num(p.streak);
       return {
-        title: `${str(p.habitName) ?? "Habit"} streak broken`,
+        title: t("webCoach:notifications.streakBroken", {
+          name: str(p.habitName) ?? t("webCoach:notifications.habit"),
+        }),
         // The habit streak counts weeks (Inspector Brad #622).
         detail: join(
           when,
-          streak !== null && `was ${streak} week${streak === 1 ? "" : "s"}`,
+          streak !== null &&
+            t("webCoach:notifications.streakWas", { count: streak }),
         ),
         tone: "outstanding",
         icon: "habit",
-        pill: "Outstanding",
+        pill: t("webCoach:notifications.outstanding"),
         action: null,
       };
     }
@@ -410,10 +482,12 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
       const used = num(p.used);
       const limit = num(p.limit);
       return {
-        title: "Seat limit reached",
+        title: t("webCoach:notifications.seatLimit"),
         detail: join(
           when,
-          used !== null && limit !== null && `${used} of ${limit} seats used`,
+          used !== null &&
+            limit !== null &&
+            t("webCoach:notifications.seatsUsed", { used, limit }),
         ),
         tone: "outstanding",
         icon: "seat",
@@ -426,13 +500,21 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
       const starts = str(p.startsAt);
       const verb =
         action === "cancelled"
-          ? "cancelled"
+          ? "webCoach:notifications.sessionCancelled"
           : action === "moved"
-            ? "moved"
-            : "booked";
+            ? "webCoach:notifications.sessionMoved"
+            : "webCoach:notifications.sessionBooked";
       return {
-        title: `${sessionKindLabel(str(p.sessionKind) ?? "")} ${verb}`,
-        detail: join(when, starts && `for ${dayTime(starts, now)}`),
+        title: t(verb, {
+          kind: sessionKindLabel(str(p.sessionKind) ?? ""),
+        }),
+        detail: join(
+          when,
+          starts &&
+            t("webCoach:notifications.sessionFor", {
+              time: dayTime(starts, now),
+            }),
+        ),
         tone: "info",
         icon: "session",
         pill: null,
@@ -441,7 +523,7 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
     }
     case "message_received":
       return {
-        title: "New message",
+        title: t("webCoach:notifications.newMessage"),
         detail: when,
         tone: "info",
         icon: "message",
@@ -450,7 +532,7 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
       };
     default:
       return {
-        title: "A new update",
+        title: t("webCoach:notifications.newUpdate"),
         detail: when,
         tone: "info",
         icon: "checkin",
@@ -466,9 +548,9 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
  * sits beside what's done. Kinds outside them show under All only.
  */
 export const FEED_TYPES = [
-  { id: "check-ins", label: "Check-ins" },
-  { id: "forms", label: "Forms" },
-  { id: "workouts", label: "Workouts" },
+  { id: "check-ins", labelKey: "webCoach:say.checkIns" },
+  { id: "forms", labelKey: "webCoach:notifications.forms" },
+  { id: "workouts", labelKey: "webCoach:say.workouts" },
 ] as const;
 export type FeedTypeId = "all" | (typeof FEED_TYPES)[number]["id"];
 
@@ -547,9 +629,16 @@ export function groupByClient(events: CoachEvent[]): FeedGroup[] {
 /** "3 new · 1 outstanding", "Nothing new". */
 export function groupSummary(g: FeedGroup): string {
   const bits: string[] = [];
-  if (g.unread > 0) bits.push(`${g.unread} new`);
-  if (g.outstanding > 0) bits.push(`${g.outstanding} outstanding`);
-  return bits.length > 0 ? bits.join(" · ") : "Nothing new";
+  if (g.unread > 0) {
+    bits.push(t("webCoach:notifications.countNew", { count: g.unread }));
+  }
+  if (g.outstanding > 0) {
+    const count = g.outstanding;
+    bits.push(t("webCoach:notifications.countOutstanding", { count }));
+  }
+  return bits.length > 0
+    ? bits.join(" · ")
+    : t("webCoach:notifications.nothingNew");
 }
 
 /** The people in the feed, for the client filter, by name. */
@@ -577,7 +666,7 @@ export interface TodayRowView {
 }
 
 const signed = (n: number) =>
-  `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n).toFixed(1)}`;
+  `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fixedNumber(Math.abs(n), 1)}`;
 
 /**
  * K1a's check-in facts line, "82.4 kg (+0.4) · 4 of 4 sessions · energy
@@ -592,7 +681,7 @@ export function checkInFacts(raw: unknown): string | null {
   if (kg !== null) {
     const change = num(h.weightChangeKg);
     bits.push(
-      `${kg.toFixed(1)} kg${change !== null ? ` (${signed(change)})` : ""}`,
+      `${fixedNumber(kg, 1)} kg${change !== null ? ` (${signed(change)})` : ""}`,
     );
   }
   const done = num(h.sessions?.done);
@@ -600,14 +689,15 @@ export function checkInFacts(raw: unknown): string | null {
     const target = num(h.sessions?.target);
     bits.push(
       target !== null
-        ? `${done} of ${target} sessions`
-        : `${done} session${done === 1 ? "" : "s"}`,
+        ? t("webCoach:notifications.doneOfSessions", { done, target })
+        : t("webCoach:today.sessionCount", { count: done }),
     );
   }
   const scaleValue = num(h.scale?.value);
   const scaleLabel = str(h.scale?.label);
   if (scaleValue !== null && scaleLabel) {
-    bits.push(`${scaleLabel} ${scaleValue}/${num(h.scale?.max) ?? 5}`);
+    const max = num(h.scale?.max) ?? 5;
+    bits.push(`${scaleLabel} ${plainNumber(scaleValue)}/${plainNumber(max)}`);
   }
   return bits.length > 0 ? bits.join(" · ") : null;
 }
@@ -622,76 +712,88 @@ export function describeToday(item: TodayItem): TodayRowView {
   switch (item.kind) {
     case "check_in_completed":
     case "form_completed": {
-      label = formTitle ?? "Form completed";
+      label = formTitle ?? t("webCoach:today.formCompleted");
       const highlights = checkInFacts(f.highlights);
       facts = highlights
-        ? [highlights, f.late === true ? "answered late" : null]
+        ? [
+            highlights,
+            f.late === true ? t("webCoach:notifications.answeredLate") : null,
+          ]
             .filter(Boolean)
             .join(" · ")
         : f.late === true
-          ? "Answered late"
-          : "New answers to review";
+          ? t("webCoach:today.answeredLate")
+          : t("webCoach:today.newAnswers");
       break;
     }
     case "form_missed":
-      label = `Missed ${formTitle ?? "a form"}`;
+      label = t("webCoach:today.missed", {
+        name: formTitle ?? t("webCoach:today.missedForm"),
+      });
       tone = "ember";
-      facts = "Not answered by the due time";
+      facts = t("webCoach:today.notAnswered");
       break;
     case "training_behind": {
-      label = "Behind on training";
+      label = t("webCoach:today.behind");
       tone = "ember";
       const done = num(f.done);
       const target = num(f.target);
       facts =
         str(f.label) ??
         (done !== null && target !== null
-          ? `${done} of ${target} sessions in the last 7 days`
-          : "Fewer sessions than their target");
+          ? t("webCoach:today.doneLastWeek", { done, target })
+          : t("webCoach:today.fewerSessions"));
       break;
     }
     case "programme_ending": {
       const end = str(f.endDate);
       const left = num(f.remaining);
       label = end
-        ? `Programme ends ${dayMonth(calendarDate(end))}`
-        : "Programme ends soon";
+        ? t("webCoach:today.programmeEndsOn", {
+            date: dayMonth(calendarDate(end)),
+          })
+        : t("webCoach:today.programmeEndsSoon");
       facts = [
         str(f.programName),
-        left !== null ? `${left} workout${left === 1 ? "" : "s"} left` : null,
+        left !== null
+          ? t("webCoach:notifications.workoutsLeft", { count: left })
+          : null,
       ]
         .filter(Boolean)
         .join(" · ");
       break;
     }
     case "client_accepted":
-      label = "Accepted your invite";
-      facts = "Now on your client list";
+      label = t("webCoach:notifications.acceptedInvite");
+      facts = t("webCoach:today.onClientList");
       break;
     case "invite_expired":
-      label = "Invite code expired";
+      label = t("webCoach:notifications.inviteExpired");
       tone = "ember";
-      facts = "Their personal code ran out";
+      facts = t("webCoach:today.codeRanOut");
       break;
     case "message_received":
-      label = "New message";
+      label = t("webCoach:notifications.newMessage");
       facts = str(f.preview) ?? "";
       break;
     default:
-      label = "Needs you";
+      label = t("webCoach:today.needsYou");
       facts = "";
   }
-  let action: TodayRowView["action"] = { kind: "done", label: "Done" };
+  let action: TodayRowView["action"] = {
+    kind: "done",
+    label: t("webCoach:say.done"),
+  };
   if (item.action === "review_response" && who.clientId) {
     action = {
       kind: "link",
-      label: "Review",
+      label: t("webCoach:notifications.review"),
       href: checkinsHref(who.clientId),
     };
   } else if (item.action === "resend_invite" && who.profileId) {
     action = {
       kind: "link",
-      label: "Resend",
+      label: t("webCoach:notifications.resend"),
       href: invitedHref(who.profileId),
     };
   }
@@ -702,18 +804,22 @@ export function describeToday(item: TodayItem): TodayRowView {
 export const TODAY_FILTERS = [
   {
     id: "check-ins",
-    label: "Check-ins",
+    labelKey: "webCoach:say.checkIns",
     kinds: ["check_in_completed", "form_completed"],
   },
   {
     id: "flags",
-    label: "Flags",
+    labelKey: "webCoach:today.flags",
     kinds: ["form_missed", "training_behind", "programme_ending"],
   },
-  { id: "messages", label: "Messages", kinds: ["message_received"] },
+  {
+    id: "messages",
+    labelKey: "webCoach:say.messages",
+    kinds: ["message_received"],
+  },
   {
     id: "clients",
-    label: "Clients",
+    labelKey: "webCoach:say.clients",
     kinds: ["client_accepted", "invite_expired"],
   },
 ] as const;
@@ -724,11 +830,11 @@ export function todayFilterCounts(
   total: number,
 ): { id: TodayFilterId; label: string; count: number }[] {
   const out: { id: TodayFilterId; label: string; count: number }[] = [
-    { id: "all", label: "All", count: total },
+    { id: "all", label: t("webCoach:notifications.all"), count: total },
   ];
   for (const f of TODAY_FILTERS) {
     const count = f.kinds.reduce((n, k) => n + (byKind[k] ?? 0), 0);
-    if (count > 0) out.push({ id: f.id, label: f.label, count });
+    if (count > 0) out.push({ id: f.id, label: t(f.labelKey), count });
   }
   return out;
 }
@@ -784,14 +890,19 @@ export function stripCells(
   clientPrs: number | null = null,
 ): StripCell[] {
   const cells: StripCell[] = [
-    { key: "need", value: String(total), of: null, label: "Need you" },
+    {
+      key: "need",
+      value: String(total),
+      of: null,
+      label: t("webCoach:today.needYou"),
+    },
   ];
   if (activeClients !== null) {
     cells.push({
       key: "clients",
       value: String(activeClients),
       of: seatLimit !== null ? `/${seatLimit}` : null,
-      label: "Active clients",
+      label: t("webCoach:today.activeClients"),
     });
   }
   if (strip.training && strip.training.target > 0) {
@@ -799,7 +910,7 @@ export function stripCells(
       key: "training",
       value: String(strip.training.done),
       of: `/${strip.training.target}`,
-      label: "Training · sessions",
+      label: t("webCoach:today.trainingSessions"),
     });
   }
   if (strip.calories && strip.calories.daysCounted > 0) {
@@ -807,7 +918,7 @@ export function stripCells(
       key: "calories",
       value: String(strip.calories.daysOnTarget),
       of: `/${strip.calories.daysCounted}`,
-      label: "Calories · days on target",
+      label: t("webCoach:today.caloriesDays"),
     });
   }
   // K1a's gold cell (PER-200): records clients sharing Workouts set in the
@@ -817,7 +928,7 @@ export function stripCells(
       key: "prs",
       value: String(clientPrs),
       of: null,
-      label: "Client PRs this week",
+      label: t("webCoach:today.clientPrs"),
       tone: "gold",
     });
   }
@@ -847,15 +958,16 @@ export function scheduleRows(
       const own = s.kind === "own_training";
       const people = s.attendees
         .filter((a) => a.status !== "declined" && a.status !== "cancelled")
-        .map((a) => a.name ?? "A client");
+        .map((a) => a.name ?? t("webCoach:notifications.aClient"));
       const title = own
-        ? "Your training"
+        ? t("webCoach:calendar.ownTraining")
         : people.length > 0
           ? people.join(", ")
           : sessionKindLabel(s.kind);
       const sub = [
         own ? (s.workout?.name ?? null) : sessionKindLabel(s.kind),
-        s.location ?? `${s.durationMin} min`,
+        s.location ??
+          t("webCoach:calendar.minutes", { minutes: s.durationMin }),
       ]
         .filter(Boolean)
         .join(" · ");
@@ -887,27 +999,40 @@ export function scheduleRows(
  * made it), so it has no row; nor do invite expiry and programme ending,
  * which the canvas leaves out (they keep their defaults).
  */
-export const SETTINGS_ROWS: { kinds: string[]; label: string }[] = [
-  { kinds: ["check_in_completed"], label: "Check-in submitted" },
-  { kinds: ["form_missed"], label: "Check-in overdue" },
-  { kinds: ["workout_completed"], label: "Workout completed" },
-  { kinds: ["training_behind"], label: "Workout missed" },
-  { kinds: ["record_hit"], label: "New record" },
-  { kinds: ["progress_photos_added"], label: "Progress photos added" },
-  { kinds: ["message_received"], label: "Message" },
-  { kinds: ["form_completed"], label: "Form completed" },
-  { kinds: ["meal_plan_not_opened"], label: "Meal plan not opened for 3 days" },
-  { kinds: ["habit_streak_broken"], label: "Habit streak broken" },
-  { kinds: ["client_accepted", "client_left"], label: "Client joined or left" },
-  { kinds: ["seat_limit_reached"], label: "Seat limit reached" },
+const row = <K extends string>(kinds: string[], labelKey: K) => ({
+  kinds,
+  labelKey,
+});
+
+export const SETTINGS_ROWS = [
+  row(["check_in_completed"], "webCoach:notificationSettings.checkInSubmitted"),
+  row(["form_missed"], "webCoach:notificationSettings.checkInOverdue"),
+  row(["workout_completed"], "webCoach:notificationSettings.workoutCompleted"),
+  row(["training_behind"], "webCoach:notificationSettings.workoutMissed"),
+  row(["record_hit"], "webCoach:notificationSettings.newRecord"),
+  row(["progress_photos_added"], "webCoach:notificationSettings.photosAdded"),
+  row(["message_received"], "webCoach:notificationSettings.message"),
+  row(["form_completed"], "webCoach:notificationSettings.formCompleted"),
+  row(
+    ["meal_plan_not_opened"],
+    "webCoach:notificationSettings.mealPlanNotOpened",
+  ),
+  row(["habit_streak_broken"], "webCoach:notificationSettings.habitBroken"),
+  row(
+    ["client_accepted", "client_left"],
+    "webCoach:notificationSettings.joinedOrLeft",
+  ),
+  row(["seat_limit_reached"], "webCoach:notificationSettings.seatLimit"),
 ];
 
-export const CHANNEL_LABELS: Record<Channel, string> = {
-  push: "Notification",
-  email: "Email",
-  both: "Notification and email",
-  off: "Off",
-};
+const CHANNEL_KEY = {
+  push: "webCoach:notificationSettings.push",
+  email: "webCoach:notificationSettings.email",
+  both: "webCoach:notificationSettings.both",
+  off: "webCoach:notificationSettings.off",
+} as const;
+
+export const channelLabel = (channel: Channel) => t(CHANNEL_KEY[channel]);
 
 /**
  * The dropdown's choices: the canvas's four. The server says
@@ -938,12 +1063,12 @@ export interface WeekRow {
 
 /** The on-track areas in panel order, with their row names. */
 const ON_TRACK_AREAS = [
-  ["training", "Training"],
-  ["calories", "Calories"],
-  ["gym", "Gym habit"],
-  ["steps", "Steps habit"],
-  ["water", "Water habit"],
-  ["sleep", "Sleep habit"],
+  ["training", "webCoach:say.training"],
+  ["calories", "webCoach:today.calories"],
+  ["gym", "webCoach:today.gymHabit"],
+  ["steps", "webCoach:today.stepsHabit"],
+  ["water", "webCoach:today.waterHabit"],
+  ["sleep", "webCoach:today.sleepHabit"],
 ] as const;
 
 /**
@@ -955,13 +1080,16 @@ export function weekRows(week: ThisWeek): WeekRow[] {
   const rows: WeekRow[] = [
     {
       key: "checkIns",
-      label: "Check-ins reviewed",
-      value: `${week.checkIns.reviewed} of ${week.checkIns.total}`,
+      label: t("webCoach:today.checkInsReviewed"),
+      value: t("webCoach:today.ofTotal", {
+        done: week.checkIns.reviewed,
+        total: week.checkIns.total,
+      }),
       tone: null,
     },
     {
       key: "sessions",
-      label: "Sessions clients logged",
+      label: t("webCoach:today.sessionsLogged"),
       value: String(week.sessionsLogged),
       tone: null,
     },
@@ -973,22 +1101,25 @@ export function weekRows(week: ThisWeek): WeekRow[] {
     anyArea = true;
     rows.push({
       key: `onTrack-${key}`,
-      label: `Clients on track · ${area}`,
-      value: `${figure.onTrack} of ${figure.clients}`,
+      label: t("webCoach:today.onTrackArea", { area: t(area) }),
+      value: t("webCoach:today.ofTotal", {
+        done: figure.onTrack,
+        total: figure.clients,
+      }),
       tone: "ok",
     });
   }
   if (!anyArea) {
     rows.push({
       key: "onTrack",
-      label: "Clients on track",
-      value: "Not tracked",
+      label: t("webCoach:today.onTrack"),
+      value: t("webCoach:today.notTracked"),
       tone: "idle",
     });
   }
   rows.push({
     key: "programmes",
-    label: "Programmes ending",
+    label: t("webCoach:today.programmesEnding"),
     value: String(week.programmesEnding),
     tone: null,
   });

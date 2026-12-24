@@ -32,3 +32,19 @@ export { TodaysTrainingSection } from "./TodaysTrainingSection";
 export type { TodaysTrainingSectionProps } from "./TodaysTrainingSection";
 export { GoalCard } from "./GoalCard";
 export type { GoalCardProps } from "./GoalCard";
+export {
+  FlatRow,
+  InitialsDisc,
+  OutlineButton,
+  PageButton,
+  PillButton,
+  PlayButton,
+  RowChevron,
+  RowIcon,
+  SectionHeading,
+  ShowAllRow,
+  StatStrip,
+  SubTabs,
+  TextAction,
+} from "./Flat";
+export type { FlatTone, StatCell } from "./Flat";

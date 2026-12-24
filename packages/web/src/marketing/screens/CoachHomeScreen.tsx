@@ -1,7 +1,9 @@
 /** Coach home — mirrors packages/mobile CoachHomePresenter (violet). */
+import { useT } from "@/lib/useT";
 import { CoachTabs, Avatar, StatusBar } from "./coachData";
 
 export function CoachHomeScreen() {
+  const t = useT();
   return (
     <div className="app-ui">
       <StatusBar />
@@ -9,9 +11,10 @@ export function CoachHomeScreen() {
       <div className="app-topbar">
         <Avatar initials="C" tone="linear-gradient(150deg,#CDBCFF,#7C5CE0)" />
         <div className="app-title">
-          <span className="app-eyebrow co-vi">MONDAY · MAR 25</span>
+          <span className="app-eyebrow co-vi">{t("marketing:mock.date")}</span>
           <span className="app-greet">
-            Good morning, <b className="co-vi">Coach</b>
+            {t("marketing:mock.morning")}{" "}
+            <b className="co-vi">{t("marketing:mock.coach.coach")}</b>
           </span>
         </div>
         <span className="app-bell">
@@ -37,9 +40,9 @@ export function CoachHomeScreen() {
 
       <div className="app-sec">
         <div className="app-sec-head">
-          <span className="e">NEEDS YOU TODAY</span>
-          <b>3 flagged</b>
-          <span className="a co-vi">All clients →</span>
+          <span className="e">{t("marketing:mock.coach.needsYou")}</span>
+          <b>{t("marketing:mock.coach.flagged")}</b>
+          <span className="a co-vi">{t("marketing:mock.coach.all")}</span>
         </div>
         <div className="co-row">
           <Avatar
@@ -47,8 +50,8 @@ export function CoachHomeScreen() {
             tone="linear-gradient(150deg,#FFC08A,#E07B2E)"
           />
           <div className="co-row-info">
-            <b>Tom Hayward</b>
-            <span className="co-ember">4d idle · Cut · wk 6</span>
+            <b>{t("marketing:mock.name.tom")}</b>
+            <span className="co-ember">{t("marketing:mock.coach.tom")}</span>
           </div>
           <span className="co-chev">›</span>
         </div>
@@ -58,8 +61,8 @@ export function CoachHomeScreen() {
             tone="linear-gradient(150deg,#CDBCFF,#7C5CE0)"
           />
           <div className="co-row-info">
-            <b>Marcus Reid</b>
-            <span className="co-ember">2 missed · Strength</span>
+            <b>{t("marketing:mock.name.marcus")}</b>
+            <span className="co-ember">{t("marketing:mock.coach.marcus")}</span>
           </div>
           <span className="co-chev">›</span>
         </div>
@@ -67,7 +70,7 @@ export function CoachHomeScreen() {
 
       <div className="app-sec">
         <div className="app-sec-head">
-          <span className="e">PROGRAMME ALERTS</span>
+          <span className="e">{t("marketing:mock.coach.alerts")}</span>
         </div>
         <div className="co-row">
           <span className="co-tile">
@@ -84,8 +87,8 @@ export function CoachHomeScreen() {
             </svg>
           </span>
           <div className="co-row-info">
-            <b>Aisha Williams</b>
-            <span>Strength Foundations ends in 2 weeks</span>
+            <b>{t("marketing:mock.name.aisha")}</b>
+            <span>{t("marketing:mock.coach.aisha")}</span>
           </div>
           <span className="co-chev">›</span>
         </div>

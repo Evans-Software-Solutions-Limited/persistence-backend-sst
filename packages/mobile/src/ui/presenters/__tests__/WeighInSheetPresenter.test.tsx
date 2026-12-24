@@ -1,4 +1,5 @@
-import { fireEvent } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
+import { act, fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { WeighInSheetPresenter } from "../WeighInSheetPresenter";
 
@@ -48,6 +49,18 @@ describe("WeighInSheetPresenter", () => {
       day: "2026-06-10",
       unit: "kg",
     });
+  });
+
+  it("saves a comma decimal for weight and body fat (PER-246)", () => {
+    const { getByTestId, getByText, onSave } = render();
+    fireEvent.changeText(getByTestId("weigh-in-input"), "82,5");
+    fireEvent.changeText(getByTestId("weigh-in-bodyfat-input"), "18,");
+    fireEvent.changeText(getByTestId("weigh-in-bodyfat-input"), "18,5");
+    expect(getByTestId("weigh-in-bodyfat-input").props.value).toBe("18,5");
+    fireEvent.press(getByText(/^Log 82.5 kg/));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ weightKg: 82.5, bodyFatPercentage: 18.5 }),
+    );
   });
 
   it("logs body fat without fabricating a weight from the hidden default", () => {
@@ -492,3 +505,29 @@ it("preserves a selected date across midnight and resets on the next open", () =
     expect.objectContaining({ day: "2026-06-11" }),
   );
 });
+
+it.each([
+  ["en", "de", "1.125", "1,125"],
+  ["de", "en", "1,125", "1.125"],
+] as const)(
+  "keeps typed pounds when %s changes to %s and the stones are edited (PER-246)",
+  (from, to, before, after) => {
+    setCurrentLanguage(from);
+    try {
+      const { getByLabelText, getByTestId, onSave } = render();
+      fireEvent.press(getByLabelText(/st\+lb/));
+      fireEvent.changeText(getByTestId("weigh-in-remainder-input"), before);
+      act(() => setCurrentLanguage(to));
+      const pounds = getByTestId("weigh-in-remainder-input");
+      expect(pounds.props.value).toBe(after);
+      fireEvent.changeText(getByTestId("weigh-in-input"), "11");
+      fireEvent.press(getByTestId("weigh-in-save"));
+      expect(onSave.mock.calls[0][0].weightKg).toBeCloseTo(
+        155.1 * 0.45359237,
+        6,
+      );
+    } finally {
+      act(() => setCurrentLanguage("en"));
+    }
+  },
+);

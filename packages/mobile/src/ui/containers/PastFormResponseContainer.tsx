@@ -5,9 +5,11 @@ import {
   findPastResponse,
   pastResponseView,
 } from "@/domain/services/athleteFormHistory.service";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAthleteFormHistory } from "@/ui/hooks/useAthleteFormHistory";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLanguage } from "@/ui/hooks/useT";
 import {
   PastFormResponsePresenter,
   type PastPhoto,
@@ -26,7 +28,11 @@ export function PastFormResponseContainer() {
   const online = useOnlineStatus();
   const history = useAthleteFormHistory();
   const item = findPastResponse(history.data, id ?? "");
-  const view = useMemo(() => (item ? pastResponseView(item) : null), [item]);
+  const language = useLanguage();
+  const view = useMemo(() => {
+    void language; // The answers' dates and labels are written in it.
+    return item ? pastResponseView(item) : null;
+  }, [item, language]);
 
   const mediaIds = useMemo(
     () =>
@@ -60,7 +66,7 @@ export function PastFormResponseContainer() {
 
   const close = () => {
     if (router.canGoBack()) router.back();
-    else router.replace("/(app)/(tabs)/coach");
+    else router.replace(trainPlanRoute() as never);
   };
 
   return (

@@ -10,6 +10,7 @@ import { useRecipeDraft } from "@/state/recipe-draft";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { RecipeCreatePresenterProps } from "@/ui/presenters/RecipeCreatePresenter";
 import { RecipeCreateContainer } from "../RecipeCreateContainer";
+import { settle, settleDelay } from "../../../../__tests__/test-utils";
 
 const mockProbe: { last: RecipeCreatePresenterProps | null } = { last: null };
 jest.mock("@/ui/presenters/RecipeCreatePresenter", () => ({
@@ -137,7 +138,7 @@ describe("RecipeCreateContainer", () => {
     jest.useRealTimers();
   });
 
-  it("starts blank with one empty row when there is no seed", () => {
+  it("starts blank with one empty row when there is no seed", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -149,9 +150,10 @@ describe("RecipeCreateContainer", () => {
     expect(mockProbe.last?.rows[0]).toEqual(
       expect.objectContaining({ name: "", foodId: null }),
     );
+    await settle();
   });
 
-  it("prefills from the recipe-draft seed on mount, then clears the store", () => {
+  it("prefills from the recipe-draft seed on mount, then clears the store", async () => {
     useRecipeDraft.getState().setSeed({
       title: "Chicken & rice bowl",
       servings: 2,
@@ -182,9 +184,10 @@ describe("RecipeCreateContainer", () => {
       }),
     );
     expect(useRecipeDraft.getState().seed).toBeNull();
+    await settle();
   });
 
-  it("onAddRow appends an empty row; onRemoveRow removes by id", () => {
+  it("onAddRow appends an empty row; onRemoveRow removes by id", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -196,9 +199,10 @@ describe("RecipeCreateContainer", () => {
     const secondId = mockProbe.last!.rows[1].id;
     act(() => mockProbe.last!.onRemoveRow(secondId));
     expect(mockProbe.last?.rows).toHaveLength(1);
+    await settle();
   });
 
-  it("onChangeRowName unlinks a previously linked row", () => {
+  it("onChangeRowName unlinks a previously linked row", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -212,9 +216,11 @@ describe("RecipeCreateContainer", () => {
     act(() => mockProbe.last!.onChangeRowName(id, "something else"));
     expect(mockProbe.last?.rows[0].foodId).toBeNull();
     expect(mockProbe.last?.rows[0].name).toBe("something else");
+    await settle();
   });
 
-  it("onOpenRowSearch activates the row and prefills the query from its name", () => {
+  it("onOpenRowSearch activates the row and prefills the query from its name", async () => {
+    jest.useFakeTimers();
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -226,6 +232,7 @@ describe("RecipeCreateContainer", () => {
     act(() => mockProbe.last!.onOpenRowSearch(id));
     expect(mockProbe.last?.activeSearchRowId).toBe(id);
     expect(mockProbe.last?.searchQuery).toBe("chick");
+    await settleDelay(300);
   });
 
   it("surfaces matching search results and links a food on selection", async () => {
@@ -239,10 +246,7 @@ describe("RecipeCreateContainer", () => {
     const id = mockProbe.last!.rows[0].id;
     act(() => mockProbe.last!.onOpenRowSearch(id));
     act(() => mockProbe.last!.onSearchQueryChange("chick"));
-    await act(async () => {
-      jest.advanceTimersByTime(300);
-    });
-    jest.useRealTimers();
+    await settleDelay(300);
     await waitFor(() =>
       expect(mockProbe.last?.searchResults).toEqual(
         expect.arrayContaining([expect.objectContaining({ id: "f-chicken" })]),
@@ -257,9 +261,10 @@ describe("RecipeCreateContainer", () => {
       }),
     );
     expect(mockProbe.last?.activeSearchRowId).toBeNull();
+    await settleDelay(300);
   });
 
-  it("closes the search box via onCloseRowSearch", () => {
+  it("closes the search box via onCloseRowSearch", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -270,6 +275,7 @@ describe("RecipeCreateContainer", () => {
     act(() => mockProbe.last!.onOpenRowSearch(id));
     act(() => mockProbe.last!.onCloseRowSearch());
     expect(mockProbe.last?.activeSearchRowId).toBeNull();
+    await settle();
   });
 
   it("onCreateWithAi routes to the upgrade prompt when the AI gate denies", async () => {
@@ -332,7 +338,7 @@ describe("RecipeCreateContainer", () => {
     expect(mockProbe.last?.rowMessages[id]).toBeUndefined();
   });
 
-  it("live macro total reflects a linked row's food scaled by quantity", () => {
+  it("live macro total reflects a linked row's food scaled by quantity", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([chicken]);
     render(
@@ -346,9 +352,10 @@ describe("RecipeCreateContainer", () => {
     // 200g of a per-100g food → doubled.
     expect(mockProbe.last?.macroTotal.kcal).toBe(330);
     expect(mockProbe.last?.macroTotal.proteinG).toBe(62);
+    await settle();
   });
 
-  it("divides the displayed live macro total by servings once set", () => {
+  it("divides the displayed live macro total by servings once set", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([chicken]);
     render(
@@ -363,9 +370,10 @@ describe("RecipeCreateContainer", () => {
     act(() => mockProbe.last!.onServingsChange(3));
     expect(mockProbe.last?.macroTotal.kcal).toBe(110); // 330 / 3, rounded
     expect(mockProbe.last?.macroTotal.proteinG).toBe(21); // 62 / 3, rounded
+    await settle();
   });
 
-  it("guards a zero/null servings value in the displayed macro total (whole total unchanged)", () => {
+  it("guards a zero/null servings value in the displayed macro total (whole total unchanged)", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([chicken]);
     render(
@@ -380,9 +388,10 @@ describe("RecipeCreateContainer", () => {
     expect(mockProbe.last?.macroTotal.kcal).toBe(330);
     act(() => mockProbe.last!.onServingsChange(null));
     expect(mockProbe.last?.macroTotal.kcal).toBe(330);
+    await settle();
   });
 
-  it("canSave is false with no name, true once a name + a named/linked row exist", () => {
+  it("canSave is false with no name, true once a name + a named/linked row exist", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -395,6 +404,7 @@ describe("RecipeCreateContainer", () => {
     expect(mockProbe.last?.canSave).toBe(false); // name still empty
     act(() => mockProbe.last!.onNameChange("My recipe"));
     expect(mockProbe.last?.canSave).toBe(true);
+    await settle();
   });
 
   it("onSave builds foodId ingredients for linked rows and customName for unlinked rows, then navigates", async () => {
@@ -433,6 +443,25 @@ describe("RecipeCreateContainer", () => {
         unit: "tbsp",
       }),
     ]);
+  });
+
+  it("left while saving: the recipe isn't opened over the next page", async () => {
+    const { adapters, storage } = makeAdapters();
+    const view = render(
+      <Wrapper adapters={adapters}>
+        <RecipeCreateContainer />
+      </Wrapper>,
+    );
+    act(() => mockProbe.last!.onNameChange("Bowl"));
+    const firstId = mockProbe.last!.rows[0].id;
+    act(() => mockProbe.last!.onLinkFood(firstId, chicken));
+    act(() => mockProbe.last!.onChangeRowQuantity(firstId, 150));
+    mockRouterReplace.mockClear();
+    act(() => void mockProbe.last!.onSave());
+    view.unmount();
+    await settleDelay(50);
+    expect(storage.getCachedRecipes(USER)).toHaveLength(1);
+    expect(mockRouterReplace).not.toHaveBeenCalled();
   });
 
   it("onSave is a no-op when canSave is false", async () => {
@@ -513,7 +542,7 @@ describe("RecipeCreateContainer", () => {
     ).toBeNull();
   });
 
-  it("onOpenRowSearch defaults the query to empty when the row can't be found", () => {
+  it("onOpenRowSearch defaults the query to empty when the row can't be found", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -523,9 +552,10 @@ describe("RecipeCreateContainer", () => {
     act(() => mockProbe.last!.onOpenRowSearch("no-such-row"));
     expect(mockProbe.last?.activeSearchRowId).toBe("no-such-row");
     expect(mockProbe.last?.searchQuery).toBe("");
+    await settle();
   });
 
-  it("onRemoveRow clears the active search when removing the row being searched", () => {
+  it("onRemoveRow clears the active search when removing the row being searched", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -537,9 +567,10 @@ describe("RecipeCreateContainer", () => {
     expect(mockProbe.last?.activeSearchRowId).toBe(id);
     act(() => mockProbe.last!.onRemoveRow(id));
     expect(mockProbe.last?.activeSearchRowId).toBeNull();
+    await settle();
   });
 
-  it("prefills a seed ingredient's blank unit as an empty string", () => {
+  it("prefills a seed ingredient's blank unit as an empty string", async () => {
     useRecipeDraft.getState().setSeed({
       title: "Soup",
       servings: null,
@@ -556,6 +587,7 @@ describe("RecipeCreateContainer", () => {
     expect(mockProbe.last?.rows[0]).toEqual(
       expect.objectContaining({ name: "Water", unit: "" }),
     );
+    await settle();
   });
 
   it("onCreateWithAi is a no-op when the row id can't be found", async () => {
@@ -620,7 +652,7 @@ describe("RecipeCreateContainer", () => {
     expect(mockProbe.last?.rowMessages[id]).not.toMatch(/Daily AI limit/);
   });
 
-  it("Back routes back", () => {
+  it("Back routes back", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -629,9 +661,10 @@ describe("RecipeCreateContainer", () => {
     );
     act(() => mockProbe.last!.onBack());
     expect(mockRouterBack).toHaveBeenCalledTimes(1);
+    await settle();
   });
 
-  it("onLinkFood never invents a 100 g amount for a row without one; Save waits for it (PER-78)", () => {
+  it("onLinkFood never invents a 100 g amount for a row without one; Save waits for it (PER-78)", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -652,9 +685,10 @@ describe("RecipeCreateContainer", () => {
     expect(mockProbe.last?.canSave).toBe(false);
     act(() => mockProbe.last!.onChangeRowQuantity(id, 150));
     expect(mockProbe.last?.canSave).toBe(true);
+    await settle();
   });
 
-  it("clears an imported gram amount linked to a food measured by count, so Save waits for one (inspector lead)", () => {
+  it("clears an imported gram amount linked to a food measured by count, so Save waits for one (inspector lead)", async () => {
     useRecipeDraft.getState().setSeed({
       title: "Omelette",
       servings: 1,
@@ -689,6 +723,7 @@ describe("RecipeCreateContainer", () => {
     expect(mockProbe.last?.canSave).toBe(false);
     act(() => mockProbe.last!.onChangeRowQuantity(id, 3));
     expect(mockProbe.last?.canSave).toBe(true);
+    await settle();
   });
 
   it("keeps an imported ingredient's amount and text when it is linked by search or AI (PER-78)", async () => {
@@ -762,7 +797,7 @@ describe("RecipeCreateContainer", () => {
     );
   });
 
-  it("onLinkFood does not override an already-set quantity/unit", () => {
+  it("onLinkFood does not override an already-set quantity/unit", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -776,9 +811,10 @@ describe("RecipeCreateContainer", () => {
     expect(mockProbe.last?.rows[0]).toEqual(
       expect.objectContaining({ quantity: 50, unit: "tbsp" }),
     );
+    await settle();
   });
 
-  it("seeds providedTotals from an import seed's per-serving nutrition × servings, displayed back per-serving", () => {
+  it("seeds providedTotals from an import seed's per-serving nutrition × servings, displayed back per-serving", async () => {
     useRecipeDraft.getState().setSeed({
       title: "Soup",
       servings: 4,
@@ -805,6 +841,7 @@ describe("RecipeCreateContainer", () => {
       fatG: 2,
     });
     expect(mockProbe.last?.macrosProvided).toBe(true);
+    await settle();
   });
 
   it("an import seed without nutrition leaves providedTotals null but still routes source=url_import on save", async () => {
@@ -837,7 +874,7 @@ describe("RecipeCreateContainer", () => {
     expect(saved?.sourceUrl).toBe("https://x.test/soup");
   });
 
-  it("linking a food after an import seed clears providedTotals (back to ingredient-derived)", () => {
+  it("linking a food after an import seed clears providedTotals (back to ingredient-derived)", async () => {
     useRecipeDraft.getState().setSeed({
       title: "Soup",
       servings: 2,
@@ -857,6 +894,7 @@ describe("RecipeCreateContainer", () => {
     const id = mockProbe.last!.rows[0].id;
     act(() => mockProbe.last!.onLinkFood(id, chicken));
     expect(mockProbe.last?.macrosProvided).toBe(false);
+    await settle();
   });
 
   it("onEstimateWholeRecipe routes to the upgrade prompt when the AI gate denies", async () => {

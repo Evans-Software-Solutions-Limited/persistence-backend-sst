@@ -1,17 +1,18 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Link2 } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "@/ui/components/foundation";
-import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
 import { IconCheck, IconEyeOff } from "@/ui/components/icons";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { TogetherEyebrow } from "./TogetherEyebrow";
-import { NEARBY_CONNECTION_LABEL } from "./TogetherConnectionChoice";
+import { nearbyConnectionLabel } from "./TogetherConnectionChoice";
 import { color } from "@/ui/theme/tokens";
 import type { TogetherPlanRow } from "@/domain/ports/togetherLobby.port";
 import { planRowLabel, startedAgo } from "@/adapters/together/planDetails";
+import { useT } from "@/ui/hooks/useT";
 
 /** Canvas row 1 "Join this workout": one consent screen for a code, QR, row or cold start. */
 export function TogetherJoinConsentPresenter(p: {
@@ -26,6 +27,8 @@ export function TogetherJoinConsentPresenter(p: {
   /** Clock for the relative time; tests pin it. */
   now?: number;
   faces?: readonly string[];
+  /** The host’s photo, for the one face drawn without `faces`. */
+  hostAvatarUrl?: string | null;
   connection: "local" | "online";
   /** Opened from a QR with the app closed. */
   cold?: boolean;
@@ -36,6 +39,7 @@ export function TogetherJoinConsentPresenter(p: {
   onBack(): void;
   onJoin(): void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const online = p.connection === "online";
   const first = p.hostName?.split(/\s+/)[0] || undefined;
@@ -54,16 +58,20 @@ export function TogetherJoinConsentPresenter(p: {
     </View>
   );
   return (
-    <View flex={1} paddingTop={insets.top} testID="together-join-consent">
+    <ScreenShell
+      template="pushed"
+      title={t("together:consent.title")}
+      onBack={p.onBack}
+      testID="together-join-consent"
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: 0,
+          paddingTop: 16,
           gap: 16,
         }}
       >
-        <TogetherBackButton onPress={p.onBack} />
         {p.cold && (
           <View
             flexDirection="row"
@@ -84,25 +92,18 @@ export function TogetherJoinConsentPresenter(p: {
               lineHeight={17}
               color="$text2"
             >
-              Opened from {first ? `${first}’s` : "their"} QR. If you had to
-              sign in, you came straight back here.
+              {first
+                ? t("together:consent.opened", { name: first })
+                : t("together:consent.openedUnnamed")}
             </Text>
           </View>
         )}
         <View gap={6}>
           <TogetherEyebrow>
-            {first ? `${first}’s session` : "Shared session"}
+            {first
+              ? t("together:session.of", { name: first })
+              : t("together:session.shared")}
           </TogetherEyebrow>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={32}
-            lineHeight={38}
-            letterSpacing={-1}
-            color="$text"
-          >
-            Join this workout
-          </Text>
         </View>
         <Card surface={0}>
           <View gap={12}>
@@ -113,6 +114,7 @@ export function TogetherJoinConsentPresenter(p: {
                     <View key={`${name}-${i}`} marginRight={-6}>
                       <TogetherAthleteAvatar
                         name={name}
+                        avatarUrl={p.faces?.length ? null : p.hostAvatarUrl}
                         size={28}
                         tone="neutral"
                       />
@@ -138,7 +140,7 @@ export function TogetherJoinConsentPresenter(p: {
                   >
                     {[
                       p.memberCount !== undefined
-                        ? `${p.memberCount} of 4`
+                        ? t("together:count.ofFour", { number: p.memberCount })
                         : "",
                       p.startedAt !== undefined
                         ? startedAgo(p.startedAt, p.now)
@@ -159,12 +161,12 @@ export function TogetherJoinConsentPresenter(p: {
                 lineHeight={17}
                 color="$text2"
               >
-                {NEARBY_CONNECTION_LABEL}
+                {nearbyConnectionLabel()}
               </Text>
             )}
             {!!p.plan?.length && (
               <>
-                <TogetherEyebrow>The plan</TogetherEyebrow>
+                <TogetherEyebrow>{t("together:consent.plan")}</TogetherEyebrow>
                 {p.plan.map((row, i) => (
                   <View
                     key={`${row.name}-${i}`}
@@ -199,18 +201,18 @@ export function TogetherJoinConsentPresenter(p: {
         </Card>
         <Card surface={0}>
           <View gap={10}>
-            <TogetherEyebrow>If you join</TogetherEyebrow>
+            <TogetherEyebrow>{t("together:consent.ifYouJoin")}</TogetherEyebrow>
             {line(
               <IconCheck size={16} color={color.$success} strokeWidth={1.75} />,
-              "They see your name, photo and the sets you log here",
+              t("together:consent.seen"),
             )}
             {line(
               <IconCheck size={16} color={color.$success} strokeWidth={1.75} />,
-              "You get your own saved workout, whenever you finish",
+              t("together:consent.own"),
             )}
             {line(
               <IconEyeOff size={16} color={color.$text3} strokeWidth={1.75} />,
-              "Nobody sees your history, weight, food or coaching",
+              t("together:consent.private"),
               true,
             )}
           </View>
@@ -240,14 +242,16 @@ export function TogetherJoinConsentPresenter(p: {
           color="$text3"
           textAlign="center"
         >
-          Joining starts your workout on this plan.
+          {t("together:consent.starts")}
         </Text>
         <TogetherBtn disabled={p.busy} onPress={p.onJoin}>
           {p.requiresApproval
-            ? `Ask ${first ?? "the host"} and start`
-            : "Join and start"}
+            ? first
+              ? t("together:consent.ask", { name: first })
+              : t("together:consent.askHost")
+            : t("together:consent.join")}
         </TogetherBtn>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

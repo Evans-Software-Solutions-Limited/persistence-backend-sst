@@ -1,12 +1,13 @@
-import { Pressable, ScrollView } from "react-native";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   CoachAvatar,
   Eyebrow,
   coachInitials,
 } from "@/ui/presenters/coaching/coachingKit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C11s — Preview as the client: their Coach tab as it will look straight
@@ -91,47 +92,34 @@ function Row(p: {
 }
 
 export function ClientPreviewPresenter(p: ClientPreviewPresenterProps) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   const coachFirst = p.coachName.split(" ")[0] ?? p.coachName;
   return (
-    <View flex={1} paddingTop={insets.top} testID="client-preview">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        gap={8}
-        paddingHorizontal={20}
-        height={52}
+    <ScreenShell
+      template="sheet"
+      title={t("coach:preview.title")}
+      onClose={p.onClose}
+      closeTestID="preview-close"
+      testID="client-preview"
+    >
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 40,
+        }}
       >
         <Text
-          flex={1}
           fontFamily="$body"
           fontWeight="600"
           fontSize={14}
           color="$text2"
+          marginBottom={16}
         >
-          {`Preview: what ${p.clientFirst} sees when they accept`}
+          {t("coach:preview.heading", { name: p.clientFirst })}
         </Text>
-        <Pressable
-          onPress={p.onClose}
-          accessibilityRole="button"
-          testID="preview-close"
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <Text
-            fontFamily="$body"
-            fontWeight="600"
-            fontSize={14}
-            color="$accentTrainer"
-          >
-            Close
-          </Text>
-        </Pressable>
-      </View>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
-      >
-        <Eyebrow>Your coach</Eyebrow>
+        <Eyebrow>{t("coach:planTab.yourCoach")}</Eyebrow>
         <View flexDirection="row" alignItems="center" gap={12} marginTop={8}>
           <CoachAvatar
             initials={coachInitials(p.coachName)}
@@ -149,8 +137,10 @@ export function ClientPreviewPresenter(p: ClientPreviewPresenterProps) {
             </Text>
             <Text fontFamily="$body" fontSize={12.5} color="$text3">
               {p.programmeName
-                ? `Your coach from today · ${p.programmeName}`
-                : "Your coach from today"}
+                ? t("coach:preview.fromTodayNamed", {
+                    programme: p.programmeName,
+                  })
+                : t("coach:since.today")}
             </Text>
           </View>
         </View>
@@ -186,35 +176,43 @@ export function ClientPreviewPresenter(p: ClientPreviewPresenterProps) {
           {p.forms.map((f, i) => (
             <Row
               key={f.key}
-              eyebrow="Before you start"
+              eyebrow={t("coach:preview.before")}
               title={f.title}
               sub={f.meta}
-              action={i === 0 ? "Fill in" : undefined}
+              action={i === 0 ? t("coach:homeCoach.fillIn") : undefined}
               testID={`preview-form-${i}`}
             />
           ))}
           {p.programmeName ? (
             <Row
               title={p.programmeName}
-              sub={p.nextWorkout ? `Next: ${p.nextWorkout}` : undefined}
+              sub={
+                p.nextWorkout
+                  ? t("coach:adherence.next", { name: p.nextWorkout })
+                  : undefined
+              }
               testID="preview-programme"
             />
           ) : null}
           {p.targets ? (
-            <Row title="Targets" sub={p.targets} testID="preview-targets" />
+            <Row
+              title={t("coach:setup.targetsTitle")}
+              sub={p.targets}
+              testID="preview-targets"
+            />
           ) : null}
           {p.plans.map((name) => (
-            <Row key={name} title={name} sub="Meal plan" />
+            <Row key={name} title={name} sub={t("coach:plans.mealPlan")} />
           ))}
           {p.resources > 0 ? (
             <Row
-              title="Resources"
+              title={t("coach:setup.section.resources")}
               sub={`${p.resources} ${p.resources === 1 ? "resource" : "resources"}`}
               testID="preview-resources"
             />
           ) : null}
         </View>
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

@@ -474,6 +474,7 @@ describe("sessionsRecordHandler", () => {
       "test-user-id",
       "server-session-1",
       fakeTx,
+      "en",
     );
   });
 
@@ -500,6 +501,7 @@ describe("sessionsRecordHandler", () => {
       "test-user-id",
       "server-session-1",
       fakeTx,
+      "en",
     );
   });
 
@@ -526,9 +528,9 @@ describe("sessionsRecordHandler", () => {
 
   // ─── Entitlement gate (M10.5) ─────────────────────────────────────
   //
-  // Gate runs ONLY for fresh-workout sessions — i.e. those without a
-  // `workoutId` reference. Re-recording against an existing template
-  // doesn't consume a new workout-limit slot.
+  // Gate runs ONLY for a `workoutId` the caller doesn't own. Their own
+  // template already used its slot, and a session with no `workoutId` uses
+  // none (PER-69); the over-limit lock below still covers both.
   //
   // Spec: specs/11-payments-subscriptions/requirements.md AC 9.4
   describe("entitlement gate", () => {
@@ -541,8 +543,15 @@ describe("sessionsRecordHandler", () => {
       return new Elysia().use(coreErrorHandler).use(sessionsRecordHandler);
     }
 
-    // Same exercises payload, but no workoutId — ad-hoc / fresh-workout
-    // session. The handler runs the gate in this case.
+    const atLimit = {
+      allowed: false,
+      reason: "limit",
+      currentTier: "free",
+      upgradeTo: "premium",
+      upgradePriceMonthly: 7.99,
+    } as const;
+
+    // Same exercises payload, but no workoutId — a workout started empty.
     const freshBody = {
       name: "Ad-hoc squat session",
       startedAt: validBody.startedAt,
@@ -551,10 +560,41 @@ describe("sessionsRecordHandler", () => {
       exercises: validBody.exercises,
     };
 
-    it("calls assertEntitlement when workoutId is omitted (fresh workout)", async () => {
-      const { sessionsRecordHandler } =
-        await import("../sessionsRecordHandler");
-      await sessionsRecordHandler.handle(
+    it.each([
+      ["omitted", {}],
+      ["null", { workoutId: null }],
+    ])(
+      "saves a workout started empty for a Free user at the limit (workoutId %s, PER-69)",
+      async (_label, extra) => {
+        assertEntitlementMock.mockResolvedValue(atLimit);
+        const app = await buildAppWithErrorHandler();
+        const response = await app.handle(
+          new Request("http://localhost/sessions/record", {
+            method: "POST",
+            headers: {
+              authorization: "Bearer token",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ ...freshBody, ...extra }),
+          }),
+        );
+        expect(response.status).toBe(201);
+        expect(sessionMocks.recordSession.mock.calls[0]?.[0]).toBe(
+          "test-user-id",
+        );
+        expect(evaluateWorkoutTotalCapLockMock).toHaveBeenCalledWith(
+          "test-user-id",
+        );
+      },
+    );
+
+    it("still refuses a workout started empty when the caller is over the limit", async () => {
+      evaluateWorkoutTotalCapLockMock.mockResolvedValueOnce({
+        ...atLimit,
+        reason: "workout_limit_exceeded",
+      });
+      const app = await buildAppWithErrorHandler();
+      const response = await app.handle(
         new Request("http://localhost/sessions/record", {
           method: "POST",
           headers: {
@@ -564,29 +604,8 @@ describe("sessionsRecordHandler", () => {
           body: JSON.stringify(freshBody),
         }),
       );
-      expect(assertEntitlementMock).toHaveBeenCalledWith(
-        "test-user-id",
-        "create_workout",
-      );
-    });
-
-    it("calls assertEntitlement when workoutId is explicitly null", async () => {
-      const { sessionsRecordHandler } =
-        await import("../sessionsRecordHandler");
-      await sessionsRecordHandler.handle(
-        new Request("http://localhost/sessions/record", {
-          method: "POST",
-          headers: {
-            authorization: "Bearer token",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ ...freshBody, workoutId: null }),
-        }),
-      );
-      expect(assertEntitlementMock).toHaveBeenCalledWith(
-        "test-user-id",
-        "create_workout",
-      );
+      expect(response.status).toBe(402);
+      expect(sessionMocks.recordSession).not.toHaveBeenCalled();
     });
 
     it("SKIPS the gate when workoutId is set AND owned by the caller (recording against own template)", async () => {
@@ -713,14 +732,12 @@ describe("sessionsRecordHandler", () => {
       );
     });
 
-    it("returns 402 with the spec body when assertEntitlement denies on a fresh workout", async () => {
-      assertEntitlementMock.mockResolvedValueOnce({
-        allowed: false,
-        reason: "limit",
-        currentTier: "free",
-        upgradeTo: "premium",
-        upgradePriceMonthly: 7.99,
+    it("returns 402 with the spec body when assertEntitlement denies on another user's workout", async () => {
+      workoutMocks.getById.mockResolvedValueOnce({
+        id: "workout-1",
+        createdBy: "different-user-id",
       });
+      assertEntitlementMock.mockResolvedValueOnce(atLimit);
 
       const app = await buildAppWithErrorHandler();
       const response = await app.handle(
@@ -730,7 +747,7 @@ describe("sessionsRecordHandler", () => {
             authorization: "Bearer token",
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(freshBody),
+          body: JSON.stringify(validBody),
         }),
       );
       expect(response.status).toBe(402);
@@ -746,13 +763,11 @@ describe("sessionsRecordHandler", () => {
     });
 
     it("does NOT call recordSession when the gate denies", async () => {
-      assertEntitlementMock.mockResolvedValueOnce({
-        allowed: false,
-        reason: "limit",
-        currentTier: "free",
-        upgradeTo: "premium",
-        upgradePriceMonthly: 7.99,
+      workoutMocks.getById.mockResolvedValueOnce({
+        id: "workout-1",
+        createdBy: "different-user-id",
       });
+      assertEntitlementMock.mockResolvedValueOnce(atLimit);
       const app = await buildAppWithErrorHandler();
       await app.handle(
         new Request("http://localhost/sessions/record", {
@@ -761,7 +776,7 @@ describe("sessionsRecordHandler", () => {
             authorization: "Bearer token",
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(freshBody),
+          body: JSON.stringify(validBody),
         }),
       );
       expect(sessionMocks.recordSession).not.toHaveBeenCalled();

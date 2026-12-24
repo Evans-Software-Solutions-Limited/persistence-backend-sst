@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
 import {
   ScrollView,
@@ -7,11 +8,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
-import { HeaderBar, IconBtn } from "@/ui/components/foundation";
-import { IconBack, IconChevronR, iconDefaults } from "@/ui/components/icons";
+import { IconChevronR, iconDefaults } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 // [08-profile-settings shell refresh 2026]
 // Header chrome moved to <HeaderBar> + <IconBtn> foundation primitives and
@@ -61,23 +61,6 @@ export type PrivacySettingsPresenterProps = {
   onSetShowTemplateWorkouts: (enabled: boolean) => void;
 };
 
-function PrivacySettingsHeader({ onBack }: { onBack: () => void }) {
-  return (
-    <HeaderBar
-      title="Privacy Settings"
-      leading={
-        <IconBtn
-          icon={<IconBack {...iconDefaults({ size: 20 })} />}
-          tone="ghost"
-          onPress={onBack}
-          accessibilityLabel="Go back"
-          testID="privacy-settings-back"
-        />
-      }
-    />
-  );
-}
-
 export function PrivacySettingsPresenter({
   isLoading,
   // `isProfilePublic` / `onUpdateVisibility` are intentionally not
@@ -93,23 +76,31 @@ export function PrivacySettingsPresenter({
   showTemplateWorkouts,
   onSetShowTemplateWorkouts,
 }: PrivacySettingsPresenterProps) {
-  const insets = useSafeAreaInsets();
-
+  const t = useT();
   if (isLoading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <PrivacySettingsHeader onBack={onBack} />
+      <ScreenShell
+        template="pushed"
+        title={t("account:privacy.title")}
+        onBack={onBack}
+        backLabel={t("account:goBack")}
+        backTestID="privacy-settings-back"
+      >
         <View style={styles.loadingContainer} testID="privacy-settings-loader">
           <PLogoDrawLoader />
         </View>
-      </View>
+      </ScreenShell>
     );
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <PrivacySettingsHeader onBack={onBack} />
-
+    <ScreenShell
+      template="pushed"
+      title={t("account:privacy.title")}
+      onBack={onBack}
+      backLabel={t("account:goBack")}
+      backTestID="privacy-settings-back"
+    >
       <ScrollView style={styles.content} testID="privacy-settings-scroll">
         {/* Profile Visibility section HIDDEN for v1 launch — its only choice
             was public discoverability (no discovery UI / moderation yet;
@@ -117,27 +108,30 @@ export function PrivacySettingsPresenter({
             choice. Container wiring retained; see the module header. */}
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Workout library</Text>
+          <Text style={styles.sectionTitle}>
+            {t("account:privacy.library")}
+          </Text>
           <View style={styles.option} testID="settings-show-template-workouts">
             <View style={styles.optionContent}>
-              <Text style={styles.optionTitle}>Show template workouts</Text>
+              <Text style={styles.optionTitle}>
+                {t("account:privacy.templates")}
+              </Text>
               <Text style={styles.optionDescription}>
-                Display Persistence templates below your saved workouts.
+                {t("account:privacy.templatesBody")}
               </Text>
             </View>
             <Switch
               value={showTemplateWorkouts}
               onValueChange={onSetShowTemplateWorkouts}
-              accessibilityLabel="Show template workouts"
+              accessibilityLabel={t("account:privacy.templates")}
             />
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Data &amp; Privacy</Text>
+          <Text style={styles.sectionTitle}>{t("account:privacy.data")}</Text>
           <Text style={styles.sectionDescription}>
-            Your data is stored securely and used only to provide the service.
-            Contact support to request a copy of your data.
+            {t("account:privacy.dataBody")}
           </Text>
           {metaAttributionAvailable ? (
             <View
@@ -145,17 +139,17 @@ export function PrivacySettingsPresenter({
               testID="privacy-settings-meta-attribution"
             >
               <View style={styles.optionContent}>
-                <Text style={styles.optionTitle}>Advertising measurement</Text>
+                <Text style={styles.optionTitle}>
+                  {t("account:privacy.ads")}
+                </Text>
                 <Text style={styles.optionDescription}>
-                  Allow Meta to use this device&apos;s advertising identifier to
-                  measure app installs. Workout, health, purchase and account
-                  data are never included.
+                  {t("account:privacy.adsBody")}
                 </Text>
               </View>
               <Switch
                 value={metaAttributionEnabled}
                 onValueChange={onSetMetaAttributionEnabled}
-                accessibilityLabel="Allow Meta advertising measurement"
+                accessibilityLabel={t("account:privacy.adsAllow")}
               />
             </View>
           ) : null}
@@ -165,14 +159,16 @@ export function PrivacySettingsPresenter({
             row points at this settings screen rather than straight at the
             policy. Keeps the (App Store–required) policy reachable. */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Legal</Text>
+          <Text style={styles.sectionTitle}>{t("account:privacy.legal")}</Text>
           <TouchableOpacity
             style={styles.option}
             onPress={onOpenPrivacyPolicy}
             testID="privacy-settings-policy"
           >
             <View style={styles.optionContent}>
-              <Text style={styles.optionTitle}>Privacy Policy</Text>
+              <Text style={styles.optionTitle}>
+                {t("account:privacy.policy")}
+              </Text>
             </View>
             <IconChevronR {...iconDefaults({ size: 16 })} />
           </TouchableOpacity>
@@ -182,7 +178,9 @@ export function PrivacySettingsPresenter({
             testID="privacy-settings-terms"
           >
             <View style={styles.optionContent}>
-              <Text style={styles.optionTitle}>Terms of Service</Text>
+              <Text style={styles.optionTitle}>
+                {t("account:privacy.terms")}
+              </Text>
             </View>
             <IconChevronR {...iconDefaults({ size: 16 })} />
           </TouchableOpacity>
@@ -191,24 +189,20 @@ export function PrivacySettingsPresenter({
         {/* Account deletion — App Store Guideline 5.1.1(v). Destructive,
             irreversible; the container gates it behind a double-confirm. */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Delete Account</Text>
+          <Text style={styles.sectionTitle}>{t("account:delete.confirm")}</Text>
           <Text style={styles.sectionDescription}>
-            Permanently delete your account and all associated data — profile,
-            workouts, sessions, nutrition, measurements, and goals. This cannot
-            be undone. If you have an active Apple subscription, deleting your
-            account won&apos;t cancel it — cancel it separately in Settings →
-            Subscriptions.
+            {t("account:delete.what")}
           </Text>
           <TouchableOpacity
             style={[styles.option, styles.dangerOption]}
             onPress={onDeleteAccount}
             testID="privacy-settings-delete-account"
             accessibilityRole="button"
-            accessibilityLabel="Delete account"
+            accessibilityLabel={t("account:menu.deleteAccount")}
           >
             <View style={styles.optionContent}>
               <Text style={[styles.optionTitle, styles.dangerTitle]}>
-                Delete Account
+                {t("account:delete.confirm")}
               </Text>
             </View>
             <IconChevronR
@@ -218,14 +212,11 @@ export function PrivacySettingsPresenter({
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   content: {
     flex: 1,
     padding: 16,

@@ -9,6 +9,11 @@ import { router, useFocusEffect } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useRefreshOnePhoneWaiting } from "@/ui/hooks/useOnePhoneWaiting";
+import {
+  HubWaitingFootnote,
+  HubWaitingSection,
+} from "./onePhone/OnePhoneSections";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import {
   TogetherHubPresenter,
@@ -20,6 +25,8 @@ import type {
 } from "@/domain/ports/togetherLobby.port";
 import type { TogetherCloudPort } from "@/domain/ports/togetherCloud.port";
 import type { TogetherSocialApi } from "@/domain/ports/togetherSocial.port";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
 const EMPTY: TogetherLobbySnapshot = {
   phase: "disabled",
   members: [],
@@ -64,7 +71,9 @@ export function partnersSince(
   if (!acceptedAt) return undefined;
   const date = new Date(acceptedAt);
   if (Number.isNaN(date.getTime())) return undefined;
-  const month = date.toLocaleDateString("en-GB", { month: "long" });
+  const month = date.toLocaleDateString(displayLocale("en-GB"), {
+    month: "long",
+  });
   return date.getFullYear() === now.getFullYear()
     ? month
     : `${month} ${date.getFullYear()}`;
@@ -83,7 +92,8 @@ export async function loadPartners(
       if (r.status !== "accepted") continue;
       partners.push({
         userId: r.userId === userId ? r.friendId : r.userId,
-        name: r.person?.displayName?.trim() || "Training partner",
+        name: r.person?.displayName?.trim() || t("together:partner"),
+        ...(r.person?.avatarUrl ? { avatarUrl: r.person.avatarUrl } : {}),
         since: partnersSince(r.updatedAt),
       });
     }
@@ -116,6 +126,7 @@ export function TogetherHubContainer() {
   const owner = useRef({ userId, cloud });
   owner.current = { userId, cloud };
   const generation = useRef(0);
+  const refreshWaiting = useRefreshOnePhoneWaiting();
   useEffect(() => {
     generation.current++;
     setPartners((current) => (current.length ? [] : current));
@@ -162,10 +173,7 @@ export function TogetherHubContainer() {
         setPartnersError("");
       })()
         .catch(() => {
-          if (current())
-            setPartnersError(
-              "Could not refresh training partners. Connect to the internet and try again.",
-            );
+          if (current()) setPartnersError(t("together:partners.error.refresh"));
         })
         .finally(() => {
           if (current()) setRefreshing(false);
@@ -177,10 +185,11 @@ export function TogetherHubContainer() {
     useCallback(() => {
       focused.current = true;
       reload();
+      refreshWaiting();
       return () => {
         focused.current = false;
       };
-    }, [reload]),
+    }, [reload, refreshWaiting]),
   );
   return (
     <TogetherHubPresenter
@@ -195,8 +204,20 @@ export function TogetherHubContainer() {
       partners={partners}
       partnersError={partnersError}
       refreshing={refreshing}
-      onRefresh={() => reload(true)}
+      onRefresh={() => {
+        reload(true);
+        refreshWaiting();
+      }}
+      waitingForYou={<HubWaitingSection />}
+      footnote={<HubWaitingFootnote />}
       onPartner={() => router.push("/(app)/together/partners" as never)}
+      onAddPartner={() =>
+        router.push({
+          pathname: "/(app)/together/partners",
+          params: { code: "1" },
+        } as never)
+      }
+      onSettings={() => router.push("/(app)/together/settings" as never)}
       onJoinOnline={(sessionId) => {
         if (live || !focused.current || owner.current.userId !== userId) return;
         router.push({

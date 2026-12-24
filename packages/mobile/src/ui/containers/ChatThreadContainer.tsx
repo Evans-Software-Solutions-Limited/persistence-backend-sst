@@ -1,15 +1,18 @@
 import { useMemo, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Keyboard } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useForm } from "react-hook-form";
 
 import type { ChatLink } from "@/domain/models/chat";
 import {
   composerAccess,
   clientWeekLabel,
+  firstNameOf,
   messagePrompt,
   partyName,
-  QUICK_TEXT_REPLIES,
+  quickTextReplies,
   withQuickReply,
 } from "@/domain/services/chat.service";
 import { useUserMode } from "@/state/user-mode";
@@ -30,6 +33,9 @@ import {
   type LinkPickerSection,
 } from "@/ui/presenters/chat/ChatLinkPickerPresenter";
 import { ChatThreadPresenter } from "@/ui/presenters/chat/ChatThreadPresenter";
+import { ChatTranslationSheet } from "@/ui/presenters/chat/ChatTranslationSheet";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /** Chat photos: the same size and quality as form photos (`readFormPhoto`). */
 const CHAT_PHOTO_MAX_EDGE = 1600;
@@ -39,11 +45,11 @@ const CHAT_PHOTO_JPEG_QUALITY = 0.8;
 export function threadNotice(status: ChatStatus): string | null {
   switch (status) {
     case "offline":
-      return "You're offline. Messages send when you're back online.";
+      return t("together:chat.offline");
     case "not_configured":
-      return "Messages aren't available yet.";
+      return t("together:chat.notReady");
     case "error":
-      return "Couldn't connect. Messages send once it reconnects.";
+      return t("together:chat.reconnecting");
     default:
       return null;
   }
@@ -65,11 +71,13 @@ export function linkRoute(
   }
   if (link.kind === "workout") return { pathname: "/(app)/(tabs)/train" };
   if (link.kind === "meal_plan") return { pathname: "/(app)/(tabs)/fuel" };
-  return { pathname: "/(app)/(tabs)/coach" };
+  // Forms are on Train › Plan (PER-242: the Coach tab before).
+  return { pathname: trainPlanRoute() };
 }
 
 /** The coach's workouts, meal plans and forms, for the link picker. */
 function useLinkSections(enabled: boolean): LinkPickerSection[] {
+  const t = useT();
   const workouts = useWorkouts({ autoRefresh: false });
   const plans = useNutritionPlans(enabled);
   const forms = useCoachFormsLibrary({ enabled });
@@ -77,25 +85,25 @@ function useLinkSections(enabled: boolean): LinkPickerSection[] {
     () => [
       {
         kind: "workout",
-        title: "Workouts",
+        title: t("together:chat.picker.workouts"),
         items: workouts.mine.workouts.map((w) => ({ id: w.id, title: w.name })),
       },
       {
         kind: "meal_plan",
-        title: "Meal plans",
+        title: t("together:chat.picker.plans"),
         items: plans.cache.mine
           .filter((p) => !p.archivedAt)
           .map((p) => ({ id: p.id, title: p.name })),
       },
       {
         kind: "form",
-        title: "Forms",
+        title: t("together:chat.picker.forms"),
         items: (forms.data?.forms ?? [])
           .filter((f) => !f.archivedAt)
           .map((f) => ({ id: f.id, title: f.title })),
       },
     ],
-    [workouts.mine.workouts, plans.cache.mine, forms.data],
+    [workouts.mine.workouts, plans.cache.mine, forms.data, t],
   );
 }
 
@@ -111,6 +119,7 @@ function useLinkSections(enabled: boolean): LinkPickerSection[] {
  * sends until Send. "Send a workout" opens the picker with workouts only.
  */
 export function ChatThreadContainer() {
+  const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{
     channelId: string;
@@ -139,15 +148,27 @@ export function ChatThreadContainer() {
   });
   const values = form.watch();
 
+  /**
+   * M3: the translated message whose options are open. It stays set while the
+   * sheet slides away, so the sheet keeps its text.
+   */
+  const [optionsFor, setOptionsFor] = useState<string | null>(null);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const { byId, toggleOriginal, tryAgain, report } = chat.translations;
+  const chosen = optionsFor ? byId.get(optionsFor) : undefined;
+  const chosenLine = chosen?.kind === "translated" ? chosen : null;
+
   const thread = chat.thread;
   const name = thread
     ? partyName(
         thread.otherParty,
-        role === "coach" ? "Your client" : "Your coach",
+        role === "coach"
+          ? t("together:chat.yourClient")
+          : t("together:chat.yourCoach"),
       )
     : role === "coach"
-      ? "Your client"
-      : "Your coach";
+      ? t("together:chat.yourClient")
+      : t("together:chat.yourCoach");
   const access = composerAccess(thread);
 
   const submit = form.handleSubmit((v) => {
@@ -159,8 +180,8 @@ export function ChatThreadContainer() {
     form.setError("text", {
       message:
         queued.error === "read_only"
-          ? (access.notice ?? "This conversation is read only.")
-          : "Write a message, or add a photo or link.",
+          ? (access.notice ?? t("together:chat.readOnly"))
+          : t("together:chat.error.empty"),
     });
   });
 
@@ -185,10 +206,7 @@ export function ChatThreadContainer() {
         err instanceof Error ? err.message : err,
         { uri: photo.uri, width: photo.width, height: photo.height },
       );
-      Alert.alert(
-        "Something went wrong",
-        "We couldn't use that photo. Please try again.",
-      );
+      Alert.alert(t("somethingWentWrong"), t("together:chat.error.photo"));
     }
   };
 
@@ -197,20 +215,40 @@ export function ChatThreadContainer() {
       void addPhoto();
       return;
     }
-    Alert.alert("Add to message", undefined, [
-      { text: "Photo", onPress: () => void addPhoto() },
+    Alert.alert(t("together:chat.attachTitle"), undefined, [
+      { text: t("together:chat.photo"), onPress: () => void addPhoto() },
       {
-        text: "Workout, meal plan or form",
+        text: t("together:chat.attachLink"),
         onPress: () => openPicker("all"),
       },
-      { text: "Cancel", style: "cancel" },
+      { text: t("cancel"), style: "cancel" },
     ]);
+  };
+
+  const reportTranslation = async (id: string) => {
+    Alert.alert(
+      (await report(id))
+        ? t("together:partners.done.reported")
+        : t("somethingWentWrong"),
+    );
+  };
+
+  const copyChosen = async () => {
+    if (!chosenLine) return;
+    const original = chat.messages.find((m) => m.id === optionsFor)?.text;
+    try {
+      await Clipboard.setStringAsync(
+        chosenLine.showsOriginal ? (original ?? "") : chosenLine.text,
+      );
+    } catch {
+      Alert.alert(t("somethingWentWrong"));
+    }
   };
 
   const quickReplies =
     role === "coach" && access.canSend
       ? [
-          ...QUICK_TEXT_REPLIES.map((reply, i) => ({
+          ...quickTextReplies().map((reply, i) => ({
             label: reply,
             testID: `chat-quick-reply-${i}`,
             onPress: () => {
@@ -223,7 +261,7 @@ export function ChatThreadContainer() {
             },
           })),
           {
-            label: "Send a workout",
+            label: t("together:chat.quick.workout"),
             testID: "chat-quick-workout",
             onPress: () => openPicker("workout"),
           },
@@ -233,7 +271,9 @@ export function ChatThreadContainer() {
   return (
     <>
       <ChatThreadPresenter
-        backLabel={params.back || (role === "coach" ? "Messages" : "Coach")}
+        backLabel={
+          params.back || (role === "coach" ? t("messages") : t("tabs.coach"))
+        }
         onBack={() => router.back()}
         action={
           role === "coach" && thread && params.from !== "client"
@@ -251,7 +291,12 @@ export function ChatThreadContainer() {
         myId={chat.userId ?? ""}
         items={chat.items}
         isLoading={chat.isLoading}
-        connectionNote={threadNotice(chat.status)}
+        connectionNote={
+          // M5: only where there are translations to say it about.
+          chat.status === "offline" && byId.size > 0
+            ? t("together:chat.translation.offline")
+            : threadNotice(chat.status)
+        }
         readOnlyNote={access.notice}
         composer={{
           text: values.text,
@@ -260,8 +305,8 @@ export function ChatThreadContainer() {
           imageUri: values.imageUri,
           error: form.formState.errors.text?.message ?? null,
           focusToken,
-          onChangeText: (t) => {
-            form.setValue("text", t);
+          onChangeText: (text) => {
+            form.setValue("text", text);
             if (form.formState.errors.text) form.clearErrors("text");
           },
           onAttach,
@@ -273,10 +318,24 @@ export function ChatThreadContainer() {
         onDiscard={chat.discard}
         onOpenLink={(link) => router.push(linkRoute(link, role) as never)}
         quickReplies={quickReplies}
+        translations={{
+          byId,
+          onToggleOriginal: toggleOriginal,
+          onTryAgain: (id) => void tryAgain(id),
+          onOptions: (id) => {
+            Keyboard.dismiss();
+            setOptionsFor(id);
+            setOptionsOpen(true);
+          },
+        }}
       />
       <ChatLinkPickerPresenter
         visible={pickerOpen}
-        title={pickerMode === "workout" ? "Send a workout" : undefined}
+        title={
+          pickerMode === "workout"
+            ? t("together:chat.quick.workout")
+            : undefined
+        }
         sections={
           pickerMode === "workout"
             ? sections.filter((s) => s.kind === "workout")
@@ -286,6 +345,29 @@ export function ChatThreadContainer() {
         onPick={(link) => {
           form.setValue("link", link);
           setPickerOpen(false);
+        }}
+      />
+      <ChatTranslationSheet
+        visible={optionsOpen && chosenLine !== null}
+        from={chosenLine?.from ?? null}
+        name={
+          thread?.otherParty.name?.trim()
+            ? firstNameOf(thread.otherParty.name)
+            : null
+        }
+        showsOriginal={chosenLine?.showsOriginal ?? false}
+        onClose={() => setOptionsOpen(false)}
+        onToggleOriginal={() => {
+          setOptionsOpen(false);
+          if (optionsFor) toggleOriginal(optionsFor);
+        }}
+        onCopy={() => {
+          setOptionsOpen(false);
+          void copyChosen();
+        }}
+        onReport={() => {
+          setOptionsOpen(false);
+          if (optionsFor) void reportTranslation(optionsFor);
         }}
       />
     </>

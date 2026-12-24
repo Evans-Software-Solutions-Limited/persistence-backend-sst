@@ -12,6 +12,8 @@ import {
   workouts,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
+import { exerciseName, withTranslations } from "./exerciseRepository";
 import { localDateISO } from "../streaks/period";
 import { isNextOrNotSequenced } from "../programs/sequenceProgress";
 import {
@@ -71,6 +73,12 @@ export interface TodaysTrainingItem {
    * distinct assigner (self-assigned) or the trainer profile has no name.
    */
   assignedByName: string | null;
+  /**
+   * Who set this workout (`workout_assignments.trainer_id`), so a reader can
+   * tell two coaches apart when a name is missing or shared. The athlete's own
+   * id when they set it themselves (a coach's "Me" programme).
+   */
+  assignedById: string;
   /**
    * PER-112: this is Next of a `sequence` programme, at this position in
    * programme order. Omitted for dated and ad-hoc rows.
@@ -155,6 +163,7 @@ export class HomeReadRepository {
         sequenceIndex: workoutAssignments.sequenceIndex,
         trainerRole: profiles.role,
         trainerName: profiles.fullName,
+        assignedById: workoutAssignments.trainerId,
       })
       .from(workoutAssignments)
       .innerJoin(workouts, eq(workoutAssignments.workoutId, workouts.id))
@@ -186,6 +195,7 @@ export class HomeReadRepository {
       dueDate: r.dueDate ?? null,
       assignedByType: mapTrainerRoleToAssignedByType(r.trainerRole),
       assignedByName: r.trainerName ?? null,
+      assignedById: r.assignedById,
       ...(typeof r.sequenceIndex === "number"
         ? { sequenceIndex: r.sequenceIndex }
         : {}),
@@ -263,19 +273,23 @@ export class HomeReadRepository {
     userId: string,
     limit: number,
     exerciseId?: string,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<RecentPR[]> {
     const db = getDb();
-    const rows = await db
-      .select({
-        id: personalRecords.id,
-        exerciseId: personalRecords.exerciseId,
-        exerciseName: exercises.name,
-        recordType: personalRecords.recordType,
-        value: personalRecords.value,
-        achievedAt: personalRecords.achievedAt,
-      })
-      .from(personalRecords)
-      .innerJoin(exercises, eq(personalRecords.exerciseId, exercises.id))
+    const rows = await withTranslations(
+      db
+        .select({
+          id: personalRecords.id,
+          exerciseId: personalRecords.exerciseId,
+          exerciseName: exerciseName(language),
+          recordType: personalRecords.recordType,
+          value: personalRecords.value,
+          achievedAt: personalRecords.achievedAt,
+        })
+        .from(personalRecords)
+        .innerJoin(exercises, eq(personalRecords.exerciseId, exercises.id)),
+      language,
+    )
       .where(
         exerciseId
           ? and(

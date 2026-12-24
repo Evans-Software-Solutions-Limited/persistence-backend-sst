@@ -20,15 +20,66 @@ import type {
 } from "@/domain/models/nutrition";
 import type { UserMeal, UserMealPutRow } from "@/domain/models/userMeals";
 import { USER_MEALS_MAX, USER_MEAL_NAME_MAX } from "@/domain/models/userMeals";
+import { currentLanguage, t } from "@persistence/i18n";
+import { plainNumber } from "@/shared/utils/locale";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { translatedUnitCount } from "./nutrition.service";
 
-const SLOT_ORDER: readonly { slot: MealSlot; label: string }[] = [
-  { slot: "breakfast", label: "Breakfast" },
-  { slot: "lunch", label: "Lunch" },
-  { slot: "snack", label: "Snack" },
-  { slot: "dinner", label: "Dinner" },
+const SLOT_ORDER: readonly { slot: MealSlot; stored: string }[] = [
+  { slot: "breakfast", stored: "Breakfast" },
+  { slot: "lunch", stored: "Lunch" },
+  { slot: "snack", stored: "Snack" },
+  { slot: "dinner", stored: "Dinner" },
 ];
 
 const SYNTHETIC_PREFIX = "slot:";
+
+/** The app's own names as they are stored, and the key each is shown with. */
+const DEFAULT_NAME_KEYS = {
+  Breakfast: "fuel:slot.breakfast",
+  Lunch: "fuel:slot.lunch",
+  Snack: "fuel:slot.snack",
+  Dinner: "fuel:slot.dinner",
+  "Quick log": "fuel:mealsDefaults.quickLog",
+} as const;
+
+/**
+ * A stored name as it is shown (PER-246): a default ("Breakfast", "Quick log")
+ * in the language on screen, anything else as typed. Never store the result.
+ */
+export function displayDefaultName(name: string): string {
+  return Object.prototype.hasOwnProperty.call(DEFAULT_NAME_KEYS, name)
+    ? t(DEFAULT_NAME_KEYS[name as keyof typeof DEFAULT_NAME_KEYS])
+    : name;
+}
+
+/**
+ * What to save for a name field: the stored name unless the person changed it.
+ * Typing and then putting a shown default back is not a change, so the
+ * translated word is never stored.
+ */
+export function nameToStore(typed: string | null, stored: string): string {
+  return typed === null || typed.trim() === displayDefaultName(stored)
+    ? stored
+    : typed;
+}
+
+/**
+ * A logged entry's stored name (`entryDisplayLabel`) as it is shown. Only the
+ * app's own words are translated: a food's or recipe's name never is.
+ */
+export function shownEntryName(
+  entry: Pick<NutritionEntry, "foodId" | "recipeId" | "mealId">,
+  stored: string,
+): string {
+  if (entry.foodId)
+    return stored === "Logged food" ? t("fuel:diary.entry.loggedFood") : stored;
+  if (entry.recipeId)
+    return stored === "Recipe" ? t("fuel:diary.entry.recipe") : stored;
+  if (entry.mealId && stored === "Meal") return t("fuel:diary.entry.meal");
+  if (stored === "Quick entry") return t("fuel:diary.entry.quickEntry");
+  return displayDefaultName(stored);
+}
 
 /** A placeholder meal shown before Your meals has ever been fetched. */
 export function isSyntheticUserMealId(id: string): boolean {
@@ -46,9 +97,9 @@ export function isLocalUserMealId(id: string): boolean {
  * is cached; their ids are synthetic and are never sent.
  */
 export function syntheticDefaultUserMeals(): UserMeal[] {
-  return SLOT_ORDER.map(({ slot, label }, i) => ({
+  return SLOT_ORDER.map(({ slot, stored }, i) => ({
     id: `${SYNTHETIC_PREFIX}${slot}`,
-    name: label,
+    name: stored,
     logSlot: slot,
     sortOrder: i,
     defaultKey: slot,
@@ -145,7 +196,7 @@ export function groupEntriesByUserMeal(
     let group = groups.get(orphanId);
     if (!group) {
       const label =
-        SLOT_ORDER.find((s) => s.slot === entry.mealSlot)?.label ??
+        SLOT_ORDER.find((s) => s.slot === entry.mealSlot)?.stored ??
         entry.mealSlot;
       group = {
         meal: {
@@ -195,7 +246,11 @@ export function sumEntryMacros(
 export function mealMacroLine(totals: MacroTotals): string {
   if (totals.kcal <= 0) return "";
   const r = (n: number) => Math.round(n);
-  return `${r(totals.carbsG)}g C · ${r(totals.fatG)}g F · ${r(totals.proteinG)}g P`;
+  return t("fuel:mealsService.macros", {
+    carbs: r(totals.carbsG),
+    fat: r(totals.fatG),
+    protein: r(totals.proteinG),
+  });
 }
 
 // -- Your meals edits (N1b) --------------------------------------------------
@@ -470,7 +525,7 @@ export function earlierDayGroups(
     for (const group of groupEntriesByUserMeal(entries, meals)) {
       if (group.entries.length === 0) continue;
       out.push({
-        heading: `${day.label} · ${group.meal.name}`,
+        heading: `${day.label} · ${displayDefaultName(group.meal.name)}`,
         key: `${day.iso}:${group.meal.id}`,
         entries: group.entries,
       });
@@ -502,10 +557,8 @@ export type QuickLogDraft = {
 };
 
 function num(value: string): number | null {
-  const trimmed = value.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  const n = parseTypedNumber(value);
+  return n !== null && n >= 0 ? n : null;
 }
 
 /**
@@ -548,7 +601,7 @@ export type QuickLogFromLabel = {
 
 /** Up to one decimal, no trailing ".0": 69 → "69", 2.25 → "2.3". */
 function oneDecimal(n: number): string {
-  return String(Math.round(n * 10) / 10);
+  return plainNumber(Math.round(n * 10) / 10);
 }
 
 const MEASURED_UNITS = new Set(["g", "ml"]);
@@ -599,7 +652,7 @@ export function quickLogFromLabel(estimate: {
   return {
     values: {
       name,
-      kcal: String(Math.round(sum((f) => f.kcal))),
+      kcal: plainNumber(Math.round(sum((f) => f.kcal))),
       protein: oneDecimal(sum((f) => f.proteinG)),
       carbs: oneDecimal(sum((f) => f.carbsG)),
       fat: oneDecimal(sum((f) => f.fatG)),
@@ -628,11 +681,19 @@ function rounded(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+/** "1 portion", "2 servings": the app's own count words. */
+function countLabel(n: number, key: "servings" | "portions"): string {
+  const shown = rounded(n);
+  return t(`fuel:count.${key}`, { count: shown, number: plainNumber(shown) });
+}
+
 /** "2 eggs", "1 egg": pluralised on the amount as shown, after rounding. */
 function counted(n: number, word: string): string {
   const shown = rounded(n);
+  const translated = translatedUnitCount(shown, word);
+  if (translated !== null) return translated;
   const w = shown === 1 || word.endsWith("s") ? word : `${word}s`;
-  return `${shown} ${w}`;
+  return `${plainNumber(shown)} ${w}`;
 }
 
 /** The serving basis the server resolved for a food entry, if it sent one. */
@@ -676,23 +737,38 @@ export function entryPortionLabel(
       const amount = n * food.servingSize;
       const lower = unit.toLowerCase();
       if (WHOLE_UNITS.has(lower)) return `${Math.round(amount)} ${unit}`;
-      if (DECIMAL_UNITS.has(lower)) return `${rounded(amount)} ${unit}`;
+      if (DECIMAL_UNITS.has(lower))
+        return `${plainNumber(rounded(amount))} ${unit}`;
       return counted(amount, unit);
     }
-    return counted(n, "serving");
+    return countLabel(n, "servings");
   }
-  if (entry.recipeId) return `Recipe · ${counted(n, "portion")}`;
+  if (entry.recipeId) {
+    return t("fuel:mealsService.recipePortions", {
+      portions: countLabel(n, "portions"),
+    });
+  }
   if (entry.mealId) {
     return rounded(n) === 1
-      ? "Saved meal"
-      : `Saved meal · ${counted(n, "portion")}`;
+      ? t("fuel:mealsService.savedMeal")
+      : t("fuel:mealsService.savedMealPortions", {
+          portions: countLabel(n, "portions"),
+        });
   }
-  return entry.aiEstimated ? "AI estimate" : "Quick log";
+  return entry.aiEstimated
+    ? t("fuel:mealsService.aiEstimate")
+    : t("fuel:mealsDefaults.quickLog");
 }
 
 /** The inline chip on an empty meal (canvas N1): "Copy yesterday's lunch". */
 export function copyYesterdayLabel(mealName: string): string {
-  return `Copy yesterday's ${mealName.toLowerCase()}`;
+  // German nouns keep their capital; English lower-cases the meal's name.
+  return t("fuel:mealsService.copyYesterday", {
+    name:
+      currentLanguage() === "en"
+        ? mealName.toLowerCase()
+        : displayDefaultName(mealName),
+  });
 }
 
 /** The ids of the meals that hold at least one entry on a cached day. */
@@ -732,3 +808,8 @@ export function isNewAccount(
 /** The first-day note under the first meal (canvas N5: no history, no plan). */
 export const FIRST_DAY_NOTE =
   "Scan, snap or search to log your first food. Tomorrow you can copy from today.";
+
+/** `FIRST_DAY_NOTE` in the language on screen. */
+export function firstDayNote(): string {
+  return t("fuel:mealsService.firstDayNote");
+}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { COACH_NETWORK_MODE, useOnline } from "../../hooks/coachQueries";
 import { firstName } from "../../lib/people";
 import { IconCheck, IconClock } from "../../ui/icons";
@@ -40,8 +41,6 @@ function RowIcon({ kind }: { kind: ExpectedRow["kind"] }) {
   );
 }
 
-const TITLE = "Expected this week";
-
 export function ExpectedThisWeekView({
   state,
   clientFirst,
@@ -49,6 +48,7 @@ export function ExpectedThisWeekView({
   state: SectionState<ExpectedWeek>;
   clientFirst: string;
 }) {
+  const t = useT();
   // Most clients have something expected, but not all: while loading, draw
   // nothing rather than a heading that may then disappear.
   if (
@@ -63,7 +63,7 @@ export function ExpectedThisWeekView({
       clientFirst,
     });
     return (
-      <FrameSection id="expected-week" title={TITLE}>
+      <FrameSection id="expected-week" title={t("webCoach:expected.title")}>
         {line}
       </FrameSection>
     );
@@ -71,7 +71,7 @@ export function ExpectedThisWeekView({
   const rows = expectedRows(state.data);
   if (rows.length === 0) return null;
   return (
-    <FrameSection id="expected-week" title={TITLE}>
+    <FrameSection id="expected-week" title={t("webCoach:expected.title")}>
       <ul className="exp-week">
         {rows.map((r) => (
           <li key={r.key} className="row" data-kind={r.kind}>

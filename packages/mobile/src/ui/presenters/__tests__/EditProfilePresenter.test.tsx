@@ -1,4 +1,5 @@
-import { fireEvent } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
+import { act, fireEvent } from "@testing-library/react-native";
 import { clearFooter } from "@/ui/components/foundation/KeyboardAwareScroll";
 import {
   keyboardScroll,
@@ -223,7 +224,40 @@ describe("EditProfilePresenter", () => {
     expect(onHeightCmChange).toHaveBeenLastCalledWith("152.4"); // 5ft 0in
     fireEvent.changeText(getByTestId("edit-profile-height-inches"), "10");
     expect(onHeightCmChange).toHaveBeenLastCalledWith("177.8"); // 5ft 10in
+    fireEvent.changeText(getByTestId("edit-profile-height-inches"), "10,5");
+    expect(onHeightCmChange).toHaveBeenLastCalledWith("179.1"); // 5ft 10.5in
   });
+
+  it.each([
+    ["en", "de", "1.125", "1,125", "155,3"],
+    ["de", "en", "1,125", "1.125", "155.3"],
+  ] as const)(
+    "%s to %s: typed inches keep their value when feet are edited (PER-246)",
+    (from, to, before, after, cm) => {
+      setCurrentLanguage(from);
+      try {
+        const onHeightCmChange = jest.fn();
+        const { getByTestId } = renderWithTheme(
+          <EditProfilePresenter
+            {...makeProps({
+              heightCm: "",
+              heightUnit: "ftin",
+              onHeightCmChange,
+            })}
+          />,
+        );
+        fireEvent.changeText(getByTestId("edit-profile-height-inches"), before);
+        act(() => setCurrentLanguage(to));
+        expect(getByTestId("edit-profile-height-inches").props.value).toBe(
+          after,
+        );
+        fireEvent.changeText(getByTestId("edit-profile-height-feet"), "5");
+        expect(onHeightCmChange).toHaveBeenLastCalledWith(cm); // 61.125in
+      } finally {
+        act(() => setCurrentLanguage("en"));
+      }
+    },
+  );
 
   it("clearing both feet and inches sends an empty string to clear height", () => {
     const onHeightCmChange = jest.fn();

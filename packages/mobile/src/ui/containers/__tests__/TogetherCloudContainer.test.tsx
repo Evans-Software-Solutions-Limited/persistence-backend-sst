@@ -5,17 +5,17 @@ import { fail } from "@/shared/errors/result";
 import React from "react";
 import QRCode from "react-native-qrcode-svg";
 import { Alert, AppState, Share, Text } from "react-native";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import {
   PARTNERS_RETRIES,
   TogetherCloudContainer,
   cloudSharedView,
 } from "../TogetherCloudContainer";
 import {
-  SESSION_ENDED_COPY,
-  START_FAILED_COPY,
-  STILL_IN_SESSION_COPY,
+  sessionEndedCopy,
+  startFailedCopy,
+  stillInSessionCopy,
   TogetherOnlineSheetPresenter,
 } from "../../presenters/TogetherOnlineSheetPresenter";
 import { TogetherPartnerPresenter } from "../../presenters/TogetherPartnerPresenter";
@@ -33,8 +33,8 @@ import type {
 import type { WorkoutSession } from "@/domain/models/session";
 import { useTogetherSettings } from "@/state/together-settings";
 import { rosterSeen, forgetRoster } from "@/ui/state/togetherRosterSeen";
-// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
-// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
+// fallback, so the Online-only flow stays covered: those tests set
 // mockNearby.enabled = false.
 const mockNearby = { enabled: true };
 jest.mock("@/domain/models/togetherNearby", () => ({
@@ -279,6 +279,7 @@ it("Open with nothing confirmed yet shows one line and a way out, no join or par
   expect(r.queryByText("Starting a shared session…")).toBeNull();
   expect(h.cloud.join).not.toHaveBeenCalled();
   expect(h.cloud.friends).not.toHaveBeenCalled();
+  await settle();
 });
 it("wires host invitations, join requests, who can join and every-partner sharing from the strip", async () => {
   const h = setup(true);
@@ -449,6 +450,7 @@ it("selects partner views and sends edits against the revision actually displaye
   expect(r.queryByTestId("set-logger-reps")).toBeNull();
   fireEvent.press(r.getByLabelText("Show my workout"));
   expect(r.queryByTestId("together-partner-view")).toBeNull();
+  await settle();
 });
 it("Online partner tab: planned rows editable at once, own avatar returns, a revoked grant refuses mid-view", async () => {
   const h = setup(true);
@@ -505,6 +507,7 @@ it("Online partner tab: planned rows editable at once, own avatar returns, a rev
   expect(h.cloud.command).toHaveBeenCalledTimes(1);
   fireEvent.press(r.getByLabelText("Show my workout"));
   expect(r.getByTestId("own-workout")).toBeTruthy();
+  await settle();
 });
 it("Online: a set queued behind one in flight is sent after its echo, though the echo bumps the partner's revision", async () => {
   const h = setup(true);
@@ -737,7 +740,7 @@ it("a session that can't be created says one plain line; Try again starts it, ne
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(startFailedCopy())).toBeTruthy());
   expect(ui(r).mode).toBe("start-failed");
   expectNoClutter(r);
   expect(r.queryByText(/Could not complete/)).toBeNull();
@@ -748,7 +751,7 @@ it("a session that can't be created says one plain line; Try again starts it, ne
     "friends",
     expect.any(String),
   );
-  expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+  expect(r.queryByText(startFailedCopy())).toBeNull();
 });
 it("a failed Online start is reported to Sentry with its code and no personal data (PER-248)", async () => {
   const h = setup();
@@ -756,7 +759,7 @@ it("a failed Online start is reported to Sentry with its code and no personal da
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(startFailedCopy())).toBeTruthy());
   expect(mockReport).toHaveBeenCalledTimes(1);
   expect(mockReport).toHaveBeenCalledWith({
     mode: "online",
@@ -792,9 +795,9 @@ it("still being in another session says so in place of Check your connection, wi
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(STILL_IN_SESSION_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(stillInSessionCopy())).toBeTruthy());
   expect(ui(r).mode).toBe("start-failed");
-  expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+  expect(r.queryByText(startFailedCopy())).toBeNull();
   expect(r.queryByText("Try again")).toBeNull();
   expect(r.getByText("Cancel · keep my workout")).toBeTruthy();
   expect(mockReport).toHaveBeenCalledWith({
@@ -821,8 +824,8 @@ it.each([
     const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
     fireEvent.press(r.getByText("Open"));
     expect(ui(r).mode).toBe("start-failed");
-    expect(r.getByText(SESSION_ENDED_COPY)).toBeTruthy();
-    expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+    expect(r.getByText(sessionEndedCopy())).toBeTruthy();
+    expect(r.queryByText(startFailedCopy())).toBeNull();
     expect(r.queryByText("Try again")).toBeNull();
     expect(r.getByText("Cancel · keep my workout")).toBeTruthy();
     expect(h.cloud.hostWorkout).not.toHaveBeenCalled();
@@ -840,8 +843,8 @@ it("a refused join keeps the generic line (PER-248)", () => {
   );
   const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
   fireEvent.press(r.getByText("Open"));
-  expect(r.getByText(START_FAILED_COPY)).toBeTruthy();
-  expect(r.queryByText(SESSION_ENDED_COPY)).toBeNull();
+  expect(r.getByText(startFailedCopy())).toBeTruthy();
+  expect(r.queryByText(sessionEndedCopy())).toBeNull();
   expect(r.queryByText("Try again")).toBeNull();
 });
 it("after a restart, a refusal the controller kept still shows its own line (PER-248)", () => {
@@ -851,7 +854,7 @@ it("after a restart, a refusal the controller kept still shows its own line (PER
   );
   const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
   fireEvent.press(r.getByText("Open"));
-  expect(r.getByText(STILL_IN_SESSION_COPY)).toBeTruthy();
+  expect(r.getByText(stillInSessionCopy())).toBeTruthy();
 });
 it("Try again retries a workout an earlier attempt already handed over, rather than hosting it twice", async () => {
   const h = setup();
@@ -859,7 +862,7 @@ it("Try again retries a workout an earlier attempt already handed over, rather t
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(startFailedCopy())).toBeTruthy());
   jest.mocked(h.cloud.hasLiveAttempt).mockReturnValue(true);
   jest.mocked(h.cloud.retry).mockImplementationOnce(async () => {
     h.publish({ phase: "active", snapshot: structuredClone(server) });
@@ -1125,7 +1128,7 @@ it("cancels pending admission at the server and offers only explicit safe person
   });
   fireEvent.press(r.getByText("Open"));
   // Refused for good: no Try again, and Cancel hands the workout back.
-  expect(r.getByText(START_FAILED_COPY)).toBeTruthy();
+  expect(r.getByText(startFailedCopy())).toBeTruthy();
   expect(r.queryByText("Try again")).toBeNull();
   fireEvent.press(r.getByText("Cancel · keep my workout"));
   await waitFor(() => expect(restore).toHaveBeenCalledWith(h.draft));
@@ -1248,7 +1251,7 @@ it("does not host a disappeared workout, and Try again runs once while it is bus
       initialHost="friends"
     />,
   );
-  await waitFor(() => expect(g.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(g.getByText(startFailedCopy())).toBeTruthy());
   expect(gone.cloud.hostWorkout).not.toHaveBeenCalled();
   g.unmount();
   const h = setup();
@@ -1264,7 +1267,7 @@ it("does not host a disappeared workout, and Try again runs once while it is bus
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(startFailedCopy())).toBeTruthy());
   const controls = ui(r);
   act(() => {
     controls.onRetry();
@@ -1548,8 +1551,8 @@ describe("Start after a dead Online attempt (PER-248, PERSISTENCE-MOBILE-K)", ()
       );
       fireEvent.press(r.getByText("Open"));
       // Told plainly that the session ended; nothing offers to start one.
-      expect(r.getByText(SESSION_ENDED_COPY)).toBeTruthy();
-      expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+      expect(r.getByText(sessionEndedCopy())).toBeTruthy();
+      expect(r.queryByText(startFailedCopy())).toBeNull();
       expect(r.queryByText("Try again")).toBeNull();
       expect(ui(r).canRetry).toBe(false);
       // Even a stray retry never hosts or shares this workout.
@@ -1846,7 +1849,7 @@ it("says nothing while partners can't see the session yet, and retries quietly i
     await act(async () => {});
     expect(ui(r).mode).toBe("host");
     expect(r.queryByText(/not confirmed|visibility/)).toBeNull();
-    expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+    expect(r.queryByText(startFailedCopy())).toBeNull();
     await act(async () => {
       jest.advanceTimersByTime(PARTNERS_RETRIES[1]);
     });
@@ -1926,7 +1929,7 @@ it("partners still see the session when the Starting sheet was swiped away", asy
   );
   // The QR is only fetched for an open sheet.
   expect(h.cloud.invite).not.toHaveBeenCalled();
-  expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+  expect(r.queryByText(startFailedCopy())).toBeNull();
 });
 it("gives up quietly after the last retry, and stops once sharing has ended", async () => {
   jest.useFakeTimers();
@@ -1978,7 +1981,7 @@ it("does not publish a training-partner session before hosting is confirmed", as
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(startFailedCopy())).toBeTruthy());
   expect(h.cloud.visibility).not.toHaveBeenCalled();
 });
 
@@ -2021,7 +2024,7 @@ it("Start opens one sheet: the QR, code, Share and Copy, who's in and End", asyn
   expect(r.getByText("No one has joined yet.")).toBeTruthy();
   const share = jest
     .spyOn(Share, "share")
-    .mockResolvedValue({ action: Share.sharedAction });
+    .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
   await act(async () => {
     fireEvent.press(r.getByText("Share"));
   });
@@ -2069,6 +2072,7 @@ it("Start opens one sheet: the QR, code, Share and Copy, who's in and End", asyn
   expect(
     r.UNSAFE_getByType(TogetherSharingPresenter).props.audience?.value,
   ).toBe("friends");
+  await settle();
 });
 it("does not publish a late generated invitation after lifecycle interruption", async () => {
   const h = setup();
@@ -2140,7 +2144,7 @@ it("invalidates the single-use invitation after admission and after expiry", asy
   const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 120_000);
   const share = jest
     .spyOn(Share, "share")
-    .mockResolvedValue({ action: Share.sharedAction });
+    .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
   await act(async () => {
     fireEvent.press(r.getByText("Share"));
   });
@@ -2216,7 +2220,7 @@ it("applies the stored sharing defaults to newcomers in an Online session, and t
   expect(fresh.cloud.numbersConsent).toHaveBeenCalledWith(["v"]);
   expect(fresh.cloud.previousConsent).not.toHaveBeenCalled();
   expect(fresh.cloud.delegation).toHaveBeenCalledWith(true);
-  useTogetherSettings.getState().reset();
+  act(() => useTogetherSettings.getState().reset());
 });
 
 it("leaves finished partners out of the joining defaults, so the server takes the grant (inspector lead)", async () => {
@@ -2317,7 +2321,7 @@ it("grants nothing until this account's settings have been read (inspector lead 
   await act(async () => {});
   expect(h.cloud.numbersConsent).not.toHaveBeenCalled();
   expect(h.cloud.previousConsent).toHaveBeenCalledWith(["v"]);
-  useTogetherSettings.getState().reset();
+  act(() => useTogetherSettings.getState().reset());
 });
 
 describe("leaving and ending Online (canvas row 3)", () => {
@@ -2449,5 +2453,88 @@ describe("leaving and ending Online (canvas row 3)", () => {
     ).toBeTruthy();
     // Still live: the strip stays.
     expect(r.getByText("Leave")).toBeTruthy();
+  });
+});
+
+describe("seat avatars (PER-256)", () => {
+  const seats = (photo: string | null, displayName: string | null) => ({
+    ...server,
+    participants: [
+      { ...server.participants[0]!, displayName, avatarUrl: null },
+      {
+        ...server.participants[1]!,
+        displayName: "Kai Anand",
+        avatarUrl: photo,
+      },
+    ],
+  });
+  const strip = (r: ReturnType<typeof renderWithTheme>) =>
+    within(r.getByTestId("together-workout-row"));
+  it("your own seat is your profile's initials or photo, and a broken photo is initials", () => {
+    const h = setup(true);
+    act(() => h.publish({ snapshot: seats(null, null) }));
+    const own = { name: "Mia Osei", avatarUrl: null as string | null };
+    const r = renderWithTheme(
+      <TogetherCloudContainer {...h.props} own={own} />,
+    );
+    expect(strip(r).getByText("MO")).toBeTruthy();
+    expect(strip(r).getByText("KA")).toBeTruthy();
+    r.rerender(
+      <TogetherCloudContainer
+        {...h.props}
+        own={{ ...own, avatarUrl: "https://x.test/m.jpg" }}
+      />,
+    );
+    const photo = strip(r).getByTestId("image");
+    expect(photo.props.source).toEqual({ uri: "https://x.test/m.jpg" });
+    fireEvent(photo, "error");
+    expect(strip(r).getByText("MO")).toBeTruthy();
+  });
+  it("with no profile yet it uses the session's name, then a person icon, never M", () => {
+    const h = setup(true);
+    act(() => h.publish({ snapshot: seats(null, "Mia Osei") }));
+    const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
+    expect(strip(r).getByText("MO")).toBeTruthy();
+    act(() => h.publish({ snapshot: seats(null, null) }));
+    expect(strip(r).getByTestId("together-avatar-icon")).toBeTruthy();
+    expect(strip(r).queryByText("M")).toBeNull();
+  });
+  it("shows a partner's photo on the strip, their workout, the sheet and a join request", async () => {
+    const h = setup(true);
+    act(() =>
+      h.publish({
+        snapshot: seats("https://x.test/k.jpg", null),
+        requests: [
+          {
+            requestId: "request",
+            userId: "w",
+            displayName: "Tom",
+            avatarUrl: "https://x.test/t.jpg",
+          },
+        ],
+      }),
+    );
+    const own = { name: "Mia Osei", avatarUrl: null };
+    const r = renderWithTheme(
+      <TogetherCloudContainer {...h.props} own={own} />,
+    );
+    const uris = () =>
+      r.getAllByTestId("image").map((i) => i.props.source.uri as string);
+    expect(uris()).toEqual(["https://x.test/k.jpg", "https://x.test/t.jpg"]);
+    fireEvent.press(r.getByLabelText("Show Kai Anand’s workout"));
+    expect(
+      within(r.getByTestId("together-partner-bar")).getByTestId("image"),
+    ).toBeTruthy();
+    await act(async () => fireEvent.press(r.getByText("Invite")));
+    expect(ui(r).members).toEqual([
+      { id: "u", name: "You", avatarName: "Mia Osei", avatarUrl: null },
+      { id: "v", name: "Kai Anand", avatarUrl: "https://x.test/k.jpg" },
+    ]);
+    expect(r.getByText("You")).toBeTruthy();
+    expect(r.getAllByText("MO")).toHaveLength(2);
+    fireEvent.press(r.getByLabelText("Together settings"));
+    expect(
+      r.UNSAFE_getByType(TogetherSharingPresenter).props.state.recipients[0],
+    ).toMatchObject({ avatarUrl: "https://x.test/k.jpg" });
   });
 });

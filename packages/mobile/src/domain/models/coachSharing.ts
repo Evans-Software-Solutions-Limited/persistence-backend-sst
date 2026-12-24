@@ -1,3 +1,4 @@
+import { t, translator } from "@persistence/i18n";
 import type { SharingArea, SharingAreas } from "@/domain/models/sharingAreas";
 
 /**
@@ -12,19 +13,47 @@ export const COACH_SHARE_ROWS: readonly {
   area: SharingArea;
   label: string;
 }[] = [
-  { area: "workouts", label: "Workouts and records" },
-  { area: "food", label: "Food and calories" },
-  { area: "body", label: "Weight and body" },
-  { area: "photos", label: "Progress photos" },
-  { area: "sleep", label: "Sleep and heart data" },
+  {
+    area: "workouts",
+    get label() {
+      return t("coach:share.workouts");
+    },
+  },
+  {
+    area: "food",
+    get label() {
+      return t("coach:share.food");
+    },
+  },
+  {
+    area: "body",
+    get label() {
+      return t("coach:share.body");
+    },
+  },
+  {
+    area: "photos",
+    get label() {
+      return t("coach:share.photos");
+    },
+  },
+  {
+    area: "sleep",
+    get label() {
+      return t("coach:share.sleep");
+    },
+  },
 ];
 
-/** What a coach screen shows for an area the client hasn't shared. */
-export const NOT_SHARED = "Not shared";
+/**
+ * The server's refusal for an area the client hasn't shared. It is compared,
+ * never shown: screens use `notSharedLine` (PER-246).
+ */
+export const NOT_SHARED = translator("en")("coach:words.notShared");
 
-/** "Not shared. Only Sam can change this, from their Coach tab." */
+/** "Not shared. Only Sam can change this, from Train › Plan." */
 export function notSharedLine(clientFirst: string): string {
-  return `${NOT_SHARED}. Only ${clientFirst} can change this, from their Coach tab.`;
+  return t("coach:share.notSharedLine", { name: clientFirst });
 }
 
 /** How many of the coach's five rows are shared ("4 of 5 shared"). */

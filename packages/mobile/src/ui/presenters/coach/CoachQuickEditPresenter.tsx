@@ -1,17 +1,15 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
 import { Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
-import {
-  IconChevronL,
-  IconChevronR,
-  IconPlus,
-  IconSwap,
-} from "@/ui/components/icons";
+import { IconChevronR, IconPlus, IconSwap } from "@/ui/components/icons";
 import type {
   ApplyOption,
   ApplyScope,
 } from "@/domain/services/coachQuickEdit.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C5d (PER-214): the coach's Quick edit of a client's Next workout, and C5e,
@@ -52,65 +50,29 @@ export type CoachQuickEditPresenterProps = {
 };
 
 export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-quick-edit">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        paddingHorizontal={10}
-        height={52}
-      >
-        <Pressable
-          onPress={p.onBack}
-          accessibilityRole="button"
-          accessibilityLabel="Back to Training"
-          hitSlop={8}
-          testID="coach-quick-edit-back"
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <View flexDirection="row" alignItems="center" gap={2}>
-            <IconChevronL size={16} color="#C2C2CE" />
-            <Text
-              fontFamily="$body"
-              fontWeight="500"
-              fontSize={14}
-              color="$text2"
-            >
-              Training
-            </Text>
-          </View>
-        </Pressable>
-        <Pressable
+    <ScreenShell
+      template="pushed"
+      title={t("coach:quickEdit.title")}
+      onBack={p.onBack}
+      backLabel={t("coach:quickEdit.back")}
+      backTestID="coach-quick-edit-back"
+      action={
+        <HeaderTextButton
+          label={t("done")}
+          tone="trainer"
           onPress={p.onDone}
-          accessibilityRole="button"
           testID="coach-quick-edit-done"
-        >
-          <View
-            height={36}
-            paddingHorizontal={14}
-            borderRadius={9999}
-            borderWidth={1}
-            borderColor="rgba(167,139,250,0.45)"
-            backgroundColor="$accentTrainerDim"
-            justifyContent="center"
-          >
-            <Text
-              fontFamily="$body"
-              fontWeight="600"
-              fontSize={13}
-              color="$accentTrainerBright"
-            >
-              Done
-            </Text>
-          </View>
-        </Pressable>
-      </View>
-
+        />
+      }
+      testID="coach-quick-edit"
+    >
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 20,
+          paddingTop: 12,
           paddingBottom: insets.bottom + 40,
         }}
       >
@@ -124,7 +86,7 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
           color="$accentTrainer"
           testID="coach-quick-edit-eyebrow"
         >
-          {`${p.clientName} · Next`}
+          {t("coach:quickEdit.clientNext", { name: p.clientName })}
         </Text>
         <Text
           fontFamily="$display"
@@ -165,12 +127,12 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
 
         {p.status === "loading" ? (
           <Text fontFamily="$body" fontSize={13} color="$text3" marginTop={16}>
-            Loading the workout…
+            {t("coach:quickEdit.loading")}
           </Text>
         ) : p.status === "error" ? (
           <View gap={6} marginTop={16} testID="coach-quick-edit-error">
             <Text fontFamily="$body" fontSize={13} color="$text2">
-              {"Couldn't load the workout."}
+              {t("coach:quickEdit.loadFailed")}
             </Text>
             <Pressable
               onPress={p.onRetry}
@@ -184,7 +146,7 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
                 fontSize={13}
                 color="$accentTrainer"
               >
-                Try again
+                {t("tryAgain")}
               </Text>
             </Pressable>
           </View>
@@ -196,7 +158,7 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
             marginTop={16}
             testID="coach-quick-edit-empty"
           >
-            Every workout in this programme is done.
+            {t("coach:quickEdit.allDone")}
           </Text>
         ) : (
           <View marginTop={10}>
@@ -229,7 +191,7 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
                   lineHeight={18}
                   color="$accentTrainer"
                 >
-                  Add exercise
+                  {t("coach:quickEdit.addExercise")}
                 </Text>
               </View>
             </Pressable>
@@ -237,7 +199,7 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
         )}
       </ScrollView>
       {p.sheet ?? null}
-    </View>
+    </ScreenShell>
   );
 }
 
@@ -254,6 +216,7 @@ function ExerciseRow({
   onOpen: () => void;
   onSwap: () => void;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -270,7 +233,10 @@ function ExerciseRow({
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={`Edit ${row.name}, ${row.line}`}
+        accessibilityLabel={t("coach:quickEdit.editRow", {
+          name: row.name,
+          line: row.line,
+        })}
         style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12 }}
         testID={`coach-quick-edit-row-${index}-open`}
       >
@@ -300,7 +266,7 @@ function ExerciseRow({
         </View>
       </Pressable>
       <IconButton
-        label={`Swap ${row.name}`}
+        label={t("coach:quickEdit.swapRow", { name: row.name })}
         onPress={onSwap}
         size={36}
         testID={`coach-quick-edit-row-${index}-swap`}
@@ -378,6 +344,7 @@ export type QuickEditSheetProps = {
 };
 
 export function QuickEditSheet(p: QuickEditSheetProps) {
+  const t = useT();
   return (
     <BottomSheet
       visible={p.visible}
@@ -419,7 +386,9 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
                 fontSize={15}
                 color="$accentTrainerInk"
               >
-                {p.saving ? "Saving…" : "Save change"}
+                {p.saving
+                  ? t("coach:quickEdit.saving")
+                  : t("coach:quickEdit.saveChange")}
               </Text>
             </View>
           </Pressable>
@@ -457,13 +426,13 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
               testID={`quick-edit-set-${i + 1}`}
             >
               <Text fontFamily="$mono" fontSize={12} color="$text3" width={44}>
-                {`Set ${i + 1}`}
+                {t("coach:quickEdit.set", { number: i + 1 })}
               </Text>
               <Text flex={1} fontFamily="$body" fontSize={12} color="$text3">
-                Reps
+                {t("coach:quickEdit.repsTitle")}
               </Text>
               <IconButton
-                label={`Fewer reps, set ${i + 1}`}
+                label={t("coach:quickEdit.fewer", { number: i + 1 })}
                 onPress={() => p.onStep(i, -1)}
                 size={32}
                 disabled={reps <= 1}
@@ -485,7 +454,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
                 {reps}
               </Text>
               <IconButton
-                label={`More reps, set ${i + 1}`}
+                label={t("coach:quickEdit.more", { number: i + 1 })}
                 onPress={() => p.onStep(i, 1)}
                 size={32}
                 disabled={reps >= 100}
@@ -510,7 +479,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
                 fontSize={13}
                 color="$text2"
               >
-                Add set
+                {t("coach:quickEdit.addSet")}
               </Text>
             </Chip>
             <Chip onPress={p.onSameReps} testID="quick-edit-same-reps">
@@ -520,7 +489,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
                 fontSize={13}
                 color="$text2"
               >
-                Same reps for all
+                {t("coach:quickEdit.sameReps")}
               </Text>
             </Chip>
             <View flex={1} />
@@ -531,7 +500,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
                 color="$text3"
                 testID="quick-edit-rest"
               >
-                {`Rest ${p.rest}`}
+                {t("coach:quickEdit.rest", { time: p.rest })}
               </Text>
             ) : null}
           </View>
@@ -559,7 +528,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
                 lineHeight={20}
                 color="$text"
               >
-                Swap exercise
+                {t("coach:quickEdit.swapExercise")}
               </Text>
               <Text
                 fontFamily="$body"
@@ -567,7 +536,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
                 lineHeight={16}
                 color="$text3"
               >
-                Same muscles
+                {t("coach:quickEdit.sameMuscles")}
               </Text>
             </View>
             <IconChevronR size={16} color="#5C5C68" />
@@ -584,7 +553,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
           color="$text3"
           marginTop={6}
         >
-          Apply to
+          {t("coach:quickEdit.applyTo")}
         </Text>
         <View gap={6} accessibilityRole="radiogroup">
           {p.options.map((o) => {

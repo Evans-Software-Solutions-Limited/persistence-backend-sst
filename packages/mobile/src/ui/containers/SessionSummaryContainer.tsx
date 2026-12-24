@@ -43,6 +43,7 @@ import type {
 } from "@/domain/ports/storage.port";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useOwnPerson } from "@/ui/hooks/useOwnPerson";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import {
   SessionSummaryPresenter,
@@ -63,6 +64,7 @@ export function SessionSummaryContainer() {
   const currentUser = useRef(userId);
   currentUser.current = userId;
   const weightUnit = useProfilePage().payload?.profile.weightUnit ?? "kg";
+  const own = useOwnPerson(userId);
   // The rating screen hands over the effort and, for Together, the roster:
   // by now the live session has closed, so neither can be read back.
   const params = useLocalSearchParams<{ rating?: string; together?: string }>();
@@ -269,7 +271,10 @@ export function SessionSummaryContainer() {
       workoutsThisMonth={serverData?.workoutsThisMonth ?? null}
       rating={rating}
       weightUnit={weightUnit}
-      together={together}
+      together={
+        together && own.name ? { ...together, self: own.name } : together
+      }
+      ownAvatarUrl={own.avatarUrl}
       onDetails={() => setView("details")}
       onContinue={onContinue}
       onClose={onContinue}
@@ -293,7 +298,9 @@ function parseTogether(raw: string | undefined): SummaryTogether | null {
       typeof v.self === "string" &&
       Array.isArray(v.names) &&
       v.names.every((n) => typeof n === "string") &&
-      (v.connection === "Nearby" || v.connection === "Online")
+      (v.connection === "Nearby" ||
+        v.connection === "Online" ||
+        v.connection === "One phone")
     )
       return { self: v.self, names: v.names, connection: v.connection };
   } catch {

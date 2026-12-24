@@ -6,6 +6,10 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { ClientHabitsContainer } from "@/ui/containers/coachClients/ClientHabitsContainer";
 import { ClientHabitsTabPresenter } from "@/ui/presenters/coach/ClientHabitsTabPresenter";
 import type { CoachClientHabits } from "@/domain/models/coachClientHabits";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 /** PER-189 (C3.5d): the coach's iPhone client Habits tab. */
 
@@ -139,7 +143,7 @@ describe("ClientHabitsContainer (C3.5d)", () => {
   it("Not shared from the page: no read, the PER-193 line, setup still reachable", async () => {
     const { view, api, onManageHabits } = setup({ notShared: true }, HABITS);
     expect(textOf(view.getByTestId("habits-not-shared"))).toBe(
-      "Not shared. Only Sam can change this, from their Coach tab.",
+      "Not shared. Only Sam can change this, from Train › Plan.",
     );
     await act(async () => {});
     expect(api.coachClientHabitsCalls).toEqual([]);
@@ -211,5 +215,25 @@ describe("ClientHabitsTabPresenter", () => {
     };
     expect(style("habit-day-w-0-done").backgroundColor).toBe("#34D399");
     expect(style("habit-day-w-1-missed").backgroundColor).toBe("#1A1D29");
+  });
+});
+
+describe("ClientHabitsContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the strip, the rows and the buttons follow the language", async () => {
+    const { view } = setup({}, HABITS);
+    await view.findByTestId("habit-row-steps");
+    expect(leftAfterGerman(view)).toEqual([]);
+    // The habit's name is the server's.
+    expect(view.getByText("Steps 8.000")).toBeTruthy();
+    expect(
+      view.getByLabelText("Steps 8.000: an 12 der letzten 14 Tage erledigt"),
+    ).toBeTruthy();
+  });
+
+  it("not shared says who can change it", () => {
+    const { view } = setup({ notShared: true });
+    expect(leftAfterGerman(view)).toEqual([]);
   });
 });

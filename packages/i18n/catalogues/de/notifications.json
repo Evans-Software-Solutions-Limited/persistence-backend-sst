@@ -1,0 +1,271 @@
+{
+  "names": {
+    "yourCoach": "Dein Coach",
+    "yourCoachInline": "Dein Coach",
+    "yourClient": "Ein Kunde",
+    "aClient": "Ein Kunde",
+    "partner": "Dein Trainingspartner",
+    "coach": "Coach {{name}}",
+    "aNewClient": "Ein neuer Kunde"
+  },
+  "coachMessage": {
+    "title": "{{name}} hat dir eine Nachricht geschickt",
+    "read": "Zum Lesen tippen.",
+    "count_one": "{{count}} neue Nachricht. Zum Lesen tippen.",
+    "count_other": "{{count}} neue Nachrichten. Zum Lesen tippen."
+  },
+  "chatPush": {
+    "newMessage": "Neue Nachricht",
+    "photo": "Hat ein Foto geschickt",
+    "message": "Hat dir eine Nachricht geschickt"
+  },
+  "friendRequest": {
+    "title": "Anfrage als Trainingspartner",
+    "message": "Du hast eine neue Anfrage als Trainingspartner. Sieh sie dir in Persistence an."
+  },
+  "requestAccepted": {
+    "title": "Anfrage angenommen",
+    "message": "{{name}} hat deine Anfrage angenommen"
+  },
+  "brief": {
+    "title": "Nachricht von {{name}}",
+    "titleNoName": "Nachricht von deinem Coach"
+  },
+  "welcome": {
+    "title": "Willkommensgruß von {{name}}",
+    "titleNoName": "Willkommensgruß von deinem Coach"
+  },
+  "mealPlan": {
+    "title": "{{name}} hat dir einen Ernährungsplan geschickt"
+  },
+  "coachInvite": {
+    "title": "{{name}} hat dich zum Training eingeladen",
+    "message": "Öffne die Einladung und sieh dir an, was bereitsteht. Dein Code ist {{code}}."
+  },
+  "sentWorkout": {
+    "receivedTitle": "{{name}} hat ein Workout mit dir eingetragen",
+    "receivedBody": "{{workout}}, {{weekday}} {{time}}. Prüfe deine Sätze und speichere es in deinem Verlauf.",
+    "reminderTitle": "Das Workout von {{name}} wartet noch",
+    "reminderTitleNoName": "Das Workout von deinem Trainingspartner wartet noch",
+    "reminderBody": "Speichere {{workout}} in deinem Verlauf. Es wird {{weekday}} um {{time}} entfernt.",
+    "lastTitle": "Letzte Chance, das Workout von {{name}} zu speichern",
+    "lastTitleNoName": "Letzte Chance, das Workout von deinem Trainingspartner zu speichern",
+    "lastToday": "{{workout}} wird heute um {{time}} entfernt, wenn du es nicht speicherst.",
+    "lastTomorrow": "{{workout}} wird morgen um {{time}} entfernt, wenn du es nicht speicherst.",
+    "notSaved": "{{name}} hat dein Workout nicht gespeichert",
+    "expired": "{{name}} hat dein Workout nicht rechtzeitig gespeichert"
+  },
+  "onBehalf": {
+    "workoutAssigned": {
+      "title": "Neues Workout von deinem Coach",
+      "message": "{{name}} hat dir ein Workout zugewiesen"
+    },
+    "programmeChanged": {
+      "title": "Dein Coach hat dein Programm angepasst",
+      "message": "{{name}} hat ein Workout in deinem Programm geändert"
+    },
+    "workoutSwapped": {
+      "title": "Dein Coach hat ein Workout getauscht",
+      "message": "{{name}} hat eins deiner Workouts getauscht"
+    },
+    "goalAssigned": {
+      "title": "Neues Ziel von deinem Coach",
+      "message": "{{name}} hat ein neues Ziel für dich gesetzt"
+    },
+    "workoutLogged": {
+      "title": "Workout von deinem Coach eingetragen",
+      "message": "{{name}} hat ein Workout für dich eingetragen"
+    },
+    "programmeAssigned": {
+      "title": "Neues Programm von deinem Coach",
+      "message": "{{name}} hat dir ein Programm zugewiesen"
+    },
+    "nutritionTarget": {
+      "title": "Ernährungsziel von deinem Coach gesetzt",
+      "message": "{{name}} hat dein Ernährungsziel gesetzt"
+    },
+    "measurementLogged": {
+      "title": "Messwert von deinem Coach eingetragen",
+      "message": "{{name}} hat einen Messwert für dich eingetragen"
+    }
+  },
+  "coachEvent": {
+    "message": "{{name}} hat dir eine Nachricht geschickt",
+    "messageBody": "Zum Antworten tippen.",
+    "formCompleted": "{{name}} hat {{form}} ausgefüllt",
+    "formCompletedNoTitle": "{{name}} hat ein Formular ausgefüllt",
+    "formCompletedBody": "Tippe, um die Antworten anzusehen.",
+    "workoutFinished": "{{name}} hat {{workout}} abgeschlossen",
+    "workoutFinishedNoTitle": "{{name}} hat ein Workout abgeschlossen",
+    "rated": "Bewertung {{rating}}/5",
+    "difficulty": "Schwierigkeit {{difficulty}}/10",
+    "note": "„{{note}}“",
+    "record": "{{name}} hat einen neuen Rekord aufgestellt",
+    "records_one": "{{name}} hat {{count}} neuen Rekord aufgestellt",
+    "records_other": "{{name}} hat {{count}} neue Rekorde aufgestellt",
+    "formMissed": "{{name}} hat {{form}} verpasst",
+    "formMissedNoTitle": "{{name}} hat ein Formular verpasst",
+    "inviteAccepted": "{{name}} hat deine Einladung angenommen",
+    "inviteExpired": "Die Einladung für {{name}} ist abgelaufen",
+    "inviteExpiredNoName": "Die Einladung für deinen Kunden ist abgelaufen",
+    "inviteExpiredBody": "Du kannst sie erneut senden.",
+    "programmeEnding": "Das Programm von {{name}} endet bald",
+    "programmeEndingNoName": "Das Programm deines Kunden endet bald",
+    "behind": "{{name}} liegt beim Training zurück",
+    "behindBody": "{{done}} von {{target}} in den letzten 7 Tagen",
+    "left": "{{name}} hat dein Coaching verlassen",
+    "photos": "{{name}} hat Fortschrittsfotos hinzugefügt",
+    "photosBody": "Zum Ansehen tippen.",
+    "planNotOpened": "{{name}} hat {{plan}} noch nicht geöffnet",
+    "planNotOpenedNoTitle": "{{name}} hat den Ernährungsplan noch nicht geöffnet",
+    "streakEnded": "Die Gewohnheitsserie von {{name}} ist zu Ende",
+    "streakEndedNoName": "Die Gewohnheitsserie deines Kunden ist zu Ende",
+    "streakEndedBody_one": "Sie lief {{count}} Woche.",
+    "streakEndedBody_other": "Sie lief {{count}} Wochen.",
+    "listFull": "Deine Kundenliste ist voll",
+    "listFullBody": "Jemand wollte beitreten. Mit einem Upgrade kannst du mehr Kunden hinzufügen.",
+    "other": "{{name}}: Es gibt etwas Neues",
+    "updates_one": "{{name}}: {{count}} Neuigkeit",
+    "updates_other": "{{name}}: {{count}} Neuigkeiten"
+  },
+  "coachEmail": {
+    "open": "Deine Mitteilungen öffnen: {{url}}",
+    "button": "Mitteilungen öffnen",
+    "why": "Du bekommst diese E-Mail wegen deiner Mitteilungseinstellungen. Ändern kannst du sie in Persistence unter „Du“ und dann „Mitteilungen“."
+  },
+  "inviteEmail": {
+    "there": "du",
+    "subject": "{{coach}} hat für dich ein Coaching bei Persistence eingerichtet",
+    "title": "{{coach}} möchte dich coachen",
+    "intro": "Hallo {{client}}, {{coach}} hat für dich ein Coaching bei Persistence eingerichtet. Über diese App läuft das Coaching.",
+    "introNoName": "Hallo {{client}}, dein Coach hat für dich ein Coaching bei Persistence eingerichtet. Über diese App läuft das Coaching.",
+    "meaning": "Sobald du annimmst, ist {{coach}} dein Coach. Dein Coach kann dir Trainings- und Ernährungspläne erstellen, dir Check-ins schicken und deinen Fortschritt mit dir verfolgen. Du entscheidest, was dein Coach sehen kann, bevor etwas geteilt wird.",
+    "meaningNoName": "Sobald du annimmst, beginnt das Coaching. Dein Coach kann dir Trainings- und Ernährungspläne erstellen, dir Check-ins schicken und deinen Fortschritt mit dir verfolgen. Du entscheidest, was dein Coach sehen kann, bevor etwas geteilt wird.",
+    "action": "Lade dir zum Start die Persistence-App herunter (oder öffne sie, wenn du sie schon hast) und nimm die Einladung mit deinem Code an.",
+    "stepApp": "Hol dir die Persistence-App und melde dich an oder erstelle dein Konto.",
+    "stepCode": "Geh auf „Du“, dann auf „Hast du einen Coach-Code?“ und gib deinen Code ein. Wenn du die App schon hast, kannst du stattdessen den Einladungslink auf deinem Handy öffnen.",
+    "stepShare": "Sieh dir an, was {{coach}} vorbereitet hat, und wähle aus, was dein Coach sehen kann.",
+    "stepShareNoName": "Sieh dir an, was dein Coach vorbereitet hat, und wähle aus, was dein Coach sehen kann.",
+    "code": "Dein Code",
+    "expires": "Gültig bis",
+    "getApp": "App holen",
+    "openOnPhone": "Hast du die App schon? Öffne die Einladung auf deinem Handy",
+    "open": "Hast du die App schon? Einladung öffnen",
+    "how": "So nimmst du an",
+    "ignore": "Hast du das nicht erwartet? Dann kannst du diese E-Mail ignorieren. Es passiert nichts, solange du den Code nicht eingibst."
+  },
+  "session": {
+    "booked": "{{name}} hat einen Termin mit dir gebucht",
+    "moved": "{{name}} hat deinen Termin verschoben",
+    "cancelled": "{{name}} hat deinen Termin abgesagt",
+    "reminder": "Bald: Termin mit {{name}}",
+    "reminderNoName": "Bald: Termin mit deinem Coach",
+    "weekly": "wöchentlich, {{count}} Termine",
+    "now": "jetzt {{when}}",
+    "kind": {
+      "in_person": "Vor Ort",
+      "video": "Videoanruf",
+      "check_in_call": "Check-in-Anruf",
+      "own_training": "Training",
+      "other": "Termin"
+    }
+  },
+  "form": {
+    "request": "{{name}} hat dir {{form}} geschickt",
+    "requestBody": "Zum Ausfüllen die App öffnen.",
+    "reminder": "Erinnerung: {{form}}",
+    "reminderBody": "{{name}} wartet auf deine Antworten."
+  },
+  "streak": {
+    "protected": "Serie gerettet",
+    "protectedOne": "Du hast einen Zeitraum verpasst. Ein Freeze-Token hat deine Serie gerettet.",
+    "protectedMany": "Du hast {{count}} Zeiträume verpasst. {{count}} Freeze-Tokens haben deine Serie gerettet.",
+    "milestone": "Meilenstein erreicht!",
+    "milestoneDays": "Deine Serie: {{count}} Tage. Weiter so!",
+    "milestoneWeek": "Deine Serie: {{count}} Woche. Weiter so!",
+    "milestoneWeeks": "Deine Serie: {{count}} Wochen. Weiter so!",
+    "atRisk": "Deine Serie ist in Gefahr",
+    "atRiskBody": "In den restlichen Tagen dieser Woche schaffst du nicht mehr alle Gewohnheitsziele. Mit einem Freeze-Token kannst du die Woche überspringen."
+  },
+  "ended": {
+    "byCoach": "Coaching beendet",
+    "byCoachBody": "{{name}} hat das Coaching beendet. Die zugewiesenen Workouts und Programme wurden entfernt. Deine Gewohnheiten und Ziele bleiben dir erhalten.",
+    "byClient": "Ein Kunde ist gegangen",
+    "byClientBody": "{{name}} hat dein Coaching verlassen."
+  },
+  "seats": {
+    "title": "Ein Kunde konnte nicht beitreten",
+    "body": "Jemand wollte deiner Kundenliste beitreten, aber dein Abo hat keinen freien Platz mehr. Mit einem Upgrade kannst du mehr Kunden hinzufügen."
+  },
+  "subscriptionMoved": {
+    "title": "Dein Abo wurde übertragen",
+    "body": "Dein Abo ist jetzt auf einem anderen Persistence-Konto aktiv. Warst du das nicht? Dann tippe in diesem Konto auf „Käufe wiederherstellen“, um es zurückzuholen."
+  },
+  "inviteCode": {
+    "requestTraining": "Neue Trainingsanfrage",
+    "requestPhysio": "Neue Physio-Anfrage",
+    "requestBody": "{{name}} ist über deinen Einladungscode beigetreten",
+    "accepted": "Einladung angenommen",
+    "acceptedBody": "{{name}} hat deine Einladung angenommen"
+  },
+  "relationship": {
+    "aiTitle": "KI-Personal-Trainer",
+    "aiBody": "Dein KI-Personal-Trainer ist bereit und hilft dir, deine Ziele zu erreichen",
+    "requestPhysio": "Physiotherapie-Anfrage",
+    "requestTraining": "Trainingsanfrage",
+    "physiotherapist": "{{name}} möchte dich physiotherapeutisch betreuen",
+    "personal_trainer": "{{name}} möchte dich im Personal Training betreuen",
+    "trainer": "{{name}} möchte dich trainieren",
+    "accepted": "Anfrage angenommen",
+    "acceptedBody": "{{name}} hat deine Anfrage angenommen"
+  },
+  "emailFooter": {
+    "company": "Evans Software Solutions Limited · Unternehmensnummer 16938357 · Eingetragen in England und Wales",
+    "office": "Eingetragener Sitz: 320 Loughborough Road, West Bridgford, Nottingham, England, NG2 7FB",
+    "terms": "Nutzungsbedingungen",
+    "privacy": "Datenschutz",
+    "logo": "Persistence-Logo"
+  },
+  "authEmail": {
+    "confirmation": {
+      "subject": "Bestätige deine E-Mail-Adresse",
+      "action": "E-Mail bestätigen",
+      "message": "Bestätige deine E-Mail-Adresse, um dein Persistence-Konto fertig einzurichten."
+    },
+    "invite": {
+      "subject": "Deine Einladung zu Persistence",
+      "action": "Einladung annehmen",
+      "message": "Du wurdest eingeladen, ein Persistence-Konto zu erstellen. Nimm die Einladung an, um fortzufahren."
+    },
+    "magic_link": {
+      "subject": "Dein Anmeldelink für Persistence",
+      "action": "Anmelden",
+      "message": "Mit diesem Link meldest du dich bei deinem Persistence-Konto an."
+    },
+    "recovery": {
+      "subject": "Setze dein Persistence-Passwort zurück",
+      "action": "Passwort zurücksetzen",
+      "message": "Mit diesem Link wählst du ein neues Passwort für dein Persistence-Konto."
+    },
+    "email_change": {
+      "subject": "Bestätige deine neue E-Mail-Adresse",
+      "action": "Änderung bestätigen",
+      "message": "Bestätige die angeforderte Änderung der E-Mail-Adresse deines Persistence-Kontos."
+    },
+    "reauthentication": {
+      "subject": "Dein Bestätigungscode für Persistence",
+      "message": "Mit diesem Code bestätigst du in Persistence deine Identität."
+    },
+    "copyLink": "Oder kopiere diesen Link in deinen Browser:",
+    "code": "Bestätigungscode: {{code}}",
+    "linkExpires": "Dieser Link ist {{time}} gültig.",
+    "codeExpires": "Dieser Code ist {{time}} gültig.",
+    "hours_one": "{{count}} Stunde",
+    "hours_other": "{{count}} Stunden",
+    "minutes_one": "{{count}} Minute",
+    "minutes_other": "{{count}} Minuten",
+    "seconds": "{{count}} Sekunden",
+    "ignore": "Hast du das nicht angefordert? Dann kannst du diese E-Mail ignorieren.",
+    "help": "Brauchst du Hilfe? {{email}}"
+  }
+}

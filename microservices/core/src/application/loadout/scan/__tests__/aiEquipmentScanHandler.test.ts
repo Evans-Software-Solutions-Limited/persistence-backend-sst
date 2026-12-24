@@ -1,8 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
+const reader = vi.hoisted(() => ({
+  language: vi.fn(async (_id: string) => "en"),
+}));
+vi.mock("../../../notifications/text/recipientLanguage", () => ({
+  recipientLanguage: reader.language,
+}));
 const aiBudget = vi.hoisted(() => ({
   allowed: true,
   calls: [] as unknown[][],
@@ -212,6 +222,18 @@ describe("POST /ai/equipment-scan", () => {
     const res = await call(validBody, false);
     expect(res.status).toBe(401);
     expect(scanMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for the answer in the reader's own language (PER-246)", async () => {
+    reader.language.mockResolvedValueOnce("de");
+    for (let i = 0; i < 2; i++) {
+      expect((await call(validBody)).status).toBe(200);
+    }
+
+    expect(reader.language).toHaveBeenCalledWith("user-a");
+    const [german, english] = scanMock.mock.calls.map((args: any[]) => args[0]);
+    expect(german.language).toBe("de");
+    expect(english).not.toHaveProperty("language");
   });
 
   it("returns the detected draft on success", async () => {
@@ -529,11 +551,13 @@ describe("POST /ai/equipment-scan", () => {
   });
 
   it("writes a usage row on success with sizes and duration", async () => {
+    scanMock.mockImplementationOnce(billed(scanMock.getMockImplementation()!));
     await call(validBody);
 
     expect(usageLogRecordMock).toHaveBeenCalledTimes(1);
     const row = usageLogRecordMock.mock.calls[0][0] as any;
     expect(row.userId).toBe("user-a");
+    expect(row.usage).toEqual(BILLED_USAGE);
     expect(row.endpoint).toBe("/ai/equipment-scan");
     expect(row.requestSizeBytes).toBeGreaterThan(0);
     expect(row.responseSizeBytes).toBeGreaterThan(0);

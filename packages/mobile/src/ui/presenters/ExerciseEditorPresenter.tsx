@@ -1,12 +1,11 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ScrollView } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
 } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   ExerciseFormFields,
@@ -14,16 +13,12 @@ import {
   toFormInput,
   type NewExerciseInput,
 } from "@/ui/components/exercises/ExerciseFormFields";
-import { Btn, HeaderBar, IconBtn } from "@/ui/components/foundation";
-import {
-  IconAlert,
-  IconBack,
-  IconCheck,
-  IconLock,
-} from "@/ui/components/icons";
+import { Btn } from "@/ui/components/foundation";
+import { IconAlert, IconCheck, IconLock } from "@/ui/components/icons";
 import type { Exercise } from "@/domain/models/exercise";
 import type { ApiError } from "@/shared/errors";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ExerciseEditorPresenter> — full-screen "edit a custom exercise" flow.
@@ -69,6 +64,7 @@ export function ExerciseEditorPresenter({
   onSave,
   onRetry,
 }: ExerciseEditorProps) {
+  const t = useT();
   const [value, setValue] = useState<NewExerciseInput>(EMPTY_NEW_EXERCISE);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -125,24 +121,16 @@ export function ExerciseEditorPresenter({
     }
   }, [nameEmpty, onSave, value, handleClose]);
 
-  const back = (
-    <IconBtn
-      icon={<IconBack size={22} />}
-      tone="ghost"
-      onPress={handleClose}
-      accessibilityLabel="Back"
-    />
-  );
-
   // Non-owner — read-only notice, no form.
   if (exercise && !isOwner) {
     return (
-      <SafeAreaView
-        style={{ flex: 1 }}
-        edges={["top", "bottom"]}
+      <ScreenShell
+        template="pushed"
+        bottomInset
+        title={t("train:exercise.editor.title")}
+        onBack={handleClose}
         testID="exercise-editor-screen"
       >
-        <HeaderBar title="Edit exercise" leading={back} />
         <View
           flex={1}
           alignItems="center"
@@ -158,7 +146,7 @@ export function ExerciseEditorPresenter({
             fontSize={16}
             color="$text"
           >
-            Read-only
+            {t("train:exercise.editor.readOnly")}
           </Text>
           <Text
             fontFamily="$body"
@@ -166,21 +154,21 @@ export function ExerciseEditorPresenter({
             color="$text3"
             textAlign="center"
           >
-            You can only edit exercises you created.
+            {t("train:exercise.editor.readOnlyBody")}
           </Text>
         </View>
-      </SafeAreaView>
+      </ScreenShell>
     );
   }
 
   return (
-    <SafeAreaView
-      style={{ flex: 1 }}
-      edges={["top", "bottom"]}
+    <ScreenShell
+      template="pushed"
+      bottomInset
+      title={t("train:exercise.editor.title")}
+      onBack={handleClose}
       testID="exercise-editor-screen"
     >
-      <HeaderBar title="Edit exercise" leading={back} />
-
       {isLoading && !exercise ? (
         <View
           flex={1}
@@ -190,7 +178,7 @@ export function ExerciseEditorPresenter({
           testID="exercise-editor-loading"
         >
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            Loading exercise…
+            {t("train:exercise.editor.loading")}
           </Text>
         </View>
       ) : error && !exercise ? (
@@ -209,7 +197,7 @@ export function ExerciseEditorPresenter({
             fontSize={16}
             color="$text"
           >
-            Couldn’t load exercise
+            {t("train:exercise.editor.loadError")}
           </Text>
           <Text
             fontFamily="$body"
@@ -226,7 +214,7 @@ export function ExerciseEditorPresenter({
             onPress={onRetry}
             testID="exercise-editor-retry"
           >
-            Try again
+            {t("tryAgain")}
           </Btn>
         </View>
       ) : exercise ? (
@@ -266,7 +254,7 @@ export function ExerciseEditorPresenter({
                 onPress={handleClose}
                 testID="exercise-editor-cancel"
               >
-                Cancel
+                {t("cancel")}
               </Btn>
             </View>
             <View flex={2}>
@@ -280,7 +268,9 @@ export function ExerciseEditorPresenter({
                 disabled={saveDisabled}
                 testID="exercise-editor-save"
               >
-                {saved ? "Saved ✓" : "Save changes"}
+                {saved
+                  ? t("train:exercise.editor.saved")
+                  : t("train:exercise.editor.save")}
               </Btn>
             </View>
           </View>
@@ -301,10 +291,10 @@ export function ExerciseEditorPresenter({
             fontSize={16}
             color="$text"
           >
-            Exercise not found
+            {t("train:exercise.editor.notFound")}
           </Text>
         </View>
       )}
-    </SafeAreaView>
+    </ScreenShell>
   );
 }

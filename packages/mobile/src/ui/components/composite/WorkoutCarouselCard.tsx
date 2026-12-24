@@ -6,6 +6,7 @@ import { Pill } from "../foundation/Pill";
 import { NEUTRAL_HEX } from "../foundation/tones";
 import { IconPlay, IconTimer } from "../icons";
 import { Skeleton } from "../Skeleton";
+import { useT } from "../../hooks/useT";
 
 /**
  * <WorkoutCarouselCard> — 260pt fixed-width horizontal-scroll card with an
@@ -23,6 +24,8 @@ export type WorkoutCarouselCardProps = {
   mins: number;
   sub: string;
   chips: string[];
+  /** The violet "Coach assigned" pill (PER-247), after the time. */
+  coachAssigned?: boolean;
   /** Promoted first-of-list variant: $primaryDim border emphasis. (The cyan
    * gradient tint renders on every tile — design.md 2026-05-31 override.) */
   primary?: boolean;
@@ -44,11 +47,13 @@ export function WorkoutCarouselCard({
   mins,
   sub,
   chips,
+  coachAssigned = false,
   primary = false,
   onPress,
   loading = false,
   testID,
 }: WorkoutCarouselCardProps) {
+  const t = useT();
   const borderColor = primary ? "$primaryDim" : "$border";
 
   const inner = (
@@ -194,9 +199,14 @@ export function WorkoutCarouselCard({
                 textTransform="uppercase"
                 color="$text2"
               >
-                {`${mins}M`}
+                {t("train:home.carousel.minsChip", { number: mins })}
               </Text>
             </View>
+            {coachAssigned ? (
+              <Pill tone="trainer" size="xs">
+                {t("train:home.carousel.coachAssigned")}
+              </Pill>
+            ) : null}
             {chips.map((c) => (
               <Pill key={c} tone="neutral" size="xs">
                 {c}
@@ -212,7 +222,7 @@ export function WorkoutCarouselCard({
     return (
       <View
         testID={testID}
-        accessibilityLabel={loading ? "Loading workout" : title}
+        accessibilityLabel={loading ? t("train:home.carousel.loading") : title}
       >
         {inner}
       </View>
@@ -224,7 +234,12 @@ export function WorkoutCarouselCard({
       testID={testID}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${mins} minutes`}
+      accessibilityLabel={t(
+        coachAssigned
+          ? "train:home.carousel.labelCoach"
+          : "train:home.carousel.label",
+        { title, number: mins },
+      )}
       style={workoutCarouselCardPressStyle}
     >
       {inner}

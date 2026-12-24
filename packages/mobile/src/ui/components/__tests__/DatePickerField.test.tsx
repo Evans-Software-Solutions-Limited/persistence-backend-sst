@@ -1,4 +1,5 @@
-import { fireEvent } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
+import { act, fireEvent } from "@testing-library/react-native";
 import { Platform } from "react-native";
 import {
   DateTimePickerAndroid,
@@ -195,5 +196,29 @@ describe("DateCalendarModal", () => {
       screen.getByTestId("date-calendar-modal-day-2026-08-21").props
         .accessibilityState.disabled,
     ).toBe(true);
+  });
+});
+
+describe("in German (PER-246)", () => {
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  it("names the days, months and buttons in German", () => {
+    act(() => setCurrentLanguage("de"));
+    const screen = renderWithTheme(
+      <DateCalendarModal
+        visible
+        selectedDate="2026-03-12"
+        minimumDate="1900-01-01"
+        maximumDate="2026-09-01"
+        onSelectDate={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+    expect(screen.getByText(/März/)).toBeTruthy();
+    // Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag, Sonntag.
+    expect(screen.getAllByText("M")).toHaveLength(2);
+    expect(screen.getAllByText("D")).toHaveLength(2);
+    expect(screen.getAllByText("S")).toHaveLength(2);
+    expect(screen.getByLabelText("Nächster Monat")).toBeTruthy();
   });
 });

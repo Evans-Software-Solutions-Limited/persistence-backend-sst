@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { StyleSheet, type StyleProp, type TextStyle } from "react-native";
 import { fireEvent, within } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
@@ -47,12 +47,18 @@ type Node = { props: { style?: unknown }; children: (Node | string)[] };
 function hostStyle(node: Node) {
   let c = node.children[0];
   while (typeof c === "object" && !c.props.style) c = c.children[0];
-  return StyleSheet.flatten((c as Node).props.style) as Record<string, unknown>;
+  return StyleSheet.flatten(
+    (c as Node).props.style as StyleProp<TextStyle>,
+  ) as Record<string, unknown>;
 }
 
 /** Tamagui resolves `fontWeight` on Geist into the weighted face. */
 const face = (el: { props: { style?: unknown } }) =>
-  (StyleSheet.flatten(el.props.style) as { fontFamily?: string }).fontFamily;
+  (
+    StyleSheet.flatten(el.props.style as StyleProp<TextStyle>) as {
+      fontFamily?: string;
+    }
+  ).fontFamily;
 
 describe("MealLogPresenter (canvas N1 / N5, PER-172)", () => {
   it("renders one section per meal, keyed by meal", () => {

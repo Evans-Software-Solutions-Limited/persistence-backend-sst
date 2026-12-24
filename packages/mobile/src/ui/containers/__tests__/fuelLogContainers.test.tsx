@@ -2,6 +2,7 @@
  * PER-132 containers: Add to a meal, Your meals, a meal's options, Quick log,
  * the locked Suggest page and the five quick buttons' routing.
  */
+import { setCurrentLanguage } from "@persistence/i18n";
 import {
   act,
   render,
@@ -31,6 +32,8 @@ import { AddToMealContainer, earlierDayLabel } from "../AddToMealContainer";
 import { YourMealsSheetContainer } from "../YourMealsSheetContainer";
 import { MealOptionsSheetContainer } from "../MealOptionsSheetContainer";
 import { QuickLogSheetContainer } from "../QuickLogSheetContainer";
+import { settle } from "../../../../__tests__/settle";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const probe: {
   add: AddToMealProps | null;
@@ -258,7 +261,7 @@ describe("useMealQuickActions — the five quick buttons for one meal", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("Premium+ goes to the preferences wizard first, then One meal preset to the meal", () => {
+  it("Premium+ goes to the preferences wizard first, then One meal preset to the meal", async () => {
     mockGate.allowed = true;
     const { Wrapper, storage } = setup();
     const { result, rerender } = renderHook(() => useMealQuickActions(meal), {
@@ -278,6 +281,7 @@ describe("useMealQuickActions — the five quick buttons for one meal", () => {
     expect(mockPush).toHaveBeenLastCalledWith(
       "/(app)/fuel/mealprint?mode=meal&slot=snack&userMealId=um-pre",
     );
+    await settle();
   });
 
   it("each other button opens its drawer aimed at the meal", () => {
@@ -504,6 +508,25 @@ describe("AddToMealContainer", () => {
       urls.filter((u) => u.endsWith("/nutrition/entries/batch")),
     ).toHaveLength(1);
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("left while adding: doesn't leave the page opened next", async () => {
+    mockParams = { meal: "um-pre" };
+    const { Wrapper, storage } = setup();
+    storage.cacheFuelToday(USER, YESTERDAY, day(YESTERDAY, [entry("e1")]));
+    const view = render(<AddToMealContainer />, { wrapper: Wrapper });
+    await waitFor(() => expect(probe.add?.recentGroups).toHaveLength(1));
+    act(() => probe.add!.onAddAll(probe.add!.recentGroups[0]!.key));
+    mockBack.mockClear();
+    act(() => void probe.add!.onAdd());
+    view.unmount();
+    await settleDelay(50);
+    expect(
+      Object.values(
+        storage.getCachedFuelToday(USER, TODAY)!.entriesBySlot,
+      ).flat(),
+    ).toHaveLength(1);
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it("opens on the tab asked for, ignores unknown groups and falls back to the first meal", async () => {
@@ -814,6 +837,32 @@ describe("QuickLogSheetContainer (N2e)", () => {
     });
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
+
+  it.each([
+    ["en", "de", "1,500"],
+    ["de", "en", "1.500"],
+  ] as const)(
+    "logs the same calories when %s changes to %s (PER-246)",
+    async (from, to, typed) => {
+      setCurrentLanguage(from);
+      try {
+        const { Wrapper, storage } = setup();
+        render(<QuickLogSheetContainer />, { wrapper: Wrapper });
+        act(() => useFuelSheets.getState().openQuickLog("lunch"));
+        await waitFor(() => expect(probe.quick?.selectedMealKey).toBe("um-l"));
+        act(() => probe.quick!.onChange("kcal", typed));
+        act(() => probe.quick!.onChange("name", "1.500"));
+        act(() => setCurrentLanguage(to));
+        act(() => probe.quick!.onChange("protein", "40"));
+        await act(async () => probe.quick!.onLog());
+        const [e] = storage.getCachedFuelToday(USER, TODAY)!.entriesBySlot
+          .lunch;
+        expect(e).toMatchObject({ kcal: 1500, customName: "1.500" });
+      } finally {
+        act(() => setCurrentLanguage("en"));
+      }
+    },
+  );
 
   it("a placeholder meal picked before the list loaded follows to its slot's default (Inspector Brad #550)", async () => {
     const { Wrapper } = setup();

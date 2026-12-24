@@ -66,6 +66,7 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ replace: mockReplace }),
   useSegments: () => mockUseSegments(),
   useGlobalSearchParams: () => mockUseGlobalSearchParams(),
+  enableLegacyHeaderAppearance: jest.fn(),
 }));
 
 // Mock AppProviders to avoid Supabase/SQLite initialization
@@ -129,6 +130,16 @@ jest.mock("../../src/ui/hooks/useBootstrap", () => ({
 const mockUsePushNotifications = jest.fn<void, [boolean]>();
 jest.mock("../../src/ui/hooks/usePushNotifications", () => ({
   usePushNotifications: (enabled: boolean) => mockUsePushNotifications(enabled),
+}));
+
+// Same rationale; covered in src/ui/hooks/__tests__/useAccountLanguage.test.tsx.
+const mockUseAccountLanguage = jest.fn();
+jest.mock("../../src/ui/hooks/useAccountLanguage", () => ({
+  useAccountLanguage: () => mockUseAccountLanguage(),
+}));
+// Same rationale; covered in src/ui/hooks/__tests__/useFoodMarketDefault.test.tsx.
+jest.mock("../../src/ui/hooks/useFoodMarketDefault", () => ({
+  useFoodMarketDefault: jest.fn(),
 }));
 
 // Mock useActiveWorkoutRehydration — the real hook calls useAdapters/useAuth
@@ -1059,6 +1070,14 @@ describe("PushNotificationsBootstrap (push-token wiring, 09.2)", () => {
 
     expect(mockUsePushNotifications).toHaveBeenCalledWith(true);
   });
+});
+
+it("follows the account's language from the root (PER-246)", () => {
+  mockUseAccountLanguage.mockClear();
+  mockUseAuth.mockReturnValue({ session: null, isLoading: true });
+  mockUseSegments.mockReturnValue([]);
+  render(<RootLayout />);
+  expect(mockUseAccountLanguage).toHaveBeenCalled();
 });
 
 describe("ColdStartBootstrap (cold-start bootstrap wiring, PER-80)", () => {

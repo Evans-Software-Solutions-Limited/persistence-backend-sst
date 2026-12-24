@@ -1,3 +1,4 @@
+import { t as translate } from "@persistence/i18n";
 import { useState } from "react";
 
 import type { Recipe } from "@/domain/models/nutrition";
@@ -5,7 +6,9 @@ import type { TrainerClient } from "@/domain/models/trainerClient";
 import { firstName, kcalText } from "@/domain/services/coachMealPlans.service";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { PickerSheetPresenter } from "@/ui/presenters/coachMealPlans/CoachPlanSheets";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Share a recipe with a client (Design D: coach → client only, a copy with
@@ -21,10 +24,12 @@ export function CoachRecipeShareContainer(p: {
   onDone: (message: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const { api } = useAdapters();
   const online = useOnlineStatus();
+  const closeAfterSave = useLeaveAfterSave();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"shareGone" | "shareFailed" | null>(null);
 
   async function share(recipe: Recipe, client: { id: string; name: string }) {
     setBusy(true);
@@ -32,19 +37,20 @@ export function CoachRecipeShareContainer(p: {
     const result = await api.shareCoachRecipe(client.id, recipe.id);
     setBusy(false);
     if (result.ok) {
-      const first = firstName(client.name);
+      const { created } = result.value;
+      closeAfterSave(p.onClose);
       p.onDone(
-        result.value.created
-          ? `${recipe.name} shared with ${first}`
-          : `${first} already has ${recipe.name}`,
+        translate(
+          created ? "coach:plans.recipeShared" : "coach:plans.recipeAlready",
+          {
+            recipe: recipe.name,
+            name: firstName(client.name),
+          },
+        ),
       );
       return;
     }
-    setError(
-      result.error.status === 404
-        ? "This recipe or client isn’t available any more."
-        : "We couldn’t share that recipe. Try again.",
-    );
+    setError(result.error.status === 404 ? "shareGone" : "shareFailed");
   }
 
   const pickClient = !p.client;
@@ -56,24 +62,26 @@ export function CoachRecipeShareContainer(p: {
         id: r.id,
         title: r.name,
         right: `${kcalText((r.totalKcal ?? 0) / (r.servings > 0 ? r.servings : 1))}`,
-        subtitle: "kcal a portion",
+        subtitle: t("coach:plans.kcalPortion"),
         disabled: busy || !online,
       })) ?? null);
 
   const title = pickClient
-    ? `Share ${p.recipe?.name ?? "a recipe"}`
-    : `Share a recipe with ${firstName(p.client!.name)}`;
+    ? p.recipe
+      ? t("coach:plans.shareRecipe", { recipe: p.recipe.name })
+      : t("coach:plans.shareARecipe")
+    : t("coach:plans.shareRecipeWith", { name: firstName(p.client!.name) });
   const empty = !online
-    ? "You’re offline. Sharing needs a connection."
+    ? t("coach:plans.shareOffline")
     : pickClient
-      ? "No active clients yet."
-      : "No recipes yet.";
+      ? t("coach:schedule.noClients")
+      : t("coach:plans.noRecipes");
 
   return (
     <PickerSheetPresenter
       visible
       title={title}
-      error={error}
+      error={error ? t(`coach:plans.${error}`) : null}
       options={!online ? [] : options}
       empty={empty}
       onPick={(id) => {

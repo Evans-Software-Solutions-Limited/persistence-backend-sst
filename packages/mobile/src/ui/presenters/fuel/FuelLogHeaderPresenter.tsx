@@ -1,18 +1,19 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { t as translate } from "@persistence/i18n";
 import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
-import { IconCalendar, IconPlus, IconTarget } from "@/ui/components/icons";
 import type { WeekDayState } from "@/domain/services/userMeals.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
- * <FuelLogHeaderPresenter> — top of canvas N1 (PER-132): the "Fuel" title
- * with its two round buttons, the Log · Plan · Meals switch with the day
- * label, and the Monday–Sunday week strip.
+ * <FuelLogHeaderPresenter> — top of the Fuel Log's page (canvas N1, PER-132):
+ * the day label and the Monday–Sunday week strip. The Log · Plan · Meals tabs
+ * and the icons are in the app header above it (PER-242, canvas FA4).
  *
  * - Day dots: cyan ring = logged, red = over target, filled = today, dashed =
  *   nothing logged. The canvas's "planned" dot is gone (no plans on days).
- * - Future days can't be picked (Log is past and today only); the calendar
- *   button reaches earlier weeks.
+ * - Future days can't be picked (Log is past and today only); the header's
+ *   calendar button reaches earlier weeks.
  */
 
 export type FuelSection = "log" | "plan" | "meals";
@@ -27,65 +28,48 @@ export type WeekDayVM = {
   selected: boolean;
 };
 
+export const FUEL_SECTIONS: readonly {
+  id: FuelSection;
+  label: string;
+  testID: string;
+}[] = [
+  {
+    id: "log",
+    get label() {
+      return translate("fuel:diary.tabs.log");
+    },
+    testID: "fuel-section-log",
+  },
+  {
+    id: "plan",
+    get label() {
+      return translate("fuel:diary.tabs.plan");
+    },
+    testID: "fuel-section-plan",
+  },
+  {
+    id: "meals",
+    get label() {
+      return translate("fuel:diary.tabs.meals");
+    },
+    testID: "fuel-section-meals",
+  },
+];
+
 export type FuelLogHeaderProps = {
-  section: FuelSection;
-  onSection: (section: FuelSection) => void;
   dayLabel: string;
   week: readonly WeekDayVM[];
   onSelectDay: (iso: string) => void;
-  onOpenCalendar: () => void;
-  onOpenTargets: () => void;
-  /**
-   * PER-133: Meals (N11) has one round "New meal or recipe" button instead
-   * of the calendar and targets; Plan (N6) has only targets. Neither shows
-   * the day label or week strip (plans have no days).
-   */
-  onNew?: () => void;
   testID?: string;
 };
 
-const STATE_WORDS: Record<WeekDayState, string> = {
-  logged: "logged",
-  over: "over target",
-  today: "today",
-  future: "not yet",
-  empty: "nothing logged",
-};
-
-function RoundBtn({
-  label,
-  onPress,
-  testID,
-  children,
-}: {
-  label: string;
-  onPress: () => void;
-  testID: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      testID={testID}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={9999}
-        backgroundColor="rgba(255,255,255,0.06)"
-        borderWidth={1}
-        borderColor="$border"
-        alignItems="center"
-        justifyContent="center"
-      >
-        {children}
-      </View>
-    </Pressable>
-  );
-}
+const STATE_WORDS = {
+  logged: "fuel:diary.week.logged",
+  over: "fuel:diary.week.over",
+  today: "fuel:diary.week.today",
+  future: "fuel:diary.week.future",
+  empty: "fuel:diary.week.empty",
+} as const satisfies Record<WeekDayState, string>;
 
 function dotStyle(state: WeekDayState): {
   borderColor: string;
@@ -126,187 +110,79 @@ function dotStyle(state: WeekDayState): {
 }
 
 export function FuelLogHeaderPresenter({
-  section,
-  onSection,
   dayLabel,
   week,
   onSelectDay,
-  onOpenCalendar,
-  onOpenTargets,
-  onNew,
   testID = "fuel-log-header",
 }: FuelLogHeaderProps) {
-  const isLog = section === "log";
-  const sections: { key: FuelSection; label: string }[] = [
-    { key: "log", label: "Log" },
-    { key: "plan", label: "Plan" },
-    { key: "meals", label: "Meals" },
-  ];
+  const t = useT();
   return (
-    <View testID={testID}>
+    <View testID={testID} paddingTop={14}>
+      <Text
+        alignSelf="flex-end"
+        fontFamily="$mono"
+        fontSize={12}
+        color="$text3"
+        testID="fuel-day-label"
+      >
+        {dayLabel}
+      </Text>
       <View
         flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
+        marginTop={10}
+        accessibilityRole="tablist"
+        accessibilityLabel={t("fuel:diary.week.list")}
+        testID="fuel-week"
       >
-        <Text
-          fontFamily="$display"
-          fontSize={34}
-          lineHeight={40}
-          fontWeight="800"
-          letterSpacing={-1}
-          color="$text"
-          accessibilityRole="header"
-        >
-          Fuel
-        </Text>
-        <View flexDirection="row" gap={8}>
-          {isLog ? (
-            <RoundBtn
-              label="Pick a day"
-              onPress={onOpenCalendar}
-              testID="fuel-open-calendar"
+        {week.map((d) => {
+          const st = dotStyle(d.state);
+          const disabled = d.state === "future";
+          return (
+            <Pressable
+              key={d.iso}
+              style={{ flex: 1 }}
+              onPress={disabled ? undefined : () => onSelectDay(d.iso)}
+              disabled={disabled}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: d.selected, disabled }}
+              accessibilityLabel={`${d.dayName} ${d.dayNum}, ${t(STATE_WORDS[d.state])}`}
+              testID={`fuel-week-${d.iso}`}
             >
-              <IconCalendar size={20} color="#F4F4F8" />
-            </RoundBtn>
-          ) : null}
-          {section === "meals" ? (
-            <RoundBtn
-              label="New meal or recipe"
-              onPress={onNew ?? (() => {})}
-              testID="fuel-new-meal"
-            >
-              <IconPlus size={20} color="#F4F4F8" />
-            </RoundBtn>
-          ) : (
-            <RoundBtn
-              label="Edit nutrition targets"
-              onPress={onOpenTargets}
-              testID="fuel-open-targets"
-            >
-              <IconTarget size={20} color="#F4F4F8" />
-            </RoundBtn>
-          )}
-        </View>
-      </View>
-
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        marginTop={14}
-      >
-        <View
-          flexDirection="row"
-          gap={2}
-          padding={3}
-          borderRadius={9999}
-          backgroundColor="$surface"
-          borderWidth={1}
-          borderColor="$border"
-          accessibilityRole="tablist"
-          accessibilityLabel="Fuel sections"
-        >
-          {sections.map((s) => {
-            const on = s.key === section;
-            return (
-              <Pressable
-                key={s.key}
-                onPress={() => onSection(s.key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                testID={`fuel-section-${s.key}`}
+              <View
+                alignItems="center"
+                gap={6}
+                paddingVertical={6}
+                borderRadius={14}
+                backgroundColor={d.selected ? "$surface" : "transparent"}
               >
+                <Text fontFamily="$body" fontSize={11} color="$text3">
+                  {d.dayName}
+                </Text>
                 <View
+                  width={36}
                   height={36}
-                  paddingHorizontal={16}
                   borderRadius={9999}
+                  borderWidth={2}
+                  borderColor={st.borderColor}
+                  borderStyle={st.borderStyle}
+                  backgroundColor={st.backgroundColor}
+                  alignItems="center"
                   justifyContent="center"
-                  backgroundColor={on ? "$surface4" : "transparent"}
                 >
                   <Text
-                    fontFamily="$body"
-                    fontSize={14}
+                    fontFamily="$mono"
+                    fontSize={13}
                     fontWeight="600"
-                    color={on ? "$text" : "$text3"}
+                    color={st.color}
                   >
-                    {s.label}
+                    {d.dayNum}
                   </Text>
                 </View>
-              </Pressable>
-            );
-          })}
-        </View>
-        {isLog ? (
-          <Text
-            fontFamily="$mono"
-            fontSize={12}
-            color="$text3"
-            testID="fuel-day-label"
-          >
-            {dayLabel}
-          </Text>
-        ) : null}
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
-
-      {isLog ? (
-        <View
-          flexDirection="row"
-          marginTop={16}
-          accessibilityRole="tablist"
-          accessibilityLabel="Days this week"
-          testID="fuel-week"
-        >
-          {week.map((d) => {
-            const st = dotStyle(d.state);
-            const disabled = d.state === "future";
-            return (
-              <Pressable
-                key={d.iso}
-                style={{ flex: 1 }}
-                onPress={disabled ? undefined : () => onSelectDay(d.iso)}
-                disabled={disabled}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: d.selected, disabled }}
-                accessibilityLabel={`${d.dayName} ${d.dayNum}, ${STATE_WORDS[d.state]}`}
-                testID={`fuel-week-${d.iso}`}
-              >
-                <View
-                  alignItems="center"
-                  gap={6}
-                  paddingVertical={6}
-                  borderRadius={14}
-                  backgroundColor={d.selected ? "$surface" : "transparent"}
-                >
-                  <Text fontFamily="$body" fontSize={11} color="$text3">
-                    {d.dayName}
-                  </Text>
-                  <View
-                    width={36}
-                    height={36}
-                    borderRadius={9999}
-                    borderWidth={2}
-                    borderColor={st.borderColor}
-                    borderStyle={st.borderStyle}
-                    backgroundColor={st.backgroundColor}
-                    alignItems="center"
-                    justifyContent="center"
-                  >
-                    <Text
-                      fontFamily="$mono"
-                      fontSize={13}
-                      fontWeight="600"
-                      color={st.color}
-                    >
-                      {d.dayNum}
-                    </Text>
-                  </View>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
     </View>
   );
 }

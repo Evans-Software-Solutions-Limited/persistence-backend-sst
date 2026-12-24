@@ -30,11 +30,10 @@ import {
   type NoteGroupVM,
 } from "@/ui/presenters/coachNotifications/CoachNotificationsPresenter";
 import { routeForTarget } from "./coachNotifications/routes";
+import { useLanguage, useT } from "@/ui/hooks/useT";
 
 /** Clients listed in the C10l filter before "+N more clients". */
 export const FILTER_PEOPLE_SHOWN = 5;
-
-const BACK = "Notifications";
 
 /**
  * <CoachNotificationsContainer> — the coach's Notifications page on iPhone
@@ -51,6 +50,8 @@ export function CoachNotificationsContainer({
 }: {
   now?: () => Date;
 }) {
+  const t = useT();
+  const language = useLanguage();
   const router = useRouter();
   const feed = useCoachFeed();
   const online = useOnlineStatus();
@@ -71,7 +72,9 @@ export function CoachNotificationsContainer({
   );
 
   const events = useMemo(() => feed.data?.data ?? [], [feed.data]);
-  const people = useMemo(() => feedPeople(events), [events]);
+  // A person without a name is named in the language on screen.
+  // oxlint-disable-next-line react/exhaustive-deps
+  const people = useMemo(() => feedPeople(events), [events, language]);
 
   /** A client no longer in the feed is ignored, never a blank screen. */
   const tidy = useCallback(
@@ -99,6 +102,8 @@ export function CoachNotificationsContainer({
         id: e.id,
         title: view.title,
         detail: view.detail,
+        detailTranslation: view.detailTranslation,
+        clientName: e.client?.name ?? null,
         tone: view.tone,
         pill: view.pill,
         unread: !e.readAt,
@@ -126,7 +131,7 @@ export function CoachNotificationsContainer({
     <>
       <CoachNotificationsPresenter
         types={[
-          { id: "all", label: "All", count: counts.all },
+          { id: "all", label: t("coach:today.all"), count: counts.all },
           ...FEED_TYPES.map((t) => ({
             id: t.id,
             label: t.label,
@@ -142,26 +147,22 @@ export function CoachNotificationsContainer({
         }
         clientLabel={
           named.length === 0
-            ? "All clients"
+            ? t("coach:notices.allClients")
             : named.length === 1
               ? named[0]!
-              : `${named.length} clients`
+              : t("coach:words.clients", { count: named.length })
         }
         groups={groups.filter((g) => g.unread > 0).map(toVM)}
         quiet={groups.filter((g) => g.unread === 0).map(toVM)}
         showQuiet={showQuiet}
         unreadTotal={feed.data?.unreadCount ?? 0}
-        notice={
-          !online && feed.data
-            ? "You're offline. Read marks send when you're back online."
-            : null
-        }
+        notice={!online && feed.data ? t("coach:notices.offline") : null}
         isLoading={!feed.data && feed.error === null}
         loadError={
           loadFailed
             ? online
-              ? "Couldn't load your notifications."
-              : "You're offline. Connect to load your notifications."
+              ? t("coach:notices.loadFailed")
+              : t("coach:notices.loadOffline")
             : null
         }
         isRefreshing={feed.isRefreshing}
@@ -176,7 +177,8 @@ export function CoachNotificationsContainer({
         onOpenGroup={(key) => {
           const who = people.find((w) => w.key === key);
           const target = who ? whoTarget(who) : null;
-          if (target) router.push(routeForTarget(target, BACK) as never);
+          if (target)
+            router.push(routeForTarget(target, t("notifications")) as never);
         }}
         onMarkGroup={(key) => {
           const ids = shown
@@ -191,7 +193,10 @@ export function CoachNotificationsContainer({
         onAction={(id) => {
           const e = eventFor(id);
           const action = e ? describeEvent(e, at).action : null;
-          if (action) router.push(routeForTarget(action.target, BACK) as never);
+          if (action)
+            router.push(
+              routeForTarget(action.target, t("notifications")) as never,
+            );
         }}
         onShowQuiet={() => setShowQuiet(true)}
         onRefresh={() => {

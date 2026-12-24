@@ -1,8 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
+const reader = vi.hoisted(() => ({
+  language: vi.fn(async (_id: string) => "en"),
+}));
+vi.mock("../../../notifications/text/recipientLanguage", () => ({
+  recipientLanguage: reader.language,
+}));
 const aiBudget = vi.hoisted(() => ({
   allowed: true,
   calls: [] as unknown[][],
@@ -103,6 +113,7 @@ const savedGymRepo = vi.hoisted(() => ({
 const exerciseRepo = vi.hoisted(() => ({
   listAdaptationCandidates: vi.fn(),
   listPreviouslyLoggedExerciseIds: vi.fn(async () => [] as string[]),
+  translatedNames: vi.fn(async () => new Map<string, string>()),
   findEquipmentTypeIdsByName: vi.fn(async () => ["loadable-1"]),
   getMuscleGroups: vi.fn(async () => [
     { id: CHEST, name: "chest", displayName: "Chest" },
@@ -486,11 +497,15 @@ describe("POST /workouts/:id/loadout/preview", () => {
     });
 
     it("writes exactly one usage row once the model was reached", async () => {
+      selectSubstitutesMock.mockImplementationOnce(
+        billed(selectSubstitutesMock.getMockImplementation()!),
+      );
       await call({ savedGymId: GYM_ID });
 
       expect(usageLogRecordMock).toHaveBeenCalledTimes(1);
       expect(usageLogRecordMock).toHaveBeenCalledWith(
         expect.objectContaining({
+          usage: BILLED_USAGE,
           userId: "user-a",
           endpoint: "/workouts/:id/loadout/preview",
         }),
@@ -678,6 +693,21 @@ describe("POST /workouts/:id/loadout/preview — the model call's deadline", () 
         outputTokens: 1,
       },
     });
+  });
+
+  it("asks for the answer in the reader's own language (PER-246)", async () => {
+    reader.language.mockResolvedValueOnce("de");
+    for (let i = 0; i < 2; i++) {
+      const res = await call({ equipmentTypeIds: [DUMBBELL] });
+      expect(res.status).toBe(200);
+    }
+
+    expect(reader.language).toHaveBeenCalledWith("user-a");
+    const [german, english] = selectSubstitutesMock.mock.calls.map(
+      (args: any[]) => args[0],
+    );
+    expect(german.language).toBe("de");
+    expect(english).not.toHaveProperty("language");
   });
 
   it("passes a deadline bounded by the surface's own budget", async () => {

@@ -1,11 +1,11 @@
 import type { ReactNode, Ref } from "react";
-import { Pressable } from "react-native";
+import { Pressable, type TextInputInstance } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 
-import { IconBack, IconChevronR, IconX } from "@/ui/components/icons";
+import { IconChevronR, IconX } from "@/ui/components/icons";
 import { DAY_CHIPS } from "@/domain/services/coachForms.service";
-import { EDITED_ELSEWHERE } from "@/domain/models/coachForms";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-129 shared pieces for the coach forms boards (C10g/h/j, C3.3b). Values
@@ -23,6 +23,7 @@ export function SectionHead(p: {
   first?: boolean;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -48,7 +49,9 @@ export function SectionHead(p: {
         <Pressable
           onPress={p.onAdd}
           accessibilityRole="button"
-          accessibilityLabel={p.addLabel ?? `Add to ${p.title}`}
+          accessibilityLabel={
+            p.addLabel ?? t("coachTools:common.addTo", { title: p.title })
+          }
           hitSlop={10}
           testID={p.testID ? `${p.testID}-add` : undefined}
         >
@@ -58,7 +61,7 @@ export function SectionHead(p: {
             fontSize={12.5}
             color="$accentTrainer"
           >
-            + Add
+            {t("coachTools:common.addLink")}
           </Text>
         </Pressable>
       ) : null}
@@ -73,6 +76,7 @@ export function EyebrowHead(p: {
   addLabel?: string;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -97,7 +101,7 @@ export function EyebrowHead(p: {
         <Pressable
           onPress={p.onAdd}
           accessibilityRole="button"
-          accessibilityLabel={p.addLabel ?? "Add"}
+          accessibilityLabel={p.addLabel ?? t("coachTools:common.add")}
           hitSlop={10}
           testID={p.testID ? `${p.testID}-add` : undefined}
         >
@@ -107,7 +111,7 @@ export function EyebrowHead(p: {
             fontSize={12.5}
             color="$accentTrainer"
           >
-            + Add
+            {t("coachTools:common.addLink")}
           </Text>
         </Pressable>
       ) : null}
@@ -230,6 +234,7 @@ export function InDevelopment(p: {
   ticket?: string;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View
       paddingVertical={12}
@@ -247,8 +252,8 @@ export function InDevelopment(p: {
       </Text>
       <Text fontFamily="$body" fontSize={12} color="$text3">
         {p.ticket
-          ? `In development (${p.ticket}). Not in this build yet.`
-          : "In development. Not in this build yet."}
+          ? t("coachTools:common.inDevelopmentTicket", { ticket: p.ticket })
+          : t("coachTools:common.inDevelopment")}
       </Text>
     </View>
   );
@@ -260,6 +265,7 @@ export function Note(p: {
   onDismiss?: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -289,7 +295,7 @@ export function Note(p: {
         <Pressable
           onPress={p.onDismiss}
           accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t("coachTools:common.dismiss")}
           hitSlop={10}
           testID={p.testID ? `${p.testID}-dismiss` : undefined}
         >
@@ -305,18 +311,21 @@ export function EditedElsewhere(p: {
   onDismiss?: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <Note onDismiss={p.onDismiss} testID={p.testID ?? "edited-elsewhere"}>
-      {EDITED_ELSEWHERE}
+      {t("coachTools:common.editedElsewhere")}
     </Note>
   );
 }
 
-export const OFFLINE_COPY =
-  "You're offline. Changes are saved on this phone and send when you're back.";
-
 export function OfflineNote(p: { testID?: string }) {
-  return <Note testID={p.testID ?? "coach-forms-offline"}>{OFFLINE_COPY}</Note>;
+  const t = useT();
+  return (
+    <Note testID={p.testID ?? "coach-forms-offline"}>
+      {t("coachTools:common.offline")}
+    </Note>
+  );
 }
 
 /** Canvas `.fl`: field label. */
@@ -401,12 +410,13 @@ export function DayChips(p: {
   onChange: (weekday: number) => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
       justifyContent="space-between"
       accessibilityRole="radiogroup"
-      accessibilityLabel="Day"
+      accessibilityLabel={t("coachTools:days.day")}
       testID={p.testID}
     >
       {DAY_CHIPS.map((label, i) => {
@@ -414,7 +424,7 @@ export function DayChips(p: {
         const on = p.value === day;
         return (
           <Pressable
-            key={label}
+            key={day}
             onPress={() => p.onChange(day)}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
@@ -508,7 +518,7 @@ export function FieldInput(p: {
   maxLength?: number;
   testID?: string;
   /** Keyboard chaining (a form's Next/Done): the input, its return key. */
-  inputRef?: Ref<TextInput>;
+  inputRef?: Ref<TextInputInstance>;
   returnKeyType?: "next" | "done";
   onSubmitEditing?: () => void;
   blurOnSubmit?: boolean;
@@ -683,29 +693,5 @@ export function ChoiceChips<T extends string>(p: {
         );
       })}
     </View>
-  );
-}
-
-/** Back link (canvas: chevron + "Forms" / "Clients"). */
-export function BackLink(p: {
-  label: string;
-  onPress: () => void;
-  testID?: string;
-}) {
-  return (
-    <Pressable
-      onPress={p.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Back to ${p.label}`}
-      testID={p.testID}
-      style={{ minHeight: 44, justifyContent: "center" }}
-    >
-      <View flexDirection="row" alignItems="center" gap={2}>
-        <IconBack size={18} color="#C2C2CE" />
-        <Text fontFamily="$body" fontWeight="500" fontSize={14} color="$text2">
-          {p.label}
-        </Text>
-      </View>
-    </Pressable>
   );
 }

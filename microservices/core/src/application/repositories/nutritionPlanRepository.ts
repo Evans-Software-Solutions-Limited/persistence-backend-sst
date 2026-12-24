@@ -32,6 +32,7 @@ import { recipeNutritionDataIsUsable } from "./nutritionDataValidity";
 import { isUuid } from "./userMealRepository";
 import { stripNul } from "../shared/stripNul";
 import type { DbTransaction } from "../relationships/auditTrainerAction";
+import { translatedSince } from "../translation/contentTranslations";
 
 /**
  * Design D (PER-118) — list meal plans: a named list of meals with foods, no
@@ -928,6 +929,11 @@ export class NutritionPlanRepository {
                 gt(nutritionPlanAssignments.updatedAt, since),
                 gt(nutritionPlans.updatedAt, since),
                 gt(profiles.updatedAt, since),
+                translatedSince(
+                  since,
+                  nutritionPlans.id,
+                  nutritionPlanAssignments.id,
+                ),
               ),
             )
           : and(

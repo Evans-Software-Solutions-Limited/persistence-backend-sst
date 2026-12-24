@@ -46,6 +46,11 @@ export type ChatToken = {
   userId: string;
   token: string;
   expiresAt: string;
+  /**
+   * PER-246: the public key that proves a message's translation is ours
+   * (Ed25519, base64url). Missing or null: translation is off.
+   */
+  translationKey?: string | null;
 };
 
 /** Items a message can link to (design E). */
@@ -63,6 +68,26 @@ export type ChatAttachment =
   | { type: "image"; url: string }
   | { type: "link"; link: ChatLink };
 
+/**
+ * Our translation of a message for the person reading it (PER-246). Only ever
+ * set once its signature has been checked.
+ */
+export type ChatTranslation = {
+  /** `not_needed` and `too_long` have no `text`: only the original shows. */
+  status: "translated" | "not_needed" | "too_long";
+  /** The language it is for. */
+  language: string;
+  /** What the message was written in, when known. */
+  sourceLanguage: string | null;
+  text: string | null;
+};
+
+/** `POST /chat/channels/:channelId/messages/:messageId/translation`. */
+export type ChatTranslationAnswer = {
+  status: ChatTranslation["status"];
+  translation: unknown;
+};
+
 /** A message as the phone shows and caches it. */
 export type ChatMessage = {
   id: string;
@@ -74,6 +99,12 @@ export type ChatMessage = {
   attachments: ChatAttachment[];
   /** Stream system messages (shown as a centred line). */
   system?: boolean;
+  /**
+   * The sender's app language (PER-246). Missing on a message read while
+   * translation was off: nobody knows whether it needs translating.
+   */
+  senderLanguage?: "de" | "en";
+  translation?: ChatTranslation;
 };
 
 /** A thread in `cached_chat_threads`: the channel plus what the inbox shows. */

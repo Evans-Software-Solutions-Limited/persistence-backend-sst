@@ -4,12 +4,14 @@ import { TogetherBtn } from "./TogetherBtn";
 import { IconX, iconDefaults } from "@/ui/components/icons";
 import { TogetherPill } from "./TogetherPill";
 import {
-  NEARBY_CONNECTION_LABEL,
-  ONLINE_CONNECTION_LABEL,
+  nearbyConnectionLabel,
+  onlineConnectionLabel,
 } from "./TogetherConnectionChoice";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
 import { formatSessionCode } from "@/adapters/together/planDetails";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * Canvas rows 1b/1c `.qr`: a 200pt code in a 14pt white box. The box is the
@@ -24,10 +26,10 @@ export function togetherInviteLine(
   audience?: TogetherLobbyAudience,
 ): string {
   const mode =
-    connection === "online" ? ONLINE_CONNECTION_LABEL : NEARBY_CONNECTION_LABEL;
+    connection === "online" ? onlineConnectionLabel() : nearbyConnectionLabel();
   return audience === "invite-only"
-    ? `${mode} · only people with this QR`
-    : `${mode} · training partners join straight in`;
+    ? t("together:invite.linePrivate", { connection: mode })
+    : t("together:invite.linePartners", { connection: mode });
 }
 
 /** Canvas rows 1b/1c "Invite people": the QR is the authenticated invitation; Share sends it. */
@@ -43,6 +45,7 @@ export function TogetherInvitePresenter(p: {
   onShare(): void;
   onClose(): void;
 }) {
+  const t = useT();
   return (
     <View gap={14} alignItems="center">
       <View
@@ -59,11 +62,11 @@ export function TogetherInvitePresenter(p: {
           letterSpacing={-0.5}
           color="$text"
         >
-          Invite people
+          {t("together:invite.title")}
         </Text>
         <TogetherPill
           onPress={p.onClose}
-          accessibilityLabel="Close"
+          accessibilityLabel={t("close")}
           icon={
             // Canvas `.pill` colour. Without it the icon is `currentColor`,
             // which react-native-svg draws black on the dark pill.
@@ -77,7 +80,7 @@ export function TogetherInvitePresenter(p: {
         backgroundColor="white"
         overflow="hidden"
         accessibilityRole="image"
-        accessibilityLabel="Session QR code"
+        accessibilityLabel={t("together:invite.qr")}
       >
         {p.qr}
       </View>
@@ -90,7 +93,9 @@ export function TogetherInvitePresenter(p: {
           letterSpacing={3}
           color="$text"
           textAlign="center"
-          accessibilityLabel={`Session code ${p.code.split("").join(" ")}`}
+          accessibilityLabel={t("together:invite.codeLabel", {
+            code: p.code.split("").join(" "),
+          })}
           testID="together-session-code"
         >
           {formatSessionCode(p.code)}
@@ -113,9 +118,7 @@ export function TogetherInvitePresenter(p: {
           color="$primary"
           accessibilityLiveRegion="polite"
         >
-          {p.pendingCount === 1
-            ? "1 person is waiting for you to let them in"
-            : `${p.pendingCount} people are waiting for you to let them in`}
+          {t("together:invite.waiting", { count: p.pendingCount })}
         </Text>
       )}
       {!!p.notice && (
@@ -132,7 +135,7 @@ export function TogetherInvitePresenter(p: {
       )}
       <View alignSelf="stretch">
         <TogetherBtn variant="soft" disabled={p.busy} onPress={p.onShare}>
-          Share code
+          {t("together:invite.share")}
         </TogetherBtn>
       </View>
     </View>

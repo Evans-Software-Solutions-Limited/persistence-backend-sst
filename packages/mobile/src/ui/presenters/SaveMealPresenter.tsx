@@ -1,12 +1,13 @@
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Btn, HeaderBar } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { EmptyState } from "@/ui/components";
-import { IconBack, IconCheck, IconInfo } from "@/ui/components/icons";
+import { IconCheck, IconInfo } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <SaveMealPresenter> — "Save a meal" quick-save form (recipes.jsx
@@ -48,42 +49,30 @@ export function SaveMealPresenter({
   onBack,
   testID = "save-meal-screen",
 }: SaveMealPresenterProps) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   const primaryInk = toneHex("primary").base;
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <HeaderBar
-        title="Save a meal"
-        eyebrow="QUICK SAVE"
-        leading={
-          <Pressable
-            onPress={onBack}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            testID="save-meal-back"
-            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          >
-            <IconBack size={18} color="#B8B8C4" />
-          </Pressable>
-        }
-        trailing={
-          <Btn
-            variant="filled"
-            tone="primary"
-            size="sm"
-            onPress={onSave}
-            disabled={!canSave || isSaving}
-            testID="save-meal-save"
-          >
-            Save
-          </Btn>
-        }
-        testID="save-meal-header"
-      />
+    <ScreenShell
+      template="pushed"
+      title={t("fuel:mealsSave.title")}
+      onBack={onBack}
+      backTestID="save-meal-back"
+      action={
+        <HeaderTextButton
+          label={t("fuel:mealsSave.save")}
+          onPress={onSave}
+          disabled={!canSave || isSaving}
+          testID="save-meal-save"
+        />
+      }
+      testID={testID}
+      headerTestID="save-meal-header"
+    >
       <KeyboardAwareScroll
         contentContainerStyle={{
           paddingHorizontal: 16,
+          paddingTop: 12,
           paddingBottom: 140,
           gap: 14,
         }}
@@ -97,15 +86,15 @@ export function SaveMealPresenter({
             textTransform="uppercase"
             color="$text3"
           >
-            Name
+            {t("fuel:mealsSave.name")}
           </Text>
           <TextInput
             value={name}
             onChangeText={onNameChange}
-            placeholder="e.g. Lunch prep — Mon batch"
+            placeholder={t("fuel:mealsSave.namePlaceholder")}
             placeholderTextColor="#8A8A98"
             editable={!isSaving}
-            accessibilityLabel="Meal name"
+            accessibilityLabel={t("fuel:mealsSave.nameLabel")}
             testID="save-meal-name-input"
             style={{
               height: 44,
@@ -130,14 +119,14 @@ export function SaveMealPresenter({
             textTransform="uppercase"
             color="$text3"
           >
-            Items · build from
+            {t("fuel:mealsSave.items")}
           </Text>
 
           {rows.length === 0 ? (
             <EmptyState
               icon={<IconInfo size={24} color="#8A8A98" />}
-              title="Nothing logged yet"
-              description="Log some food today or yesterday, then come back to save it as a meal."
+              title={t("fuel:mealsSave.emptyTitle")}
+              description={t("fuel:mealsSave.emptyBody")}
               testID="save-meal-empty"
             />
           ) : (
@@ -150,7 +139,7 @@ export function SaveMealPresenter({
               gap={6}
             >
               <Text fontFamily="$body" fontSize={12.5} color="$text2">
-                Pick the logged items to save as a template:
+                {t("fuel:mealsSave.pick")}
               </Text>
               {rows.map((row) => (
                 <Pressable
@@ -205,6 +194,6 @@ export function SaveMealPresenter({
           )}
         </View>
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }

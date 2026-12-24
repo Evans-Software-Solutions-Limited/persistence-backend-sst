@@ -1,14 +1,17 @@
 import { Text, View } from "@tamagui/core";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { TogetherPill } from "./TogetherPill";
+import { useT } from "@/ui/hooks/useT";
 
 /** Canvas row 1b: a non-partner's request as a Let in / No bar under the strip. */
 export function TogetherJoinRequestBar(p: {
   name: string;
+  avatarUrl?: string | null;
   busy?: boolean;
   onAdmit(): void;
   onDeny(): void;
 }) {
+  const t = useT();
   return (
     <View paddingHorizontal={16} paddingTop={8}>
       <View
@@ -25,7 +28,12 @@ export function TogetherJoinRequestBar(p: {
         accessibilityRole="alert"
         testID="together-join-request"
       >
-        <TogetherAthleteAvatar name={p.name} size={28} tone="info" />
+        <TogetherAthleteAvatar
+          name={p.name}
+          avatarUrl={p.avatarUrl}
+          size={28}
+          tone="info"
+        />
         <View flex={1} gap={2}>
           <Text
             fontFamily="$display"
@@ -34,17 +42,17 @@ export function TogetherJoinRequestBar(p: {
             lineHeight={18}
             color="$text"
           >
-            {p.name} wants to join
+            {t("together:request.wants", { name: p.name })}
           </Text>
           <Text fontFamily="$body" fontSize={12} lineHeight={17} color="$text3">
-            Not a training partner
+            {t("together:request.notPartner")}
           </Text>
         </View>
         <TogetherPill onPress={p.onDeny} disabled={p.busy}>
-          No
+          {t("together:request.no")}
         </TogetherPill>
         <TogetherPill tone="primary" onPress={p.onAdmit} disabled={p.busy}>
-          Let in
+          {t("together:request.letIn")}
         </TogetherPill>
       </View>
     </View>

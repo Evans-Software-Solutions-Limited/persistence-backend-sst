@@ -3,6 +3,7 @@ import { View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconMessage, iconDefaults } from "@/ui/components/icons";
 import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-151: what other tickets put in an expanded client row (C8c). Each
@@ -31,18 +32,19 @@ export function ClientRowArea({
   /** Opens the client's thread (PER-136), like the client page header. */
   onMessage?: (id: string) => void;
 }) {
+  const t = useT();
   const first = name.trim().split(/\s+/)[0] || "client";
   return (
     <View gap={12} testID={`client-row-area-${clientId}`}>
       <FrameSlot
         id={`row-ai-summary-${clientId}`}
-        title="AI weekly summary"
+        title={t("coach:summary.title")}
         ticket="PER-128"
         content={slots.aiSummary}
       />
       <FrameSlot
         id={`row-muscles-${clientId}`}
-        title="Muscles hit · last 7 days"
+        title={t("coach:muscles.hit")}
         ticket="PER-142"
         content={slots.muscles}
       />
@@ -56,7 +58,7 @@ export function ClientRowArea({
             onPress={() => onOpen(clientId)}
             testID={`client-row-open-${clientId}`}
           >
-            {`Open ${first}`}
+            {t("coach:plans.open", { name: first })}
           </Btn>
         </View>
         {onMessage ? (
@@ -70,7 +72,7 @@ export function ClientRowArea({
               onPress={() => onMessage(clientId)}
               testID={`client-row-message-${clientId}`}
             >
-              Message
+              {t("coach:today.message")}
             </Btn>
           </View>
         ) : null}

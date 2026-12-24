@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver } from "@/lib/form";
 import { CHAT_TEXT_MAX, LINK_KINDS, type ChatLink } from "./chatModel";
@@ -20,13 +21,13 @@ export const EMPTY_COMPOSER: ComposerValues = {
   link: null,
   photo: null,
 };
-export const EMPTY_MESSAGE = "Write a message, or add a photo or link.";
+const emptyMessage = () => t("webCoachTools:chat.emptyMessage");
 
 export const composerSchema = Type.Object({
   text: Type.String({
     maxLength: CHAT_TEXT_MAX,
     errorMessage: {
-      StringMaxLength: "Keep the message under 2,000 characters.",
+      StringMaxLength: () => t("webCoachTools:chat.tooLong"),
     },
   }),
   link: Type.Union([
@@ -44,6 +45,6 @@ export const composerResolver = schemaResolver<ComposerValues>(composerSchema, {
   prepare: (v) => ({ ...v, text: v.text.trim() }),
   refine: (prepared) => {
     const v = prepared as ComposerValues;
-    return !v.text && !v.link && !v.photo ? { text: EMPTY_MESSAGE } : {};
+    return !v.text && !v.link && !v.photo ? { text: emptyMessage() } : {};
   },
 });

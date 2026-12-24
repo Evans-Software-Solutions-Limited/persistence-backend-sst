@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ScrollView } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useGetAchievements } from "@/ui/hooks/useGetAchievements";
+import { useGetRecentPRs } from "@/ui/hooks/useGetRecentPRs";
 import { useGetBodyMeasurements } from "@/ui/hooks/useGetBodyMeasurements";
 import { useHealthData } from "@/ui/hooks/useHealthData";
 import { useHealthWeightSync } from "@/ui/hooks/useHealthWeightSync";
@@ -12,8 +14,14 @@ import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { useDrawer } from "@/state/drawer";
-import { initialsOf, KG_PER_LB, weightInUnit } from "@/shared/utils";
-import type { WeightUnit } from "@/shared/utils";
+import {
+  initialsOf,
+  KG_PER_LB,
+  weightInUnit,
+  type WeightUnit,
+  displayLocale,
+  fixedNumber,
+} from "@/shared/utils";
 import {
   bodyMapShading,
   lastSevenDays,
@@ -52,6 +60,8 @@ import { tileChange } from "@/domain/services/historyChart";
 import { useProgressPhotos } from "@/ui/hooks/useProgressPhotos";
 import { photoDateLabel } from "@/domain/services/progressPhotos.service";
 import { photoTiles } from "./progressPhotos/progressPhotoViews";
+import { currentLanguage, t } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
 
 // Re-exported so existing callers/tests keep working (the mapping lives in
 // its own module, shared with <AchievementsContainer>).
@@ -65,31 +75,16 @@ const BADGE_ICONS: YouBadge["icon"][] = [
   "crown",
 ];
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
 function roleLabel(role: string | null): string {
   switch (role) {
     case "physiotherapist":
-      return "Physiotherapist";
+      return t("train:you.role.physio");
     case "personal_trainer":
-      return "Personal Trainer";
+      return t("train:you.role.trainer");
     case "admin":
-      return "Coach";
+      return t("train:you.role.coach");
     default:
-      return "Trainer";
+      return t("train:you.role.other");
   }
 }
 
@@ -97,7 +92,14 @@ function roleLabel(role: string | null): string {
 export function coachSubtitle(role: string | null, since: string | null) {
   const d = since ? new Date(since) : null;
   if (!d || Number.isNaN(d.getTime())) return roleLabel(role);
-  return `${roleLabel(role)} · since ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return t("train:you.roleSince", {
+    role: roleLabel(role),
+    date: d.toLocaleDateString(displayLocale("en-US"), {
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
+  });
 }
 
 export type DatedReading = { date: string; value: number };
@@ -140,7 +142,7 @@ export function bodyTile(
   // compare, the last few readings still show the shape.
   const window = before ? [before, ...recent] : recent;
   return {
-    value: last.value.toFixed(1),
+    value: fixedNumber(last.value, 1),
     unit: p.unit,
     detail: whenLabel(lastReading.date, p.now),
     change: tileChange(series, p.now, {
@@ -186,14 +188,15 @@ export function YouContainer({
     profile.payload?.profile.gender === "female" ? "female" : "male";
   const openDrawer = useDrawer((s) => s.openDrawer);
   const router = useRouter();
+  const language = useLanguage();
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTopOnTabPress(scrollRef);
   // Pull any coach-logged weights into HealthKit on open (weight-sync flow).
   useHealthWeightSync();
 
-  const fullName = profile.payload?.profile.fullName ?? null;
   const achievements = useGetAchievements();
+  const recentPRs = useGetRecentPRs();
   const body = useGetBodyMeasurements(30);
   const health = useHealthData();
   const relationships = useClientRelationships();
@@ -245,6 +248,7 @@ export function YouContainer({
   const records = log.records;
 
   const week = useMemo(() => {
+    void language; // Its text follows the language.
     const w = window7;
     const sessions = sessionsBetween(log.sessions, w.from, w.to);
     // The server's week, only when it counts every workout the phone holds
@@ -259,13 +263,28 @@ export function YouContainer({
     const split = trainNextAndRest(rows);
     const trainNext = trainNextLine(split.trainNext);
     const rest = restLine(split.rest);
+    // German nouns keep their capitals.
+    const inSentence = (text: string) =>
+      currentLanguage() === "en" ? text.toLowerCase() : text;
     return {
       totals: server?.totals ?? trainingTotals(sessions),
       lifts: server?.topLifts ?? topLifts(sessions, records, w.from),
       muscles: {
         shading: bodyMapShading(
           rows,
-          `Last 7 days.${trainNext ? ` Train next: ${trainNext.text.toLowerCase()}.` : ""}${rest ? ` Rest: ${rest.text.toLowerCase()} have had their week` : ""}`,
+          [
+            t("train:you.mapLabel"),
+            trainNext
+              ? t("train:you.mapTrainNext", {
+                  muscles: inSentence(trainNext.text),
+                })
+              : null,
+            rest
+              ? t("train:you.mapRest", { muscles: inSentence(rest.text) })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" "),
         ),
         gender,
         trainNext,
@@ -280,9 +299,11 @@ export function YouContainer({
     window7,
     weekPartial,
     remoteWeek,
+    language,
   ]);
 
   const coaches = useMemo<YouCoach[]>(() => {
+    void language;
     // PER-126: GET /users/me/coaching (cached). Until it has been read once
     // (first launch after the update, offline), fall back to the active
     // relationships. The role still comes from the relationship row.
@@ -305,18 +326,20 @@ export function YouContainer({
       name: c.name,
       subtitle: coachSubtitle(roleOf.get(c.relationshipId) ?? null, c.since),
     }));
-  }, [myCoaches.data, myCoaches.coaches, relationships.data]);
+  }, [myCoaches.data, myCoaches.coaches, relationships.data, language]);
   const badges = useMemo<YouBadge[]>(
     () =>
-      buildMilestoneTiers(achievements.data ?? []).map((t, i) => ({
-        label: t.label,
-        earned: t.earned,
+      buildMilestoneTiers(achievements.data ?? []).map((tier, i) => ({
+        label: tier.label,
+        earned: tier.earned,
         icon: BADGE_ICONS[i] ?? "flame",
       })),
-    [achievements.data],
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [achievements.data, language],
   );
 
   const tiles = useMemo(() => {
+    void language;
     const at = new Date();
     const pts = body.data ?? [];
     const healthWeight = health.latestBodyWeight
@@ -362,18 +385,26 @@ export function YouContainer({
       steps: {
         today:
           health.stepsToday != null
-            ? health.stepsToday.toLocaleString("en-GB")
+            ? health.stepsToday.toLocaleString(displayLocale("en-GB"))
             : null,
         detail:
           avg != null
-            ? `Avg ${avg.toLocaleString("en-GB")} · last 7 days`
+            ? t("train:you.stepsDetail", {
+                average: avg.toLocaleString(displayLocale("en-GB")),
+              })
             : null,
         average: avg,
         days: Array.from({ length: 7 }, (_, i) => {
           const v = days[days.length - 7 + i];
           return v == null || v <= 0 ? null : v;
         }),
-        accessibilityLabel: `Steps last 7 days: ${days.length ? days.map((d) => d.toLocaleString("en-GB")).join(", ") : "none"}`,
+        accessibilityLabel: t("train:you.stepsLabel", {
+          days: days.length
+            ? days
+                .map((d) => d.toLocaleString(displayLocale("en-GB")))
+                .join(", ")
+            : t("train:you.none"),
+        }),
       },
     };
   }, [
@@ -383,6 +414,7 @@ export function YouContainer({
     health.stepsHistory,
     health.stepsToday,
     weightUnit,
+    language,
   ]);
 
   const push = useCallback(
@@ -391,6 +423,7 @@ export function YouContainer({
   );
 
   const refreshAchievements = achievements.refresh;
+  const refreshPRs = recentPRs.refresh;
   const refreshBody = body.refresh;
   const reloadBody = body.reload;
   const refreshHealth = health.refresh;
@@ -400,23 +433,23 @@ export function YouContainer({
   // PER-137 (APP-F1): the latest set of progress photos.
   const photos = useProgressPhotos();
   const latestPhotos = photos.sets[0] ?? null;
-  const gallery = useMemo(
-    () =>
-      latestPhotos
-        ? {
-            setId: latestPhotos.id,
-            dateLabel: photoDateLabel(latestPhotos.takenOn),
-            photos: photoTiles(latestPhotos),
-          }
-        : { setId: null, dateLabel: null, photos: [] },
-    [latestPhotos],
-  );
+  const gallery = useMemo(() => {
+    void language;
+    return latestPhotos
+      ? {
+          setId: latestPhotos.id,
+          dateLabel: photoDateLabel(latestPhotos.takenOn),
+          photos: photoTiles(latestPhotos),
+        }
+      : { setId: null, dateLabel: null, photos: [] };
+  }, [latestPhotos, language]);
   const refreshPhotos = photos.refresh;
   const reloadPhotos = photos.reloadAll;
   const onRefresh = useCallback(() => {
     reloadLog();
     void Promise.all([
       refreshAchievements(),
+      refreshPRs(),
       refreshBody(),
       refreshHealth(),
       refreshRelationships(),
@@ -426,6 +459,7 @@ export function YouContainer({
   }, [
     reloadLog,
     refreshAchievements,
+    refreshPRs,
     refreshBody,
     refreshHealth,
     refreshRelationships,
@@ -442,6 +476,7 @@ export function YouContainer({
       void refreshRelationships({ silent: true });
       void refreshMyCoaches({ silent: true });
       void refreshAchievements({ silent: true });
+      void refreshPRs({ silent: true });
       reloadPhotos();
       void refreshPhotos({ silent: true });
     }, [
@@ -450,6 +485,7 @@ export function YouContainer({
       refreshRelationships,
       refreshMyCoaches,
       refreshAchievements,
+      refreshPRs,
       reloadPhotos,
       refreshPhotos,
     ]),
@@ -458,12 +494,13 @@ export function YouContainer({
   return (
     <YouPresenter
       scrollRef={scrollRef}
-      initials={initialsOf(fullName ?? session?.email ?? "") || "?"}
       coaches={coaches}
       gallery={gallery}
       badges={badges}
       muscles={week.muscles}
       lastSevenDays={totalsStrip(week.totals, weightUnit)}
+      recentPRs={recentPRs.data ?? []}
+      weightUnit={weightUnit}
       weight={tiles.weight}
       bodyFat={tiles.bodyFat}
       steps={tiles.steps}
@@ -475,20 +512,17 @@ export function YouContainer({
       isRefreshing={achievements.isRefreshing}
       error={null}
       onRefresh={onRefresh}
-      onOpenDrawer={openDrawer}
       onOpenSettings={openDrawer}
-      // Only once the coaching list is cached: before that the tab layout has
-      // no Coach tab, and its guard would bounce the tap to Home.
+      // Only once the coaching list is cached: before that
+      // Train › Plan has no coach to show.
       onOpenCoach={
         myCoaches.data === null
           ? undefined
-          : (id) =>
-              push(
-                `/(app)/(tabs)/coach?coachId=${encodeURIComponent(id)}&nav=${Date.now()}`,
-              )
+          : (id) => push(trainPlanRoute({ coachId: id }))
       }
       onOpenAcceptInvite={() => push("/(app)/accept-invite")}
       onOpenBadges={() => push("/(app)/achievements")}
+      onOpenPRHistory={() => push("/(app)/achievements")}
       onOpenWeight={() => push("/(app)/weight-history")}
       onOpenBodyFat={() => push("/(app)/body-fat-history")}
       onOpenSteps={() => push("/(app)/steps-history")}

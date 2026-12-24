@@ -16,17 +16,17 @@ import {
   useOnline,
 } from "../hooks/coachQueries";
 import { applyServerErrors, applyValues, firstMessage } from "@/lib/form";
+import { useT } from "@/lib/useT";
 import { clientOverride, clientRule, defaultRule } from "../lib/forms";
 import { clockTime, firstName } from "../lib/people";
 import { replyResolver, type ReplyValues } from "../lib/replyForm";
-import { RULE_SERVER_FIELDS, clientRuleResolver } from "../lib/ruleForm";
+import { ruleServerFields, clientRuleResolver } from "../lib/ruleForm";
 import type { EffectiveRule } from "../lib/schedule";
 import { notificationKeys } from "../notifications/queries";
 import { LoadError, Loading } from "../ui/parts";
 import { AddFormDialog, CheckinsTab } from "./CheckinsTab";
 import { ClientFormPanel } from "./ClientFormPanel";
 
-const REPLY_LONG = "Keep the reply under 2,000 characters.";
 /** The words a 422 `invalid_schedule` message names its field by. */
 const RULE_FIELD_WORDS = [
   "weekday",
@@ -57,6 +57,7 @@ function defaultForm(entries: ClientFormEntry[]): string | null {
  * writes; set-up has no revision (last write wins).
  */
 export function CheckinsContainer({ client }: { client: RosterClient }) {
+  const t = useT();
   const api = useCoachApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -119,8 +120,8 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
       <LoadError
         message={
           online
-            ? `We couldn't load ${clientFirst}'s check-ins.`
-            : `You're offline. ${clientFirst}'s check-ins load when you're back online.`
+            ? t("webCoach:checkins.loadFailed", { name: clientFirst })
+            : t("webCoach:checkins.offlineLoad", { name: clientFirst })
         }
         onRetry={() => {
           void entriesQ.refetch();
@@ -161,7 +162,10 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
       if (
         replyText !== undefined &&
         applyServerErrors(e, replyForm.setError, {
-          replyText: { field: "reply", message: REPLY_LONG },
+          replyText: {
+            field: "reply",
+            message: t("webCoach:checkins.replyTooLong"),
+          },
         })
       ) {
         return;
@@ -169,8 +173,8 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
       setError(
         failure(
           e,
-          "You're offline. Reviewing needs a connection; your reply is still here.",
-          "We couldn't save that. Try again.",
+          t("webCoach:checkins.offlineReview"),
+          t("webCoach:say.saveThatFailed"),
         ),
       );
     } finally {
@@ -222,7 +226,7 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
       }
       if (
         fromRuleForm &&
-        applyServerErrors(e, ruleForm.setError, RULE_SERVER_FIELDS, {
+        applyServerErrors(e, ruleForm.setError, ruleServerFields(), {
           fieldsInMessage: RULE_FIELD_WORDS,
         })
       ) {
@@ -231,8 +235,8 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
       setPanelError(
         failure(
           e,
-          "You're offline. Changes for one client need a connection.",
-          "We couldn't save that. Try again.",
+          t("webCoach:checkins.offlineChanges"),
+          t("webCoach:say.saveThatFailed"),
         ),
       );
     } finally {
@@ -321,7 +325,10 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
                   scheduleId: panelEntry.rule!.scheduleId,
                   override: clientOverride(panelEntry.rule!, rule),
                 },
-                `${panelEntry.form.title} is set up for ${clientFirst}.`,
+                t("webCoach:checkins.setUpDone", {
+                  title: panelEntry.form.title,
+                  name: clientFirst,
+                }),
                 true,
               ),
             )()
@@ -335,7 +342,10 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
                 status: "paused" as const,
                 scheduleId: r.scheduleId,
               })),
-              `${panelEntry.form.title} is paused for ${clientFirst}.`,
+              t("webCoach:checkins.pausedDone", {
+                title: panelEntry.form.title,
+                name: clientFirst,
+              }),
             )
           }
           onResume={() =>
@@ -347,7 +357,10 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
                 status: "active" as const,
                 scheduleId: r.scheduleId,
               })),
-              `${panelEntry.form.title} is back on for ${clientFirst}.`,
+              t("webCoach:checkins.resumedDone", {
+                title: panelEntry.form.title,
+                name: clientFirst,
+              }),
             )
           }
           onAskStop={() => setConfirmStop(true)}
@@ -355,7 +368,10 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
           onStop={() =>
             void setup(
               { status: "excluded" },
-              `${panelEntry.form.title} is stopped for ${clientFirst}.`,
+              t("webCoach:checkins.stoppedDone", {
+                title: panelEntry.form.title,
+                name: clientFirst,
+              }),
             )
           }
         />

@@ -1,5 +1,6 @@
 import { FilterAxisDetailPresenter } from "../../../../src/ui/presenters/FilterAxisDetailPresenter";
 import { useExerciseFiltersPending } from "../../../../src/ui/hooks/useExerciseFiltersPending";
+import { useT } from "../../../../src/ui/hooks/useT";
 import type { CreatedByFilter } from "../../../../src/domain/models/exercise";
 
 /**
@@ -7,10 +8,19 @@ import type { CreatedByFilter } from "../../../../src/domain/models/exercise";
  * (radio) — tap the currently selected row to clear it.
  */
 export default function CreatedByScreen() {
+  const t = useT();
   const pending = useExerciseFiltersPending();
   const items: { key: CreatedByFilter; label: string; sublabel?: string }[] = [
-    { key: "mine", label: "My Exercises", sublabel: "Exercises you created" },
-    { key: "system", label: "System", sublabel: "Stock exercises" },
+    {
+      key: "mine",
+      label: t("train:exercise.filters.mine"),
+      sublabel: t("train:exercise.filters.mineSublabel"),
+    },
+    {
+      key: "system",
+      label: t("train:exercise.filters.system"),
+      sublabel: t("train:exercise.filters.systemSublabel"),
+    },
   ];
 
   return (

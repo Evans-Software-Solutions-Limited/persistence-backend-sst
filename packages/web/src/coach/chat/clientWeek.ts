@@ -1,4 +1,5 @@
-import type { FormResponse, RosterClient } from "../api/types";
+import { t } from "@persistence/i18n";
+import type { FormResponse, RosterClient, TextTranslation } from "../api/types";
 import { clock, weekdayName } from "../calendar/lib";
 import type { CoachSession, SessionKind } from "../calendar/types";
 import { checkInLine, programmeLines } from "../clients/roster";
@@ -20,27 +21,32 @@ export interface WeekRow {
   label: string;
   value: string;
   tone: WeekTone;
+  /** `value` translated, when the client wrote it (PER-246). */
+  translation?: TextTranslation;
 }
 
 /** The kind of session, as the canvas writes it after the time. */
-const KIND_SHORT: Record<SessionKind, string> = {
-  in_person: "in person",
-  video: "video",
-  check_in_call: "check-in call",
-  own_training: "own training",
-};
+const KIND_SHORT = {
+  in_person: "webCoachTools:chat.kind.in_person",
+  video: "webCoachTools:chat.kind.video",
+  check_in_call: "webCoachTools:chat.kind.check_in_call",
+  own_training: "webCoachTools:chat.kind.own_training",
+} as const satisfies Record<SessionKind, string>;
 
 /** "Fri 12:30 · video", or the workout's name when one is attached. */
 export function weekSessionLine(s: CoachSession): string {
   const at = new Date(s.startsAt);
-  return `${weekdayName(at)} ${clock(at)} · ${s.workout?.name ?? KIND_SHORT[s.kind]}`;
+  return `${weekdayName(at)} ${clock(at)} · ${s.workout?.name ?? t(KIND_SHORT[s.kind])}`;
 }
 
 /** "3 of 4" (training this week); "3" with no target. */
 export function sessionsFigure(
-  t: NonNullable<NonNullable<RosterClient["adherenceByArea"]>["training"]>,
+  figure: NonNullable<NonNullable<RosterClient["adherenceByArea"]>["training"]>,
 ): string {
-  return t.target === null ? String(t.done) : `${t.done} of ${t.target}`;
+  const { done, target } = figure;
+  return target === null
+    ? String(done)
+    : t("webCoachTools:chat.sessionsFigure", { done, target });
 }
 
 /**
@@ -49,9 +55,9 @@ export function sessionsFigure(
  */
 export function flaggedAnswers(
   latest: FormResponse | null | undefined,
-): { prompt: string; details: string }[] {
+): { prompt: string; details: string; translation?: TextTranslation }[] {
   if (!latest) return [];
-  const out: { prompt: string; details: string }[] = [];
+  const out: ReturnType<typeof flaggedAnswers> = [];
   for (const q of latest.version.questions) {
     if (q.type !== "yes_no") continue;
     const a = latest.answers[q.id];
@@ -59,7 +65,14 @@ export function flaggedAnswers(
     const { value, details } = a as { value?: unknown; details?: unknown };
     if (value !== true || typeof details !== "string") continue;
     const text = details.trim();
-    if (text) out.push({ prompt: q.prompt, details: text });
+    const translation = latest.translations?.answers?.[q.id];
+    if (text) {
+      out.push({
+        prompt: q.prompt,
+        details: text,
+        ...(translation ? { translation } : {}),
+      });
+    }
   }
   return out;
 }
@@ -92,7 +105,7 @@ export function latestCheckIn(
   return null;
 }
 
-export const COULD_NOT_LOAD = "Couldn’t load";
+export const couldNotLoad = () => t("webCoachTools:chat.couldNotLoad");
 
 /**
  * The panel's rows, in the canvas order: Sessions, Next, Check-in, notes,
@@ -112,24 +125,33 @@ export function weekRows(
   if (training) {
     rows.push({
       key: "sessions",
-      label: "Sessions",
+      label: t("webCoachTools:chat.weekSessions"),
       value: sessionsFigure(training),
       tone: training.state === "behind" ? "warn" : null,
     });
   }
   rows.push({
     key: "next",
-    label: "Next",
-    value: next === undefined ? "…" : (next ?? "None booked"),
+    label: t("webCoachTools:chat.weekNext"),
+    value:
+      next === undefined ? "…" : (next ?? t("webCoachTools:chat.noneBooked")),
     tone: null,
   });
   const ci = checkInLine(client.checkIn, now);
   if (ci) {
-    const day = ci.day === "Today" ? "today" : ci.day;
+    // "today" reads mid-sentence: told from the date, not the day's words.
+    const sent = new Date(client.checkIn!.at).setHours(0, 0, 0, 0);
+    const day =
+      sent >= new Date(now).setHours(0, 0, 0, 0)
+        ? t("webCoachTools:chat.sentToday")
+        : ci.day;
     rows.push({
       key: "check-in",
-      label: "Check-in",
-      value: ci.tone === "overdue" ? ci.text : `Sent ${day} · ${ci.text}`,
+      label: t("webCoachTools:say.checkIn"),
+      value:
+        ci.tone === "overdue"
+          ? ci.text
+          : t("webCoachTools:chat.weekSent", { day, text: ci.text }),
       tone: ci.tone === "overdue" ? "bad" : null,
     });
   }
@@ -137,14 +159,24 @@ export function weekRows(
     rows.push({
       key: `note-${i}`,
       label: f.prompt,
-      value: `“${f.details}”`,
+      value: t("webCoachTools:chat.quoted", { text: f.details }),
       tone: "warn",
+      ...(f.translation
+        ? {
+            translation: {
+              ...f.translation,
+              text: t("webCoachTools:chat.quoted", {
+                text: f.translation.text,
+              }),
+            },
+          }
+        : {}),
     });
   });
   rows.push({
     key: "programme",
-    label: "Programme",
-    value: programmeLines(client)[0] ?? "No programme",
+    label: t("webCoachTools:say.programme"),
+    value: programmeLines(client)[0] ?? t("webCoachTools:say.noProgramme"),
     tone: null,
   });
   return rows;

@@ -1,6 +1,8 @@
+import { t } from "@persistence/i18n";
 import type {
   AttendeeStatus,
   CalendarFormDue,
+  CoachCalendarCache,
   CoachCalendarRange,
   CoachSession,
   CoachSessionPatch,
@@ -22,10 +24,34 @@ import type {
 const DAY_MS = 86_400_000;
 
 export const KIND_LABEL: Record<SessionKind, string> = {
-  in_person: "In person",
-  video: "Video call",
-  check_in_call: "Check-in call",
-  own_training: "Your training",
+  get in_person() {
+    return t("coach:kinds.inPerson");
+  },
+  get video() {
+    return t("coach:kinds.video");
+  },
+  get check_in_call() {
+    return t("coach:kinds.checkInCall");
+  },
+  get own_training() {
+    return t("coach:kinds.ownTraining");
+  },
+};
+
+/** The same kinds inside a line: "Cancelled · in person". */
+const KIND_INLINE: Record<SessionKind, string> = {
+  get in_person() {
+    return t("coach:kindsInline.inPerson");
+  },
+  get video() {
+    return t("coach:kindsInline.video");
+  },
+  get check_in_call() {
+    return t("coach:kindsInline.checkInCall");
+  },
+  get own_training() {
+    return t("coach:kindsInline.ownTraining");
+  },
 };
 
 /** The five-colour key from the canvas (C4a/C4b). */
@@ -38,10 +64,18 @@ export const KIND_TONE: Record<SessionKind | "forms", string> = {
 };
 
 export const STATUS_LABEL: Record<AttendeeStatus, string> = {
-  invited: "Invited",
-  accepted: "Accepted",
-  declined: "Declined",
-  cancelled: "Cancelled",
+  get invited() {
+    return t("coach:calendar.status.invited");
+  },
+  get accepted() {
+    return t("coach:calendar.status.accepted");
+  },
+  get declined() {
+    return t("coach:calendar.status.declined");
+  },
+  get cancelled() {
+    return t("coach:calendar.status.cancelled");
+  },
 };
 
 /** Kinds a client session can be (C4c tabs from Client Detail). */
@@ -53,21 +87,21 @@ export const CLIENT_KINDS: SessionKind[] = [
 /** From the calendar the coach can also book their own training. */
 export const ALL_KINDS: SessionKind[] = [...CLIENT_KINDS, "own_training"];
 
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+const MONTHS = [
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
+] as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -111,12 +145,35 @@ export function clock(d: Date): string {
 
 /** "Thu 30 Oct". */
 export function longDay(d: Date): string {
-  return `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()]}`;
+  return t("coach:days.weekdayDate", {
+    weekday: weekdayName(d),
+    date: dayAndMonth(d),
+  });
+}
+
+/** "30 Oct". */
+export function dayAndMonth(d: Date): string {
+  return t("coach:days.dayMonth", { day: d.getDate(), month: monthShort(d) });
+}
+
+/** "Oct". */
+export function monthShort(d: Date): string {
+  return t(`coach:months.${MONTHS[d.getMonth()]!}`);
+}
+
+/** "October". */
+export function monthLong(d: Date): string {
+  return t(`coach:monthsLong.${MONTHS[d.getMonth()]!}`);
 }
 
 /** "Mon" (the week strip's letters). */
 export function weekdayName(d: Date): string {
-  return WEEKDAY[d.getDay()]!;
+  return t(`coach:days.${WEEKDAYS[d.getDay()]!}`);
+}
+
+/** "Monday" for an ISO weekday (1 = Monday … 7 = Sunday). */
+export function weekdayLong(isoDay: number): string {
+  return t(`coach:days.long.${WEEKDAYS[isoDay % 7]!}`);
 }
 
 /** ISO weekday of the local day: 1 = Monday … 7 = Sunday. */
@@ -124,19 +181,27 @@ export function isoWeekday(d: Date): number {
   return d.getDay() === 0 ? 7 : d.getDay();
 }
 
+/** "a, b and c". */
+export function listOf(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return t("coach:words.listEnd", {
+    start: names.slice(0, -1).join(", "),
+    last: names[names.length - 1],
+  });
+}
+
 /** "Mon", "Mon and Thu", "Mon, Wed and Fri" (ISO weekdays, week order). */
 export function weekdaysLabel(isoDays: readonly number[]): string {
   const names = [...new Set(isoDays)]
     .filter((d) => d >= 1 && d <= 7)
     .sort((a, b) => a - b)
-    .map((d) => WEEKDAY[d % 7]!);
-  if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+    .map((d) => t(`coach:days.${WEEKDAYS[d % 7]!}`));
+  return listOf(names);
 }
 
 /** C4c "Weekly · Mon and Thu". */
 export function weeklyLabel(isoDays: readonly number[]): string {
-  return `Weekly · ${weekdaysLabel(isoDays)}`;
+  return t("coach:calendar.weekly", { days: weekdaysLabel(isoDays) });
 }
 
 /**
@@ -191,7 +256,11 @@ export function isoWeek(d: Date): number {
 /** "Week 44 · 27 Oct – 2 Nov". */
 export function weekTitle(start: Date): string {
   const end = addDays(start, 6);
-  return `Week ${isoWeek(start)} · ${start.getDate()} ${MONTH[start.getMonth()]} – ${end.getDate()} ${MONTH[end.getMonth()]}`;
+  return t("coach:calendar.weekTitle", {
+    week: isoWeek(start),
+    from: dayAndMonth(start),
+    to: dayAndMonth(end),
+  });
 }
 
 /** The seven days of the week starting `start`. */
@@ -201,17 +270,18 @@ export function weekDays(start: Date): Date[] {
 
 /** "45 min", "1 h", "1 h 30 min". */
 export function lengthLabel(min: number): string {
-  if (min < 60) return `${min} min`;
+  if (min < 60) return t("coach:days.minutes", { number: min });
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m
+    ? t("coach:days.hoursMinutes", { hours: h, minutes: m })
+    : t("coach:days.hours", { number: h });
 }
 
 /** "15 min", "2 h", "1 day". */
 export function reminderLabel(min: number): string {
   if (min % 1440 === 0) {
-    const d = min / 1440;
-    return `${d} day${d === 1 ? "" : "s"}`;
+    return t("coach:days.count", { count: min / 1440 });
   }
   return lengthLabel(min);
 }
@@ -243,6 +313,25 @@ export function rangeCovers(
   );
 }
 
+/**
+ * What the phone holds for `[from, to)`, or null when neither the weeks last
+ * browsed nor the weeks around today cover all of it.
+ */
+export function cachedRange(
+  cache: CoachCalendarCache | null,
+  from: Date,
+  to: Date,
+): CoachCalendarRange | null {
+  if (!cache) return null;
+  const { sessions, formsDue, asOf } = cache;
+  const span = [cache, cache.today].find((s) =>
+    rangeCovers(s ?? null, from, to),
+  );
+  return span
+    ? { from: span.from, to: span.to, sessions, formsDue, asOf }
+    : null;
+}
+
 // ── Sessions ─────────────────────────────────────────────────────────────────
 
 /** The booked people on a session (not cancelled by ending coaching). */
@@ -251,7 +340,7 @@ export function bookedAttendees(s: CoachSession) {
 }
 
 export function personName(name: string | null | undefined): string {
-  return name?.trim() || "Client";
+  return name?.trim() || t("coach:calendar.client");
 }
 
 export function firstNameOf(name: string | null | undefined): string {
@@ -263,7 +352,8 @@ export function sessionTitle(s: CoachSession): string {
   if (s.kind === "own_training") return KIND_LABEL.own_training;
   const people = bookedAttendees(s);
   if (people.length === 1) return personName(people[0]!.name);
-  if (people.length > 1) return `Group · ${people.length} booked`;
+  if (people.length > 1)
+    return t("coach:today.groupBooked", { number: people.length });
   return KIND_LABEL[s.kind];
 }
 
@@ -272,8 +362,12 @@ export function sessionTitle(s: CoachSession): string {
  * "Lower A" for your own training, "Cancelled · in person".
  */
 export function agendaSubtitle(s: CoachSession): string {
-  if (s.cancelledAt) return `Cancelled · ${KIND_LABEL[s.kind].toLowerCase()}`;
-  if (s.kind === "own_training") return s.workout?.name ?? "Training";
+  if (s.cancelledAt) {
+    return t("coach:calendar.cancelledKind", { kind: KIND_INLINE[s.kind] });
+  }
+  if (s.kind === "own_training") {
+    return s.workout?.name ?? t("coach:words.training");
+  }
   const parts: string[] = [KIND_LABEL[s.kind]];
   if (s.kind === "in_person" && s.location) parts.push(s.location);
   parts.push(lengthLabel(s.durationMin));
@@ -288,10 +382,18 @@ export function canChange(s: CoachSession, now: Date): boolean {
 export type AgendaPill = "done" | "next" | "cancelled" | "declined" | null;
 
 export const PILL_LABEL: Record<Exclude<AgendaPill, null>, string> = {
-  done: "Done",
-  next: "Next",
-  cancelled: "Cancelled",
-  declined: "Declined",
+  get done() {
+    return t("coach:events.done");
+  },
+  get next() {
+    return t("coach:calendar.next");
+  },
+  get cancelled() {
+    return t("coach:calendar.status.cancelled");
+  },
+  get declined() {
+    return t("coach:calendar.status.declined");
+  },
 };
 
 export type AgendaSessionItem = {
@@ -319,13 +421,13 @@ export type AgendaFormsItem = {
 export type AgendaItem = AgendaSessionItem | AgendaFormsItem;
 
 export function clientsLabel(n: number): string {
-  return `${n} client${n === 1 ? "" : "s"}`;
+  return t("coach:words.clients", { count: n });
 }
 
 /** "Daily check-in" with more than one client reads "Daily check-ins". */
 function formsTitle(title: string, n: number): string {
   if (n < 2 || /s$/i.test(title)) return title;
-  return `${title}s`;
+  return t("coach:calendar.formTitles", { title });
 }
 
 /** Forms due on one day, one row per form. */
@@ -534,7 +636,10 @@ export function applyPatch(
           ? null
           : {
               id: patch.workoutId,
-              name: extra.workoutName ?? s.workout?.name ?? "Workout",
+              name:
+                extra.workoutName ??
+                s.workout?.name ??
+                t("coach:calendar.workout"),
             };
     }
     return next;
@@ -595,24 +700,31 @@ export function upcomingSessions(
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
-/** "Today · 07:00", "Tomorrow · 12:30", "Thu 30 Oct · 07:00". */
-export function whenLabel(startsAt: string, now: Date): string {
-  const d = new Date(startsAt);
+/** "Thu 17:30 · in person" within a week, "Thu 30 Oct 17:30 · video call" after. */
+export function planSessionTitle(s: MyCoachSession, now: Date): string {
+  const d = new Date(s.startsAt);
   const day = sameDay(d, now)
-    ? "Today"
+    ? t("coach:days.today")
     : sameDay(d, addDays(now, 1))
-      ? "Tomorrow"
-      : longDay(d);
-  return `${day} · ${clock(d)}`;
+      ? t("coach:days.tomorrow")
+      : d.getTime() < startOfDay(addDays(now, 7)).getTime()
+        ? weekdayName(d)
+        : longDay(d);
+  return `${day} ${clock(d)} · ${KIND_INLINE[s.kind]}`;
 }
 
-/** "In person · Studio A · 1 h", "Video call · 45 min". */
-export function mySessionDetail(s: MyCoachSession): string {
-  const parts: string[] = [KIND_LABEL[s.kind]];
-  if (s.kind === "in_person" && s.location) parts.push(s.location);
-  parts.push(lengthLabel(s.durationMin));
-  if (s.workout) parts.push(s.workout.name);
-  return parts.join(" · ");
+/** "Lower Body B · Studio A · 1 hour". */
+export function planSessionDetail(s: MyCoachSession): string {
+  const hours = s.durationMin / 60;
+  return [
+    s.workout?.name,
+    s.kind === "in_person" ? s.location : null,
+    s.durationMin > 0 && Number.isInteger(hours)
+      ? t("coach:days.fullHours", { count: hours })
+      : lengthLabel(s.durationMin),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** Accept or decline is offered until the session starts (the server's rule). */

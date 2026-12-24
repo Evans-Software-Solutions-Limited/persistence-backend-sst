@@ -1,3 +1,4 @@
+import { sessionDisplayName } from "@/domain/services/sessionService";
 import { useMemo, useRef, useState } from "react";
 import { Share } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -15,6 +16,8 @@ import {
   remoteWorkoutRecords,
 } from "@/application/queries/youRemote";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { OnePhoneSavedContainer } from "@/ui/containers/onePhone/OnePhoneSavedContainer";
+import { useOnePhoneSent } from "@/ui/hooks/useOnePhoneSession";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { SessionSummaryPresenter } from "@/ui/presenters/SessionSummaryPresenter";
@@ -51,8 +54,10 @@ export function effortOf(w: WorkoutSession | null): number | null {
  * from the rating kept on the workout's training log entry. A workout read
  * from the server, or logged before the phone kept the rating, has none.
  */
-export function HistoryWorkoutContainer() {
-  const { id, at } = useLocalSearchParams<{ id?: string; at?: string }>();
+export function HistoryWorkoutContainer(props: { id?: string; at?: string }) {
+  const params = useLocalSearchParams<{ id?: string; at?: string }>();
+  const id = props.id ?? params.id;
+  const at = props.at ?? params.at;
   const { session } = useAuth();
   const userId = session?.userId ?? null;
   const unit = useProfilePage().payload?.profile.weightUnit ?? "kg";
@@ -80,10 +85,12 @@ export function HistoryWorkoutContainer() {
         : null) ??
       // A workout History read from the server (BE-H1): an older month or
       // a new phone, never in this phone's log.
-      remoteWorkout(id);
+      remoteWorkout(id) ??
+      // Opened by its start (PER-254): the sync has renamed it since.
+      (props.at ? log.sessions.find((s) => s.startedAt === props.at) : null);
     shown.current = found ?? prev;
     return shown.current;
-  }, [log.sessions, id]);
+  }, [log.sessions, id, props.at]);
   // The workout's own records, "was" values included, as the finish shows.
   const records = useMemo(() => {
     const own =
@@ -108,6 +115,9 @@ export function HistoryWorkoutContainer() {
     [workout, log.musclesOf],
   );
 
+  // PER-254: logged for partners on this phone, it shows how each half stands.
+  const sent = useOnePhoneSent(userId, workout);
+
   if (!model) return null;
   const rating = effortOf(workout);
 
@@ -116,6 +126,18 @@ export function HistoryWorkoutContainer() {
     void Share.share({ message }).catch(() => {});
   };
 
+  if (sent && userId)
+    return (
+      <OnePhoneSavedContainer
+        userId={userId}
+        sent={sent}
+        model={model}
+        rating={rating}
+        weightUnit={unit}
+        onBack={close}
+        onShare={share}
+      />
+    );
   if (view === "details")
     return (
       <WorkoutDetailsPresenter
@@ -135,7 +157,7 @@ export function HistoryWorkoutContainer() {
       workoutsThisMonth={null}
       rating={rating}
       weightUnit={unit}
-      title={model.name}
+      title={sessionDisplayName(model.name)}
       onDetails={() => setView("details")}
       onClose={close}
       onShare={share}

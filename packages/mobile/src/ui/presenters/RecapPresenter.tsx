@@ -1,15 +1,18 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import Carousel, {
   type ICarouselInstance,
 } from "react-native-reanimated-carousel";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { IconShareUp, IconX } from "@/ui/components/icons";
+import { IconShareUp } from "@/ui/components/icons";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading, RecapPeriod } from "@/domain/services/youPage";
 import { color } from "@/ui/theme/tokens";
-import { IconButton, LiftRow, type LiftRowData } from "./you/youKit";
+import { LiftRow, type LiftRowData } from "./you/youKit";
+import { useT } from "@/ui/hooks/useT";
+import { carouselPan } from "@/ui/components/carouselPan";
 
 /**
  * <RecapPresenter> — Y4 See a recap (PER-141, note `yn1`): This week · This
@@ -57,23 +60,23 @@ export type RecapPresenterProps = {
   onShare(page: RecapPage): void;
 };
 
-const PERIODS: { id: RecapPeriod; label: string }[] = [
-  { id: "week", label: "This week" },
-  { id: "month", label: "This month" },
-  { id: "3months", label: "3 months" },
-];
+const PERIODS = [
+  { id: "week", labelKey: "train:sessionRecap.thisWeek" },
+  { id: "month", labelKey: "train:sessionRecap.thisMonth" },
+  { id: "3months", labelKey: "train:sessionRecap.threeMonths" },
+] as const satisfies readonly { id: RecapPeriod; labelKey: string }[];
 
-const PAGE_LABEL: Record<RecapPage["id"], string> = {
-  totals: "Totals",
-  muscles: "Muscle balance",
-  lifts: "Top lifts",
-  volume: "Volume",
-  records: "Records",
-  together: "Trained together",
-};
+const PAGE_LABEL = {
+  totals: "train:sessionRecap.page.totals",
+  muscles: "train:sessionRecap.page.muscles",
+  lifts: "train:sessionRecap.page.lifts",
+  volume: "train:sessionRecap.page.volume",
+  records: "train:sessionRecap.page.records",
+  together: "train:sessionRecap.page.together",
+} as const satisfies Record<RecapPage["id"], string>;
 
 export function RecapPresenter(p: RecapPresenterProps) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [size, setSize] = useState<{ width: number; height: number } | null>(
     null,
@@ -87,17 +90,10 @@ export function RecapPresenter(p: RecapPresenterProps) {
   };
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="recap-screen">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        paddingHorizontal={16}
-        height={52}
-      >
-        <IconButton label="Close" onPress={p.onClose} testID="recap-close">
-          <IconX size={20} color={color.$text} />
-        </IconButton>
+    <ScreenShell
+      template="sheet"
+      card
+      title={
         <View
           flexDirection="row"
           gap={2}
@@ -107,7 +103,7 @@ export function RecapPresenter(p: RecapPresenterProps) {
           borderWidth={1}
           borderColor="rgba(255,255,255,0.08)"
           accessibilityRole="tablist"
-          accessibilityLabel="Recap period"
+          accessibilityLabel={t("train:sessionRecap.period")}
         >
           {PERIODS.map((x) => {
             const on = x.id === p.period;
@@ -136,22 +132,26 @@ export function RecapPresenter(p: RecapPresenterProps) {
                     fontSize={12.5}
                     color={on ? "$text" : "$text3"}
                   >
-                    {x.label}
+                    {t(x.labelKey)}
                   </Text>
                 </View>
               </Pressable>
             );
           })}
         </View>
-        <IconButton
-          label="Share this page"
+      }
+      onClose={p.onClose}
+      closeTestID="recap-close"
+      action={
+        <HeaderIconButton
+          icon={IconShareUp}
+          label={t("train:sessionRecap.sharePage")}
           onPress={() => p.onShare(p.pages[current]!)}
           testID="recap-share"
-        >
-          <IconShareUp size={20} color={color.$text} />
-        </IconButton>
-      </View>
-
+        />
+      }
+      testID="recap-screen"
+    >
       <View
         flex={1}
         onLayout={(e) => {
@@ -177,7 +177,7 @@ export function RecapPresenter(p: RecapPresenterProps) {
               swiped.current = false;
             }}
             onConfigurePanGesture={(g) => {
-              g.activeOffsetX([-10, 10]);
+              carouselPan(g).activeOffsetX([-10, 10]);
             }}
             renderItem={({ item, index: i }) => (
               <Pressable
@@ -188,8 +188,12 @@ export function RecapPresenter(p: RecapPresenterProps) {
                   if (!swiped.current) go((i + 1) % p.pages.length);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`${PAGE_LABEL[item.id]}, page ${i + 1} of ${p.pages.length}`}
-                accessibilityHint="Swipe sideways for the other pages"
+                accessibilityLabel={t("train:sessionRecap.pageSpoken", {
+                  title: t(PAGE_LABEL[item.id]),
+                  page: i + 1,
+                  total: p.pages.length,
+                })}
+                accessibilityHint={t("train:sessionRecap.swipeHint")}
                 style={styles.page}
                 testID={`recap-page-${item.id}`}
               >
@@ -210,14 +214,16 @@ export function RecapPresenter(p: RecapPresenterProps) {
           flexDirection="row"
           justifyContent="center"
           accessibilityRole="tablist"
-          accessibilityLabel="Recap pages · swipe or tap the page"
+          accessibilityLabel={t("train:sessionRecap.pages")}
         >
           {p.pages.map((page, i) => (
             <Pressable
               key={page.id}
               onPress={() => go(i)}
               accessibilityRole="tab"
-              accessibilityLabel={`Page ${i + 1}`}
+              accessibilityLabel={t("train:sessionRecap.pageNumber", {
+                number: i + 1,
+              })}
               accessibilityState={{ selected: i === current }}
               style={styles.dotHit}
               testID={`recap-dot-${page.id}`}
@@ -232,7 +238,7 @@ export function RecapPresenter(p: RecapPresenterProps) {
           ))}
         </View>
       </View>
-    </View>
+    </ScreenShell>
   );
 }
 
@@ -243,6 +249,7 @@ function Page({
   page: RecapPage;
   gender: "male" | "female";
 }) {
+  const t = useT();
   return (
     <View
       flex={1}
@@ -251,7 +258,7 @@ function Page({
       alignItems="center"
     >
       <Text fontFamily="$display" fontWeight="600" fontSize={13} color="$text2">
-        Persistence
+        {t("brand")}
       </Text>
       <Text
         marginTop={18}
@@ -351,7 +358,7 @@ function BigPage({ page }: { page: RecapBigPage }) {
         </Text>
       )}
       <View flexDirection="row" alignSelf="stretch" marginTop={26}>
-        {page.trio.map((t, i) => (
+        {page.trio.map((item, i) => (
           <View key={i} flex={1} gap={4} alignItems="center">
             <Text
               fontFamily="$mono"
@@ -360,7 +367,7 @@ function BigPage({ page }: { page: RecapBigPage }) {
               lineHeight={28}
               color={page.gold ? "$gold" : "$text"}
             >
-              {t.value}
+              {item.value}
             </Text>
             <Text
               fontFamily="$body"
@@ -368,7 +375,7 @@ function BigPage({ page }: { page: RecapBigPage }) {
               lineHeight={18}
               color="$text3"
             >
-              {t.label}
+              {item.label}
             </Text>
           </View>
         ))}
@@ -379,6 +386,7 @@ function BigPage({ page }: { page: RecapBigPage }) {
 
 /** Canvas `.mr`: name, bar shaded by share, percentage. */
 function MuscleRow(p: { label: string; share: number; max: number }) {
+  const t = useT();
   const fill =
     p.share >= 14
       ? color.$primary
@@ -422,7 +430,7 @@ function MuscleRow(p: { label: string; share: number; max: number }) {
         lineHeight={18}
         color="$text"
       >
-        {`${p.share}%`}
+        {t("train:session.percent", { share: p.share })}
       </Text>
     </View>
   );

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { View } from "react-native";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../../__tests__/test-utils";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -19,6 +19,10 @@ import {
   sectionState,
   useOverviewSectionSlots,
 } from "../ClientSectionsContainers";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -609,7 +613,7 @@ describe("Not shared (PER-193 / PER-212)", () => {
     photos: true,
     sleep: false,
   };
-  const LINE = "Not shared. Only Sam can change this, from their Coach tab.";
+  const LINE = "Not shared. Only Sam can change this, from Train › Plan.";
 
   it("Training: Last 7 days and Records say Not shared when Workouts is off", async () => {
     const { adapters, api } = makeAdapters();
@@ -633,6 +637,7 @@ describe("Not shared (PER-193 / PER-212)", () => {
     expect(r.getByTestId("section-training-records-not-shared")).toBeTruthy();
     expect(r.getAllByText(LINE)).toHaveLength(2);
     expect(r.queryByText("Wed 21 · Lower A")).toBeNull();
+    await settle();
   });
 
   it("Overview: Last 7 days says Not shared when Workouts is off", async () => {
@@ -652,5 +657,27 @@ describe("Not shared (PER-193 / PER-212)", () => {
     expect(await r.findByTestId("section-last-7-days-not-shared")).toBeTruthy();
     expect(r.getByText(LINE)).toBeTruthy();
     expect(r.queryByText("Lower A")).toBeNull();
+    await settle();
+  });
+});
+
+describe("The client Overview's sections in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("Last 7 days, the check-in and photos follow the language", async () => {
+    const { adapters, api } = makeAdapters();
+    api.coachTrainingWeeks.set(CLIENT, WEEK);
+    api.coachFormResponses[CLIENT] = [
+      response("r1", "2026-10-26T10:00:00.000Z", 4),
+    ];
+    const r = renderIn(adapters, <Overview onOpenTab={jest.fn()} />);
+    await r.findByText("Lower A");
+    await r.findByTestId("section-check-in-new");
+    await r.findByTestId("section-photos-empty");
+    // The coach named the form.
+    expect(leftAfterGerman(r, ["Weekly check-in"])).toEqual([]);
+    // The week is fetched again in the new language.
+    await settle();
+    expect(r.getByText("Neu")).toBeTruthy();
   });
 });

@@ -14,6 +14,7 @@ import {
   PROFILE_PAGE_STALE_AFTER_MS,
   isProfilePageStale,
 } from "@/domain/models/profilePage";
+import { isSupportedLocale } from "@/domain/models/mealprint";
 import type { ApiPort } from "@/domain/ports/api.port";
 import type { StoragePort, SyncQueueEntry } from "@/domain/ports/storage.port";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
@@ -76,6 +77,10 @@ export function reconcilePendingProfilePreferences(
       const patch = update as Record<string, unknown>;
       if (typeof patch.showTemplateWorkouts === "boolean")
         profile.showTemplateWorkouts = patch.showTemplateWorkouts;
+      if (patch.language === "en" || patch.language === "de")
+        profile.language = patch.language;
+      if (isSupportedLocale(patch.nutritionMarket))
+        profile.nutritionMarket = patch.nutritionMarket;
       if (typeof patch.fullName === "string" || patch.fullName === null)
         profile.fullName = patch.fullName;
       if (typeof patch.dateOfBirth === "string" || patch.dateOfBirth === null)

@@ -1,5 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation/Btn";
+import { useT } from "@/ui/hooks/useT";
 export function TogetherAdmissionRecoveryPresenter(p: {
   canContinuePersonally: boolean;
   busy: boolean;
@@ -9,15 +10,16 @@ export function TogetherAdmissionRecoveryPresenter(p: {
   onBack(): void;
   onDiscard?(): void;
 }) {
+  const t = useT();
   return (
     <View gap={16}>
       <Text fontFamily="$display" color="$text" fontSize={24}>
-        Together has not connected
+        {t("together:recovery.notConnected")}
       </Text>
       <Text fontFamily="$body" color="$text2">
         {p.canContinuePersonally
-          ? "Together could not start. Continue personally to finish and save your workout. Your logged work is kept."
-          : "We have not confirmed whether Together started. Retry the connection before finishing so your workout is saved only once. Your logged work stays on this device."}
+          ? t("together:recovery.couldNotStart")
+          : t("together:recovery.notConfirmed")}
       </Text>
       {!!p.error && (
         <Text
@@ -33,7 +35,9 @@ export function TogetherAdmissionRecoveryPresenter(p: {
         disabled={p.busy}
         onPress={p.canContinuePersonally ? p.onContinuePersonally : p.onRetry}
       >
-        {p.canContinuePersonally ? "Continue personally" : "Retry connection"}
+        {p.canContinuePersonally
+          ? t("together:recovery.alone")
+          : t("together:recovery.retry")}
       </Btn>
       {p.onDiscard && (
         <Btn
@@ -43,11 +47,11 @@ export function TogetherAdmissionRecoveryPresenter(p: {
           disabled={p.busy}
           onPress={p.onDiscard}
         >
-          Discard without saving
+          {t("together:discard")}
         </Btn>
       )}
       <Btn full variant="outline" onPress={p.onBack}>
-        Back to workout
+        {t("together:back.workout")}
       </Btn>
     </View>
   );

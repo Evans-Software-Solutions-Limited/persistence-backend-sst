@@ -10,6 +10,7 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { RecipesLibraryPresenterProps } from "@/ui/presenters/RecipesLibraryPresenter";
 import { RecipesLibraryContainer } from "../RecipesLibraryContainer";
+import { settle } from "../../../../__tests__/test-utils";
 
 const mockProbe: { last: RecipesLibraryPresenterProps | null } = { last: null };
 jest.mock("@/ui/presenters/RecipesLibraryPresenter", () => ({
@@ -469,9 +470,10 @@ describe("RecipesLibraryContainer", () => {
 
     mockProbe.last!.onSelectRecipe("r1");
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/fuel/recipe/r1");
+    await settle();
   });
 
-  it("shows a blocking loader when neither tab has cached data yet", () => {
+  it("shows a blocking loader when neither tab has cached data yet", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -480,6 +482,7 @@ describe("RecipesLibraryContainer", () => {
     );
     expect(mockProbe.last?.hasData).toBe(false);
     expect(mockProbe.last?.isLoading).toBe(true);
+    await settle();
   });
 
   it("surfaces the error state when the meals fetch fails with no cache", async () => {
@@ -536,7 +539,7 @@ describe("RecipesLibraryContainer", () => {
     expect(mockProbe.last?.hasData).toBe(true);
   });
 
-  it("shows no data on the Recipes tab when nothing is cached there yet", () => {
+  it("shows no data on the Recipes tab when nothing is cached there yet", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -546,6 +549,7 @@ describe("RecipesLibraryContainer", () => {
     act(() => mockProbe.last!.onTabChange("Recipes"));
     expect(mockProbe.last?.tab).toBe("Recipes");
     expect(mockProbe.last?.hasData).toBe(false);
+    await settle();
   });
 
   it("filters recipes by name (case-insensitive), with a no-match empty result", async () => {

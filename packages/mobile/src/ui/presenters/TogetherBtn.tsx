@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { buttonHeight, fitWord } from "@/shared/utils/fitWord";
 
 /**
  * The canvas `.btn` family for the Together screens (PER-60): 52pt primary,
@@ -24,6 +25,8 @@ export function TogetherBtn(p: {
 }) {
   const variant = p.variant ?? "primary";
   const sm = p.size === "sm";
+  const hugs = p.full === false || (sm && p.full === undefined);
+  const fit = fitWord(p.children);
   const colors = {
     primary: { bg: "$primary", text: "$primaryInk", border: "transparent" },
     soft: { bg: "$primaryDim", text: "$primary", border: "transparent" },
@@ -41,15 +44,12 @@ export function TogetherBtn(p: {
       testID={p.testID}
       style={({ pressed }) => ({
         opacity: pressed ? 0.85 : p.disabled ? 0.45 : 1,
-        alignSelf:
-          p.full === false || (sm && p.full === undefined)
-            ? "flex-start"
-            : "stretch",
+        alignSelf: hugs ? "flex-start" : "stretch",
       })}
     >
       <View
-        height={sm || p.size === "md" ? 44 : 52}
-        paddingHorizontal={sm ? 16 : 20}
+        {...buttonHeight(sm || p.size === "md" ? 44 : 52)}
+        paddingHorizontal={fit.numberOfLines && !hugs ? 6 : sm ? 16 : 20}
         borderRadius={sm ? 10 : 14}
         borderWidth={1}
         borderColor={colors.border}
@@ -66,6 +66,7 @@ export function TogetherBtn(p: {
           fontSize={sm ? 13 : 15}
           lineHeight={18}
           color={colors.text}
+          {...fit}
         >
           {p.children}
         </Text>

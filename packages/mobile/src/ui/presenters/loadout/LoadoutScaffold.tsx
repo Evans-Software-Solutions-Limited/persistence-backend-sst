@@ -1,13 +1,13 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
 } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { color, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <LoadoutScaffold> — the chrome every Loadout step shares: a back/close header,
@@ -17,7 +17,7 @@ import { color, radius, space } from "@/ui/theme/tokens";
  * and the footer's safe-area padding is the kind of thing that gets fixed on one
  * step and forgotten on the other four.
  *
- * ## ⚠ Insets come from `useSafeAreaInsets()`, NOT from `<SafeAreaView>`
+ * ## ⚠ Insets come from `useSafeAreaInsets()` (in ScreenShell), NOT from `<SafeAreaView>`
  *
  * This looks like a step backwards and is the fix for a device bug. Brad's run
  * showed the header rendered flush against the status bar, its title overlapping
@@ -49,7 +49,6 @@ import { color, radius, space } from "@/ui/theme/tokens";
 
 export type LoadoutScaffoldProps = {
   readonly title: string;
-  readonly eyebrow?: string;
   /** Omit for a step with no way back (the success screen). */
   readonly onBack?: () => void;
   /** `close` renders an ✕ instead of an arrow — used where back would be ambiguous. */
@@ -63,53 +62,25 @@ export type LoadoutScaffoldProps = {
 
 export function LoadoutScaffold({
   title,
-  eyebrow,
   onBack,
   backIcon = "arrow",
-  backLabel = "Back",
+  backLabel,
   trailing,
   footer,
   children,
   testID,
 }: LoadoutScaffoldProps) {
-  const insets = useSafeAreaInsets();
-
-  return (
-    <View
-      style={[
-        styles.root,
-        { paddingTop: insets.top, paddingBottom: insets.bottom },
-      ]}
-      testID={testID}
-    >
-      <View style={styles.header}>
-        {onBack ? (
-          <TouchableOpacity
-            onPress={onBack}
-            style={styles.iconButton}
-            testID={`${testID ?? "loadout"}-back`}
-            accessibilityRole="button"
-            accessibilityLabel={backLabel}
-            hitSlop={8}
-          >
-            <Ionicons
-              name={backIcon === "close" ? "close" : "arrow-back"}
-              size={22}
-              color={color.$text}
-            />
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.iconButton} />
-        )}
-        <View style={styles.headerTitles}>
-          {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-          <Text style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
-        </View>
-        <View style={styles.trailing}>{trailing}</View>
-      </View>
-
+  const t = useT();
+  const label = backLabel ?? t("back");
+  const shell = {
+    title,
+    action: trailing,
+    bottomInset: true,
+    testID,
+  };
+  const backTestID = `${testID ?? "loadout"}-back`;
+  const page = (
+    <>
       {/* The footer carries inputs on some steps (the manual step's gym
           name), so it rides the keyboard with the body. */}
       <KeyboardAvoider style={styles.keyboard}>
@@ -125,38 +96,37 @@ export function LoadoutScaffold({
 
         {footer ? <View style={styles.footer}>{footer}</View> : null}
       </KeyboardAvoider>
-    </View>
+    </>
+  );
+
+  return backIcon === "close" && onBack ? (
+    <ScreenShell
+      {...shell}
+      template="sheet"
+      onClose={onBack}
+      closeLabel={label}
+      closeTestID={backTestID}
+    >
+      {page}
+    </ScreenShell>
+  ) : (
+    <ScreenShell
+      {...shell}
+      template="pushed"
+      onBack={onBack}
+      backLabel={label}
+      backTestID={backTestID}
+    >
+      {page}
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: space.$base,
-    paddingVertical: space.$md,
-    gap: space.$sm,
-  },
-  iconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.$md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitles: { flex: 1 },
-  eyebrow: {
-    fontSize: 10,
-    letterSpacing: 1.1,
-    fontWeight: "700",
-    color: color.$primary,
-  },
-  title: { fontSize: 17, fontWeight: "700", color: color.$text },
-  trailing: { minWidth: 36, alignItems: "flex-end" },
   scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: space.$base,
+    paddingTop: space.$md,
     paddingBottom: space.$2xl,
     gap: space.$base,
   },

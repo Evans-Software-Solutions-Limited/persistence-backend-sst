@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import * as Reanimated from "react-native-reanimated";
 
@@ -10,7 +10,7 @@ import {
   IconHome,
   IconUsers,
 } from "../../icons";
-import { TabBar, type TabSpec } from "../TabBar";
+import { TabBar, tabBarPath, type TabSpec } from "../TabBar";
 
 const ATHLETE_TABS: TabSpec[] = [
   { id: "home", icon: IconHome, label: "Home" },
@@ -58,24 +58,84 @@ describe("TabBar", () => {
     ).toBe(false);
   });
 
-  it("does not render the COACH chrome dot in athlete mode", () => {
-    const { queryByTestId } = renderWithTheme(
-      <TabBar tabs={ATHLETE_TABS} active="home" onChange={() => undefined} />,
-    );
-    expect(queryByTestId("tabbar-coach-dot")).toBeNull();
-  });
-
-  it("renders the COACH chrome dot in coach mode", () => {
-    const { getByTestId, getByText } = renderWithTheme(
+  it.each([
+    ["athlete", "ATHLETE", "#22D3EE"],
+    ["coach", "COACH", "#A78BFA"],
+  ] as const)("says %s mode on the pill", (mode, label, colour) => {
+    const { getByTestId } = renderWithTheme(
       <TabBar
-        tabs={COACH_TABS}
-        active="clients"
-        mode="coach"
+        tabs={ATHLETE_TABS}
+        active="home"
+        mode={mode}
         onChange={() => undefined}
       />,
     );
-    expect(getByTestId("tabbar-coach-dot")).toBeTruthy();
-    expect(getByText("COACH")).toBeTruthy();
+    const pill = getByTestId("tabbar-mode-pill");
+    expect(within(pill).getByText(label)).toBeTruthy();
+    expect(StyleSheet.flatten(pill.props.style).backgroundColor).toBe(colour);
+  });
+
+  it("draws the canvas's outline at the canvas's width", () => {
+    // FA1's path, corner for corner.
+    expect(tabBarPath(378, true)).toBe(
+      "M22 0 H131 C151 0 153 38 189 38 C225 38 227 0 247 0 " +
+        "H356 A22 22 0 0 1 378 22 V44 A22 22 0 0 1 356 66 H22 " +
+        "A22 22 0 0 1 0 44 V22 A22 22 0 0 1 22 0 Z",
+    );
+  });
+
+  it("stretches the outline to the bar, keeping the dip in the middle", () => {
+    const view = renderWithTheme(
+      <TabBar
+        tabs={ATHLETE_TABS}
+        active="home"
+        onChange={() => undefined}
+        testID="bar"
+      />,
+    );
+    fireEvent(view.getByTestId("bar"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 406, height: 66 } },
+    });
+    expect(view.getByTestId("tabbar-shape").props.d).toBe(
+      tabBarPath(406, true),
+    );
+    expect(tabBarPath(406, true)).toContain("203 38");
+  });
+
+  it("puts two tabs either side of the dip", () => {
+    const view = renderWithTheme(
+      <TabBar
+        tabs={ATHLETE_TABS}
+        active="home"
+        onChange={() => undefined}
+        testID="bar"
+      />,
+    );
+    const order = view
+      .getAllByTestId(/^tabbar-(tab-(home|train|fuel|you)|cradle-gap)$/)
+      .map((n) => n.props.testID);
+    expect(order).toEqual([
+      "tabbar-tab-home",
+      "tabbar-tab-train",
+      "tabbar-cradle-gap",
+      "tabbar-tab-fuel",
+      "tabbar-tab-you",
+    ]);
+  });
+
+  it("has a straight top edge with five tabs, so none sits in the dip", () => {
+    const view = renderWithTheme(
+      <TabBar
+        tabs={[
+          ...ATHLETE_TABS,
+          { id: "coach", icon: IconUsers, label: "Coach" },
+        ]}
+        active="home"
+        onChange={() => undefined}
+      />,
+    );
+    expect(view.queryByTestId("tabbar-cradle-gap")).toBeNull();
+    expect(view.getByTestId("tabbar-shape").props.d).not.toContain("C");
   });
 
   it("renders a tab badge", () => {
@@ -89,6 +149,20 @@ describe("TabBar", () => {
     );
     expect(getByTestId("tabbar-tab-clients-badge")).toBeTruthy();
     expect(getByText("3")).toBeTruthy();
+  });
+
+  it("says what a badge counts after the tab's name, when it's told", () => {
+    const { getByLabelText } = renderWithTheme(
+      <TabBar
+        tabs={COACH_TABS.map((t) =>
+          t.id === "clients" ? { ...t, badgeLabel: "3 need you" } : t,
+        )}
+        active="home"
+        mode="coach"
+        onChange={() => undefined}
+      />,
+    );
+    expect(getByLabelText("Clients, 3 need you")).toBeTruthy();
   });
 
   it.each(["athlete", "coach"] as const)(

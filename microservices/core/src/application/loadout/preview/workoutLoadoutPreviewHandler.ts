@@ -1,3 +1,5 @@
+import { answerLanguageFor } from "../../ai/answerLanguage";
+import { AiUsageMeter } from "../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../ai/aiBudget";
 import Elysia, { t } from "elysia";
 import { WorkoutService } from "../../repositories/workoutService";
@@ -9,6 +11,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import {
   assertEntitlement,
   EntitlementError,
@@ -36,6 +39,7 @@ import {
 } from "../engine/remapModel";
 import type { RemapSelection } from "../engine/remapModel";
 import type { AdaptedPlan } from "../engine/types";
+import { builtInText } from "../../workouts/shared/builtInWorkouts";
 
 const ENDPOINT = "/workouts/:id/loadout/preview";
 
@@ -121,6 +125,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
       const { savedGymId, equipmentTypeIds } = ctx.body;
 
       const startedAt = Date.now();
+      const meter = new AiUsageMeter();
       const requestSizeBytes = Buffer.byteLength(JSON.stringify(ctx.body));
       let responseSizeBytes: number | null = null;
       // Usage rows record ACTUAL inferences (success, 422, 503) — never
@@ -231,14 +236,23 @@ export const workoutLoadoutPreviewHandler = new Elysia()
         const needsSwap = plan.filter((row) => row.needsSwap);
         swapRowCount = needsSwap.length;
 
+        // For the answer only: the ranker and the model keep the English.
+        const language = exerciseLanguage(ctx.query.lang);
+        const shown = <T extends string | null>(text: T) =>
+          builtInText(text, parent.createdBy, language);
+        const planIds = plan.map((row) => row.source.id);
+
         const respond = (adapted: AdaptedPlan) => {
           const body = {
             data: {
               workoutId,
-              parentName: parent.name,
+              parentName: shown(parent.name),
               savedGymId: savedGymId ?? null,
               equipmentTypeIds: context,
-              rows: adapted.rows,
+              rows: adapted.rows.map((row) => ({
+                ...row,
+                notes: shown(row.notes),
+              })),
               meta: adapted.meta,
             },
           };
@@ -261,6 +275,10 @@ export const workoutLoadoutPreviewHandler = new Elysia()
               candidateCount: 0,
               candidatePoolTruncated: false,
               modelId: null,
+              names: await ctx.ExerciseRepository.translatedNames(
+                planIds,
+                language,
+              ),
             }),
           );
         }
@@ -292,7 +310,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
             muscleIds,
             equipmentTypeIds: context,
             // Never offer an exercise the plan already contains.
-            excludeExerciseIds: plan.map((row) => row.source.id),
+            excludeExerciseIds: planIds,
           });
 
         if (truncated) {
@@ -315,18 +333,30 @@ export const workoutLoadoutPreviewHandler = new Elysia()
         // reads join the batch rather than sitting on the critical path between
         // the shortlist and the model call: they are static data, and this request
         // already spends ~2.6 s in Bedrock inside a hard 30 s budget.
-        const [loggedIds, loadableIds, muscleGroups, equipmentTypes] =
-          await Promise.all([
-            ctx.ExerciseRepository.listPreviouslyLoggedExerciseIds(
-              userId,
-              candidates.map((candidate) => candidate.id),
-            ),
-            ctx.ExerciseRepository.findEquipmentTypeIdsByName([
-              ...LOADABLE_EQUIPMENT_NAMES,
-            ]),
-            ctx.ExerciseRepository.getMuscleGroups(),
-            ctx.ExerciseRepository.getEquipmentTypes(),
-          ]);
+        const [
+          loggedIds,
+          loadableIds,
+          muscleGroups,
+          equipmentTypes,
+          names,
+          answerLanguage,
+        ] = await Promise.all([
+          ctx.ExerciseRepository.listPreviouslyLoggedExerciseIds(
+            userId,
+            candidates.map((candidate) => candidate.id),
+          ),
+          ctx.ExerciseRepository.findEquipmentTypeIdsByName([
+            ...LOADABLE_EQUIPMENT_NAMES,
+          ]),
+          ctx.ExerciseRepository.getMuscleGroups(),
+          ctx.ExerciseRepository.getEquipmentTypes(),
+          // Before the model call, so a failure here can't lose a paid answer.
+          ctx.ExerciseRepository.translatedNames(
+            [...planIds, ...candidates.map((candidate) => candidate.id)],
+            language,
+          ),
+          answerLanguageFor(userId),
+        ]);
 
         if (loadableIds.length !== LOADABLE_EQUIPMENT_NAMES.length) {
           // A check that cannot fire is worse than no check, because it reads as a
@@ -424,15 +454,18 @@ export const workoutLoadoutPreviewHandler = new Elysia()
           // DB blip silently burns one of the user's daily adaptations for an
           // inference that never happened.
           reachedModel = true;
-          const result = await selectSubstitutes(
-            {
-              workoutName: parent.name,
-              plan,
-              candidates: offered,
-              equipmentTypeIds: context,
-              lookups,
-            },
-            { timeoutMs: attemptMs },
+          const result = await meter.run(() =>
+            selectSubstitutes(
+              {
+                workoutName: parent.name,
+                plan,
+                candidates: offered,
+                equipmentTypeIds: context,
+                lookups,
+                ...answerLanguage,
+              },
+              { timeoutMs: attemptMs },
+            ),
           );
           selections = result.selections;
           modelId = result.usage.modelId;
@@ -454,6 +487,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
             candidateCount: candidates.length,
             candidatePoolTruncated: truncated,
             modelId,
+            names,
           }),
         );
       } catch (error) {
@@ -497,6 +531,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
               requestSizeBytes,
               responseSizeBytes,
               ms: Date.now() - startedAt,
+              usage: meter.total(),
             });
           }
         } catch (logError) {
@@ -510,6 +545,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
     },
     {
       params: t.Object({ id: t.String({ format: "uuid" }) }),
+      query: t.Object({ lang: langQuery }),
       body: t.Object({
         savedGymId: t.Optional(
           t.Union([t.String({ format: "uuid" }), t.Null()]),

@@ -68,8 +68,10 @@ import type { SubstituteCandidate } from "@/domain/models/loadout";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
 import { useExerciseLibrary } from "@/ui/hooks/useExerciseLibrary";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { EquipmentAwareSwapSheet } from "../EquipmentAwareSwapSheet";
 import { toPickerExerciseRow } from "../AddExercisePopover/picker-row";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The prefix `createExerciseCommand` puts on a locally-generated id. An exercise
@@ -121,12 +123,14 @@ export function SwapExercisePopover({
   onSwap,
   existingExerciseIds = [],
   forExerciseId = null,
-  exerciseName = "Swap exercise",
+  exerciseName,
 }: SwapExercisePopoverProps) {
+  const t = useT();
   const router = useRouter();
   const { api, storage } = useAdapters();
   const [resolveFailed, setResolveFailed] = useState(false);
   const [isResolving, setIsResolving] = useState(false);
+  const startPick = useCloseAfterSave(visible, onClose);
 
   // ⚠ Cleared on every open. This component never unmounts — `ActiveSessionContainer`
   // renders it unconditionally and drives it by prop — so without this, a failed
@@ -215,6 +219,7 @@ export function SwapExercisePopover({
       // never marks anything incompatible, so it is always false here. The
       // in-session substitute has no equipment-containment contract to override —
       // that concept belongs to the Loadout save path.
+      const pick = startPick();
       let cached = storage.getCachedExercise(candidate.id);
       if (!cached) {
         // ⚠ Re-entrancy guard, not politeness. `refreshExerciseCache` walks up
@@ -248,9 +253,11 @@ export function SwapExercisePopover({
         return;
       }
       setResolveFailed(false);
+      // Closed while the library was read: that cancelled the swap.
+      if (!pick.isOpen()) return;
       onSwap([toPickerExerciseRow(api.enrichExerciseLabels(cached))]);
     },
-    [api, storage, onSwap, isResolving],
+    [api, storage, onSwap, isResolving, startPick],
   );
 
   return (
@@ -258,16 +265,16 @@ export function SwapExercisePopover({
       visible={visible}
       onClose={onClose}
       forExerciseId={forExerciseId}
-      exerciseName={exerciseName}
+      exerciseName={exerciseName ?? t("train:workout.swap.title")}
       existingExerciseIds={existingExerciseIds}
       localOnlyCandidates={localOnlyCandidates}
       onSelect={(candidate) => void onSelect(candidate)}
       onCreateExercise={onCreateExercise}
       unavailableMessage={
         isResolving
-          ? "Fetching that exercise…"
+          ? t("train:workout.swap.fetching")
           : resolveFailed
-            ? "That exercise isn't available on this device yet. Pull to refresh your library and try again."
+            ? t("train:workout.swap.unavailable")
             : null
       }
       testID="swap-picker-sheet"

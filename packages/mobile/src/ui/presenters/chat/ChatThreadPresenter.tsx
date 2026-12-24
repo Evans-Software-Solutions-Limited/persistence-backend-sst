@@ -1,5 +1,14 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
 import { useEffect, useRef } from "react";
-import { Pressable, ScrollView } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewInstance,
+  type TextInputInstance,
+} from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { Image } from "expo-image";
@@ -7,21 +16,26 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
 import {
-  IconChevronL,
   IconClipboard,
   IconDumbbell,
   IconApple,
+  IconLanguage,
   IconPlus,
   IconSend,
   IconWifiOff,
   IconX,
 } from "@/ui/components/icons";
+import { TranslationLine } from "@/ui/components/translation/TranslationLine";
 import type { ChatLink } from "@/domain/models/chat";
 import {
   clockTime,
   linkKindLabel,
   type TimelineItem,
+  refusedText,
 } from "@/domain/services/chat.service";
+import type { MessageTranslation } from "@/ui/hooks/useChatTranslations";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * <ChatThreadPresenter> — one conversation (canvas C6d, C3.6b; PER-136).
@@ -37,6 +51,12 @@ import {
  * coach, cyan for the athlete). The coach also gets a row of quick replies
  * above the composer. The canvas draws no athlete thread, so the athlete's
  * own bubbles stay in the athlete accent (cyan).
+ *
+ * PER-246 (M1–M5): a message from someone who writes in another language has
+ * a quiet line under its text: "Translated from German · Show original", or
+ * "Couldn’t translate yet · Try again" under the original. Holding a
+ * translated bubble opens its options. A message with no translation has no
+ * line and looks as it always has.
  */
 export type ChatThreadPresenterProps = {
   backLabel: string;
@@ -70,6 +90,14 @@ export type ChatThreadPresenterProps = {
   onOpenLink(link: ChatLink): void;
   /** C6d quick-reply chips above the composer (coach). Empty hides the row. */
   quickReplies?: readonly QuickReply[];
+  /** PER-246: the lines under translated messages. Absent: there are none. */
+  translations?: {
+    byId: ReadonlyMap<string, MessageTranslation>;
+    onToggleOriginal(id: string): void;
+    onTryAgain(id: string): void;
+    /** Long press on a translated message. */
+    onOptions(id: string): void;
+  };
 };
 
 export type QuickReply = {
@@ -129,10 +157,13 @@ function LinkCard(p: { link: ChatLink; own: boolean; onPress(): void }) {
 
 function statusLine(item: TimelineItem): string {
   const time = clockTime(item.message.createdAt);
-  if (item.status === "sending") return "Sending…";
-  if (item.status === "pending") return "Waiting to send";
-  if (item.status === "failed") return item.outbox?.error ?? "Not sent";
-  return item.read ? `${time} · read` : time;
+  if (item.status === "sending") return t("together:chat.sending");
+  if (item.status === "pending") return t("together:chat.waiting");
+  if (item.status === "failed")
+    return item.outbox?.error
+      ? refusedText(item.outbox.error)
+      : t("together:chat.notSent");
+  return item.read ? t("together:chat.read", { time }) : time;
 }
 
 function Bubble(p: {
@@ -142,7 +173,12 @@ function Bubble(p: {
   onRetry(): void;
   onDiscard(): void;
   onOpenLink(link: ChatLink): void;
+  translation: MessageTranslation | null;
+  onToggleOriginal(): void;
+  onTryAgain(): void;
+  onOptions(): void;
 }) {
+  const t = useT();
   const { message } = p.item;
   if (message.system) {
     return (
@@ -169,63 +205,106 @@ function Bubble(p: {
   const ownInk = p.role === "coach" ? "$accentTrainerInk" : "$primaryInk";
   const otherBg = "$surface2";
   const failed = p.item.status === "failed";
+  const translated =
+    p.translation?.kind === "translated" ? p.translation : null;
+  const showsOriginal = translated?.showsOriginal === true;
+  const text = translated && !showsOriginal ? translated.text : message.text;
+  const bubble = (
+    <View
+      paddingVertical={10}
+      paddingHorizontal={14}
+      borderRadius={18}
+      borderBottomRightRadius={p.own ? 6 : 18}
+      borderBottomLeftRadius={p.own ? 18 : 6}
+      backgroundColor={p.own ? ownBg : otherBg}
+      testID={`chat-bubble-${message.id}`}
+      opacity={p.item.status === "sent" ? 1 : 0.75}
+      gap={8}
+    >
+      {message.attachments.map((a, i) =>
+        a.type === "image" ? (
+          <Image
+            key={`img-${i}`}
+            source={{ uri: a.url }}
+            style={{ width: 200, height: 200, borderRadius: 12 }}
+            contentFit="cover"
+            accessibilityLabel={t("together:chat.photo")}
+            testID={`chat-image-${message.id}`}
+          />
+        ) : (
+          <LinkCard
+            key={`link-${i}`}
+            link={a.link}
+            own={p.own}
+            onPress={() => p.onOpenLink(a.link)}
+          />
+        ),
+      )}
+      {text ? (
+        <Text
+          fontFamily="$body"
+          fontSize={14}
+          lineHeight={20}
+          color={p.own ? ownInk : "$text"}
+        >
+          {text}
+        </Text>
+      ) : null}
+      {p.translation ? (
+        <TranslationLine
+          ruled
+          testID={`chat-translation-${message.id}`}
+          actionTestID={`chat-translation-action-${message.id}`}
+          line={p.translation}
+          onToggleOriginal={p.onToggleOriginal}
+          onTryAgain={p.onTryAgain}
+          onOptions={p.onOptions}
+        />
+      ) : null}
+      <Text
+        fontFamily="$mono"
+        fontSize={10}
+        opacity={0.65}
+        textAlign="right"
+        color={p.own ? ownInk : "$text"}
+        testID={`chat-status-${message.id}`}
+      >
+        {statusLine(p.item)}
+      </Text>
+    </View>
+  );
   return (
     <View
       alignSelf={p.own ? "flex-end" : "flex-start"}
       maxWidth="78%"
       testID={`chat-message-${message.id}`}
     >
-      <View
-        paddingVertical={10}
-        paddingHorizontal={14}
-        borderRadius={18}
-        borderBottomRightRadius={p.own ? 6 : 18}
-        borderBottomLeftRadius={p.own ? 18 : 6}
-        backgroundColor={p.own ? ownBg : otherBg}
-        testID={`chat-bubble-${message.id}`}
-        opacity={p.item.status === "sent" ? 1 : 0.75}
-        gap={8}
-      >
-        {message.attachments.map((a, i) =>
-          a.type === "image" ? (
-            <Image
-              key={`img-${i}`}
-              source={{ uri: a.url }}
-              style={{ width: 200, height: 200, borderRadius: 12 }}
-              contentFit="cover"
-              accessibilityLabel="Photo"
-              testID={`chat-image-${message.id}`}
-            />
-          ) : (
-            <LinkCard
-              key={`link-${i}`}
-              link={a.link}
-              own={p.own}
-              onPress={() => p.onOpenLink(a.link)}
-            />
-          ),
-        )}
-        {message.text ? (
-          <Text
-            fontFamily="$body"
-            fontSize={14}
-            lineHeight={20}
-            color={p.own ? ownInk : "$text"}
-          >
-            {message.text}
-          </Text>
-        ) : null}
-        <Text
-          fontFamily="$mono"
-          fontSize={10}
-          opacity={0.65}
-          textAlign="right"
-          color={p.own ? ownInk : "$text"}
-          testID={`chat-status-${message.id}`}
+      {translated ? (
+        // Not one element to a screen reader: the text, any link card and the
+        // line's button inside stay reachable on their own.
+        <Pressable
+          accessible={false}
+          onLongPress={p.onOptions}
+          testID={`chat-translated-${message.id}`}
         >
-          {statusLine(p.item)}
-        </Text>
-      </View>
+          {/* M2: a dashed outline, 2px out, while the original shows. */}
+          <View
+            borderWidth={1.5}
+            borderStyle="dashed"
+            borderColor={
+              showsOriginal ? "rgba(34,211,238,0.45)" : "transparent"
+            }
+            borderRadius={21.5}
+            borderBottomLeftRadius={9.5}
+            padding={2}
+            margin={-3.5}
+          >
+            {bubble}
+          </View>
+        </Pressable>
+      ) : (
+        bubble
+      )}
       {failed ? (
         <View
           flexDirection="row"
@@ -244,7 +323,7 @@ function Bubble(p: {
               fontSize={12}
               color="$accentTrainer"
             >
-              Retry
+              {t("retry")}
             </Text>
           </Pressable>
           <Pressable
@@ -258,7 +337,7 @@ function Bubble(p: {
               fontSize={12}
               color="$error"
             >
-              Delete
+              {t("delete")}
             </Text>
           </Pressable>
         </View>
@@ -268,6 +347,7 @@ function Bubble(p: {
 }
 
 function Attachment(p: { label: string; onRemove(): void; testID: string }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -288,7 +368,7 @@ function Attachment(p: { label: string; onRemove(): void; testID: string }) {
       <Pressable
         onPress={p.onRemove}
         accessibilityRole="button"
-        accessibilityLabel={`Remove ${p.label}`}
+        accessibilityLabel={t("together:chat.remove", { name: p.label })}
         hitSlop={8}
         testID={`${p.testID}-remove`}
       >
@@ -299,10 +379,28 @@ function Attachment(p: { label: string; onRemove(): void; testID: string }) {
 }
 
 export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
-  const scroll = useRef<ScrollView>(null);
-  const input = useRef<TextInput>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const input = useRef<TextInputInstance>(null);
   const c = p.composer;
+  const lines = p.translations;
+  // A line that opens, swaps or arrives changes the height of an older
+  // message: keep the reader's place unless they are at the newest one.
+  const newest = p.items[p.items.length - 1]?.message.id ?? null;
+  const shownNewest = useRef(newest);
+  const atEnd = useRef(true);
+  const onContentSizeChange = () => {
+    const isNew = shownNewest.current !== newest;
+    shownNewest.current = newest;
+    if (lines?.byId.size && !isNew && !atEnd.current) return;
+    scroll.current?.scrollToEnd({ animated: false });
+  };
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    atEnd.current =
+      contentOffset.y + layoutMeasurement.height >= contentSize.height - 40;
+  };
   // Nothing to send: no text, photo or link waiting in the composer.
   const canSend =
     c.text.trim().length > 0 || c.imageUri !== null || c.link !== null;
@@ -321,66 +419,24 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
       keyboardVerticalOffset={-insets.bottom}
       testID="chat-thread-keyboard"
     >
-      <View flex={1} paddingTop={insets.top} testID="chat-thread">
-        <View
-          flexDirection="row"
-          alignItems="center"
-          justifyContent="space-between"
-          paddingHorizontal={10}
-          height={52}
-        >
-          <Pressable
-            onPress={p.onBack}
-            accessibilityRole="button"
-            accessibilityLabel={`Back to ${p.backLabel}`}
-            testID="chat-thread-back"
-          >
-            <View
-              flexDirection="row"
-              alignItems="center"
-              gap={2}
-              minHeight={44}
-              paddingRight={6}
-            >
-              <IconChevronL size={16} color="#C2C2CE" />
-              <Text
-                fontFamily="$body"
-                fontWeight="500"
-                fontSize={14}
-                color="$text2"
-              >
-                {p.backLabel}
-              </Text>
-            </View>
-          </Pressable>
-          {p.action ? (
-            <Pressable
+      <ScreenShell
+        template="pushed"
+        title={t("messages")}
+        onBack={p.onBack}
+        backLabel={t("together:chat.backTo", { page: p.backLabel })}
+        backTestID="chat-thread-back"
+        action={
+          p.action ? (
+            <HeaderTextButton
+              label={p.action.label}
+              tone="trainer"
               onPress={p.action.onPress}
-              accessibilityRole="button"
               testID="chat-thread-action"
-            >
-              <View
-                height={36}
-                paddingHorizontal={14}
-                borderRadius={9999}
-                borderWidth={1}
-                borderColor="$accentTrainer"
-                backgroundColor="$accentTrainerDim"
-                alignItems="center"
-                justifyContent="center"
-              >
-                <Text
-                  fontFamily="$body"
-                  fontWeight="600"
-                  fontSize={13}
-                  color="$accentTrainerBright"
-                >
-                  {p.action.label}
-                </Text>
-              </View>
-            </Pressable>
-          ) : null}
-        </View>
+            />
+          ) : undefined
+        }
+        testID="chat-thread"
+      >
         {p.connectionNote ? (
           <View
             flexDirection="row"
@@ -409,9 +465,9 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             flexGrow: 1,
             justifyContent: "flex-end",
           }}
-          onContentSizeChange={() =>
-            scroll.current?.scrollToEnd({ animated: false })
-          }
+          onContentSizeChange={onContentSizeChange}
+          onScroll={onScroll}
+          scrollEventThrottle={64}
           // The viewport shrinks as the keyboard rises (and as the composer
           // grows); keep the newest message in view instead of leaving it
           // under the composer, like every chat app does.
@@ -427,8 +483,8 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
               testID="chat-thread-empty"
             >
               {p.isLoading
-                ? "Loading messages…"
-                : "No messages yet. Say hello."}
+                ? t("together:chat.loading")
+                : t("together:chat.empty")}
             </Text>
           ) : null}
           {p.items.map((item) => (
@@ -440,6 +496,10 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
               onRetry={() => p.onRetry(item.message.id)}
               onDiscard={() => p.onDiscard(item.message.id)}
               onOpenLink={p.onOpenLink}
+              translation={lines?.byId.get(item.message.id) ?? null}
+              onToggleOriginal={() => lines?.onToggleOriginal(item.message.id)}
+              onTryAgain={() => lines?.onTryAgain(item.message.id)}
+              onOptions={() => lines?.onOptions(item.message.id)}
             />
           ))}
         </ScrollView>
@@ -517,7 +577,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                 <View flexDirection="row" gap={8} flexWrap="wrap">
                   {c.imageUri ? (
                     <Attachment
-                      label="Photo"
+                      label={t("together:chat.photo")}
                       onRemove={c.onRemoveImage}
                       testID="chat-draft-photo"
                     />
@@ -545,7 +605,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                 <Pressable
                   onPress={c.onAttach}
                   accessibilityRole="button"
-                  accessibilityLabel="Attach"
+                  accessibilityLabel={t("together:chat.attach")}
                   testID="chat-attach"
                 >
                   <View
@@ -592,7 +652,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                   onPress={c.onSend}
                   disabled={!canSend}
                   accessibilityRole="button"
-                  accessibilityLabel="Send"
+                  accessibilityLabel={t("together:chat.send")}
                   accessibilityState={{ disabled: !canSend }}
                   testID="chat-send"
                 >
@@ -618,7 +678,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             </View>
           </View>
         )}
-      </View>
+      </ScreenShell>
     </KeyboardAvoider>
   );
 }

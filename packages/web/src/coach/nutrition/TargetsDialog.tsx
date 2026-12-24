@@ -2,26 +2,28 @@ import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { applyServerErrors, messageAt } from "@/lib/form";
+import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import { coachKeys, useCoachApi, useOnline } from "../hooks/coachQueries";
 import type { TargetNumbers } from "../lib/mealPlans";
 import {
   TARGET_FIELDS,
-  TARGET_SERVER_FIELDS,
   targetFormResolver,
   targetFormValues,
+  targetServerFields,
   toTargetNumbers,
   type TargetFormValues,
 } from "../lib/planTargetsForm";
 import { Dialog, Notice } from "../ui/parts";
 import "./nutrition.css";
 
-const LABEL: Record<(typeof TARGET_FIELDS)[number], string> = {
-  dailyKcal: "Calories (kcal)",
-  proteinG: "Protein (g)",
-  carbsG: "Carbs (g)",
-  fatG: "Fat (g)",
-};
+const LABEL = {
+  dailyKcal: "webCoachTools:targets.dailyKcal",
+  proteinG: "webCoachTools:targets.proteinG",
+  carbsG: "webCoachTools:targets.carbsG",
+  fatG: "webCoachTools:targets.fatG",
+} as const satisfies Record<(typeof TARGET_FIELDS)[number], string>;
 
 export interface TargetsDialogProps {
   title: string;
@@ -41,14 +43,13 @@ export interface TargetsDialogProps {
 
 /** PER-205 (C3.2a): calories and the three macros. Pure. */
 export function TargetsDialog(p: TargetsDialogProps) {
+  const t = useT();
   const id = useId();
   return (
     <Dialog title={p.title} onClose={p.onClose}>
       <p className="sub">{p.sub}</p>
       {p.offline && (
-        <Notice tone="error">
-          You’re offline. Saving targets needs a connection.
-        </Notice>
+        <Notice tone="error">{t("webCoachTools:targets.offline")}</Notice>
       )}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <form
@@ -62,7 +63,7 @@ export function TargetsDialog(p: TargetsDialogProps) {
         {TARGET_FIELDS.map((f) => (
           <div key={f}>
             <label className="fl" htmlFor={`${id}-${f}`}>
-              {LABEL[f]}
+              {t(LABEL[f])}
             </label>
             <input
               id={`${id}-${f}`}
@@ -93,14 +94,16 @@ export function TargetsDialog(p: TargetsDialogProps) {
           )}
           <span style={{ flex: 1 }} />
           <button type="button" className="btn ghost sm" onClick={p.onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button
             type="submit"
             className="btn v sm"
             disabled={p.busy || p.offline}
           >
-            {p.busy ? "Saving…" : "Save targets"}
+            {p.busy
+              ? t("webCoachTools:say.saving")
+              : t("webCoachTools:targets.save")}
           </button>
         </div>
       </form>
@@ -136,6 +139,7 @@ export function TargetsContainer({
   onDone: (message: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const api = useCoachApi();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -147,6 +151,11 @@ export function TargetsContainer({
     defaultValues: targetFormValues(initial),
   });
   const values = form.watch();
+  useRewriteNumbers((inNewLanguage) =>
+    TARGET_FIELDS.forEach((f) =>
+      form.setValue(f, inNewLanguage(form.getValues(f))),
+    ),
+  );
   const errors = Object.fromEntries(
     TARGET_FIELDS.map((f) => [f, messageAt(form.formState.errors, f)]),
   ) as TargetsDialogProps["errors"];
@@ -178,19 +187,26 @@ export function TargetsContainer({
       }
       onDone(
         mode === "own"
-          ? `${clientFirst}’s own target updated`
+          ? t("webCoachTools:targets.ownUpdated", { name: clientFirst })
           : targets
-            ? "Plan targets saved"
-            : `${planName ?? "This plan"} uses ${clientFirst}’s own target`,
+            ? t("webCoachTools:targets.saved")
+            : planName === undefined
+              ? t("webCoachTools:targets.thisPlanUsesOwn", {
+                  name: clientFirst,
+                })
+              : t("webCoachTools:targets.usesOwn", {
+                  plan: planName,
+                  name: clientFirst,
+                }),
       );
     } catch (e) {
-      if (applyServerErrors(e, form.setError, TARGET_SERVER_FIELDS)) return;
+      if (applyServerErrors(e, form.setError, targetServerFields())) return;
       setError(
         isCoachApiError(e) && e.offline
-          ? "You’re offline. Try again when you’re back online."
+          ? t("webCoachTools:sendPlan.retryOnline")
           : isCoachApiError(e) && e.status === 404
-            ? `This plan isn’t with ${clientFirst} any more.`
-            : "We couldn’t save those targets. Try again.",
+            ? t("webCoachTools:targets.notWith", { name: clientFirst })
+            : t("webCoachTools:targets.saveFailed"),
       );
     } finally {
       setBusy(false);
@@ -200,14 +216,16 @@ export function TargetsContainer({
   return (
     <TargetsDialog
       title={
-        mode === "plan"
-          ? `Targets for ${planName ?? "this plan"}`
-          : "Days without a plan"
+        mode !== "plan"
+          ? t("webCoachTools:nutritionTab.daysWithout")
+          : planName === undefined
+            ? t("webCoachTools:nutritionTab.targetsForPlan")
+            : t("webCoachTools:targets.titleFor", { plan: planName })
       }
       sub={
         mode === "plan"
-          ? `Days ${clientFirst} follows this plan are measured against these.`
-          : `${clientFirst}’s own target. Days without a plan are measured against it.`
+          ? t("webCoachTools:targets.daysSub", { name: clientFirst })
+          : t("webCoachTools:targets.ownSub", { name: clientFirst })
       }
       values={values}
       errors={errors}
@@ -215,7 +233,9 @@ export function TargetsContainer({
       offline={!online}
       error={error}
       clearLabel={
-        mode === "plan" && initial ? `Use ${clientFirst}’s own target` : null
+        mode === "plan" && initial
+          ? t("webCoachTools:targets.useOwn", { name: clientFirst })
+          : null
       }
       onChange={(field, text) =>
         form.setValue(field, text, { shouldDirty: true, shouldValidate: true })

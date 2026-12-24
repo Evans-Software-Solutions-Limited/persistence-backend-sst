@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "@tamagui/core";
 import { Pressable, View as RNView } from "react-native";
@@ -20,6 +21,11 @@ import type {
   ProfilePageHeightUnit,
   ProfilePageWeightUnit,
 } from "@/domain/models/profilePage";
+import { fixedNumber } from "@/shared/utils/locale";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * Edit Profile screen — pure presenter. Shell-refreshed for 08-profile-
@@ -52,9 +58,24 @@ const FITNESS_LEVELS: EditProfileFitnessLevel[] = [
  * the calculator maps to the midpoint BMR baseline (nutrition.service).
  */
 const GENDER_OPTIONS: { value: ProfileGender; label: string }[] = [
-  { value: "male", label: "Male" },
-  { value: "female", label: "Female" },
-  { value: "other", label: "Prefer not to say" },
+  {
+    value: "male",
+    get label() {
+      return t("account:profile.male");
+    },
+  },
+  {
+    value: "female",
+    get label() {
+      return t("account:profile.female");
+    },
+  },
+  {
+    value: "other",
+    get label() {
+      return t("account:profile.other");
+    },
+  },
 ];
 
 const CM_PER_INCH = 2.54;
@@ -68,11 +89,6 @@ function cmToFeetInches(cmValue: number): { feet: number; inches: number } {
 
 function feetInchesToCm(feet: number, inches: number): number {
   return (feet * 12 + inches) * CM_PER_INCH;
-}
-
-function capitalize(value: string): string {
-  if (value.length === 0) return value;
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 export type EditProfilePresenterProps = {
@@ -158,12 +174,13 @@ export function EditProfilePresenter({
   onSave,
   onBack,
   onboarding = false,
-  title = "Edit Profile",
+  title,
   eyebrow,
   subtitle,
-  saveLabel = "Save Changes",
+  saveLabel,
   onSkip,
 }: EditProfilePresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
 
   // Raw text backing the feet/inches inputs when `heightUnit === "ftin"`.
@@ -175,16 +192,20 @@ export function EditProfilePresenter({
   // from cm mode or from first mount.
   const [feetText, setFeetText] = useState("");
   const [inchesText, setInchesText] = useState("");
+  useRewriteNumbers((again) => {
+    setFeetText(again);
+    setInchesText(again);
+  });
 
   const seedFeetInchesFromCm = (cmString: string) => {
-    const cmNum = parseFloat(cmString);
-    if (Number.isNaN(cmNum)) {
+    const cmNum = parseTypedNumber(cmString);
+    if (cmNum === null) {
       setFeetText("");
       setInchesText("");
     } else {
       const { feet, inches } = cmToFeetInches(cmNum);
       setFeetText(String(feet));
-      setInchesText(inches.toFixed(1));
+      setInchesText(fixedNumber(inches, 1));
     }
   };
 
@@ -208,10 +229,10 @@ export function EditProfilePresenter({
       onHeightCmChange("");
       return;
     }
-    const feet = trimmedFeet === "" ? 0 : parseFloat(trimmedFeet);
-    const inches = trimmedInches === "" ? 0 : parseFloat(trimmedInches);
-    if (Number.isNaN(feet) || Number.isNaN(inches)) return;
-    onHeightCmChange(feetInchesToCm(feet, inches).toFixed(1));
+    const feet = trimmedFeet === "" ? 0 : parseTypedNumber(trimmedFeet);
+    const inches = trimmedInches === "" ? 0 : parseTypedNumber(trimmedInches);
+    if (feet === null || inches === null) return;
+    onHeightCmChange(fixedNumber(feetInchesToCm(feet, inches), 1));
   };
   const onFeetChange = (text: string) => {
     setFeetText(text);
@@ -222,415 +243,363 @@ export function EditProfilePresenter({
     commitFeetInches(feetText, text);
   };
 
-  if (isLoadingInitial) {
-    return (
-      <View
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
-        paddingTop={insets.top}
-        testID="edit-profile-screen"
+  const body = isLoadingInitial ? (
+    <View flex={1} alignItems="center" justifyContent="center">
+      <PLogoDrawLoader />
+    </View>
+  ) : (
+    <KeyboardAvoider style={{ flex: 1 }}>
+      <KeyboardAwareScroll
+        bottomOffset={onboarding ? clearFooter(76 + insets.bottom) : undefined}
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingHorizontal: onboarding ? 16 : 20,
+          paddingTop: onboarding ? 4 : 12,
+          paddingBottom: onboarding ? 88 : 40 + insets.bottom,
+        }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        <PLogoDrawLoader />
-      </View>
-    );
-  }
-
-  return (
-    <View flex={1} paddingTop={insets.top} testID="edit-profile-screen">
-      <HeaderBar
-        large={onboarding}
-        title={title}
-        eyebrow={eyebrow}
-        sub={subtitle}
-        leading={
-          <IconBtn
-            icon={<IconBack {...iconDefaults({ size: 20 })} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Go back"
-            testID="edit-profile-back"
-          />
-        }
-        trailing={
-          onSkip ? (
-            <Btn variant="ghost" tone="primary" size="md" onPress={onSkip}>
-              Skip
-            </Btn>
-          ) : undefined
-        }
-      />
-
-      <KeyboardAvoider style={{ flex: 1 }}>
-        <KeyboardAwareScroll
-          bottomOffset={
-            onboarding ? clearFooter(76 + insets.bottom) : undefined
-          }
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            paddingHorizontal: onboarding ? 16 : 20,
-            paddingTop: onboarding ? 4 : 12,
-            paddingBottom: onboarding ? 88 : 40 + insets.bottom,
-          }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {errorMessage ? (
-            <View
-              marginBottom={16}
-              paddingHorizontal={14}
-              paddingVertical={10}
-              borderRadius={12}
-              backgroundColor="$errorDim"
-              borderWidth={1}
-              borderColor="$error"
-              testID="edit-profile-error"
+        {errorMessage ? (
+          <View
+            marginBottom={16}
+            paddingHorizontal={14}
+            paddingVertical={10}
+            borderRadius={12}
+            backgroundColor="$errorDim"
+            borderWidth={1}
+            borderColor="$error"
+            testID="edit-profile-error"
+          >
+            <Text
+              fontFamily="$body"
+              fontSize={13}
+              color="$error"
+              textAlign="center"
             >
-              <Text
-                fontFamily="$body"
-                fontSize={13}
-                color="$error"
-                textAlign="center"
-              >
-                {errorMessage}
-              </Text>
-            </View>
-          ) : null}
-
-          {/* Avatar */}
-          {onSelectAvatar ? (
-            <Pressable
-              onPress={onSelectAvatar}
-              disabled={isAvatarWorking || isSaving}
-              accessibilityRole="button"
-              accessibilityLabel="Change profile picture"
-              testID="edit-profile-avatar"
-              style={({ pressed }) => ({
-                opacity: pressed ? 0.8 : 1,
-                alignItems: "center",
-                marginBottom: 24,
-              })}
-            >
-              <RNView
-                style={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: 9999,
-                  backgroundColor: "#171922",
-                  borderWidth: 2,
-                  borderColor: "#23252F",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  overflow: "hidden",
-                }}
-              >
-                {avatarUrl ? (
-                  <Image
-                    key={`${avatarUrl}-${avatarCacheKey}`}
-                    source={{
-                      uri: `${avatarUrl}${avatarUrl.includes("?") ? "&" : "?"}_cb=${avatarCacheKey}`,
-                    }}
-                    style={{ width: 76, height: 76, borderRadius: 9999 }}
-                    contentFit="cover"
-                    transition={200}
-                    cachePolicy="memory-disk"
-                    testID="edit-profile-avatar-image"
-                  />
-                ) : (
-                  <Text
-                    fontFamily="$display"
-                    fontWeight="700"
-                    fontSize={28}
-                    color="$text3"
-                  >
-                    {fullName.trim().charAt(0).toUpperCase() || "–"}
-                  </Text>
-                )}
-              </RNView>
-              <Text
-                fontFamily="$body"
-                fontSize={12}
-                color="$primary"
-                marginTop={8}
-              >
-                {isAvatarWorking ? "Uploading…" : "Change photo"}
-              </Text>
-            </Pressable>
-          ) : null}
-
-          {/* Full Name */}
-          <View marginBottom={20}>
-            <FieldLabel>Full Name</FieldLabel>
-            <TextInput
-              style={inputStyle}
-              value={fullName}
-              onChangeText={onFullNameChange}
-              placeholder="Enter your full name"
-              placeholderTextColor="#8A8A98"
-              autoCapitalize="words"
-              autoCorrect={false}
-              editable={!isSaving}
-              testID="edit-profile-full-name"
-            />
-          </View>
-
-          {/* Date of Birth (STORY-010) */}
-          <View marginBottom={20}>
-            <FieldLabel>Date of Birth</FieldLabel>
-            <DatePickerField
-              label="Date of birth"
-              value={dateOfBirth}
-              onChange={onDateOfBirthChange}
-              maximumDate={localDayISO()}
-              allowClear
-              disabled={isSaving}
-              helperText="Used to show your age on your profile."
-              testID="edit-profile-dob"
-            />
-          </View>
-
-          {/* Sex — TDEE calculator input (M9). Framed as a metabolic input. */}
-          <View marginBottom={20}>
-            <FieldLabel>Sex</FieldLabel>
-            <View flexDirection="row" flexWrap="wrap" gap={8}>
-              {GENDER_OPTIONS.map((option) => {
-                const selected = option.value === gender;
-                return (
-                  <Pressable
-                    key={option.value}
-                    onPress={() => onGenderChange(option.value)}
-                    disabled={isSaving}
-                    testID={`edit-profile-gender-${option.value}`}
-                    style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
-                  >
-                    <View
-                      paddingHorizontal={16}
-                      paddingVertical={10}
-                      borderRadius={12}
-                      backgroundColor={selected ? "$primaryDim" : "$surface2"}
-                      borderWidth={1}
-                      borderColor={selected ? "$primary" : "$border"}
-                    >
-                      <Text
-                        fontFamily="$display"
-                        fontSize={13}
-                        fontWeight={selected ? "700" : "400"}
-                        color={selected ? "$primary" : "$text2"}
-                      >
-                        {option.label}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Text fontFamily="$body" fontSize={11} color="$text3" marginTop={4}>
-              Used only to estimate your daily calorie targets.
+              {errorMessage}
             </Text>
           </View>
+        ) : null}
 
-          {/* Height — TDEE calculator input (M9). Canonical value is always
+        {/* Avatar */}
+        {onSelectAvatar ? (
+          <Pressable
+            onPress={onSelectAvatar}
+            disabled={isAvatarWorking || isSaving}
+            accessibilityRole="button"
+            accessibilityLabel={t("account:profile.changePicture")}
+            testID="edit-profile-avatar"
+            style={({ pressed }) => ({
+              opacity: pressed ? 0.8 : 1,
+              alignItems: "center",
+              marginBottom: 24,
+            })}
+          >
+            <RNView
+              style={{
+                width: 80,
+                height: 80,
+                borderRadius: 9999,
+                backgroundColor: "#171922",
+                borderWidth: 2,
+                borderColor: "#23252F",
+                alignItems: "center",
+                justifyContent: "center",
+                overflow: "hidden",
+              }}
+            >
+              {avatarUrl ? (
+                <Image
+                  key={`${avatarUrl}-${avatarCacheKey}`}
+                  source={{
+                    uri: `${avatarUrl}${avatarUrl.includes("?") ? "&" : "?"}_cb=${avatarCacheKey}`,
+                  }}
+                  style={{ width: 76, height: 76, borderRadius: 9999 }}
+                  contentFit="cover"
+                  transition={200}
+                  cachePolicy="memory-disk"
+                  testID="edit-profile-avatar-image"
+                />
+              ) : (
+                <Text
+                  fontFamily="$display"
+                  fontWeight="700"
+                  fontSize={28}
+                  color="$text3"
+                >
+                  {fullName.trim().charAt(0).toUpperCase() || "–"}
+                </Text>
+              )}
+            </RNView>
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              color="$primary"
+              marginTop={8}
+            >
+              {isAvatarWorking
+                ? t("account:profile.uploading")
+                : t("account:profile.changePhoto")}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {/* Full Name */}
+        <View marginBottom={20}>
+          <FieldLabel>{t("account:profile.fullName")}</FieldLabel>
+          <TextInput
+            style={inputStyle}
+            value={fullName}
+            onChangeText={onFullNameChange}
+            placeholder={t("account:profile.fullNameExample")}
+            placeholderTextColor="#8A8A98"
+            autoCapitalize="words"
+            autoCorrect={false}
+            editable={!isSaving}
+            testID="edit-profile-full-name"
+          />
+        </View>
+
+        {/* Date of Birth (STORY-010) */}
+        <View marginBottom={20}>
+          <FieldLabel>{t("account:profile.birthDate")}</FieldLabel>
+          <DatePickerField
+            label={t("account:profile.birthDateLabel")}
+            value={dateOfBirth}
+            onChange={onDateOfBirthChange}
+            maximumDate={localDayISO()}
+            allowClear
+            disabled={isSaving}
+            helperText={t("account:profile.birthDateHelp")}
+            testID="edit-profile-dob"
+          />
+        </View>
+
+        {/* Sex — TDEE calculator input (M9). Framed as a metabolic input. */}
+        <View marginBottom={20}>
+          <FieldLabel>{t("account:profile.sex")}</FieldLabel>
+          <View flexDirection="row" flexWrap="wrap" gap={8}>
+            {GENDER_OPTIONS.map((option) => {
+              const selected = option.value === gender;
+              return (
+                <Pressable
+                  key={option.value}
+                  onPress={() => onGenderChange(option.value)}
+                  disabled={isSaving}
+                  testID={`edit-profile-gender-${option.value}`}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+                >
+                  <View
+                    paddingHorizontal={16}
+                    paddingVertical={10}
+                    borderRadius={12}
+                    backgroundColor={selected ? "$primaryDim" : "$surface2"}
+                    borderWidth={1}
+                    borderColor={selected ? "$primary" : "$border"}
+                  >
+                    <Text
+                      fontFamily="$display"
+                      fontSize={13}
+                      fontWeight={selected ? "700" : "400"}
+                      color={selected ? "$primary" : "$text2"}
+                    >
+                      {option.label}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text fontFamily="$body" fontSize={11} color="$text3" marginTop={4}>
+            {t("account:profile.caloriesOnly")}
+          </Text>
+        </View>
+
+        {/* Height — TDEE calculator input (M9). Canonical value is always
               cm (matches the `heightCm` prop/DB column); ft+in is a display
               convenience converted at the toggle boundary. */}
-          <View marginBottom={20}>
+        <View marginBottom={20}>
+          <View
+            flexDirection="row"
+            alignItems="center"
+            justifyContent="space-between"
+            marginBottom={8}
+          >
+            <FieldLabel>{t("account:profile.height")}</FieldLabel>
             <View
               flexDirection="row"
-              alignItems="center"
-              justifyContent="space-between"
-              marginBottom={8}
+              gap={4}
+              backgroundColor="$surface3"
+              borderRadius={999}
+              padding={3}
             >
-              <FieldLabel>Height</FieldLabel>
-              <View
-                flexDirection="row"
-                gap={4}
-                backgroundColor="$surface3"
-                borderRadius={999}
-                padding={3}
-              >
-                {(["cm", "ftin"] as const).map((u) => {
-                  const on = heightUnit === u;
-                  return (
-                    <Pressable
-                      key={u}
-                      onPress={() => onHeightUnitChange(u)}
-                      disabled={isSaving}
-                      testID={`edit-profile-height-unit-${u}`}
-                      accessibilityLabel={u === "cm" ? "Use cm" : "Use ft/in"}
+              {(["cm", "ftin"] as const).map((u) => {
+                const on = heightUnit === u;
+                return (
+                  <Pressable
+                    key={u}
+                    onPress={() => onHeightUnitChange(u)}
+                    disabled={isSaving}
+                    testID={`edit-profile-height-unit-${u}`}
+                    accessibilityLabel={
+                      u === "cm"
+                        ? t("account:profile.useCm")
+                        : t("account:profile.useFeet")
+                    }
+                  >
+                    <View
+                      paddingVertical={6}
+                      paddingHorizontal={12}
+                      borderRadius={999}
+                      backgroundColor={on ? "$primary" : "transparent"}
                     >
-                      <View
-                        paddingVertical={6}
-                        paddingHorizontal={12}
-                        borderRadius={999}
-                        backgroundColor={on ? "$primary" : "transparent"}
+                      <Text
+                        fontWeight="700"
+                        fontSize={11.5}
+                        color={on ? "$primaryInk" : "$text3"}
                       >
-                        <Text
-                          fontWeight="700"
-                          fontSize={11.5}
-                          color={on ? "$primaryInk" : "$text3"}
-                        >
-                          {u === "cm" ? "CM" : "FT/IN"}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                        {u === "cm"
+                          ? t("account:profile.unitCm")
+                          : t("account:profile.unitFeet")}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
             </View>
-
-            {heightUnit === "cm" ? (
-              <TextInput
-                style={inputStyle}
-                value={heightCm}
-                onChangeText={onHeightCmChange}
-                placeholder="e.g. 178"
-                placeholderTextColor="#8A8A98"
-                keyboardType="number-pad"
-                editable={!isSaving}
-                testID="edit-profile-height"
-              />
-            ) : (
-              <View flexDirection="row" gap={10}>
-                <View flex={1}>
-                  <TextInput
-                    style={inputStyle}
-                    value={feetText}
-                    onChangeText={onFeetChange}
-                    placeholder="ft"
-                    placeholderTextColor="#8A8A98"
-                    keyboardType="number-pad"
-                    editable={!isSaving}
-                    testID="edit-profile-height-feet"
-                  />
-                </View>
-                <View flex={1}>
-                  <TextInput
-                    style={inputStyle}
-                    value={inchesText}
-                    onChangeText={onInchesChange}
-                    placeholder="in"
-                    placeholderTextColor="#8A8A98"
-                    keyboardType="decimal-pad"
-                    editable={!isSaving}
-                    testID="edit-profile-height-inches"
-                  />
-                </View>
-              </View>
-            )}
-            <Text fontFamily="$body" fontSize={11} color="$text3" marginTop={4}>
-              Used only to estimate your daily calorie targets.
-            </Text>
           </View>
 
-          {/* Weight unit — persisted preference for the weigh-in sheet's
+          {heightUnit === "cm" ? (
+            <TextInput
+              style={inputStyle}
+              value={heightCm}
+              onChangeText={onHeightCmChange}
+              placeholder={t("account:profile.heightExample")}
+              placeholderTextColor="#8A8A98"
+              keyboardType="number-pad"
+              editable={!isSaving}
+              testID="edit-profile-height"
+            />
+          ) : (
+            <View flexDirection="row" gap={10}>
+              <View flex={1}>
+                <TextInput
+                  style={inputStyle}
+                  value={feetText}
+                  onChangeText={onFeetChange}
+                  placeholder={t("account:profile.feet")}
+                  placeholderTextColor="#8A8A98"
+                  keyboardType="number-pad"
+                  editable={!isSaving}
+                  testID="edit-profile-height-feet"
+                />
+              </View>
+              <View flex={1}>
+                <TextInput
+                  style={inputStyle}
+                  value={inchesText}
+                  onChangeText={onInchesChange}
+                  placeholder={t("account:profile.inches")}
+                  placeholderTextColor="#8A8A98"
+                  keyboardType="decimal-pad"
+                  editable={!isSaving}
+                  testID="edit-profile-height-inches"
+                />
+              </View>
+            </View>
+          )}
+          <Text fontFamily="$body" fontSize={11} color="$text3" marginTop={4}>
+            {t("account:profile.caloriesOnly")}
+          </Text>
+        </View>
+
+        {/* Weight unit — persisted preference for the weigh-in sheet's
               kg/lb toggle. Independent of height's unit below: users
               routinely mix units (e.g. kg + ft/in). */}
-          <View marginBottom={20}>
-            <FieldLabel>Weight Unit</FieldLabel>
-            <View flexDirection="row" flexWrap="wrap" gap={8}>
-              {[
-                { value: "kg" as const, label: "Kilograms (kg)" },
-                { value: "lb" as const, label: "Pounds (lb)" },
-              ].map((option) => {
-                const selected = option.value === weightUnit;
-                return (
-                  <Pressable
-                    key={option.value}
-                    onPress={() => onWeightUnitChange(option.value)}
-                    disabled={isSaving}
-                    testID={`edit-profile-weight-unit-${option.value}`}
-                    style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+        <View marginBottom={20}>
+          <FieldLabel>{t("account:profile.weightUnit")}</FieldLabel>
+          <View flexDirection="row" flexWrap="wrap" gap={8}>
+            {[
+              { value: "kg" as const, label: t("account:profile.kilograms") },
+              { value: "lb" as const, label: t("account:profile.pounds") },
+            ].map((option) => {
+              const selected = option.value === weightUnit;
+              return (
+                <Pressable
+                  key={option.value}
+                  onPress={() => onWeightUnitChange(option.value)}
+                  disabled={isSaving}
+                  testID={`edit-profile-weight-unit-${option.value}`}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+                >
+                  <View
+                    paddingHorizontal={16}
+                    paddingVertical={10}
+                    borderRadius={12}
+                    backgroundColor={selected ? "$primaryDim" : "$surface2"}
+                    borderWidth={1}
+                    borderColor={selected ? "$primary" : "$border"}
                   >
-                    <View
-                      paddingHorizontal={16}
-                      paddingVertical={10}
-                      borderRadius={12}
-                      backgroundColor={selected ? "$primaryDim" : "$surface2"}
-                      borderWidth={1}
-                      borderColor={selected ? "$primary" : "$border"}
+                    <Text
+                      fontFamily="$display"
+                      fontSize={13}
+                      fontWeight={selected ? "700" : "400"}
+                      color={selected ? "$primary" : "$text2"}
                     >
-                      <Text
-                        fontFamily="$display"
-                        fontSize={13}
-                        fontWeight={selected ? "700" : "400"}
-                        color={selected ? "$primary" : "$text2"}
-                      >
-                        {option.label}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
+                      {option.label}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
+        </View>
 
-          {/* Fitness Level */}
-          <View marginBottom={20}>
-            <FieldLabel>Fitness Level</FieldLabel>
-            <View flexDirection="row" flexWrap="wrap" gap={8}>
-              {FITNESS_LEVELS.map((level) => {
-                const selected = level === fitnessLevel;
-                return (
-                  <Pressable
-                    key={level}
-                    onPress={() => onFitnessLevelChange(level)}
-                    disabled={isSaving}
-                    testID={`edit-profile-fitness-${level}`}
-                    style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+        {/* Fitness Level */}
+        <View marginBottom={20}>
+          <FieldLabel>{t("account:profile.fitnessLevel")}</FieldLabel>
+          <View flexDirection="row" flexWrap="wrap" gap={8}>
+            {FITNESS_LEVELS.map((level) => {
+              const selected = level === fitnessLevel;
+              return (
+                <Pressable
+                  key={level}
+                  onPress={() => onFitnessLevelChange(level)}
+                  disabled={isSaving}
+                  testID={`edit-profile-fitness-${level}`}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+                >
+                  <View
+                    paddingHorizontal={16}
+                    paddingVertical={10}
+                    borderRadius={12}
+                    backgroundColor={selected ? "$primaryDim" : "$surface2"}
+                    borderWidth={1}
+                    borderColor={selected ? "$primary" : "$border"}
                   >
-                    <View
-                      paddingHorizontal={16}
-                      paddingVertical={10}
-                      borderRadius={12}
-                      backgroundColor={selected ? "$primaryDim" : "$surface2"}
-                      borderWidth={1}
-                      borderColor={selected ? "$primary" : "$border"}
+                    <Text
+                      fontFamily="$display"
+                      fontSize={13}
+                      fontWeight={selected ? "700" : "400"}
+                      color={selected ? "$primary" : "$text2"}
                     >
-                      <Text
-                        fontFamily="$display"
-                        fontSize={13}
-                        fontWeight={selected ? "700" : "400"}
-                        color={selected ? "$primary" : "$text2"}
-                      >
-                        {capitalize(level)}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
+                      {t(`account:profile.level.${level}`)}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
+        </View>
 
-          {/* Public Profile — HIDDEN for v1 launch (public discoverability
+        {/* Public Profile — HIDDEN for v1 launch (public discoverability
               ships no discovery UI / moderation yet; Apple Guideline 1.2
               de-risk). Container wiring retained; see the props-type note.
               Reintroduce WITH moderation in a later update. */}
 
-          {onboarding ? null : (
-            <View marginTop={8}>
-              <Btn
-                variant="filled"
-                tone="primary"
-                size="lg"
-                full
-                onPress={onSave}
-                disabled={isSaving}
-                testID="edit-profile-save"
-              >
-                {isSaving ? "Saving…" : saveLabel}
-              </Btn>
-            </View>
-          )}
-        </KeyboardAwareScroll>
-        {onboarding ? (
-          <View
-            paddingHorizontal={20}
-            paddingTop={12}
-            paddingBottom={insets.bottom + 12}
-            backgroundColor="$bg"
-            borderTopWidth={1}
-            borderColor="$border"
-            testID="edit-profile-save-footer"
-          >
+        {onboarding ? null : (
+          <View marginTop={8}>
             <Btn
               variant="filled"
               tone="primary"
@@ -640,11 +609,82 @@ export function EditProfilePresenter({
               disabled={isSaving}
               testID="edit-profile-save"
             >
-              {isSaving ? "Saving…" : saveLabel}
+              {isSaving
+                ? t("account:profile.saving")
+                : (saveLabel ?? t("account:profile.save"))}
             </Btn>
           </View>
-        ) : null}
-      </KeyboardAvoider>
+        )}
+      </KeyboardAwareScroll>
+      {onboarding ? (
+        <View
+          paddingHorizontal={20}
+          paddingTop={12}
+          paddingBottom={insets.bottom + 12}
+          backgroundColor="$bg"
+          borderTopWidth={1}
+          borderColor="$border"
+          testID="edit-profile-save-footer"
+        >
+          <Btn
+            variant="filled"
+            tone="primary"
+            size="lg"
+            full
+            onPress={onSave}
+            disabled={isSaving}
+            testID="edit-profile-save"
+          >
+            {isSaving
+              ? t("account:profile.saving")
+              : (saveLabel ?? t("account:profile.save"))}
+          </Btn>
+        </View>
+      ) : null}
+    </KeyboardAvoider>
+  );
+
+  if (!onboarding) {
+    return (
+      <ScreenShell
+        template="pushed"
+        title={title ?? t("account:profile.edit")}
+        onBack={onBack}
+        backLabel={t("account:goBack")}
+        backTestID="edit-profile-back"
+        testID="edit-profile-screen"
+      >
+        {body}
+      </ScreenShell>
+    );
+  }
+
+  return (
+    <View flex={1} paddingTop={insets.top} testID="edit-profile-screen">
+      <HeaderBar
+        large
+        title={title ?? t("account:profile.edit")}
+        eyebrow={eyebrow}
+        sub={subtitle}
+        leading={
+          <IconBtn
+            icon={<IconBack {...iconDefaults({ size: 20 })} />}
+            tone="ghost"
+            onPress={onBack}
+            accessibilityLabel={t("account:goBack")}
+            testID="edit-profile-back"
+          />
+        }
+        trailing={
+          onSkip ? (
+            <Btn variant="ghost" tone="primary" size="md" onPress={onSkip}>
+              {t("account:onboarding.skip")}
+            </Btn>
+          ) : undefined
+        }
+      />
+
+      {body}
     </View>
   );
 }

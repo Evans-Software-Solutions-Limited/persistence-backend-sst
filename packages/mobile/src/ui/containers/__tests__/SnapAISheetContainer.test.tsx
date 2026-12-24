@@ -20,6 +20,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useSnapPhotoCapture } from "@/ui/hooks/useSnapPhotoCapture";
 import type { SnapAISheetProps } from "@/ui/presenters/SnapAISheetPresenter";
 import { SnapAISheetContainer } from "../SnapAISheetContainer";
+import { settle, settleDelay } from "../../../../__tests__/test-utils";
 
 const mockProbe: { last: SnapAISheetProps | null } = { last: null };
 
@@ -134,6 +135,8 @@ function answerSheet(index: number) {
   headers: { get: () => null },
   json: async () => ({ data: {} }),
 }));
+
+afterEach(() => jest.useRealTimers());
 
 describe("SnapAISheetContainer", () => {
   beforeEach(() => {
@@ -306,11 +309,12 @@ describe("SnapAISheetContainer", () => {
     expect(mockProbe.last?.errorMessage).toContain("Daily AI limit reached");
   });
 
-  it("a refused camera opens at the denied stage (no capture stage)", () => {
+  it("a refused camera opens at the denied stage (no capture stage)", async () => {
     mount();
     act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
     expect(mockProbe.last?.visible).toBe(true);
     expect(mockProbe.last?.stage).toBe("permission");
+    await settle();
   });
 
   it("denied stage: Enable camera asks again and opens the camera once allowed", async () => {
@@ -363,10 +367,11 @@ describe("SnapAISheetContainer", () => {
     expect(api.estimateFromPhotoCalls).toHaveLength(0);
   });
 
-  it("passes the live offline flag (the denied stage shows the offline copy)", () => {
+  it("passes the live offline flag (the denied stage shows the offline copy)", async () => {
     mount(false);
     act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
     expect(mockProbe.last?.offline).toBe(true);
+    await settle();
   });
 
   it("a camera that couldn't open shows the error; Retry re-offers the choice", async () => {
@@ -628,11 +633,12 @@ describe("SnapAISheetContainer", () => {
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
-  it("onClose is a no-op while already hidden (handoff guard)", () => {
+  it("onClose is a no-op while already hidden (handoff guard)", async () => {
     mount();
     act(() => useFuelSheets.getState().openQuickAdd("lunch"));
     act(() => mockProbe.last!.onClose());
     expect(useFuelSheets.getState().sheet).toBe("quickAdd");
+    await settle();
   });
 
   describe("late estimates (Inspector Brad, #608)", () => {
@@ -771,10 +777,11 @@ describe("SnapAISheetContainer", () => {
     });
   });
 
-  it("an open with no start shows the denied stage rather than an empty sheet", () => {
+  it("an open with no start shows the denied stage rather than an empty sheet", async () => {
     mount();
     act(() => useFuelSheets.setState({ sheet: "snap", snapStart: null }));
     expect(mockProbe.last?.stage).toBe("permission");
+    await settle();
   });
 });
 
@@ -1164,6 +1171,7 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
   });
 
   it("fixing a corrected row again offers to go back to the AI estimate", async () => {
+    jest.useFakeTimers();
     const { api } = mount();
     api.foods = [STEAK];
     await openReview(api);
@@ -1179,9 +1187,11 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     expect(mockProbe.last?.stage).toBe("confirm");
     expect(mockProbe.last?.items[0]?.foodId).toBeUndefined();
     expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+    await settleDelay(300);
   });
 
   it("back from fixing a corrected row keeps the correction", async () => {
+    jest.useFakeTimers();
     const { api } = mount();
     api.foods = [STEAK];
     await openReview(api);
@@ -1192,9 +1202,11 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     expect(mockProbe.last?.stage).toBe("confirm");
     expect(mockProbe.last?.items[0]?.foodId).toBe("f-steak");
     expect(mockProbe.last?.fixReplaced).toBe(false);
+    await settleDelay(300);
   });
 
   it("Keep as AI estimate leaves an uncorrected row alone", async () => {
+    jest.useFakeTimers();
     const { api } = mount();
     await openReview(api);
     act(() => mockProbe.last!.onFixFood(1));
@@ -1204,9 +1216,11 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     // An out-of-range row opens nothing.
     act(() => mockProbe.last!.onFixFood(7));
     expect(mockProbe.last?.stage).toBe("confirm");
+    await settleDelay(300);
   });
 
   it("rename keeps the AI estimate under the typed name, and it logs so", async () => {
+    jest.useFakeTimers();
     const { api, storage } = mount();
     api.foods = [STEAK];
     await openReview(api);
@@ -1229,5 +1243,6 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     expect(dinner?.find((e) => e.customName === "Ribeye")).toMatchObject({
       aiEstimated: true,
     });
+    await settleDelay(300);
   });
 });

@@ -1,20 +1,23 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherAudienceOptions } from "./TogetherAudienceOptions";
 import {
   TogetherConnectionChoice,
+  type OnePhoneChoice,
   type TogetherConnection,
 } from "./TogetherConnectionChoice";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { TogetherPill } from "./TogetherPill";
+import { onePhoneLine } from "./TogetherStartSheet";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /** What an Online start means, said once where the choices used to be. */
-export const TOGETHER_ONLINE_START_LINE =
-  "Online. Training partners join straight in; anyone else joins with your code.";
+export const togetherOnlineStartLine = () => t("together:start.onlineLine");
 
 /** Canvas row 1c "Start a shared session": workout, how you connect and who can join, asked once. */
 export function TogetherStartSessionPresenter(p: {
@@ -32,38 +35,39 @@ export function TogetherStartSessionPresenter(p: {
     onlineAvailable: boolean;
     audience: TogetherLobbyAudience;
     onAudienceChange(value: TogetherLobbyAudience): void;
+    nearbyAvailable?: boolean;
+    /** Log for partners on this phone instead (PER-254). */
+    onePhone?: OnePhoneChoice;
   };
   busy?: boolean;
   notice?: string;
   onStart(): void;
   onBack(): void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
+  const onePhone = !!p.choices?.onePhone?.selected;
+  const nearby = p.choices?.nearbyAvailable !== false;
   return (
-    <View flex={1} paddingTop={insets.top} testID="together-start-session">
+    <ScreenShell
+      template="pushed"
+      title={t("together:title")}
+      onBack={p.onBack}
+      testID="together-start-session"
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: 0,
+          paddingTop: 16,
           gap: 14,
         }}
       >
-        <TogetherBackButton onPress={p.onBack} />
-        <View gap={6}>
-          <TogetherEyebrow>Start a shared session</TogetherEyebrow>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={32}
-            lineHeight={38}
-            letterSpacing={-1}
-            color="$text"
-          >
-            Train together
-          </Text>
-        </View>
-        <View accessibilityLabel={`Workout: ${p.workoutName}`}>
+        <View
+          accessibilityLabel={t("together:start.workoutLabel", {
+            name: p.workoutName,
+          })}
+        >
           <View
             flexDirection="row"
             alignItems="center"
@@ -75,7 +79,7 @@ export function TogetherStartSessionPresenter(p: {
             backgroundColor="$surface"
           >
             <View flex={1} gap={2}>
-              <TogetherEyebrow>Workout</TogetherEyebrow>
+              <TogetherEyebrow>{t("together:workout")}</TogetherEyebrow>
               <Text
                 fontFamily="$display"
                 fontWeight="600"
@@ -96,30 +100,47 @@ export function TogetherStartSessionPresenter(p: {
             </View>
             <TogetherPill
               onPress={p.onChangeWorkout}
-              accessibilityLabel="Change workout"
+              accessibilityLabel={t("together:start.changeWorkout")}
             >
-              Change
+              {t("together:change")}
             </TogetherPill>
           </View>
         </View>
         {p.choices ? (
           <>
-            <TogetherEyebrow>How you connect</TogetherEyebrow>
+            <TogetherEyebrow>{t("together:connect.title")}</TogetherEyebrow>
             <TogetherConnectionChoice
               value={p.choices.connection}
               onChange={p.choices.onConnectionChange}
               onlineAvailable={p.choices.onlineAvailable}
+              nearbyAvailable={nearby}
+              onePhone={p.choices.onePhone}
             />
-            <TogetherEyebrow>Who can join</TogetherEyebrow>
-            <TogetherAudienceOptions
-              audience={p.choices.audience}
-              online={p.choices.connection === "online"}
-              onAudienceChange={p.choices.onAudienceChange}
-            />
+            {onePhone ? null : nearby ? (
+              <>
+                <TogetherEyebrow>
+                  {t("together:audience.title")}
+                </TogetherEyebrow>
+                <TogetherAudienceOptions
+                  audience={p.choices.audience}
+                  online={p.choices.connection === "online"}
+                  onAudienceChange={p.choices.onAudienceChange}
+                />
+              </>
+            ) : (
+              <Text
+                fontFamily="$body"
+                fontSize={13}
+                lineHeight={19}
+                color="$text2"
+              >
+                {togetherOnlineStartLine()}
+              </Text>
+            )}
           </>
         ) : (
           <Text fontFamily="$body" fontSize={13} lineHeight={19} color="$text2">
-            {TOGETHER_ONLINE_START_LINE}
+            {togetherOnlineStartLine()}
           </Text>
         )}
         {!!p.notice && (
@@ -147,12 +168,16 @@ export function TogetherStartSessionPresenter(p: {
           color="$text3"
           textAlign="center"
         >
-          Starts {p.workoutName} now. Up to 4 people.
+          {onePhone
+            ? onePhoneLine()
+            : t("together:start.startsNow", { name: p.workoutName })}
         </Text>
         <TogetherBtn disabled={p.busy} onPress={p.onStart}>
-          Start workout together
+          {onePhone
+            ? t("together:start.partners")
+            : t("together:start.together")}
         </TogetherBtn>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

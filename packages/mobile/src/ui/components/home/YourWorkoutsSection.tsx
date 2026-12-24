@@ -9,6 +9,8 @@ import {
 import Carousel from "react-native-reanimated-carousel";
 import { color } from "@/ui/theme/tokens";
 import { WorkoutCard, type WorkoutCardWorkout } from "./WorkoutCard";
+import { carouselPan } from "@/ui/components/carouselPan";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Horizontal parallax workout carousel. Ported verbatim from
@@ -37,6 +39,7 @@ export function YourWorkoutsSection({
   onWorkoutDelete,
   onViewAllPress,
 }: YourWorkoutsSectionProps) {
+  const t = useT();
   const screenWidth = Dimensions.get("window").width;
   const cardWidth = screenWidth * 0.85; // 85% of screen width
   const itemWidth = cardWidth + 16; // Add spacing between cards
@@ -55,12 +58,16 @@ export function YourWorkoutsSection({
   return (
     <View style={styles.container} testID="your-workouts-section">
       <View style={styles.header}>
-        <Text style={styles.sectionTitle}>Your Workouts</Text>
+        <Text style={styles.sectionTitle}>
+          {t("train:home.yourWorkouts.title")}
+        </Text>
         <TouchableOpacity
           onPress={onViewAllPress}
           testID="your-workouts-view-all"
         >
-          <Text style={styles.viewAllText}>View All</Text>
+          <Text style={styles.viewAllText}>
+            {t("train:home.yourWorkouts.viewAll")}
+          </Text>
         </TouchableOpacity>
       </View>
       <Carousel
@@ -91,8 +98,7 @@ export function YourWorkoutsSection({
         }}
         scrollAnimationDuration={500}
         onConfigurePanGesture={(gesture) => {
-          gesture.activeOffsetX([-10, 10]);
-          gesture.failOffsetY([-5, 5]);
+          carouselPan(gesture).activeOffsetX([-10, 10]).failOffsetY([-5, 5]);
         }}
       />
     </View>

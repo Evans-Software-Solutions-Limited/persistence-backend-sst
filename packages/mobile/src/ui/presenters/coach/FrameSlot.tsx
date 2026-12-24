@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-151: a slot in the C3 / C3.1 / C8 frames (K · Balanced pass) that
@@ -18,6 +19,7 @@ export function FrameSlot(p: {
   ticket?: string;
   link?: { label: string; onPress: () => void };
 }) {
+  const t = useT();
   if (p.content != null) return <>{p.content}</>;
   return (
     <View
@@ -61,8 +63,8 @@ export function FrameSlot(p: {
       </View>
       <Text fontFamily="$body" fontSize={12} color="$text3">
         {p.ticket
-          ? `In development (${p.ticket}). Not in this build yet.`
-          : "Not in this build yet."}
+          ? t("coach:slot.ticket", { ticket: p.ticket })
+          : t("coach:slot.notYet")}
       </Text>
     </View>
   );

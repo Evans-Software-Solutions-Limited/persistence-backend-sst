@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { renderHook, act, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -12,6 +13,7 @@ import {
   useCachedResource,
   type CachedResourceConfig,
 } from "@/ui/hooks/useCachedResource";
+import { settle } from "../../../../__tests__/test-utils";
 
 // The sync queue drain hits the network; a no-op fetch keeps `refresh` from
 // throwing when a test happens to trigger it. None of the reload assertions
@@ -117,7 +119,7 @@ function writeCache(storage: InMemoryStorageAdapter, value: number): void {
 beforeEach(() => mockFetch.mockClear());
 
 describe("useCachedResource — reload() reactive bridge (regression)", () => {
-  it("reload() reflects an out-of-band cache write into data synchronously, with NO network fetch", () => {
+  it("reload() reflects an out-of-band cache write into data synchronously, with NO network fetch", async () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
     // Seed the cache before mount so `read` picks it up on the first render.
@@ -155,6 +157,7 @@ describe("useCachedResource — reload() reactive bridge (regression)", () => {
     // and reload itself hit neither the fetcher nor the network.
     expect(fetcher).not.toHaveBeenCalled();
     expect(mockFetch).not.toHaveBeenCalled();
+    await settle();
   });
 
   it("reload() is a no-op when there is no signed-in user", () => {
@@ -613,7 +616,7 @@ describe("useCachedResource — bus-driven reload must not blank the screen", ()
     return { ...scalarConfig(async () => ok(99)), tables: ["cell_table"] };
   }
 
-  it("adopts a real value written by someone else", () => {
+  it("adopts a real value written by someone else", async () => {
     const storage = new InMemoryStorageAdapter();
     void storage.initialize();
     writeCache(storage, 1);
@@ -628,6 +631,7 @@ describe("useCachedResource — bus-driven reload must not blank the screen", ()
     act(() => storage.emitChange("cell_table"));
 
     expect(result.current.data).toBe(7);
+    await settle();
   });
 
   it("keeps on-screen data when an INVALIDATION empties the row and the refetch FAILS", async () => {
@@ -692,7 +696,7 @@ describe("useCachedResource — bus-driven reload must not blank the screen", ()
     await waitFor(() => expect(result.current.data).toBe(99));
   });
 
-  it("ignores writes to tables it did not declare", () => {
+  it("ignores writes to tables it did not declare", async () => {
     const storage = new InMemoryStorageAdapter();
     void storage.initialize();
     writeCache(storage, 1);
@@ -706,9 +710,10 @@ describe("useCachedResource — bus-driven reload must not blank the screen", ()
     act(() => storage.emitChange("some_other_table"));
 
     expect(result.current.data).toBe(1);
+    await settle();
   });
 
-  it("registers no subscription when `tables` is omitted", () => {
+  it("registers no subscription when `tables` is omitted", async () => {
     const storage = new InMemoryStorageAdapter();
     void storage.initialize();
     const adapters = makeAdapters(new InMemoryApiAdapter(), storage);
@@ -718,6 +723,7 @@ describe("useCachedResource — bus-driven reload must not blank the screen", ()
     });
 
     expect(storage.changeSubscriberCount()).toBe(0);
+    await settle();
   });
 });
 
@@ -1167,5 +1173,71 @@ describe("useCachedResource — closing (enabled→false) mid-fetch — close is
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(result.current.data).toBe(42);
     expect(result.current.isRefreshing).toBe(false);
+  });
+});
+
+describe("exercise names and the language (PER-246)", () => {
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  function open(
+    exerciseNames: CachedResourceConfig<string>["exerciseNames"],
+    enabled = true,
+  ) {
+    let saved = "Back Squat";
+    const fetcher = jest.fn(async () => ok("Kniebeuge"));
+    const config: CachedResourceConfig<string> = {
+      read: () => ({ value: saved, isStale: false }),
+      fetcher,
+      write: (_storage, _userId, value) => {
+        saved = value;
+      },
+      ...(exerciseNames ? { exerciseNames } : {}),
+    };
+    const hook = renderHook(
+      (p: { enabled: boolean }) =>
+        useCachedResource({ ...config, enabled: p.enabled }),
+      {
+        initialProps: { enabled },
+        wrapper: wrap(
+          makeAdapters(new InMemoryApiAdapter(), new InMemoryStorageAdapter()),
+        ),
+      },
+    );
+    return { ...hook, fetcher, save: (v: string) => (saved = v) };
+  }
+
+  it("reads saved names again without a request", async () => {
+    const { result, fetcher, save } = open("saved");
+    await waitFor(() => expect(result.current.data).toBe("Back Squat"));
+    save("Kniebeuge");
+    act(() => setCurrentLanguage("de"));
+    await waitFor(() => expect(result.current.data).toBe("Kniebeuge"));
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("asks the server once for names only it can translate", async () => {
+    const { result, fetcher } = open("server");
+    await waitFor(() => expect(result.current.data).toBe("Back Squat"));
+    act(() => setCurrentLanguage("de"));
+    await waitFor(() => expect(result.current.data).toBe("Kniebeuge"));
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits until a closed sheet opens", async () => {
+    const { result, fetcher, rerender } = open("server", false);
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(fetcher).not.toHaveBeenCalled();
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.data).toBe("Kniebeuge"));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing for a resource without names", async () => {
+    const { fetcher } = open(undefined);
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });

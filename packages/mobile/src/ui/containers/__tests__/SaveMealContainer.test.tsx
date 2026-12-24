@@ -14,6 +14,8 @@ import { localDayISO } from "@/shared/utils";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { SaveMealPresenterProps } from "@/ui/presenters/SaveMealPresenter";
 import { SaveMealContainer } from "../SaveMealContainer";
+import { settle } from "../../../../__tests__/test-utils";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const mockProbe: { last: SaveMealPresenterProps | null } = { last: null };
 jest.mock("@/ui/presenters/SaveMealPresenter", () => ({
@@ -146,7 +148,7 @@ describe("SaveMealContainer", () => {
     mockRouterBack.mockClear();
   });
 
-  it("renders today's and yesterday's logged entries as labeled, unselected rows", () => {
+  it("renders today's and yesterday's logged entries as labeled, unselected rows", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([food]);
     const todayIso = localDayISO();
@@ -196,9 +198,10 @@ describe("SaveMealContainer", () => {
         selected: false,
       },
     ]);
+    await settle();
   });
 
-  it("resolves recipe-referenced entries and excludes ref-less ones (saved-meal logs, custom entries)", () => {
+  it("resolves recipe-referenced entries and excludes ref-less ones (saved-meal logs, custom entries)", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheRecipe(USER, {
       id: "r1",
@@ -255,9 +258,10 @@ describe("SaveMealContainer", () => {
     expect(mockProbe.last?.rows[0]?.label).toBe(
       "Today · Lunch — Protein oats · 420 kcal",
     );
+    await settle();
   });
 
-  it("shows no rows when neither day has any logged entries", () => {
+  it("shows no rows when neither day has any logged entries", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -265,9 +269,10 @@ describe("SaveMealContainer", () => {
       </Wrapper>,
     );
     expect(mockProbe.last?.rows).toEqual([]);
+    await settle();
   });
 
-  it("toggling a row flips its selected state", () => {
+  it("toggling a row flips its selected state", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([food]);
     const todayIso = localDayISO();
@@ -292,9 +297,10 @@ describe("SaveMealContainer", () => {
 
     act(() => mockProbe.last!.onToggleRow("e1"));
     expect(mockProbe.last?.rows[0]?.selected).toBe(false);
+    await settle();
   });
 
-  it("canSave requires both a non-empty name and at least one selected row", () => {
+  it("canSave requires both a non-empty name and at least one selected row", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([food]);
     const todayIso = localDayISO();
@@ -322,9 +328,10 @@ describe("SaveMealContainer", () => {
 
     act(() => mockProbe.last!.onNameChange(""));
     expect(mockProbe.last?.canSave).toBe(false); // name cleared
+    await settle();
   });
 
-  it("ids passed in from a meal's ⋯ menu tick only rows on screen; none on screen can't save (Inspector Brad #550)", () => {
+  it("ids passed in from a meal's ⋯ menu tick only rows on screen; none on screen can't save (Inspector Brad #550)", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([food]);
     const todayIso = localDayISO();
@@ -353,6 +360,7 @@ describe("SaveMealContainer", () => {
     expect(mockProbe.last?.canSave).toBe(true);
     expect(mockProbe.last?.rows[0]?.selected).toBe(true);
     mockSearchParams = {};
+    await settle();
   });
 
   it("Save builds items from the ticked entries and routes back on success", async () => {
@@ -409,6 +417,33 @@ describe("SaveMealContainer", () => {
     expect(mockRouterBack).toHaveBeenCalledTimes(1);
   });
 
+  it("left while saving: doesn't leave the page opened next", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFoods([food]);
+    const todayIso = localDayISO();
+    storage.cacheFuelToday(USER, todayIso, {
+      ...emptyFuelToday(todayIso),
+      entriesBySlot: {
+        breakfast: [buildEntry({ id: "e1" })],
+        lunch: [],
+        snack: [],
+        dinner: [],
+      },
+    });
+    const view = render(
+      <Wrapper adapters={adapters}>
+        <SaveMealContainer />
+      </Wrapper>,
+    );
+    act(() => mockProbe.last!.onNameChange("Combo meal"));
+    act(() => mockProbe.last!.onToggleRow("e1"));
+    act(() => void mockProbe.last!.onSave());
+    view.unmount();
+    await settleDelay(50);
+    expect(storage.getCachedMeals(USER)).toHaveLength(1);
+    expect(mockRouterBack).not.toHaveBeenCalled();
+  });
+
   it("Save is a no-op while canSave is false", async () => {
     const { adapters, storage } = makeAdapters();
     const spy = jest.spyOn(storage, "cacheMeal");
@@ -424,7 +459,7 @@ describe("SaveMealContainer", () => {
     expect(mockRouterBack).not.toHaveBeenCalled();
   });
 
-  it("Back routes back", () => {
+  it("Back routes back", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -433,5 +468,6 @@ describe("SaveMealContainer", () => {
     );
     mockProbe.last!.onBack();
     expect(mockRouterBack).toHaveBeenCalledTimes(1);
+    await settle();
   });
 });

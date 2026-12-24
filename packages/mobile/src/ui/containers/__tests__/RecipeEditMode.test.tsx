@@ -10,6 +10,7 @@ import { useRecipeDraft } from "@/state/recipe-draft";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { RecipeCreatePresenterProps } from "@/ui/presenters/RecipeCreatePresenter";
 import { RecipeCreateContainer } from "../RecipeCreateContainer";
+import { settle } from "../../../../__tests__/test-utils";
 
 /**
  * Edit recipe: the create form in edit mode (`editing`). Same rows, same
@@ -175,7 +176,7 @@ describe("RecipeCreateContainer — edit mode", () => {
     useRecipeDraft.getState().clear();
   });
 
-  it("opens the same form seeded from the stored recipe, in order", () => {
+  it("opens the same form seeded from the stored recipe, in order", async () => {
     // A leftover import seed must not leak into an edit.
     useRecipeDraft.getState().setSeed({
       title: "Seeded soup",
@@ -200,6 +201,7 @@ describe("RecipeCreateContainer — edit mode", () => {
     // Unchanged list: the stored (imported) total, per serving.
     expect(p.macroTotal.kcal).toBe(450);
     expect(p.canSave).toBe(true);
+    await settle();
   });
 
   it("re-totals once the list changes, and saves the whole recipe with PUT", async () => {
@@ -247,10 +249,11 @@ describe("RecipeCreateContainer — edit mode", () => {
     expect(body.ingredients).toHaveLength(2);
   });
 
-  it("removing every ingredient can't be saved (the same rule as create)", () => {
+  it("removing every ingredient can't be saved (the same rule as create)", async () => {
     renderEdit();
     const ids = mockProbe.last!.rows.map((r) => r.id);
     act(() => ids.forEach((id) => mockProbe.last!.onRemoveRow(id)));
     expect(mockProbe.last!.canSave).toBe(false);
+    await settle();
   });
 });

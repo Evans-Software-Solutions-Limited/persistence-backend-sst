@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   FuelTargetsPresenter,
@@ -52,6 +52,7 @@ function makeProps(
   return {
     isLoadingInitial: false,
     isSaving: false,
+    hasChanges: true,
     errorMessage: null,
     onCancel: jest.fn(),
     onSave: jest.fn(),
@@ -112,12 +113,12 @@ describe("FuelTargetsPresenter", () => {
     expect(getByTestId("fuel-targets-kcal").props.children).toBe("—");
   });
 
-  it("fires onCancel when Cancel is pressed", () => {
+  it("goes back without saving from the header", () => {
     const onCancel = jest.fn();
     const { getByTestId } = renderWithTheme(
       <FuelTargetsPresenter {...makeProps({ onCancel })} />,
     );
-    fireEvent.press(getByTestId("fuel-targets-cancel"));
+    fireEvent.press(getByTestId("fuel-targets-back"));
     expect(onCancel).toHaveBeenCalled();
   });
 
@@ -128,6 +129,22 @@ describe("FuelTargetsPresenter", () => {
     );
     fireEvent.press(getByTestId("fuel-targets-save"));
     expect(onSave).toHaveBeenCalled();
+  });
+
+  it("FA10: Save sits at the bottom and shows only once something changed", () => {
+    const before = renderWithTheme(
+      <FuelTargetsPresenter {...makeProps({ hasChanges: false })} />,
+    );
+    expect(before.queryByTestId("fuel-targets-save")).toBeNull();
+    expect(before.getByText("Set targets")).toBeTruthy();
+    before.unmount();
+
+    const after = renderWithTheme(<FuelTargetsPresenter {...makeProps()} />);
+    expect(
+      within(after.getByTestId("fuel-targets-save-bar")).getByText(
+        "Save targets",
+      ),
+    ).toBeTruthy();
   });
 
   it("disables Save while saving", () => {

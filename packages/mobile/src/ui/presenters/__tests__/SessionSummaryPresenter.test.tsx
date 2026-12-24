@@ -386,6 +386,21 @@ describe("Trained together", () => {
     expect(q.getByText("With Brad")).toBeTruthy();
     expect(q.getByText("Lower Body B · Online · 52 min")).toBeTruthy();
   });
+
+  it("draws your own photo, then your initial if it breaks, and a person icon with no name (PER-256)", () => {
+    const own = (self: string) => ({
+      together: { self, names: ["Brad"], connection: "Online" as const },
+      ownAvatarUrl: "https://x.test/m.jpg",
+    });
+    const q = renderSummary(own("Mia Osei"));
+    expect(q.queryByText("M")).toBeNull();
+    fireEvent(q.getByTestId("image"), "error");
+    expect(q.getByText("M")).toBeTruthy();
+    q.unmount();
+    const nameless = renderSummary(own(""));
+    fireEvent(nameless.getByTestId("image"), "error");
+    expect(nameless.getByTestId("together-avatar-icon")).toBeTruthy();
+  });
 });
 
 describe("navigation", () => {
@@ -563,9 +578,7 @@ describe("brand and share", () => {
 describe("opened from History (Y2b, PER-141)", () => {
   it("names the workout in the top bar and closes instead of Continue", () => {
     const q = renderSummary({ onContinue: undefined, title: "Upper A" });
-    expect(q.getByTestId("session-summary-title").props.children).toBe(
-      "Upper A",
-    );
+    expect(q.getByRole("header", { name: "Upper A" })).toBeTruthy();
     expect(q.queryByTestId("summary-continue")).toBeNull();
     fireEvent.press(q.getByTestId("summary-details"));
     expect(handlers.onDetails).toHaveBeenCalled();
@@ -575,7 +588,7 @@ describe("opened from History (Y2b, PER-141)", () => {
 
   it("keeps the finish flow unchanged without a title", () => {
     const q = renderSummary();
-    expect(q.queryByTestId("session-summary-title")).toBeNull();
+    expect(q.queryByRole("header", { name: "Upper A" })).toBeNull();
     expect(q.getByTestId("summary-continue")).toBeTruthy();
   });
 });

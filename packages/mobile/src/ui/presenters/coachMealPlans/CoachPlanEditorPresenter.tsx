@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -13,7 +14,6 @@ import type {
 } from "@/domain/services/nutritionPlans.service";
 import { Btn } from "@/ui/components/foundation";
 import {
-  BackLink,
   EditedElsewhere,
   FieldInput,
   FieldLabel,
@@ -21,6 +21,8 @@ import {
   Note,
 } from "@/ui/presenters/coachForms/kit";
 import { PlanTargetSummaryPresenter } from "@/ui/presenters/fuel/plans/PlanTargetSummaryPresenter";
+import { useT } from "@/ui/hooks/useT";
+import { wrapRow } from "@/shared/utils/fitWord";
 
 export type EditorItemView = {
   id: string;
@@ -80,6 +82,7 @@ function Stepper(p: {
   onMore: () => void;
   testID: string;
 }) {
+  const t = useT();
   const btn = (text: string, onPress: () => void, a11y: string, id: string) => (
     <Pressable
       onPress={onPress}
@@ -103,7 +106,12 @@ function Stepper(p: {
   );
   return (
     <View flexDirection="row" alignItems="center" gap={4}>
-      {btn("−", p.onLess, `Less ${p.label}`, `${p.testID}-less`)}
+      {btn(
+        "−",
+        p.onLess,
+        t("coach:plans.less", { name: p.label }),
+        `${p.testID}-less`,
+      )}
       <Text
         fontFamily="$mono"
         fontSize={12.5}
@@ -113,7 +121,12 @@ function Stepper(p: {
       >
         {p.portion}
       </Text>
-      {btn("+", p.onMore, `More ${p.label}`, `${p.testID}-more`)}
+      {btn(
+        "+",
+        p.onMore,
+        t("coach:plans.more", { name: p.label }),
+        `${p.testID}-more`,
+      )}
     </View>
   );
 }
@@ -124,27 +137,28 @@ function Stepper(p: {
  * (Brad, 15 Dec 2026: the safe area wasn't respected).
  */
 export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-plan-editor">
+    <ScreenShell
+      template="pushed"
+      title={p.isNew ? t("coach:plans.newPlan") : t("coach:plans.editMealPlan")}
+      onBack={p.onBack}
+      backLabel={t("coach:plans.backTo", { name: p.backLabel })}
+      testID="coach-plan-editor"
+    >
       {/* Save is pinned below the scroll: the avoider lifts both above the
           keyboard, and the scroll keeps the focused field above Save. */}
       <KeyboardAvoider style={{ flex: 1 }} testID="coach-plan-keyboard">
         <KeyboardAwareScroll
           bottomOffset={clearFooter(72 + insets.bottom)}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 12,
+            paddingBottom: 40,
+          }}
           keyboardShouldPersistTaps="handled"
         >
-          <BackLink label={p.backLabel} onPress={p.onBack} />
-          <Text
-            fontFamily="$heading"
-            fontWeight="700"
-            fontSize={24}
-            color="$text"
-            marginTop={8}
-          >
-            {p.isNew ? "New meal plan" : "Edit meal plan"}
-          </Text>
           {p.clientLine ? (
             <Text
               fontFamily="$body"
@@ -157,8 +171,7 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
           ) : null}
           {!p.online ? (
             <Note testID="coach-plan-offline">
-              You’re offline. Your changes are saved on this phone and send when
-              you’re back.
+              {t("coach:plans.offlineEdits")}
             </Note>
           ) : null}
           {p.conflict ? (
@@ -169,12 +182,12 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
           ) : null}
           {p.error ? <Note testID="coach-plan-error">{p.error}</Note> : null}
 
-          <FieldLabel>Plan name</FieldLabel>
+          <FieldLabel>{t("coach:plans.planName")}</FieldLabel>
           <FieldInput
             value={p.name}
             onChangeText={p.onName}
-            accessibilityLabel="Plan name"
-            placeholder="e.g. Lean bulk · Training day"
+            accessibilityLabel={t("coach:plans.planName")}
+            placeholder={t("coach:plans.planNameExample")}
             testID="coach-plan-name"
           />
           {p.nameError ? (
@@ -206,7 +219,10 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
                 <Pressable
                   onPress={() => p.onToggleMeal(m.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${m.open ? "Collapse" : "Expand"} ${m.name}`}
+                  accessibilityLabel={t(
+                    m.open ? "coach:plans.collapse" : "coach:plans.expand",
+                    { name: m.name },
+                  )}
                   accessibilityState={{ expanded: m.open }}
                   testID={`coach-plan-meal-toggle-${m.id}`}
                 >
@@ -218,7 +234,7 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
                       fontSize={15}
                       color="$text"
                     >
-                      {m.name || "Unnamed meal"}
+                      {m.name || t("coach:plans.unnamedMeal")}
                     </Text>
                     <Text fontFamily="$mono" fontSize={12.5} color="$text2">
                       {m.kcal}
@@ -241,7 +257,7 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
                     <FieldInput
                       value={m.name}
                       onChangeText={(t) => p.onMealName(m.id, t)}
-                      accessibilityLabel="Meal name"
+                      accessibilityLabel={t("coach:plans.mealName")}
                       testID={`coach-plan-meal-name-${m.id}`}
                     />
                     {m.error ? (
@@ -256,7 +272,7 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
                         color="$text3"
                         marginTop={8}
                       >
-                        Nothing in this meal yet.
+                        {t("coach:plans.emptyMeal")}
                       </Text>
                     ) : null}
                     {m.items.map((it) => (
@@ -301,7 +317,9 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
                         <Pressable
                           onPress={() => p.onRemoveItem(m.id, it.id)}
                           accessibilityRole="button"
-                          accessibilityLabel={`Remove ${it.name}`}
+                          accessibilityLabel={t("coach:plans.remove", {
+                            name: it.name,
+                          })}
                           hitSlop={8}
                           testID={`coach-plan-remove-${it.id}`}
                         >
@@ -311,19 +329,19 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
                         </Pressable>
                       </View>
                     ))}
-                    <View flexDirection="row" gap={16}>
+                    <View flexDirection="row" gap={16} {...wrapRow()}>
                       <LinkButton
                         onPress={() => p.onAddTo(m.id)}
                         testID={`coach-plan-add-${m.id}`}
                       >
-                        + Add food
+                        {t("coach:plans.addFood")}
                       </LinkButton>
                       {p.meals.length > 1 ? (
                         <LinkButton
                           onPress={() => p.onRemoveMeal(m.id)}
                           testID={`coach-plan-remove-meal-${m.id}`}
                         >
-                          Remove meal
+                          {t("coach:plans.removeMeal")}
                         </LinkButton>
                       ) : null}
                     </View>
@@ -350,7 +368,7 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
               onPress={p.onAddMeal}
               testID="coach-plan-add-meal"
             >
-              Add a meal
+              {t("coach:plans.addMeal")}
             </Btn>
           </View>
         </KeyboardAwareScroll>
@@ -373,6 +391,6 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
           </Btn>
         </View>
       </KeyboardAvoider>
-    </View>
+    </ScreenShell>
   );
 }

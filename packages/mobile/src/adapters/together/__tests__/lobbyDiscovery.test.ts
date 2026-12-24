@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { randomBytes } from "node:crypto";
 import {
   TogetherLobbyBrowser,
@@ -11,6 +10,7 @@ import {
   signSummary,
   FRIENDS_STEP_DEADLINE,
   NATIVE_CONNECT_DEADLINE,
+  PROBE_RETRY_MS,
   REFRESH_MARGIN,
   SUMMARY_TTL,
 } from "../lobbyDiscovery";
@@ -215,7 +215,7 @@ describe("bounded anonymous network browser lifecycle", () => {
   const connect = (peerId = "peer") =>
     emit({ type: "connected", peerId, incoming: false });
   it("bounds total observed endpoints and never retries duplicate/lost advertisements", async () => {
-    await browser.start();
+    await browser.start("person");
     emit({ type: "discovered", endpointId: "invalid", lobbyId: "invalid" });
     for (let i = 0; i < 65; i++) discover(String(i));
     discover("0");
@@ -230,7 +230,7 @@ describe("bounded anonymous network browser lifecycle", () => {
     expect(native.connect).toHaveBeenCalledTimes(64);
   });
   it("does not advance until disconnect completes and rejects unrequested incoming sockets", async () => {
-    await browser.start();
+    await browser.start("person");
     discover();
     discover("two");
     connect();
@@ -252,34 +252,54 @@ describe("bounded anonymous network browser lifecycle", () => {
     expect(native.disconnect).toHaveBeenCalledWith("incoming");
     emit({ type: "frame", peerId: "unknown", frame: "bad" });
   });
-  it.each(["start", "connect", "disconnect", "event", "lost"])(
+  it.each(["start", "disconnect", "event"])(
     "reports %s failures and stops without leaking identity",
     async (kind) => {
       if (kind === "start") {
         jest
           .mocked(native.startDiscovery)
           .mockRejectedValueOnce(new Error("permission"));
-        await expect(browser.start()).rejects.toThrow("permission");
+        await expect(browser.start("person")).rejects.toThrow("permission");
         return;
       }
-      await browser.start();
-      if (kind === "connect")
-        jest.mocked(native.connect).mockRejectedValueOnce(new Error("lost"));
+      await browser.start("person");
       discover();
-      if (kind !== "connect" && kind !== "lost") connect();
+      connect();
       if (kind === "disconnect") {
         jest.mocked(native.disconnect).mockRejectedValueOnce(new Error("lost"));
         emit({ type: "frame", peerId: "peer", frame: "{}" });
       }
       if (kind === "event") emit({ type: "error", code: "permission" });
-      if (kind === "lost") emit({ type: "lost", endpointId: "one" });
       await settle();
       expect(native.stop).toHaveBeenCalled();
       expect(errors).toHaveBeenCalledTimes(1);
     },
   );
+  it("a probe that opened carries on when its connect promise rejects late", async () => {
+    let reject!: (error: Error) => void;
+    jest
+      .mocked(native.connect)
+      .mockImplementationOnce(() => new Promise((_, no) => (reject = no)));
+    await browser.start("person");
+    discover();
+    connect();
+    reject(new Error("connect_failed"));
+    await settle();
+    const challenge = JSON.parse(
+      jest.mocked(native.send).mock.calls.at(-1)![1],
+    ).nonce;
+    emit({
+      type: "frame",
+      peerId: "peer",
+      frame: signSummary(pin, identity, "Still here", 1, challenge, now),
+    });
+    await settle();
+    expect(changes).toHaveBeenLastCalledWith([
+      expect.objectContaining({ workoutName: "Still here" }),
+    ]);
+  });
   it("losing a connected probe preserves verified hosts and safely advances after disconnect", async () => {
-    await browser.start();
+    await browser.start("person");
     discover("verified");
     discover("lost");
     discover("next");
@@ -347,7 +367,7 @@ describe("bounded anonymous network browser lifecycle", () => {
       onChange: changes,
       onError: errors,
     });
-    await browser.start();
+    await browser.start("person");
     discover("one");
     connect("p1");
     const reply = (peerId: string) =>
@@ -406,7 +426,7 @@ describe("bounded anonymous network browser lifecycle", () => {
       onChange: changes,
       onError: errors,
     });
-    await browser.start();
+    await browser.start("person");
     const other = { ...pin, sessionId: id(4) };
     const reply = (peerId: string, who: typeof pin, name: string) =>
       emit({
@@ -452,6 +472,8 @@ describe("bounded anonymous network browser lifecycle", () => {
     expect(changes).toHaveBeenLastCalledWith([
       expect.objectContaining({ workoutName: "Host B" }),
     ]);
+    // A is gone for good; without this it would be tried again in 3 s.
+    emit({ type: "lost", endpointId: "a" });
     // B's refresh times out: B is dropped, but its socket may still connect,
     // so the slot stays reserved and a newly found host C waits.
     jest.advanceTimersByTime(5000);
@@ -461,11 +483,15 @@ describe("bounded anonymous network browser lifecycle", () => {
     emit({ type: "discovered", endpointId: "c", lobbyId: pin.sessionId });
     await settle();
     expect(native.connect).toHaveBeenCalledTimes(4);
-    // B's late connection is dropped, never bound to C's probe, and frees the slot.
+    // B's late connection is B's, never C's: B is probed over it and listed
+    // again (a slow radio, not a missing host), then C gets the slot.
     connect("late-b");
+    reply("late-b", other, "Host B");
     await settle();
-    expect(native.disconnect).toHaveBeenLastCalledWith("late-b");
-    expect(native.send).not.toHaveBeenCalledWith("late-b", expect.anything());
+    expect(changes).toHaveBeenLastCalledWith([
+      expect.objectContaining({ workoutName: "Host B" }),
+    ]);
+    emit({ type: "lost", endpointId: "b" });
     expect(native.connect).toHaveBeenCalledTimes(5);
     expect(native.connect).toHaveBeenLastCalledWith("c");
     connect("pc");
@@ -492,6 +518,7 @@ describe("bounded anonymous network browser lifecycle", () => {
     emit({ type: "disconnected", peerId: "c-sock" });
     await settle();
     expect(changes).toHaveBeenLastCalledWith([]);
+    emit({ type: "lost", endpointId: "c" });
     expect(native.connect).toHaveBeenCalledTimes(7);
     expect(native.connect).toHaveBeenLastCalledWith("d");
     expect(errors).not.toHaveBeenCalled();
@@ -513,9 +540,9 @@ describe("bounded anonymous network browser lifecycle", () => {
     await settle();
     expect(native.connect).toHaveBeenCalledTimes(9);
     expect(native.connect).toHaveBeenLastCalledWith("e");
-    // Without any late event the slot frees itself at the native deadline.
+    // A host that never answers its first probe does not end the search either.
     jest.advanceTimersByTime(5000);
-    expect(errors).toHaveBeenCalledWith("unreachable-host");
+    expect(errors).not.toHaveBeenCalled();
   });
   it("a reserved slot frees itself at the native connect deadline when nothing is heard", async () => {
     let clock = now;
@@ -528,7 +555,7 @@ describe("bounded anonymous network browser lifecycle", () => {
       onChange: changes,
       onError: errors,
     });
-    await browser.start();
+    await browser.start("person");
     discover("a");
     connect("pa");
     emit({
@@ -560,20 +587,289 @@ describe("bounded anonymous network browser lifecycle", () => {
     expect(errors).not.toHaveBeenCalled();
     expect(native.stop).toHaveBeenCalledTimes(1);
   });
-  it("losing an unbound probe stops the generation so a late connection cannot become the next host", async () => {
-    await browser.start();
+  it("a late connection from a lost host is closed, never bound to the next host, and the search goes on", async () => {
+    await browser.start("person");
     discover("lost");
     discover("next");
     emit({ type: "lost", endpointId: "lost" });
     await settle();
-    connect("late-peer");
-    expect(errors).toHaveBeenCalledWith("unreachable-host");
-    expect(native.stop).toHaveBeenCalledTimes(1);
     expect(native.connect).toHaveBeenCalledTimes(1);
+    connect("late-peer");
+    await settle();
+    expect(native.disconnect).toHaveBeenCalledWith("late-peer");
     expect(native.send).not.toHaveBeenCalled();
+    expect(native.connect).toHaveBeenLastCalledWith("next");
+    expect(errors).not.toHaveBeenCalled();
+    expect(native.stop).not.toHaveBeenCalled();
+  });
+  it("a host that cannot be reached is reported once and tried again while the search runs (PER-249)", async () => {
+    const unreachable = jest.fn();
+    await browser.stop();
+    browser = new TogetherLobbyBrowser({
+      native,
+      trustedKeys,
+      randomBytes,
+      now: () => now,
+      onChange: changes,
+      onError: errors,
+      onUnreachable: unreachable,
+    });
+    await browser.start("person");
+    jest.mocked(native.connect).mockRejectedValueOnce(new Error("radio"));
+    discover();
+    await settle();
+    expect(errors).not.toHaveBeenCalled();
+    expect(native.connect).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(PROBE_RETRY_MS);
+    expect(native.connect).toHaveBeenCalledTimes(2);
+    connect();
+    reply("peer");
+    expect(changes).toHaveBeenLastCalledWith([
+      expect.objectContaining({ workoutName: "Strength" }),
+    ]);
+    expect(unreachable).toHaveBeenCalledTimes(1);
+  });
+  const reply = (peerId: string, who = pin, clock = now, members = 1) =>
+    emit({
+      type: "frame",
+      peerId,
+      frame: signSummary(
+        who,
+        identity,
+        "Strength",
+        members,
+        JSON.parse(jest.mocked(native.send).mock.calls.at(-1)![1]).nonce,
+        clock,
+      ),
+    });
+  describe("the connection a join takes over (PER-249)", () => {
+    const other = { ...pin, sessionId: id(4) };
+    it("keeps the found host's connection open, refreshes over it, and hands it over with discovery still running", async () => {
+      let clock = now;
+      await browser.stop();
+      jest.mocked(native.stop).mockClear();
+      browser = new TogetherLobbyBrowser({
+        native,
+        trustedKeys,
+        randomBytes,
+        now: () => clock,
+        onChange: changes,
+        onError: errors,
+      });
+      await browser.start("person");
+      expect(browser.handOver()).toBeUndefined();
+      discover();
+      connect();
+      reply("peer");
+      await settle();
+      expect(native.disconnect).not.toHaveBeenCalled();
+      browser.select(pin.sessionId);
+      // The refresh goes over the open connection, which also keeps it alive.
+      clock += SUMMARY_TTL - REFRESH_MARGIN;
+      jest.advanceTimersByTime(1000);
+      expect(native.connect).toHaveBeenCalledTimes(1);
+      expect(native.send).toHaveBeenCalledTimes(2);
+      // Not while a reply is on its way: it would land in the join's channel.
+      expect(browser.handOver()).toBeUndefined();
+      let idle = false;
+      const waiting = browser.whenIdle().then(() => (idle = true));
+      await settle();
+      expect(idle).toBe(false);
+      reply("peer", pin, clock);
+      await waiting;
+      expect(browser.handOver()).toEqual({
+        endpointIds: ["one"],
+        peerId: "peer",
+      });
+      // The native side belongs to the join: this search no longer stops it.
+      await browser.stop();
+      expect(native.stop).not.toHaveBeenCalled();
+      expect(native.connect).toHaveBeenCalledTimes(1);
+    });
+    it("hands over the endpoint alone when an older host closed the connection after its summary", async () => {
+      await browser.start("person");
+      discover();
+      connect();
+      reply("peer");
+      emit({ type: "error", peerId: "peer", code: "read_failed" });
+      emit({ type: "disconnected", peerId: "peer" });
+      browser.select(pin.sessionId);
+      await browser.whenIdle();
+      expect(browser.handOver()).toEqual({ endpointIds: ["one"] });
+      expect(errors).not.toHaveBeenCalled();
+    });
+    it("a connection that ends as it is refreshed is replaced by a new one", async () => {
+      let clock = now;
+      await browser.stop();
+      browser = new TogetherLobbyBrowser({
+        native,
+        trustedKeys,
+        randomBytes,
+        now: () => clock,
+        onChange: changes,
+        onError: errors,
+      });
+      await browser.start("person");
+      discover();
+      connect();
+      reply("peer");
+      clock += SUMMARY_TTL - REFRESH_MARGIN;
+      jest.advanceTimersByTime(1000);
+      emit({ type: "error", peerId: "peer", code: "read_failed" });
+      emit({ type: "disconnected", peerId: "peer" });
+      await settle();
+      expect(native.connect).toHaveBeenCalledTimes(2);
+      connect("again");
+      reply("again", pin, clock);
+      expect(changes).toHaveBeenLastCalledWith([
+        expect.objectContaining({ workoutName: "Strength" }),
+      ]);
+    });
+    it("picking a session closes another host's connection and ignores other hosts; a full host's is never kept", async () => {
+      await browser.start("person");
+      discover("one");
+      connect("p1");
+      reply("p1");
+      emit({ type: "discovered", endpointId: "two", lobbyId: other.sessionId });
+      await settle();
+      expect(native.disconnect).toHaveBeenCalledWith("p1");
+      connect("p2");
+      reply("p2", other);
+      browser.select(pin.sessionId);
+      await settle();
+      expect(native.disconnect).toHaveBeenCalledWith("p2");
+      emit({ type: "discovered", endpointId: "three", lobbyId: id(9) });
+      expect(native.connect).toHaveBeenCalledTimes(2);
+      expect(browser.handOver()).toEqual({ endpointIds: ["one"] });
+
+      await browser.stop();
+      await browser.start("person");
+      emit({ type: "discovered", endpointId: "full", lobbyId: pin.sessionId });
+      connect("p4");
+      reply("p4", pin, now, 4);
+      expect(native.disconnect).toHaveBeenLastCalledWith("p4");
+    });
+    describe("once a session is picked, no other host is probed (Inspector, #701)", () => {
+      const refuse = () =>
+        jest
+          .mocked(native.connect)
+          .mockRejectedValueOnce(new Error("connect_failed"));
+      const found = (endpointId: string, lobbyId: string) =>
+        emit({ type: "discovered", endpointId, lobbyId });
+      /** Host A ("one") verified, with its connection kept. */
+      const holdA = async () => {
+        discover("one");
+        await settle();
+        connect("pa");
+        reply("pa");
+        await settle();
+      };
+      it("a stale host's retry leaves the picked host's connection open for the join", async () => {
+        await browser.start("person");
+        refuse();
+        found("two", other.sessionId);
+        await settle();
+        await holdA();
+        browser.select(pin.sessionId);
+        jest.mocked(native.connect).mockClear();
+        jest.advanceTimersByTime(PROBE_RETRY_MS * 3);
+        await settle();
+        expect(native.connect).not.toHaveBeenCalled();
+        expect(native.disconnect).not.toHaveBeenCalled();
+        expect(browser.handOver()).toEqual({
+          endpointIds: ["one"],
+          peerId: "pa",
+        });
+      });
+      it("the picked host's own retry still runs", async () => {
+        await browser.start("person");
+        refuse();
+        discover("one");
+        await settle();
+        browser.select(pin.sessionId);
+        jest.advanceTimersByTime(PROBE_RETRY_MS);
+        expect(native.connect).toHaveBeenCalledTimes(2);
+        connect("pa");
+        reply("pa");
+        await settle();
+        expect(browser.handOver()).toEqual({
+          endpointIds: ["one"],
+          peerId: "pa",
+        });
+      });
+      it("another host's slow connection is closed when it opens, not probed", async () => {
+        await browser.start("person");
+        discover("one");
+        found("two", other.sessionId);
+        connect("pa");
+        reply("pa", pin, now);
+        await settle();
+        expect(native.connect).toHaveBeenLastCalledWith("two");
+        jest.advanceTimersByTime(5000);
+        browser.select(pin.sessionId);
+        jest.mocked(native.send).mockClear();
+        connect("pb");
+        await settle();
+        expect(native.send).not.toHaveBeenCalled();
+        expect(native.disconnect).toHaveBeenLastCalledWith("pb");
+        expect(browser.handOver()).toEqual({ endpointIds: ["one"] });
+      });
+      it("another host still connecting is closed when it opens, not probed", async () => {
+        await browser.start("person");
+        found("two", other.sessionId);
+        browser.select(pin.sessionId);
+        connect("pb");
+        await settle();
+        expect(native.send).not.toHaveBeenCalled();
+        expect(native.disconnect).toHaveBeenCalledWith("pb");
+      });
+      it("a host waiting for the partner list is not probed again when it loads", async () => {
+        let load!: (ids: string[]) => void;
+        browser = new TogetherLobbyBrowser({
+          native,
+          trustedKeys,
+          randomBytes,
+          now: () => now,
+          onChange: changes,
+          onError: errors,
+          friends: {
+            ids: () => new Promise((resolve) => (load = resolve)),
+            proof: async () => null,
+          },
+        });
+        await browser.start("person");
+        found("two", other.sessionId);
+        connect("pb");
+        const sent = JSON.parse(
+          jest.mocked(native.send).mock.calls.at(-1)![1],
+        ).nonce;
+        emit({ type: "frame", peerId: "pb", frame: friendsHint(sent, id(1)) });
+        await settle();
+        await holdA();
+        browser.select(pin.sessionId);
+        jest.mocked(native.connect).mockClear();
+        load([id(1)]);
+        await settle();
+        expect(native.connect).not.toHaveBeenCalled();
+        expect(browser.handOver()).toEqual({
+          endpointIds: ["one"],
+          peerId: "pa",
+        });
+      });
+    });
+    it("a probe of another host still running when a session is picked is closed when it answers", async () => {
+      await browser.start("person");
+      emit({ type: "discovered", endpointId: "two", lobbyId: other.sessionId });
+      connect("p2");
+      browser.select(pin.sessionId);
+      reply("p2", other);
+      await settle();
+      expect(native.disconnect).toHaveBeenCalledWith("p2");
+      expect(browser.handOver()).toBeUndefined();
+    });
   });
   it("serial stop is idempotent and late native events are inert", async () => {
-    await browser.start();
+    await browser.start("person");
     discover();
     connect();
     await Promise.all([browser.stop(), browser.stop()]);
@@ -582,7 +878,7 @@ describe("bounded anonymous network browser lifecycle", () => {
     expect(native.stop).toHaveBeenCalledTimes(1);
   });
   it("handles rejected unexpected-socket disconnect and native stop without unhandled work", async () => {
-    await browser.start();
+    await browser.start("person");
     jest
       .mocked(native.disconnect)
       .mockRejectedValueOnce(new Error("disconnect"));
@@ -593,7 +889,7 @@ describe("bounded anonymous network browser lifecycle", () => {
     expect(native.stop).toHaveBeenCalledTimes(1);
   });
   it("ignores a late connect rejection after cancellation", async () => {
-    await browser.start();
+    await browser.start("person");
     let reject!: (error: Error) => void;
     jest.mocked(native.connect).mockImplementationOnce(
       () =>
@@ -608,7 +904,7 @@ describe("bounded anonymous network browser lifecycle", () => {
     expect(errors).not.toHaveBeenCalled();
   });
   it("continues private-then-open discovery through Android EOF and ignores late old peer errors", async () => {
-    await browser.start();
+    await browser.start("person");
     discover("private");
     discover("open");
     connect("private-peer");
@@ -636,7 +932,7 @@ describe("bounded anonymous network browser lifecycle", () => {
     expect(native.stop).not.toHaveBeenCalled();
   });
   it("late old send rejection cannot terminate the next probe; current send rejection closes only that socket", async () => {
-    await browser.start();
+    await browser.start("person");
     discover();
     discover("next");
     let reject!: (reason: Error) => void;
@@ -880,7 +1176,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
       return reply;
     }
     it("a partner's host proves itself before the guest sends anything identifying; the summary lists", async () => {
-      await browser.start();
+      await browser.start("person");
       emit({ type: "discovered", endpointId: "one", lobbyId: pin.sessionId });
       const host = await partnersHost("p1");
       // The challenge is a fresh ephemeral key and nothing else.
@@ -911,7 +1207,8 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
           friendship: proof,
         }),
       ]);
-      expect(native.disconnect).toHaveBeenCalledWith("p1");
+      // Kept open for the join (PER-249).
+      expect(native.disconnect).not.toHaveBeenCalled();
       expect(errors).not.toHaveBeenCalled();
     });
     it("a device that knows the partner's id but is not the partner learns no guest identity and no proof", async () => {
@@ -925,7 +1222,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
         },
         issuer,
       );
-      await browser.start();
+      await browser.start("person");
       for (const name of ["a", "b"])
         emit({ type: "discovered", endpointId: name, lobbyId: pin.sessionId });
       // Its own server credential, claiming the partner's id for the keys.
@@ -960,7 +1257,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
       expect(errors).not.toHaveBeenCalled();
     });
     it("a stranger's hint or a missing proof sends nothing more and lists nothing", async () => {
-      await browser.start();
+      await browser.start("person");
       for (const name of ["a", "b"])
         emit({ type: "discovered", endpointId: name, lobbyId: pin.sessionId });
       await partnersHost("pa", (n) =>
@@ -982,7 +1279,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
     });
     it("offline (the partner list fails) ignores hints but still lists open hosts", async () => {
       ids.mockRejectedValue(new Error("offline"));
-      await browser.start();
+      await browser.start("person");
       emit({ type: "discovered", endpointId: "f", lobbyId: pin.sessionId });
       const other = { ...pin, sessionId: id(4) };
       emit({ type: "discovered", endpointId: "o", lobbyId: other.sessionId });
@@ -1002,7 +1299,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
       expect(ids).toHaveBeenCalledTimes(1);
     });
     it("a partners host that never answers is closed without ending the search", async () => {
-      await browser.start();
+      await browser.start("person");
       emit({ type: "discovered", endpointId: "slow", lobbyId: pin.sessionId });
       emit({ type: "discovered", endpointId: "next", lobbyId: pin.sessionId });
       await partnersHost("ps");
@@ -1013,7 +1310,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
       expect(errors).not.toHaveBeenCalled();
     });
     it("a hint that arrives late in the slot gets only what is left of the partners budget, not a fresh one", async () => {
-      await browser.start();
+      await browser.start("person");
       emit({ type: "discovered", endpointId: "late", lobbyId: pin.sessionId });
       emit({ type: "discovered", endpointId: "next", lobbyId: pin.sessionId });
       // The host takes 3.5 s to connect and hint: 0.5 s of the 4 s budget remains.
@@ -1028,7 +1325,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
       expect(errors).not.toHaveBeenCalled();
     });
     it("a partner host cut off late in its slot gets one fresh slot, and only one", async () => {
-      await browser.start();
+      await browser.start("person");
       emit({ type: "discovered", endpointId: "late", lobbyId: pin.sessionId });
       clock += 3500;
       jest.advanceTimersByTime(3500);
@@ -1052,7 +1349,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
       expect(errors).not.toHaveBeenCalled();
     });
     it("a challenge that cannot be written closes only that socket", async () => {
-      await browser.start();
+      await browser.start("person");
       emit({ type: "discovered", endpointId: "w", lobbyId: pin.sessionId });
       jest
         .mocked(native.send)
@@ -1070,7 +1367,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
           release = resolve;
         }),
       );
-      await browser.start();
+      await browser.start("person");
       emit({ type: "discovered", endpointId: "x", lobbyId: pin.sessionId });
       emit({ type: "discovered", endpointId: "y", lobbyId: pin.sessionId });
       emit({ type: "connected", peerId: "px", incoming: false });
@@ -1100,7 +1397,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
       expect(errors).not.toHaveBeenCalled();
     });
     it("a refresh of a partners host re-runs the exchange and keeps it listed, reading partners and proof once", async () => {
-      await browser.start();
+      await browser.start("person");
       emit({ type: "discovered", endpointId: "one", lobbyId: pin.sessionId });
       const answer = async (peerId: string) => {
         const host = await partnersHost(peerId);
@@ -1141,7 +1438,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
       }
     };
     it("asks for the partner list when the search starts, not on the probe socket (Inspector Brad, PR #527)", async () => {
-      await browser.start();
+      await browser.start("person");
       expect(ids).toHaveBeenCalledTimes(1);
       expect(native.connect).not.toHaveBeenCalled();
     });
@@ -1151,7 +1448,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
         const never = new Promise<never>(() => {});
         if (slow === "partner list") ids.mockReturnValue(never);
         if (slow === "proof fetch") proofFor.mockReturnValue(never);
-        await browser.start();
+        await browser.start("person");
         await settle();
         const open = { ...pin, sessionId: id(4) };
         emit({
@@ -1171,6 +1468,8 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
         // The partner host is found just before the open host's refresh is due.
         await tick(9500);
         emit({ type: "discovered", endpointId: "p", lobbyId: pin.sessionId });
+        // The open host's kept connection closes first.
+        await settle();
         const host = await partnersHost("pp");
         if (slow === "proof fetch") await pump("pp", host);
         // The refresh goes out before the open summary lapses (15 s).
@@ -1189,7 +1488,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
     it("a proof that misses the deadline is used on the next probe without a second fetch", async () => {
       const late = pending<typeof proof>();
       proofFor.mockReturnValue(late.promise);
-      await browser.start();
+      await browser.start("person");
       await settle();
       emit({ type: "discovered", endpointId: "p", lobbyId: pin.sessionId });
       let host = await partnersHost("p1");
@@ -1214,7 +1513,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
     it("a hint that arrives before the partner list is probed again once it loads", async () => {
       const list = pending<string[]>();
       ids.mockReturnValue(list.promise);
-      await browser.start();
+      await browser.start("person");
       emit({ type: "discovered", endpointId: "p", lobbyId: pin.sessionId });
       await partnersHost("p1");
       expect(sent()).toHaveLength(1);
@@ -1240,7 +1539,7 @@ describe("Training partners search (Brad, 3 Nov; Inspector Brad, PR #527)", () =
         onChange: changes,
         onError: errors,
       });
-      await browser.start();
+      await browser.start("person");
       emit({ type: "discovered", endpointId: "one", lobbyId: pin.sessionId });
       await partnersHost("p1");
       expect(sent()).toHaveLength(1);

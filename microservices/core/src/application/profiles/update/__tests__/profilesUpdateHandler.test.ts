@@ -131,6 +131,63 @@ describe("ProfilesUpdateHandler", () => {
       expect(response.status).toBe(400);
     });
 
+    const patch = async (body: object) => {
+      const { profilesUpdateHandler } =
+        await import("../profilesUpdateHandler");
+      return profilesUpdateHandler.handle(
+        new Request("http://localhost/profile", {
+          method: "PATCH",
+          headers: {
+            authorization: "Bearer test-token",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        }),
+      );
+    };
+
+    it.each(["en-GB", "de-DE"])(
+      "saves the nutrition market %s on the caller's own profile",
+      async (nutritionMarket) => {
+        const response = await patch({ nutritionMarket });
+        expect(response.status).toBe(200);
+        expect(profileRepositoryMocks.update).toHaveBeenCalledWith(
+          "test-user-id",
+          { nutritionMarket },
+        );
+      },
+    );
+
+    it.each(["fr-FR", "de", "", null])(
+      "rejects the nutrition market %j without writing",
+      async (nutritionMarket) => {
+        const response = await patch({ nutritionMarket });
+        expect(response.status).toBe(422);
+        expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(["en", "de"])(
+      "saves the language %s on the caller's own profile",
+      async (language) => {
+        const response = await patch({ language });
+        expect(response.status).toBe(200);
+        expect(profileRepositoryMocks.update).toHaveBeenCalledWith(
+          "test-user-id",
+          { language },
+        );
+      },
+    );
+
+    it.each(["fr", "de-DE", "", null])(
+      "rejects the language %j without writing",
+      async (language) => {
+        const response = await patch({ language });
+        expect(response.status).toBe(422);
+        expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
+      },
+    );
+
     it("should update profile data in response", async () => {
       const { profilesUpdateHandler } =
         await import("../profilesUpdateHandler");

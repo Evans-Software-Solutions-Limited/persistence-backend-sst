@@ -4,6 +4,7 @@ import { Text, View } from "@tamagui/core";
 import { IconChevronR } from "@/ui/components/icons";
 import { Card } from "@/ui/components/foundation";
 import { Eyebrow } from "@/ui/presenters/coaching/coachingKit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-125: the Clients list's Invited section, above the roster (canvas
@@ -20,17 +21,18 @@ export function InvitedListPresenter(p: {
   rows: readonly InvitedListRow[];
   onOpen: (profileId: string) => void;
 }) {
+  const t = useT();
   if (p.rows.length === 0) return null;
   return (
     <View gap={8} testID="invited-section">
-      <Eyebrow>{`Invited · ${p.rows.length}`}</Eyebrow>
+      <Eyebrow>{t("coach:invited.count", { number: p.rows.length })}</Eyebrow>
       <Card pad={0} radius={14}>
         {p.rows.map((r, i) => (
           <Pressable
             key={r.id}
             onPress={() => p.onOpen(r.id)}
             accessibilityRole="button"
-            accessibilityLabel={`${r.name}, invited`}
+            accessibilityLabel={t("coach:invited.row", { name: r.name })}
             testID={`invited-list-row-${r.id}`}
           >
             <View

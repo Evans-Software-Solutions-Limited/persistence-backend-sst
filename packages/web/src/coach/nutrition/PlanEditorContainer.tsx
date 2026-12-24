@@ -3,6 +3,8 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyServerErrors, messageAt } from "@/lib/form";
+import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
+import { useT } from "@/lib/useT";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import type { LibraryPlan } from "../api/types";
 import {
@@ -14,7 +16,7 @@ import {
   useRoster,
 } from "../hooks/coachQueries";
 import {
-  EDITED_ELSEWHERE,
+  editedElsewhere,
   editorValues,
   emptyPlanValues,
   foodItem,
@@ -35,9 +37,9 @@ import {
   type PlanEditorValues,
 } from "../lib/mealPlans";
 import {
-  PLAN_SERVER_ERRORS,
-  PLAN_SERVER_FIELDS,
   planEditorResolver,
+  planServerErrors,
+  planServerFields,
 } from "../lib/planForm";
 import {
   amountResolver,
@@ -68,6 +70,7 @@ import { useFoodSearch } from "./useFoodSearch";
  * "changed somewhere else"). Offline, the edits stay on screen and Save waits.
  */
 export function PlanEditorContainer() {
+  const t = useT();
   const api = useCoachApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -138,6 +141,12 @@ export function PlanEditorContainer() {
     defaultValues: { amount: "1" },
   });
   const amountValue = amountForm.watch("amount");
+  useRewriteNumbers((inNewLanguage) =>
+    amountForm.setValue(
+      "amount",
+      inNewLanguage(amountForm.getValues("amount")),
+    ),
+  );
   // Make a recipe or a saved meal without leaving Add to a meal.
   const [creating, setCreating] = useState<"recipe" | "meal" | null>(null);
   const foods = useFoodSearch(query, addTo !== null && addTab === "foods");
@@ -161,10 +170,10 @@ export function PlanEditorContainer() {
         <LoadError
           message={
             plans.data
-              ? "This plan isn’t in your library."
+              ? t("webCoachTools:planEditor.notInLibrary")
               : online
-                ? "We couldn’t load this plan."
-                : "You’re offline. This plan loads when you’re back online."
+                ? t("webCoachTools:planEditor.loadFailed")
+                : t("webCoachTools:planEditor.loadOffline")
           }
           onRetry={() => void plans.refetch()}
         />
@@ -175,7 +184,7 @@ export function PlanEditorContainer() {
   const backTo = clientId
     ? `/coach/clients/${clientId}/nutrition`
     : "/coach/library/meal-plans";
-  const backLabel = client ? client.name : "Meal plans";
+  const backLabel = client ? client.name : t("webCoachTools:say.mealPlans");
   const totals = planTotals(values);
   const view = planVsTarget(totals, target);
   const dirty = isNew
@@ -245,11 +254,11 @@ export function PlanEditorContainer() {
           setBase(null);
           void plans.refetch();
         }
-        setNotice(EDITED_ELSEWHERE);
+        setNotice(editedElsewhere());
         return;
       }
       const mapped =
-        isCoachApiError(e) && e.code ? PLAN_SERVER_ERRORS[e.code] : undefined;
+        isCoachApiError(e) && e.code ? planServerErrors()[e.code] : undefined;
       if (mapped) {
         form.setError(mapped.field, {
           type: "server",
@@ -257,17 +266,17 @@ export function PlanEditorContainer() {
         });
         return;
       }
-      if (applyServerErrors(e, form.setError, PLAN_SERVER_FIELDS)) return;
+      if (applyServerErrors(e, form.setError, planServerFields())) return;
       setError(
         isCoachApiError(e) && e.offline
-          ? "You’re offline. Your changes are still here; save when you’re back online."
+          ? t("webCoachTools:planEditor.saveOffline")
           : isCoachApiError(e) && e.code === "manual_meal_plans"
-            ? "Your account can’t create meal plans."
+            ? t("webCoachTools:planEditor.cannotCreate")
             : isCoachApiError(e) && e.status === 404
-              ? "This plan isn’t in your library any more."
+              ? t("webCoachTools:planEditor.gone")
               : isCoachApiError(e)
                 ? e.message
-                : "We couldn’t save this plan. Try again.",
+                : t("webCoachTools:planEditor.saveFailed"),
       );
     } finally {
       setBusy(false);
@@ -285,14 +294,14 @@ export function PlanEditorContainer() {
       foods.rows?.map((f) => ({
         id: f.id,
         name: foodName(f),
-        sub: `Per ${servingSize(f)}`,
+        sub: t("webCoachTools:planEditor.per", { size: servingSize(f) }),
         kcal: kcalText(f.kcal),
       })) ?? null;
     empty = foods.short
-      ? "Type at least 2 letters to search foods."
-      : "No foods match.";
+      ? t("webCoachTools:planEditor.searchShort")
+      : t("webCoachTools:planEditor.noFoods");
     if (foods.failed && online) {
-      addError = "We couldn’t search foods. Try again.";
+      addError = t("webCoachTools:planEditor.searchFailed");
     }
   } else if (addTab === "recipes") {
     rows = recipes.data
@@ -301,13 +310,15 @@ export function PlanEditorContainer() {
           .map((r) => ({
             id: r.id,
             name: r.name,
-            sub: "Your recipe · per portion",
+            sub: t("webCoachTools:planEditor.yourRecipe"),
             kcal: kcalText(recipePortion(r).kcal),
           }))
       : recipes.isError
         ? []
         : null;
-    empty = q ? "No recipes match." : "No recipes yet.";
+    empty = q
+      ? t("webCoachTools:planEditor.noRecipesMatch")
+      : t("webCoachTools:planEditor.noRecipes");
   } else {
     rows = meals.data
       ? meals.data
@@ -315,13 +326,15 @@ export function PlanEditorContainer() {
           .map((m) => ({
             id: m.id,
             name: m.name,
-            sub: "Saved meal",
+            sub: t("webCoachTools:planEditor.savedMeal"),
             kcal: kcalText(m.totalKcal),
           }))
       : meals.isError
         ? []
         : null;
-    empty = q ? "No saved meals match." : "No saved meals yet.";
+    empty = q
+      ? t("webCoachTools:planEditor.noMealsMatch")
+      : t("webCoachTools:planEditor.noSavedMeals");
   }
 
   const searchedFood = (key: string) =>
@@ -391,10 +404,21 @@ export function PlanEditorContainer() {
     const ok = n !== null && n > 0;
     const m = itemMacros({ ...amountBase, servings: ok ? n : 0 });
     const food = searchedFood(amountKey);
-    const unit = amountKey.startsWith("recipes:") ? "portion" : "serving";
+    const portion = amountKey.startsWith("recipes:");
+    const one = portion
+      ? t("webCoachTools:mealPlans.onePortion")
+      : t("webCoachTools:mealPlans.oneServing");
     amount = {
       name: amountBase.name,
-      serving: food ? `1 ${unit} = ${servingSize(food)}` : `1 ${unit}`,
+      serving: !food
+        ? one
+        : portion
+          ? t("webCoachTools:planEditor.onePortionIs", {
+              size: servingSize(food),
+            })
+          : t("webCoachTools:planEditor.oneServingIs", {
+              size: servingSize(food),
+            }),
       amount: amountValue,
       chip: n,
       error: messageAt(amountForm.formState.errors, "amount") ?? null,
@@ -527,8 +551,11 @@ export function PlanEditorContainer() {
       )}
       {addTo !== null && values.meals[addTo] && creating === null && (
         <AddToMealDialog
-          planName={values.name.trim() || "New plan"}
-          mealName={values.meals[addTo]!.name || `Meal ${addTo + 1}`}
+          planName={values.name.trim() || t("webCoachTools:planEditor.newPlan")}
+          mealName={
+            values.meals[addTo]!.name ||
+            t("webCoachTools:planEditor.mealNumber", { number: addTo + 1 })
+          }
           tab={addTab}
           query={query}
           rows={rows}
@@ -539,9 +566,9 @@ export function PlanEditorContainer() {
           amount={amount}
           createLabel={
             addTab === "recipes"
-              ? "Create a recipe"
+              ? t("webCoachTools:planEditor.createRecipe")
               : addTab === "meals"
-                ? "Create a saved meal"
+                ? t("webCoachTools:planEditor.createSavedMeal")
                 : null
           }
           onTab={setAddTab}

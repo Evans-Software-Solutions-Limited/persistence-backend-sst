@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Pill } from "@/ui/components/foundation";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <LoadoutEntryCard> — the "Adapt to your gym" affordance on workout detail
@@ -46,21 +47,24 @@ export function LoadoutEntryCard({
   gymUpdated = false,
   onPress,
 }: LoadoutEntryCardProps) {
+  const t = useT();
   const isReadapt = mode === "readapt";
-  const title = isReadapt ? "Re-adapt this setup" : "Adapt to your gym";
+  const title = isReadapt
+    ? t("account:loadout.entry.readapt")
+    : t("account:loadout.entry.adapt");
   const subtitle = pending
     ? isReadapt
-      ? "Preparing your saved setup"
-      : "Re-map this workout to whatever kit you have today"
+      ? t("account:loadout.entry.preparing")
+      : t("account:loadout.entry.adaptBody")
     : gymUpdated
-      ? "Your gym equipment has changed since this setup was made"
+      ? t("account:loadout.entry.changed")
       : isReadapt
         ? linkedGymAvailable
-          ? "Re-run the original workout against your gym's current equipment"
-          : "Choose equipment and re-run the original workout"
+          ? t("account:loadout.entry.rerunGym")
+          : t("account:loadout.entry.rerun")
         : locked
-          ? "Unlock to re-map this workout to whatever kit you have"
-          : "Re-map this workout to whatever kit you have today";
+          ? t("account:loadout.entry.lockedBody")
+          : t("account:loadout.entry.adaptBody");
 
   return (
     <TouchableOpacity
@@ -71,7 +75,7 @@ export function LoadoutEntryCard({
       accessibilityRole="button"
       accessibilityState={{ disabled: pending }}
       accessibilityLabel={
-        locked ? `${title}. Premium Plus feature, locked.` : title
+        locked ? t("account:loadout.entry.lockedLabel", { title }) : title
       }
     >
       <View style={styles.icon}>
@@ -85,7 +89,7 @@ export function LoadoutEntryCard({
         <View style={styles.titleRow}>
           <Text style={styles.title}>{title}</Text>
           <Pill tone="primary" size="xs">
-            PREMIUM+
+            {t("account:loadout.premium")}
           </Pill>
         </View>
         <Text style={styles.subtitle}>{subtitle}</Text>

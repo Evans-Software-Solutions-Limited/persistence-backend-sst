@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { Alert, Pressable, Share } from "react-native";
@@ -6,6 +7,7 @@ import * as Clipboard from "expo-clipboard";
 import { InviteStepContainer } from "../InviteStepContainer";
 import { InvitedClientContainer, inviteLine } from "../InvitedClientContainer";
 import { ClientSettingsContainer } from "../ClientSettingsContainer";
+import { declarationPoints } from "@/domain/models/coachDeclaration";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { resetSyncedProfileIdsForTest } from "@/application/commands/coachClientProfiles.command";
 import {
@@ -19,6 +21,11 @@ import {
   profile,
   setupClients,
 } from "./kit";
+import { settle } from "../../../../../__tests__/test-utils";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 const mockRouter = {
   push: jest.fn(),
@@ -46,7 +53,7 @@ jest.mock("@/lib/sentry", () => ({ captureSyncFailure: jest.fn() }));
 
 const share = jest
   .spyOn(Share, "share")
-  .mockResolvedValue({ action: "sharedAction" });
+  .mockResolvedValue({ action: "sharedAction", activityType: undefined });
 const alert = jest.spyOn(Alert, "alert");
 
 beforeEach(() => {
@@ -98,7 +105,10 @@ describe("C11h Invite", () => {
     expect(mockRouter.replace).not.toHaveBeenCalled();
 
     // A cancelled share stays on C11h.
-    share.mockResolvedValueOnce({ action: "dismissedAction" });
+    share.mockResolvedValueOnce({
+      action: "dismissedAction",
+      activityType: undefined,
+    });
     fireEvent.press(view.getByTestId("invite-share"));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     await act(async () => {});
@@ -116,6 +126,18 @@ describe("C11h Invite", () => {
         params: { profileId: "p-lena" },
       }),
     );
+  });
+
+  it("left while the share sheet is up: doesn't replace the page opened next", async () => {
+    const h = open();
+    const view = h.render(<InviteStepContainer />);
+    await waitFor(() => expect(view.getByTestId("invite-code")).toBeTruthy());
+    let done!: (v: { action: "sharedAction" }) => void;
+    share.mockReturnValueOnce(new Promise((d) => (done = d)) as never);
+    fireEvent.press(view.getByTestId("invite-share"));
+    view.unmount();
+    await act(async () => done({ action: "sharedAction" }));
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
   it("Done leaves the flow for Clients", async () => {
@@ -306,6 +328,7 @@ describe("C11h Invite", () => {
     expect(v3.getByTestId("redirect").props.children).toBe(
       "/(app)/clients/c-lena",
     );
+    await settle();
   });
 
   it("a profile still only on this phone can't be invited yet", async () => {
@@ -414,6 +437,7 @@ describe("C11i invited client", () => {
     });
     fireEvent.press(view.getByTestId("invited-back"));
     expect(mockRouter.back).toHaveBeenCalled();
+    await settle();
   });
 
   it("Copy link, Resend invite and Cancel invite (confirmed) go online", async () => {
@@ -479,7 +503,7 @@ describe("C11i invited client", () => {
     const view = h.render(<InvitedClientContainer />);
     fireEvent.press(view.getByTestId("invited-resend"));
     // The PUT is still on the wire: nothing goes to the server yet.
-    await new Promise((r) => setTimeout(r, 400));
+    await act(() => new Promise((r) => setTimeout(r, 400)));
     expect(h.api.coachClientCalls.some((c) => c.startsWith("issue:"))).toBe(
       false,
     );
@@ -501,6 +525,7 @@ describe("C11i invited client", () => {
     expect(
       h.storage.getCachedCoachClientProfile(COACH, "p-lena")?.setup.resource,
     ).toBeUndefined();
+    await settle();
   });
 
   it("a refused cancel says why and keeps the invite", async () => {
@@ -567,6 +592,7 @@ describe("C11i invited client", () => {
       "/(app)/clients/c-lena",
     );
     expect(inviteLine(null, "invited")).toBe("No code sent yet.");
+    await settle();
   });
 });
 
@@ -639,7 +665,7 @@ describe("C3.9b client settings", () => {
           `${s.props.accessibilityLabel}:${s.props.accessibilityState.checked}`,
       );
 
-  it("PER-193: the board's seven switches, no Tracked or Resources, Meal plans not Nutrition", () => {
+  it("PER-193: the board's seven switches, no Tracked or Resources, Meal plans not Nutrition", async () => {
     const { view } = open(null, true, {
       settings: clientSettings({
         features: {
@@ -668,9 +694,10 @@ describe("C3.9b client settings", () => {
     expect(view.queryByText("AI summary")).toBeNull();
     expect(view.queryByTestId("settings-training")).toBeNull();
     expect(view.queryByTestId("settings-calories")).toBeNull();
+    await settle();
   });
 
-  it("PER-193: an older cache without the new switches shows them on, and Meal plans follows Nutrition", () => {
+  it("PER-193: an older cache without the new switches shows them on, and Meal plans follows Nutrition", async () => {
     const { view } = open(null, true, {
       settings: clientSettings({
         features: { ...clientSettings().features, nutrition: false },
@@ -681,6 +708,7 @@ describe("C3.9b client settings", () => {
       "Workout logging:true",
       "Meal plans:false",
     ]);
+    await settle();
   });
 
   it("each switch saves on its own, offline, through one queued PATCH", async () => {
@@ -735,9 +763,10 @@ describe("C3.9b client settings", () => {
     });
     fireEvent.press(view.getByTestId("settings-end"));
     expect(onEnd).toHaveBeenCalled();
+    await settle();
   });
 
-  it("PER-193: What Sam shares with you · 4 of 5 shared · set by Sam, read only", () => {
+  it("PER-193: What Sam shares with you · 4 of 5 shared · set by Sam, read only", async () => {
     const { view, h } = open();
     const row = view.getByTestId("settings-shares");
     expect(within(row).getByText("What Sam shares with you")).toBeTruthy();
@@ -758,16 +787,17 @@ describe("C3.9b client settings", () => {
     // Five rows: Habits and steps isn't on the board.
     expect(view.queryByTestId("settings-share-habits")).toBeNull();
     expect(
-      within(list).getByText("Only Sam can change this, from their Coach tab."),
+      within(list).getByText("Only Sam can change this, from Train › Plan."),
     ).toBeTruthy();
     // Nothing to change here, and nothing is sent.
     expect(within(list).queryAllByRole("switch")).toHaveLength(0);
     expect(payloads(h)).toEqual([]);
     fireEvent.press(row);
     expect(view.queryByTestId("settings-shares-list")).toBeNull();
+    await settle();
   });
 
-  it("PER-239 PR 2: Sleep and heart data reads Shared once Sam shares it", () => {
+  it("PER-239 PR 2: Sleep and heart data reads Shared once Sam shares it", async () => {
     const { view } = open(null, true, {
       sharing: { ...CANVAS_SHARING, sleep: true },
     });
@@ -787,9 +817,10 @@ describe("C3.9b client settings", () => {
         "Not shared",
       ),
     ).toBeNull();
+    await settle();
   });
 
-  it("PER-193: counts what is shared, and hides the row before sharing is known", () => {
+  it("PER-193: counts what is shared, and hides the row before sharing is known", async () => {
     const some = open(null, true, {
       sharing: { ...CANVAS_SHARING, workouts: false, photos: false },
     });
@@ -798,6 +829,7 @@ describe("C3.9b client settings", () => {
     const none = open(null, true, { sharing: null });
     expect(none.view.queryByTestId("settings-shares")).toBeNull();
     expect(none.view.getByTestId("settings-alerts")).toBeTruthy();
+    await settle();
   });
 
   it("shows the conflict note and clears it", async () => {
@@ -807,6 +839,7 @@ describe("C3.9b client settings", () => {
     await waitFor(() =>
       expect(view.queryByTestId("settings-conflict")).toBeNull(),
     );
+    await settle();
   });
 
   it("loads from the server when nothing is cached, and says when it can't", async () => {
@@ -871,5 +904,109 @@ describe("C3.9b client settings", () => {
     await waitFor(() =>
       expect(h.api.coachClientCalls.length).toBeGreaterThan(before),
     );
+  });
+});
+
+describe("Invites and client settings in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  function open(extra: Parameters<typeof profile>[1] = {}) {
+    const h = setupClients();
+    const p = profile("p-lena", extra);
+    h.storage.cacheCoachClientProfile(COACH, p);
+    h.api.clientProfiles["p-lena"] = { ...p };
+    mockParams = { profileId: "p-lena" };
+    return h;
+  }
+
+  it("the invite page and what Share invite sends", async () => {
+    const view = open().render(<InviteStepContainer />);
+    await view.findByTestId("invite-code");
+    expect(leftAfterGerman(view)).toEqual([]);
+    expect(view.getByText("Nur für Lena · läuft in 7 Tagen ab")).toBeTruthy();
+    fireEvent.press(view.getByTestId("invite-share"));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share.mock.calls[0]![0]).toEqual({
+      message:
+        "Hi Lena, trainiere mit mir auf Persistence: Nutze den Code LN4Q81 oder tippe auf https://persistence.app/invite/LN4Q81",
+    });
+  });
+
+  it("the declaration, and the hash is of the German on screen", async () => {
+    const h = open();
+    h.api.declaration = {
+      currentVersion: "2026-11-v1",
+      acceptedVersion: null,
+      acceptedAt: null,
+    };
+    const { digestStringAsync } = jest.requireMock("expo-crypto");
+    (digestStringAsync as jest.Mock).mockClear();
+    const view = h.render(<InviteStepContainer />);
+    await view.findByText("Before you invite clients");
+    expect(leftAfterGerman(view)).toEqual([]);
+    fireEvent.press(view.getByTestId("declaration-tick"));
+    await act(async () => {
+      fireEvent.press(view.getByTestId("declaration-confirm"));
+    });
+    await waitFor(() => expect(digestStringAsync).toHaveBeenCalled());
+    const text = (digestStringAsync as jest.Mock).mock.calls[0]![1] as string;
+    expect(text).not.toContain("Before you invite clients");
+    for (const point of declarationPoints()) expect(text).toContain(point);
+  });
+
+  it("an invited client's page", async () => {
+    const view = open({ setup: FULL_SETUP, invite: LIVE }).render(
+      <InvitedClientContainer />,
+    );
+    await settle();
+    // The tab strip and form titles belong to the coach forms (#742).
+    const forms =
+      /^(Overview|Training|Nutrition|Body|Habits|Notes|Photos|Resources|Settings|Messages|Check-ins|Weekly check-in)$/;
+    expect(leftAfterGerman(view).filter((text) => !forms.test(text))).toEqual(
+      [],
+    );
+  });
+
+  it("the client settings", async () => {
+    const h = setupClients({ online: false });
+    h.storage.cacheCoachClientSettings(COACH, "c1", clientSettings());
+    const view = h.render(
+      <ClientSettingsContainer
+        clientId="c1"
+        clientFirst="Sam"
+        sharing={null}
+        ending={false}
+        onEndCoaching={jest.fn()}
+      />,
+    );
+    await settle();
+    expect(leftAfterGerman(view)).toEqual([]);
+    expect(view.getByText("Funktionen für Sam")).toBeTruthy();
+  });
+
+  it("a declaration that didn't save says so when the server gives no reason", async () => {
+    const h = open();
+    h.api.declaration = {
+      currentVersion: "2026-11-v1",
+      acceptedVersion: null,
+      acceptedAt: null,
+    };
+    const view = h.render(<InviteStepContainer />);
+    await view.findByTestId("declaration-tick");
+    act(() => setCurrentLanguage("de"));
+    h.api.coachClientFailures.declaration = {
+      kind: "api",
+      code: "server",
+      message: "",
+    };
+    fireEvent.press(view.getByTestId("declaration-tick"));
+    await act(async () => {
+      fireEvent.press(view.getByTestId("declaration-confirm"));
+    });
+    expect(
+      await view.findByText(
+        "Die Erklärung konnte nicht gespeichert werden. Versuche es noch einmal.",
+      ),
+    ).toBeTruthy();
   });
 });

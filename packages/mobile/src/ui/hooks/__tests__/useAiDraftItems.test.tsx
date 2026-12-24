@@ -16,6 +16,7 @@ import {
   useAiDraftItems,
   withPortion,
 } from "@/ui/hooks/useAiDraftItems";
+import { settle } from "../../../../__tests__/test-utils";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -195,7 +196,7 @@ describe("useAiDraftItems — portions without grams (lead 2)", () => {
     expect(lunch?.map((e) => e.kcal).sort()).toEqual([110, 90].sort());
   });
 
-  it("a count portion scales kcal per unit", () => {
+  it("a count portion scales kcal per unit", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {
       wrapper: wrapper(adapters),
@@ -211,9 +212,10 @@ describe("useAiDraftItems — portions without grams (lead 2)", () => {
     });
     act(() => result.current.onEditGrams(0, 0));
     expect(result.current.items[0]?.on).toBe(false);
+    await settle();
   });
 
-  it("with no basis, a typed portion keeps the AI kcal and stays marked", () => {
+  it("with no basis, a typed portion keeps the AI kcal and stays marked", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {
       wrapper: wrapper(adapters),
@@ -228,6 +230,7 @@ describe("useAiDraftItems — portions without grams (lead 2)", () => {
     });
     act(() => result.current.onEditGrams(1, 0));
     expect(result.current.items[1]?.on).toBe(false);
+    await settle();
   });
 });
 
@@ -314,16 +317,17 @@ describe("useAiDraftItems", () => {
     ).toBe(0);
   });
 
-  it("starts with an empty item list and 0 total", () => {
+  it("starts with an empty item list and 0 total", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {
       wrapper: wrapper(adapters),
     });
     expect(result.current.items).toEqual([]);
     expect(result.current.totalKcal).toBe(0);
+    await settle();
   });
 
-  it("setItems seeds the draft and totalKcal sums only kept items", () => {
+  it("setItems seeds the draft and totalKcal sums only kept items", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {
       wrapper: wrapper(adapters),
@@ -331,9 +335,10 @@ describe("useAiDraftItems", () => {
     act(() => result.current.setItems(draftItemsFromEstimate(estimate)));
     expect(result.current.items).toHaveLength(2);
     expect(result.current.totalKcal).toBe(340); // check-this items count too
+    await settle();
   });
 
-  it("a portion typed to 0 drops the item; a new portion brings it back", () => {
+  it("a portion typed to 0 drops the item; a new portion brings it back", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {
       wrapper: wrapper(adapters),
@@ -345,6 +350,7 @@ describe("useAiDraftItems", () => {
     act(() => result.current.onEditGrams(1, 10));
     expect(result.current.items[1]?.on).toBe(true);
     expect(result.current.totalKcal).toBe(380);
+    await settle();
   });
 
   it("a searched count food logs 1.5 servings when 1.5 is typed (lead 1)", async () => {
@@ -435,7 +441,7 @@ describe("useAiDraftItems", () => {
     expect(logged?.servings).toBeCloseTo(0.006, 10);
   });
 
-  it("a typed fraction of a gram is kept whole, as the chip shows it", () => {
+  it("a typed fraction of a gram is kept whole, as the chip shows it", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {
       wrapper: wrapper(adapters),
@@ -444,6 +450,7 @@ describe("useAiDraftItems", () => {
     act(() => result.current.onEditGrams(0, 20.4));
     expect(result.current.items[0]?.estimatedGrams).toBe(20);
     expect(result.current.items[0]?.quantity).toBeCloseTo(0.2, 10);
+    await settle();
   });
 
   it("addFood appends a searched food that logs as that food", async () => {
@@ -486,7 +493,7 @@ describe("useAiDraftItems", () => {
     expect(ai?.aiEstimated).toBe(true);
   });
 
-  it("onEditGrams rescales an item's macros and recomputes the total", () => {
+  it("onEditGrams rescales an item's macros and recomputes the total", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {
       wrapper: wrapper(adapters),
@@ -495,6 +502,7 @@ describe("useAiDraftItems", () => {
     act(() => result.current.onEditGrams(0, 90)); // half the grams
     expect(result.current.items[0]?.kcal).toBe(150);
     expect(result.current.totalKcal).toBe(190); // 150 + the 40 kcal oil
+    await settle();
   });
 
   it("confirm logs one entry per kept item and returns the count", async () => {
@@ -625,7 +633,7 @@ describe("useAiDraftItems", () => {
     expect(result.current.confirming).toBe(false);
   });
 
-  it("zeroing grams then re-editing recovers macros from the original AI basis", () => {
+  it("zeroing grams then re-editing recovers macros from the original AI basis", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {
       wrapper: wrapper(adapters),
@@ -641,9 +649,10 @@ describe("useAiDraftItems", () => {
 
     act(() => result.current.onEditGrams(0, 90)); // and rescaling still works
     expect(result.current.items[0]?.kcal).toBe(originalKcal / 2);
+    await settle();
   });
 
-  it("repeated grams edits rescale from the original basis (no cumulative drift)", () => {
+  it("repeated grams edits rescale from the original basis (no cumulative drift)", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {
       wrapper: wrapper(adapters),
@@ -657,6 +666,7 @@ describe("useAiDraftItems", () => {
     // Final edit returned to the original 180g — kcal must be exactly the
     // original, not a drifted product of intermediate roundings.
     expect(result.current.items[0]?.kcal).toBe(originalKcal);
+    await settle();
   });
 });
 
@@ -749,12 +759,13 @@ describe("Brad, 15 Dec: untick, correct, rename", () => {
     expect(result.current.totalKcal).toBe(190);
   });
 
-  it("reticking a row at 0 g leaves it out until it has a portion", () => {
+  it("reticking a row at 0 g leaves it out until it has a portion", async () => {
     const { result } = setup();
     act(() => result.current.onEditGrams(0, 0));
     act(() => result.current.toggle(0));
     act(() => result.current.toggle(0));
     expect(result.current.items[0]).toMatchObject({ off: false, on: false });
+    await settle();
   });
 
   it("replaceWithFood: the chosen food at the AI's grams, logging as that food", async () => {
@@ -787,7 +798,7 @@ describe("Brad, 15 Dec: untick, correct, rename", () => {
     });
   });
 
-  it("replacing twice keeps the AI's own item; restoreAi puts it back", () => {
+  it("replacing twice keeps the AI's own item; restoreAi puts it back", async () => {
     const { result } = setup();
     act(() => result.current.toggle(0));
     act(() => result.current.replaceWithFood(0, STEAK));
@@ -810,6 +821,7 @@ describe("Brad, 15 Dec: untick, correct, rename", () => {
     act(() => result.current.restoreAi(1));
     act(() => result.current.replaceWithFood(5, STEAK));
     expect(result.current.items).toEqual(before);
+    await settle();
   });
 
   it("a row reticked after a fix while unticked logs and shows ticked after an amount edit", async () => {

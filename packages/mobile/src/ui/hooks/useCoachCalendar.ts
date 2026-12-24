@@ -1,18 +1,23 @@
-import { useCallback, useRef } from "react";
+import { t } from "@persistence/i18n";
+import { useCallback, useEffect, useRef } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
 import {
   COACH_CALENDAR_TABLES,
   MY_COACH_SESSIONS_TABLES,
+  SYNC_QUEUE_TABLES,
 } from "@/adapters/storage/tables";
 import {
   COACH_SESSION_ENTITY,
   MY_SESSION_ANSWER_ENTITY,
+  calendarReadMark,
   hasQueuedWrites,
   liveEntries,
   queueAnswerCommand,
   queueCancelSessionCommand,
   queueCreateSessionCommand,
   queueEditSessionCommand,
+  readCoachCalendar,
+  reconcileAroundToday,
   reconcileCoachCalendar,
   reconcileMySessions,
   rememberCancelled,
@@ -31,7 +36,11 @@ import type {
   SessionScope,
 } from "@/domain/models/coachCalendar";
 import type { CoachSessionWriteError } from "@/domain/ports/api.port";
-import { calendarWindow } from "@/domain/services/coachCalendar.service";
+import {
+  calendarWindow,
+  dayKey,
+  weekStart,
+} from "@/domain/services/coachCalendar.service";
 import type { ApiError } from "@/shared/errors";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
@@ -55,20 +64,66 @@ import {
 export function useCoachCalendar(
   week: Date,
 ): CachedResourceState<CoachCalendarCache> {
+  return useCalendarRead(week, reconcileCoachCalendar);
+}
+
+/**
+ * The weeks around `day` for Coach Today, a span of its own beside the weeks
+ * the calendar shows (`CoachCalendarCache.today`): whichever screen's read
+ * lands last, neither takes away what the other needs.
+ */
+export function useCoachCalendarToday(
+  day: Date,
+): CachedResourceState<CoachCalendarCache> {
+  const calendar = useCalendarRead(weekStart(day), reconcileAroundToday);
+  // Left open past midnight: the weeks around today follow the day.
+  const { refresh } = calendar;
+  const key = dayKey(day);
+  const read = useRef(key);
+  useEffect(() => {
+    if (read.current === key) return;
+    read.current = key;
+    void refresh({ silent: true, waitForInFlight: true }).catch(() => {});
+  }, [key, refresh]);
+  return calendar;
+}
+
+function useCalendarRead(
+  week: Date,
+  reconcile: typeof reconcileCoachCalendar,
+): CachedResourceState<CoachCalendarCache> {
   const range = useRef(calendarWindow(week));
   range.current = calendarWindow(week);
-  return useCachedResource<CoachCalendarCache>({
-    read: (s, uid) => ({ value: s.getCachedCoachCalendar(uid), isStale: true }),
-    fetcher: (api) =>
-      api.getCoachCalendar(
+  // The writes answered before this read was sent; one read runs at a time.
+  const mark = useRef(0);
+  const calendar = useCachedResource<CoachCalendarCache>({
+    read: (s, uid) => ({ value: readCoachCalendar(s, uid), isStale: true }),
+    fetcher: (api) => {
+      mark.current = calendarReadMark();
+      return api.getCoachCalendar(
         range.current.from.toISOString(),
         range.current.to.toISOString(),
-      ),
-    reconcile: reconcileCoachCalendar,
+      );
+    },
+    reconcile: (s, uid, v) => reconcile(s, uid, v, mark.current),
     pendingWrites: (s, uid) => liveEntries(s, COACH_SESSION_ENTITY, uid),
     write: (s, uid, v) => s.cacheCoachCalendar(uid, v),
     tables: COACH_CALENDAR_TABLES,
   });
+  // Discarding a write on the sync screen undoes it here. Kept out of `tables`,
+  // where a change with no calendar on the phone fetches one: every feature's
+  // queued writes land in this table, so it only ever re-reads the phone.
+  const { storage } = useAdapters();
+  const { session } = useAuth();
+  const userId = session?.userId ?? null;
+  const { reload } = calendar;
+  useEffect(() => {
+    if (!userId) return;
+    return storage.subscribe(SYNC_QUEUE_TABLES, () => {
+      if (storage.getCachedCoachCalendar(userId)) reload();
+    });
+  }, [storage, userId, reload]);
+  return calendar;
 }
 
 /** The athlete's upcoming sessions (Coach tab and Home). */
@@ -101,7 +156,7 @@ export type SessionWriteResult =
 const SIGNED_OUT: CoachSessionWriteError = {
   kind: "api",
   code: "unauthorized",
-  message: "Signed out",
+  message: t("coach:words.signedOut"),
 };
 
 /**

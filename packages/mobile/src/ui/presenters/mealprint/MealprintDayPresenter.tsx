@@ -1,3 +1,4 @@
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { Pressable } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
@@ -14,7 +15,6 @@ import {
 } from "@/ui/components/icons";
 import { MAX_STEER_LENGTH } from "@/domain/models/mealprint";
 import type { MealMacroGrams } from "@/domain/services/mealprintDay.service";
-import { BackBtn, RoundIconBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import {
   AMBER,
   AiCaveats,
@@ -24,6 +24,8 @@ import {
   StatStrip,
   fmtKcal,
 } from "./MealprintChrome";
+import { t as translate } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealprintDayPresenter> — canvas N19 "Whole day" and N20 "Swap a meal"
@@ -173,10 +175,26 @@ function MealMacros({
   macros: MealMacroGrams;
   testID: string;
 }) {
+  const t = useT();
   const parts = [
-    { key: "P", value: macros.proteinG, colour: MACRO_COLOURS.protein },
-    { key: "C", value: macros.carbsG, colour: MACRO_COLOURS.carbs },
-    { key: "F", value: macros.fatG, colour: MACRO_COLOURS.fat },
+    {
+      key: "P",
+      letter: t("fuel:macro.proteinLetter"),
+      value: macros.proteinG,
+      colour: MACRO_COLOURS.protein,
+    },
+    {
+      key: "C",
+      letter: t("fuel:macro.carbsLetter"),
+      value: macros.carbsG,
+      colour: MACRO_COLOURS.carbs,
+    },
+    {
+      key: "F",
+      letter: t("fuel:macro.fatLetter"),
+      value: macros.fatG,
+      colour: MACRO_COLOURS.fat,
+    },
   ];
   return (
     <Text
@@ -190,7 +208,7 @@ function MealMacros({
       {parts.map((part, i) => (
         <Text key={part.key}>
           {i > 0 ? " · " : ""}
-          <Text color={part.colour}>{`${part.key} ${part.value}`}</Text>
+          <Text color={part.colour}>{`${part.letter} ${part.value}`}</Text>
         </Text>
       ))}
     </Text>
@@ -201,7 +219,11 @@ function MealMacros({
 function macrosLabel(macros: MealMacroGrams | null): string {
   return macros === null
     ? ""
-    : `, ${macros.proteinG} g protein, ${macros.carbsG} g carbs, ${macros.fatG} g fat`;
+    : translate("fuel:mealprintDay.macrosSpoken", {
+        protein: macros.proteinG,
+        carbs: macros.carbsG,
+        fat: macros.fatG,
+      });
 }
 
 function Pill({ label, tone }: { label: string; tone: "amber" | "cyan" }) {
@@ -263,18 +285,19 @@ function SmallBtn({
 }
 
 function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
+  const t = useT();
   return (
     <View gap={8} paddingTop={2} paddingBottom={4} testID={testID}>
       <View flexDirection="row" gap={8} alignItems="center">
         <TextInput
           value={panel.feedback}
           onChangeText={panel.onFeedback}
-          placeholder="e.g. something warm, no rice, under 600 kcal"
+          placeholder={t("fuel:mealprintDay.feedbackPlaceholder")}
           placeholderTextColor="#5C5C68"
           maxLength={MAX_STEER_LENGTH}
           returnKeyType="send"
           onSubmitEditing={panel.onSend}
-          accessibilityLabel="Tell Mealprint what would work better"
+          accessibilityLabel={t("fuel:mealprintDay.feedbackLabel")}
           testID={`${testID}-feedback`}
           style={{
             flex: 1,
@@ -294,7 +317,7 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
           onPress={panel.onSend}
           disabled={panel.loading}
           accessibilityRole="button"
-          accessibilityLabel="Update ideas with your feedback"
+          accessibilityLabel={t("fuel:mealprintDay.feedbackSend")}
           accessibilityState={{ disabled: panel.loading }}
           testID={`${testID}-send`}
         >
@@ -327,7 +350,7 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
             color="$text3"
             testID={`${testID}-sent`}
           >
-            {`Updated for “${panel.sentFor}” · your food preferences still apply`}
+            {t("fuel:mealprintDay.updatedFor", { text: panel.sentFor })}
           </Text>
         </View>
       ) : null}
@@ -339,7 +362,7 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
           paddingVertical={12}
           testID={`${testID}-loading`}
         >
-          Finding three options…
+          {t("fuel:mealprintDay.finding")}
         </Text>
       ) : panel.error ? (
         <Text
@@ -359,7 +382,12 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
               onPress={() => panel.onPick(i)}
               accessibilityRole="radio"
               accessibilityState={{ checked: false }}
-              accessibilityLabel={`${o.name}, ${Math.round(o.kcal)} kcal${macrosLabel(o.macros)}, ${o.delta}`}
+              accessibilityLabel={t("fuel:mealprintDay.optionSpoken", {
+                name: o.name,
+                kcal: Math.round(o.kcal),
+                macros: macrosLabel(o.macros),
+                delta: o.delta,
+              })}
               testID={`${testID}-option-${i}`}
             >
               <View
@@ -444,7 +472,7 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
               fontWeight="600"
               color={panel.moreDisabled ? "$text4" : "$primary"}
             >
-              Show 3 others
+              {t("fuel:mealprintDay.showOthers")}
             </Text>
           </View>
         </Pressable>
@@ -469,6 +497,7 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
 }
 
 export function MealprintDayPresenter(p: MealprintDayProps) {
+  const t = useT();
   const testID = p.testID ?? "mealprint-day";
   const swappingId = p.swap?.localId ?? null;
   const pct =
@@ -477,16 +506,16 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
   return (
     <MealprintPage
       testID={testID}
-      left={<BackBtn onPress={p.onBack} testID={`${testID}-back`} />}
-      eyebrow="Mealprint · your day"
-      right={
-        <RoundIconBtn
-          label="Shopping list"
+      title={t("fuel:mealprintDay.title")}
+      onBack={p.onBack}
+      backTestID={`${testID}-back`}
+      action={
+        <HeaderIconButton
+          icon={IconBasket}
+          label={t("fuel:mealprintDay.shoppingList")}
           onPress={p.onOpenShoppingList}
           testID={`${testID}-open-shopping`}
-        >
-          <IconBasket size={18} color="#F4F4F8" />
-        </RoundIconBtn>
+        />
       }
       footer={
         <>
@@ -539,7 +568,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                     onPress={p.onLogAll}
                     testID={`${testID}-log-all`}
                   >
-                    Log all today
+                    {t("fuel:mealprintDay.logAll")}
                   </Btn>
                 </View>
                 <View flex={1.2}>
@@ -553,7 +582,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                     onPress={p.onSave}
                     testID={`${testID}-save`}
                   >
-                    Save as a plan
+                    {t("fuel:mealprintDay.saveAsPlan")}
                   </Btn>
                 </View>
               </View>
@@ -577,7 +606,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                     fontWeight="600"
                     color="$primary"
                   >
-                    Add to shopping list
+                    {t("fuel:mealprintDay.addToShopping")}
                   </Text>
                 </View>
               </Pressable>
@@ -591,7 +620,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                 textAlign="center"
                 testID={`${testID}-shopping-note`}
               >
-                Saves this day as a plan, then adds it to your list
+                {t("fuel:mealprintDay.shoppingNote")}
               </Text>
             </>
           )}
@@ -600,7 +629,9 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
     >
       <HeroNumber
         value={fmtKcal(p.totals.kcal)}
-        unit={`of ${fmtKcal(p.target.kcal)} kcal`}
+        unit={t("fuel:mealprintDay.ofKcal", {
+          number: fmtKcal(p.target.kcal),
+        })}
         size={48}
         testID={`${testID}-total`}
       />
@@ -624,17 +655,17 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
         cells={[
           {
             value: `${Math.round(p.totals.proteinG)}/${Math.round(p.target.proteinG)}`,
-            label: "Protein",
+            label: t("fuel:macro.protein"),
             colour: MACRO_COLOURS.protein,
           },
           {
             value: `${Math.round(p.totals.carbsG)}/${Math.round(p.target.carbsG)}`,
-            label: "Carbs",
+            label: t("fuel:macro.carbs"),
             colour: MACRO_COLOURS.carbs,
           },
           {
             value: `${Math.round(p.totals.fatG)}/${Math.round(p.target.fatG)}`,
-            label: "Fat",
+            label: t("fuel:macro.fat"),
             colour: MACRO_COLOURS.fat,
           },
         ]}
@@ -655,7 +686,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
             lineHeight={16}
             color="$text3"
           >
-            {`Off target: ${p.macroNote}. Change a portion or swap a meal to close it.`}
+            {t("fuel:mealprintDay.offTarget", { note: p.macroNote })}
           </Text>
         </View>
       ) : null}
@@ -679,9 +710,15 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                   onPress={() => p.onTapMeal(m.localId)}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: open }}
-                  accessibilityLabel={`${m.slot}: ${m.name}, ${Math.round(m.kcal)} kcal${macrosLabel(m.macros)}. ${m.ingredients
-                    .map((i) => (i.amount ? `${i.name} ${i.amount}` : i.name))
-                    .join(", ")}`}
+                  accessibilityLabel={t("fuel:mealprintDay.mealSpoken", {
+                    slot: m.slot,
+                    name: m.name,
+                    kcal: Math.round(m.kcal),
+                    macros: macrosLabel(m.macros),
+                    ingredients: m.ingredients
+                      .map((i) => (i.amount ? `${i.name} ${i.amount}` : i.name))
+                      .join(", "),
+                  })}
                   testID={`${testID}-meal-${m.localId}-tap`}
                   style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
                 >
@@ -698,9 +735,17 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                         >
                           {m.slot}
                         </Text>
-                        {m.flagged ? <Pill label="CHECK" tone="amber" /> : null}
+                        {m.flagged ? (
+                          <Pill
+                            label={t("fuel:mealprintDay.check")}
+                            tone="amber"
+                          />
+                        ) : null}
                         {m.swapped ? (
-                          <Pill label="SWAPPED" tone="cyan" />
+                          <Pill
+                            label={t("fuel:mealprintDay.swapped")}
+                            tone="cyan"
+                          />
                         ) : null}
                       </View>
                       <Text
@@ -739,7 +784,9 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                 <Pressable
                   onPress={() => p.onSwap(m.localId)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Swap ${m.slot}`}
+                  accessibilityLabel={t("fuel:mealprintDay.swapSlot", {
+                    slot: m.slot,
+                  })}
                   accessibilityState={{ selected: swapping }}
                   testID={`${testID}-meal-${m.localId}-swap`}
                 >
@@ -782,7 +829,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                     lineHeight={17}
                     color="$warning"
                   >
-                    This meal needs a swap before you can accept.
+                    {t("fuel:mealprintDay.needsSwap")}
                   </Text>
                 </View>
               ) : null}
@@ -800,13 +847,13 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                     borderRadius={9999}
                     borderWidth={1}
                     borderColor="rgba(255,255,255,0.12)"
-                    accessibilityLabel="Portion"
+                    accessibilityLabel={t("fuel:mealprintDay.portion")}
                   >
                     <Pressable
                       onPress={() => p.onLess(m.localId)}
                       disabled={!m.canLess}
                       accessibilityRole="button"
-                      accessibilityLabel="Less"
+                      accessibilityLabel={t("fuel:mealprintDay.less")}
                       accessibilityState={{ disabled: !m.canLess }}
                       testID={`${testID}-meal-${m.localId}-less`}
                       style={{
@@ -836,7 +883,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                       onPress={() => p.onMore(m.localId)}
                       disabled={!m.canMore}
                       accessibilityRole="button"
-                      accessibilityLabel="More"
+                      accessibilityLabel={t("fuel:mealprintDay.more")}
                       accessibilityState={{ disabled: !m.canMore }}
                       testID={`${testID}-meal-${m.localId}-more`}
                       style={{
@@ -855,13 +902,13 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                   <View flex={1} />
                   {m.swapped ? (
                     <SmallBtn
-                      label="Undo swap"
+                      label={t("fuel:mealprintDay.undoSwap")}
                       onPress={() => p.onUndo(m.localId)}
                       testID={`${testID}-meal-${m.localId}-undo`}
                     />
                   ) : null}
                   <SmallBtn
-                    label="Remove"
+                    label={t("fuel:mealprintDay.remove")}
                     danger
                     onPress={() => p.onRemove(m.localId)}
                     testID={`${testID}-meal-${m.localId}-remove`}

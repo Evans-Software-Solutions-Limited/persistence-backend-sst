@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { t as translate, translator } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 import { resolvePhotoSetId } from "@/application/commands/progressPhotos.command";
 import type { CompareMode } from "@/domain/models/coachProgressPhotos";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
@@ -23,11 +25,13 @@ import { PhotoComparePresenter } from "@/ui/presenters/coachPhotos/PhotoCompareP
 import { POSE_LABEL, poseFromLabel } from "./progressPhotoViews";
 
 /** ⚠ Not on a canvas (Brad, 15 Dec): the athlete's compare copy. */
-export const OWN_COMPARE_FOOTNOTE = "Private to you and your coaches.";
+export const OWN_COMPARE_FOOTNOTE = translator("en")(
+  "train:photos.compare.footnote",
+);
 export function ownCompareSingleBody(count: number): string {
   return count === 0
-    ? "Add photos on two different days to compare them."
-    : "You have one set of photos so far. Add another day to compare.";
+    ? translate("train:photos.compare.none")
+    : translate("train:photos.compare.one");
 }
 
 function stripSource(set: GallerySet): CompareStripSource {
@@ -56,6 +60,7 @@ function sideOf(set: GallerySet, pose: ProgressPhotoPose) {
  * list, ⇄ swaps. Always opens on the Overview.
  */
 export function ProgressPhotoCompareContainer() {
+  const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{
     setId?: string;
@@ -97,10 +102,10 @@ export function ProgressPhotoCompareContainer() {
   return (
     <PhotoComparePresenter
       state={pair ? "ready" : "single"}
-      clientName="Gallery"
-      clientFirst="You"
+      clientName={t("train:photos.gallery.title")}
+      clientFirst={t("train:photos.compare.you")}
       accent="primary"
-      footnote={OWN_COMPARE_FOOTNOTE}
+      footnote={t("train:photos.compare.footnote")}
       singleBody={ownCompareSingleBody(sets.length)}
       pose={POSE_LABEL[pose]}
       mode={mode}

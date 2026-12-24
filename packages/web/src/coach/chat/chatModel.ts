@@ -3,6 +3,9 @@
  * rules: Stream's wire shapes in, what the screens show out. The phone app
  * has the same rules (packages/mobile chat.service.ts).
  */
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
+import { weekdayName } from "../lib/schedule";
 
 export const CHAT_CHANNEL_TYPE = "coaching";
 export const CHAT_TEXT_MAX = 2000;
@@ -22,6 +25,20 @@ export type ChatAttachment =
   | { type: "image"; url: string }
   | { type: "link"; link: ChatLink };
 
+/**
+ * Our translation of a message for the person reading it (PER-246). Only ever
+ * set once its signature has been checked.
+ */
+export interface ChatTranslation {
+  /** `not_needed` and `too_long` have no `text`: only the original shows. */
+  status: "translated" | "not_needed" | "too_long";
+  /** The language it is for. */
+  language: string;
+  /** What the message was written in, when known. */
+  sourceLanguage: string | null;
+  text: string | null;
+}
+
 export interface ChatMessage {
   id: string;
   userId: string;
@@ -29,6 +46,12 @@ export interface ChatMessage {
   createdAt: string;
   attachments: ChatAttachment[];
   system?: boolean;
+  /**
+   * The sender's app language (PER-246). Missing on a message read while
+   * translation was off: nobody knows whether it needs translating.
+   */
+  senderLanguage?: "de" | "en";
+  translation?: ChatTranslation;
 }
 
 /** Stream's read state and last message for one channel. */
@@ -49,25 +72,28 @@ export interface PendingMessage {
   imageUrl: string | null;
 }
 
-const LINK_LABEL: Record<LinkKind, string> = {
-  meal_plan: "Meal plan",
-  workout: "Workout",
-  form: "Form",
-};
+const LINK_LABEL = {
+  meal_plan: "webCoachTools:say.mealPlan",
+  workout: "webCoachTools:say.workout",
+  form: "webCoachTools:chat.formLink",
+} as const satisfies Record<LinkKind, string>;
 
-export const linkLabel = (kind: LinkKind) => LINK_LABEL[kind];
+export const linkLabel = (kind: LinkKind) => t(LINK_LABEL[kind]);
 
 /**
  * C6a quick replies (PER-207). These two fill the message box so the coach
  * can edit before sending; the composer adds "Send a workout" (the workout
  * picker) and "Send a resource" (the client's Resources tab, where
- * resources are shared).
+ * resources are shared). The text goes to the client as the coach sees it,
+ * so it is in the coach's language.
  */
-export const QUICK_TEXT_REPLIES = ["Moved it for you", "See you then"] as const;
+export const QUICK_TEXT_REPLIES = [
+  "webCoachTools:chat.quickMoved",
+  "webCoachTools:chat.quickSee",
+] as const;
 
 /** Asked before "Send a resource" leaves a thread with an unsent draft. */
-export const LEAVE_DRAFT =
-  "Leave this conversation? Your unsent message, photo or link will be lost.";
+export const leaveDraft = () => t("webCoachTools:chat.leaveDraft");
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -166,7 +192,7 @@ export function isReadByOther(m: ChatMessage, otherLastReadAt: string | null) {
 
 /** "You: …", or what a photo / link message is. */
 export function previewOf(m: ChatMessage | null, me: string): string {
-  if (!m) return "No messages yet";
+  if (!m) return t("webCoachTools:chat.noMessages");
   let body = m.text.trim();
   if (!body) {
     const link = m.attachments.find((a) => a.type === "link");
@@ -174,14 +200,13 @@ export function previewOf(m: ChatMessage | null, me: string): string {
       link?.type === "link"
         ? `${linkLabel(link.link.kind)} · ${link.link.title}`
         : m.attachments.some((a) => a.type === "image")
-          ? "Photo"
-          : "Message";
+          ? t("webCoachTools:chat.photo")
+          : t("webCoachTools:chat.message");
   }
-  return m.userId === me ? `You: ${body}` : body;
+  return m.userId === me ? t("webCoachTools:chat.youSaid", { body }) : body;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 /** "11:40", "Yest.", "Mon", "28 Oct" (C6a list). */
@@ -193,9 +218,12 @@ export function listTime(iso: string | null, now: Date): string {
     new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((day(now) - day(d)) / 86_400_000);
   if (days <= 0) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  if (days === 1) return "Yest.";
-  if (days < 7) return DAYS[d.getDay()]!;
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  if (days === 1) return t("webCoachTools:chat.yesterdayShort");
+  if (days < 7) return weekdayName(d.getDay() || 7, "abbr");
+  const locale = displayLocale();
+  return locale === undefined
+    ? `${d.getDate()} ${MONTHS[d.getMonth()]}`
+    : d.toLocaleDateString(locale, { day: "numeric", month: "short" });
 }
 
 export function clockTime(iso: string): string {
@@ -217,8 +245,8 @@ export function sendErrorKind(err: {
 
 export function sendErrorCopy(err: { message?: string }): string {
   return /frozen/i.test(err.message ?? "")
-    ? "Not sent. This conversation has ended."
-    : "Not sent.";
+    ? t("webCoachTools:chat.notSentEnded")
+    : t("webCoachTools:chat.notSent");
 }
 
 /** Links and photos in a thread, newest first ("Shared in this chat"). */
@@ -242,13 +270,13 @@ export function firstName(name: string): string {
 export function composerNotice(status: string): string | null {
   switch (status) {
     case "offline":
-      return "You're offline. Messages send when you're back online.";
+      return t("webCoachTools:chat.offline");
     case "not_configured":
-      return "Messages aren't available yet.";
+      return t("webCoachTools:chat.notConfigured");
     case "error":
-      return "Messages couldn't connect. Try again shortly.";
+      return t("webCoachTools:chat.couldntConnect");
     case "connecting":
-      return "Connecting…";
+      return t("webCoachTools:chat.connecting");
     default:
       return null;
   }

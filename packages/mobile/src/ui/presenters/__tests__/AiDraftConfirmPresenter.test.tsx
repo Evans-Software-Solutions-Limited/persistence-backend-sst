@@ -1,5 +1,5 @@
 import { fireEvent } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle } from "react-native";
+import { StyleSheet, type StyleProp, type TextStyle } from "react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   AiDraftConfirmPresenter,
@@ -61,7 +61,8 @@ function render(over: Partial<AiDraftConfirmProps> = {}) {
 }
 
 const textStyle = (n: { props: { style?: unknown } }) =>
-  (StyleSheet.flatten(n.props.style) ?? {}) as TextStyle;
+  (StyleSheet.flatten(n.props.style as StyleProp<TextStyle>) ??
+    {}) as TextStyle;
 
 describe("formatPortion", () => {
   it("whole grams and ml; counts and cups to 2 decimals", () => {
@@ -222,7 +223,10 @@ describe("AiDraftConfirmPresenter (N2b, PER-175)", () => {
     fireEvent(input(), "focus");
     fireEvent.changeText(input(), "1,5");
     expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 1.5);
-    expect(input().props.value).toBe("1.5");
+    expect(input().props.value).toBe("1,5");
+    // A thousand typed with a comma is a thousand, not 1.
+    fireEvent.changeText(input(), "1,000");
+    expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 1000);
   });
 
   it("never shows a positive gram or ml portion as 0", () => {

@@ -1,3 +1,4 @@
+import { translator } from "@persistence/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useForm } from "react-hook-form";
@@ -29,6 +30,7 @@ import {
 } from "@/ui/hooks/useCoachNotifications";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { CoachNotificationSettingsPresenter } from "@/ui/presenters/coachNotifications/CoachNotificationSettingsPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 type TimeField = "quietFrom" | "quietUntil";
 const TIME_FIELDS: TimeField[] = ["quietFrom", "quietUntil"];
@@ -43,11 +45,12 @@ type SaveJob = { kind: "channel"; key: string } | { kind: "quiet" };
 const fieldsOf = (job: SaveJob) =>
   job.kind === "channel" ? `channel:${job.key}` : "quiet";
 
-export const CONFLICT_NOTICE =
-  "Updated on another device. You're seeing the latest.";
-export const OFFLINE_SAVE_ERROR =
-  "You're offline. Settings change when you're back online.";
-export const SAVE_ERROR = "We couldn't save that change.";
+/** The English, as the tests read it. */
+export const CONFLICT_NOTICE = translator("en")("coach:settings.conflict");
+export const OFFLINE_SAVE_ERROR = translator("en")(
+  "coach:settings.saveOffline",
+);
+export const SAVE_ERROR = translator("en")("coach:settings.saveFailed");
 
 /**
  * <CoachNotificationSettingsContainer> — C6e on iPhone (PER-131 part 2):
@@ -69,6 +72,7 @@ export const SAVE_ERROR = "We couldn't save that change.";
  *   unless a newer change to them is still queued.
  */
 export function CoachNotificationSettingsContainer() {
+  const t = useT();
   const router = useRouter();
   // C6e: opened from Coach You (PER-216), the back link reads "You".
   const { from } = useLocalSearchParams<{ from?: string }>();
@@ -78,8 +82,8 @@ export function CoachNotificationSettingsContainer() {
   const q = useCoachNotificationSettings();
   const save = useSaveCoachNotificationSettings();
   const online = useOnlineStatus();
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const [error, setError] = useState<"saveOffline" | "saveFailed" | null>(null);
   const [openKind, setOpenKind] = useState<string | null>(null);
   const [quietOpen, setQuietOpen] = useState(false);
 
@@ -149,7 +153,7 @@ export function CoachNotificationSettingsContainer() {
   function hold() {
     pending.current += 1;
     setError(null);
-    setNotice(null);
+    setConflict(false);
   }
 
   function release() {
@@ -179,7 +183,7 @@ export function CoachNotificationSettingsContainer() {
       const latest = e.current ?? before;
       desired.current = settingsToValues(latest);
       if (!e.current) void q.refresh({ silent: true });
-      setNotice(CONFLICT_NOTICE);
+      setConflict(true);
       return;
     }
     // This change didn't save: its fields go back to the server's copy,
@@ -205,8 +209,8 @@ export function CoachNotificationSettingsContainer() {
     }
     setError(
       e.code === "network" || e.code === "timeout"
-        ? OFFLINE_SAVE_ERROR
-        : SAVE_ERROR,
+        ? "saveOffline"
+        : "saveFailed",
     );
   }
 
@@ -282,20 +286,22 @@ export function CoachNotificationSettingsContainer() {
       disabled={!online}
       notice={
         !online && s
-          ? "You're offline. Settings change when you're back online."
-          : notice
+          ? t("coach:settings.saveOffline")
+          : conflict
+            ? t("coach:settings.conflict")
+            : null
       }
-      error={error}
+      error={error ? t(`coach:settings.${error}`) : null}
       isLoading={!s && q.error === null}
       loadError={
         loadFailed
           ? online
-            ? "We couldn't load your notification settings."
-            : "You're offline. Settings load when you're back online."
+            ? t("coach:settings.loadFailed")
+            : t("coach:settings.loadOffline")
           : null
       }
       onBack={() => router.back()}
-      backLabel={from === "you" ? "You" : "Notifications"}
+      backLabel={from === "you" ? t("coach:you.you") : t("notifications")}
       onRetry={() => {
         void q.refresh();
       }}

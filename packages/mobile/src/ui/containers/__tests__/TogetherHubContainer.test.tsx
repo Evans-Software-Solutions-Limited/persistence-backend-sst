@@ -7,6 +7,26 @@ import {
   loadPartners,
   partnersSince,
 } from "../TogetherHubContainer";
+import {
+  fakeApi,
+  ok as okValue,
+  waitingRow,
+} from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
+import { useOnePhoneWaitingStore } from "@/state/one-phone-waiting";
+import { TogetherHubPresenter } from "../../presenters/TogetherHubPresenter";
+// The hub follows the app's own flag unless a test switches Nearby off, which
+// is the fallback (TOGETHER_NEARBY_ENABLED).
+const mockNearby: { off: boolean } = { off: false };
+jest.mock("@/domain/models/togetherNearby", () => ({
+  get TOGETHER_NEARBY_ENABLED() {
+    return (
+      !mockNearby.off &&
+      jest.requireActual("@/domain/models/togetherNearby")
+        .TOGETHER_NEARBY_ENABLED
+    );
+  },
+}));
+let mockOnePhone: ReturnType<typeof fakeApi> | undefined;
 let mockHasLobby = true;
 let mockUser = "u",
   mockAllowed = true,
@@ -32,7 +52,10 @@ const mockCloud = {
 const mockSocial = { friends: (cursor?: string) => mockSocialFriends(cursor) };
 jest.mock("@/ui/hooks/useAdapters", () => ({
   useAdapters: () => ({
-    api: { togetherSocial: mockHasSocial ? mockSocial : undefined },
+    api: {
+      togetherSocial: mockHasSocial ? mockSocial : undefined,
+      onePhone: mockOnePhone,
+    },
     storage: { getActiveSession: () => mockActive },
     togetherLobby: mockHasLobby ? mockLobby : undefined,
     togetherCloud: mockCloud,
@@ -82,6 +105,7 @@ const partner = (
 });
 beforeEach(() => {
   jest.clearAllMocks();
+  mockNearby.off = false;
   mockHasLobby = true;
   mockHasSocial = true;
   mockUser = "u";
@@ -108,10 +132,15 @@ it("composes Start and Join without any discovery, and shows partners with their
   await waitFor(() =>
     expect(r.getByText("Training now · Push A · 2 of 4 · Online")).toBeTruthy(),
   );
-  expect(r.getByText("Training partners · 2")).toBeTruthy();
+  expect(r.getByText(/^Training partners\s+2$/)).toBeTruthy();
   expect(r.queryByText("Pending")).toBeNull();
-  // Nearby is off (TOGETHER_NEARBY_ENABLED): the hub says nothing about it.
-  expect(r.queryByText(/[Nn]earby/)).toBeNull();
+  // Nearby is on: offered in the copy, but the hub itself never searches.
+  expect(
+    r.getByText("Pick a workout, then how you train together"),
+  ).toBeTruthy();
+  expect(
+    r.getByText("Scan a QR, enter a code, or find one nearby"),
+  ).toBeTruthy();
   expect(mockBrowse).not.toHaveBeenCalled();
   fireEvent.press(r.getByLabelText("Join Tom Vance"));
   expect(mockPush).toHaveBeenLastCalledWith({
@@ -130,6 +159,19 @@ it("composes Start and Join without any discovery, and shows partners with their
     expect(r.getByText("Training now · Push A · 4 of 4 · Online")).toBeTruthy(),
   );
   expect(mockSocialFriends).toHaveBeenCalledTimes(2);
+});
+it("Nearby off: the hub says nothing about it, and partners still show", async () => {
+  mockNearby.off = true;
+  const r = renderWithTheme(<TogetherHubContainer />);
+  await waitFor(() =>
+    expect(r.getByText("Training now · Push A · 2 of 4 · Online")).toBeTruthy(),
+  );
+  expect(
+    r.getByText("Pick a workout, then how you train together"),
+  ).toBeTruthy();
+  expect(r.getByText("Enter a code or scan a QR")).toBeTruthy();
+  expect(r.queryByText(/[Nn]earby/)).toBeNull();
+  expect(mockBrowse).not.toHaveBeenCalled();
 });
 it.each(["workout", "cloud", "lobby", "locked"])(
   "offers no Online join and never searches while %s authority exists or access is denied",
@@ -175,7 +217,7 @@ it("keeps the hub usable without native discovery or the social api", async () =
   const r = renderWithTheme(<TogetherHubContainer />);
   await act(async () => {});
   expect(r.getByLabelText("Start a session")).toBeTruthy();
-  expect(r.getByText("Training partners · 0")).toBeTruthy();
+  expect(r.getByText(/^Training partners\s+0$/)).toBeTruthy();
 });
 it("walks every page of partners and sessions, refuses looping cursors, and names the month", async () => {
   mockFriends
@@ -221,4 +263,47 @@ it("walks every page of partners and sessions, refuses looping cursors, and name
   );
   expect(partnersSince("nope")).toBeUndefined();
   expect(partnersSince(undefined)).toBeUndefined();
+});
+
+it("shows a waiting workout even once Train together has ended, and re-reads on focus and pull (PER-254)", async () => {
+  mockAllowed = false;
+  mockUser = "u";
+  mockOnePhone = fakeApi();
+  mockOnePhone.waiting.mockResolvedValue(
+    okValue([
+      waitingRow({ expiresAt: new Date(Date.now() + 3.6e7).toISOString() }),
+    ]),
+  );
+  useOnePhoneWaitingStore.getState().reset();
+  const r = renderWithTheme(<TogetherHubContainer />);
+  await waitFor(() => expect(r.getByText("Waiting for you · 1")).toBeTruthy());
+  fireEvent.press(r.getByText("Lower Body B"));
+  expect(mockPush).toHaveBeenCalledWith(
+    expect.stringContaining("/together/sent-workouts/"),
+  );
+  expect(mockOnePhone.waiting).toHaveBeenCalledTimes(1);
+  await act(async () =>
+    r.UNSAFE_getByType(TogetherHubPresenter).props.onRefresh(),
+  );
+  expect(mockOnePhone.waiting).toHaveBeenCalledTimes(2);
+  mockOnePhone = undefined;
+  mockAllowed = true;
+  act(() => useOnePhoneWaitingStore.getState().reset());
+});
+
+it("shows a partner's photo on their row (PER-256)", async () => {
+  const mia = partner("mia", "Mia Osei");
+  mockSocialFriends.mockResolvedValue(
+    page([
+      {
+        ...mia,
+        person: { ...mia.person, avatarUrl: "https://x.test/mia.jpg" },
+      },
+    ]),
+  );
+  const r = renderWithTheme(<TogetherHubContainer />);
+  await waitFor(() => expect(r.getByText("Mia Osei")).toBeTruthy());
+  expect(r.getByTestId("image").props.source.uri).toBe(
+    "https://x.test/mia.jpg",
+  );
 });

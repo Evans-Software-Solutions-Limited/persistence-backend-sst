@@ -10,6 +10,7 @@ import {
   type FoodBasis,
   type FoodPortion,
 } from "@/domain/services/foodView.service";
+import { translatedUnitCount } from "@/domain/services/nutrition.service";
 import {
   foodAmountAccepts,
   foodAmountResolver,
@@ -124,6 +125,8 @@ export function countLabel(amount: number, servingLabel: string): string {
   const m = /^1 (.+)$/.exec(servingLabel);
   if (!m) return `${n} × ${servingLabel}`;
   const noun = m[1]!;
+  const translated = translatedUnitCount(Math.round(amount * 100) / 100, noun);
+  if (translated !== null) return translated;
   if (amount === 1) return `1 ${noun}`;
   return `${n} ${plural(noun)}`;
 }

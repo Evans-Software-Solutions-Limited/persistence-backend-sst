@@ -11,6 +11,7 @@ import {
   workoutSessions,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
 import {
   clientAdherence,
   clientRosterBand,
@@ -94,6 +95,7 @@ export class ClientDetailRepository {
     trainerId: string,
     clientId: string,
     now: Date = new Date(),
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<ClientDetail> {
     const tz = await this.resolveTz(clientId);
 
@@ -125,7 +127,7 @@ export class ClientDetailRepository {
       this.getHeader(trainerId, clientId, now),
       this.getCalorieHit(clientId, tz, weekStart, weekEnd, todayISO),
       this.getVolume(clientId, tz, weekStart, weekEnd),
-      this.home.getRecentPRs(clientId, RECENT_PRS_LIMIT),
+      this.home.getRecentPRs(clientId, RECENT_PRS_LIMIT, undefined, language),
       this.getGoal(trainerId, clientId, tz, windowStart, todayISO),
       this.getHabits(clientId, tz, weekStart, weekEnd),
       this.getRecentSessions(clientId),

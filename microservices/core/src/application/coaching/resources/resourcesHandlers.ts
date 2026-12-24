@@ -34,6 +34,7 @@ import {
   type FieldError,
   type FileCheck,
 } from "./resourceRepository";
+import { withResourceTranslations } from "../../translation/coachTextReads";
 
 /**
  * PER-122 (BE-I1, backend design I resources part): the coach resources
@@ -397,7 +398,16 @@ export const athleteResourcesHandler = authed()
         since ?? null,
         OWNER_VIEW_SECONDS,
       );
-      return { data: { resources, ...(since ? { deletedIds } : {}), asOf } };
+      return {
+        data: {
+          resources: await withResourceTranslations(
+            getUser(ctx).sub,
+            resources,
+          ),
+          ...(since ? { deletedIds } : {}),
+          asOf,
+        },
+      };
     },
     { query: sinceQuery },
   )

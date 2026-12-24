@@ -14,6 +14,10 @@ import {
   COACH,
   setupCoachForms,
 } from "@/ui/containers/__tests__/coachFormsTestKit";
+import { holdCall } from "../../../../../__tests__/holdCall";
+import { settleDelay } from "../../../../../__tests__/settle";
+import { ShareResourceSheetPresenter } from "@/ui/presenters/coachResources/ResourcesLibraryPresenter";
+import { LinkResourceSheetPresenter } from "@/ui/presenters/coachResources/ResourceFormSheets";
 
 // The Library tab stays mounted under expo-router Tabs; `mockFocus()` stands
 // in for the coach coming back to it from another screen.
@@ -157,6 +161,26 @@ describe("Library → Resources on iPhone", () => {
       view.getByText("Shared Studio booking with 2 clients."),
     ).toBeTruthy();
     fireEvent.press(view.getByTestId("resources-library-notice-dismiss"));
+  });
+
+  it("another resource's Share opened while one is sharing stays open", async () => {
+    const { view, api } = setupLibrary();
+    await waitFor(() => view.getByTestId("resources-library-row-r2"));
+    fireEvent.press(view.getByTestId("resources-library-row-r2"));
+    await pressAlert("Share with clients");
+    fireEvent.press(view.getByTestId("share-resource-client-c-sam"));
+    const held = holdCall(api, "assignCoachResources");
+    fireEvent.press(view.getByTestId("share-resource-save"));
+    await settleDelay(5);
+    expect(held.calls).toHaveLength(1);
+    const sheet = () =>
+      view.UNSAFE_getByType(ShareResourceSheetPresenter).props;
+    act(() => void sheet().onClose());
+    expect(sheet().visible).toBe(false);
+    fireEvent.press(view.getByTestId("resources-library-row-r1"));
+    await pressAlert("Share with clients");
+    await held.release();
+    expect(sheet().visible).toBe(true);
   });
 
   it("Share refused: resources_off names the client; other refusals too", async () => {
@@ -305,6 +329,27 @@ describe("Library → Resources on iPhone", () => {
     });
     expect(view.queryByTestId("name-resource-title")).toBeNull();
   });
+
+  it("Add link opened again while one is saving stays open", async () => {
+    const { view, api } = setupLibrary();
+    await waitFor(() => view.getByTestId("resources-library-row-r1"));
+    fireEvent.press(view.getByTestId("resources-library-link"));
+    fireEvent.changeText(view.getByTestId("link-resource-title"), "Etiquette");
+    fireEvent.changeText(
+      view.getByTestId("link-resource-url"),
+      "https://studio.example/etiquette",
+    );
+    const held = holdCall(api, "createCoachResource");
+    fireEvent.press(view.getByTestId("link-resource-save"));
+    await settleDelay(5);
+    expect(held.calls).toHaveLength(1);
+    const sheet = () => view.UNSAFE_getByType(LinkResourceSheetPresenter).props;
+    act(() => void sheet().onClose());
+    expect(sheet().visible).toBe(false);
+    fireEvent.press(view.getByTestId("resources-library-link"));
+    await held.release();
+    expect(sheet().visible).toBe(true);
+  });
 });
 
 // ── Athlete ──────────────────────────────────────────────────────────────────
@@ -346,7 +391,7 @@ function Harness() {
 describe("Athlete resources (Coach tab)", () => {
   let openSpy: jest.SpyInstance;
   beforeEach(() => {
-    openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   });
   afterEach(() => openSpy.mockRestore());
 
@@ -355,15 +400,16 @@ describe("Athlete resources (Coach tab)", () => {
     h.api.myResources = [mine()];
     const view = h.render(<Harness />);
     await waitFor(() => view.getByTestId("coach-tab-resource-a1"));
-    expect(view.getByTestId("coach-tab-resources-count").props.children).toBe(
-      1,
-    );
-    expect(view.getByText("Link · studio.example")).toBeTruthy();
+    expect(view.getByText("1")).toBeTruthy();
+    expect(view.getByText("Link · new")).toBeTruthy();
     await act(async () => {
       fireEvent.press(view.getByTestId("coach-tab-resource-a1"));
     });
     expect(openSpy).toHaveBeenCalledWith("https://studio.example");
     expect(h.storage.getCachedMyResources(COACH)![0]!.openedAt).not.toBeNull();
+    // SQLite tells the list its rows changed; this storage needs telling.
+    act(() => h.storage.emitChange("cached_my_resources"));
+    expect(view.getByText("Link · opened")).toBeTruthy();
     expect(
       h.server.calls.some((c) =>
         c.url.endsWith("/users/me/resources/a1/opened"),
@@ -372,11 +418,33 @@ describe("Athlete resources (Coach tab)", () => {
     // Unknown id: nothing happens.
   });
 
+  it("names each kind of file", async () => {
+    const h = setupCoachForms();
+    const kinds = {
+      "application/pdf": "PDF",
+      "image/png": "Image",
+      "video/mp4": "Video",
+      "text/csv": "File",
+    };
+    h.api.myResources = Object.keys(kinds).map((mime) =>
+      mine({ kind: "file", assignmentId: mime, resourceId: mime, mime }),
+    );
+    const view = h.render(<Harness />);
+    await waitFor(() => view.getByText("4"));
+    for (const kind of Object.values(kinds))
+      expect(view.getByText(`${kind} · new`)).toBeTruthy();
+  });
+
   it("empty and loading states", async () => {
     const h = setupCoachForms();
     const view = h.render(<Harness />);
-    expect(view.getByTestId("coach-tab-resources-loading")).toBeTruthy();
+    // The P loader, named for screen readers, with no text of its own.
+    expect(
+      view.getByRole("progressbar", { name: "Loading resources" }),
+    ).toBeTruthy();
+    expect(view.queryByText(/Loading/)).toBeNull();
     await waitFor(() => view.getByTestId("coach-tab-resources-empty"));
+    expect(view.queryByRole("progressbar")).toBeNull();
   });
 
   it("an expired file link is fetched again before opening", async () => {

@@ -4,7 +4,7 @@ import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { TogetherPickWorkoutPresenter } from "../TogetherPickWorkoutPresenter";
 import {
-  TOGETHER_ONLINE_START_LINE,
+  togetherOnlineStartLine,
   TogetherStartSessionPresenter,
 } from "../TogetherStartSessionPresenter";
 import { TogetherStartSheet } from "../TogetherStartSheet";
@@ -54,12 +54,17 @@ it("Pick a workout lists today's programme first, then your workouts, and select
   expect(p.onBack).toHaveBeenCalled();
   r.rerender(<TogetherPickWorkoutPresenter {...p} today={[]} others={[]} />);
   expect(r.queryByText("Today in your programme")).toBeNull();
+  expect(r.queryByRole("progressbar")).toBeNull();
   fireEvent.press(r.getByText("Create a workout"));
   expect(p.onCreate).toHaveBeenCalled();
   r.rerender(
     <TogetherPickWorkoutPresenter {...p} today={[]} others={[]} loading />,
   );
-  expect(r.getByText("Loading your workouts…")).toBeTruthy();
+  // The P loader, named for screen readers, with no text of its own.
+  expect(
+    r.getByRole("progressbar", { name: "Loading your workouts" }),
+  ).toBeTruthy();
+  expect(r.queryByText(/Loading|No workouts available/)).toBeNull();
   expect(r.queryByText("Create a workout")).toBeNull();
 });
 it("Start a shared session asks mode and audience once and starts the chosen workout", () => {
@@ -78,7 +83,7 @@ it("Start a shared session asks mode and audience once and starts the chosen wor
     onBack: jest.fn(),
   };
   const r = renderWithTheme(<TogetherStartSessionPresenter {...p} />);
-  expect(r.getByText("Start a shared session")).toBeTruthy();
+  expect(r.getByText("Train together")).toBeTruthy();
   expect(r.getByText("Starts Lower Body B now. Up to 4 people.")).toBeTruthy();
   fireEvent.press(r.getByText("Change"));
   expect(p.onChangeWorkout).toHaveBeenCalled();
@@ -117,7 +122,7 @@ it("Start a shared session with Nearby off asks nothing: the workout, one line a
   expect(r.queryByText("Who can join")).toBeNull();
   expect(r.queryByText(/Nearby/)).toBeNull();
   expect(r.queryAllByRole("radio")).toHaveLength(0);
-  expect(r.getByText(TOGETHER_ONLINE_START_LINE)).toBeTruthy();
+  expect(r.getByText(togetherOnlineStartLine())).toBeTruthy();
   fireEvent.press(r.getByText("Start workout together"));
   expect(onStart).toHaveBeenCalledTimes(1);
 });

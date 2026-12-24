@@ -26,13 +26,13 @@ export const setsDeleteHandler = new Elysia()
       );
       if (!set) {
         ctx.set.status = 404;
-        return { error: "Set not found" };
+        return { code: "workout_set_not_found", error: "Set not found" };
       }
 
       const deleted = await ctx.SessionRepository.deleteSet(setId, userId);
       if (!deleted) {
         ctx.set.status = 404;
-        return { error: "Set not found" };
+        return { code: "workout_set_not_found", error: "Set not found" };
       }
 
       return { data: { success: true } };

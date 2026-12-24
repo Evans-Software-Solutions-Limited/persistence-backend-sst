@@ -1,7 +1,10 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver } from "@/lib/form";
 import type { FoodResult, Macros } from "../api/types";
 import { PORTION_MAX } from "./mealPlans";
+import { plainNumber } from "@/lib/locale";
+import { parseTypedNumber } from "@/lib/typedNumber";
 
 /**
  * Picking foods on the web (C4 Add to a meal, and the recipe and saved-meal
@@ -66,9 +69,9 @@ export function servingSize(
   return `${amountText(f.servingSize)} ${f.servingUnit}`;
 }
 
-/** 1.5 → "1.5", 0.333… → "0.33". */
+/** 1.5 → "1.5" ("1,5" in German), 0.333… → "0.33". */
 export function amountText(n: number): string {
-  return String(Math.round(n * 100) / 100);
+  return plainNumber(Math.round(n * 100) / 100);
 }
 
 export function foodMacros(f: FoodResult): Macros {
@@ -102,12 +105,7 @@ export function addMacros(list: Macros[]): Macros {
 }
 
 /** "1,5" or "1.5" → 1.5; blank or not a number → null. */
-export function parseAmount(text: string): number | null {
-  const t = text.trim().replace(",", ".");
-  if (t === "") return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-}
+export const parseAmount = parseTypedNumber;
 
 // ─── The amount form (N31 on the web) ─────────────────────────────────────────
 
@@ -115,13 +113,15 @@ export interface AmountValues {
   amount: string;
 }
 
-export const AMOUNT_MESSAGE = `Enter an amount more than 0 and up to ${PORTION_MAX}.`;
+/** Called when shown, so it is in the language in use then. */
+export const amountMessage = () =>
+  t("webCoachTools:foodLibrary.amountRange", { max: PORTION_MAX });
 
 export const amountSchema = Type.Object({
   amount: Type.Number({
     exclusiveMinimum: 0,
     maximum: PORTION_MAX,
-    errorMessage: AMOUNT_MESSAGE,
+    errorMessage: amountMessage,
   }),
 });
 

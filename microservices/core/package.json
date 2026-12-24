@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^0.32.0",
+    "@anthropic-ai/sdk": "^0.110.0",
     "@aws-sdk/client-apigatewaymanagementapi": "3.1137.0",
     "@aws-sdk/client-s3": "^3.1048.0",
     "@aws-sdk/client-sqs": "^3.1101.0",
@@ -23,6 +24,8 @@
     "@persistence/api-utils": "workspace:*",
     "@persistence/db": "workspace:*",
     "@persistence/form-limits": "workspace:*",
+    "@persistence/i18n": "workspace:*",
+    "@persistence/seed": "workspace:*",
     "@persistence/subscription-catalog": "workspace:*",
     "@persistence/training-metrics": "workspace:*",
     "@sentry/aws-serverless": "^10.65.0",
@@ -37,6 +40,7 @@
     "undici": "^6.21.0"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.3",
     "@electric-sql/pglite": "0.5.4",
     "@types/aws-lambda": "^8",
     "@types/node": "^22",

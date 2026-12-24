@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { currentLanguage } from "@persistence/i18n";
 import * as Haptics from "expo-haptics";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useGetMeals } from "@/ui/hooks/useGetMeals";
@@ -12,11 +14,17 @@ import { useMealChoice } from "@/ui/hooks/useMealChoice";
 import { useNutritionAiGate } from "@/ui/hooks/useNutritionAiGate";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useSnapPhotoCapture } from "@/ui/hooks/useSnapPhotoCapture";
+import { useT } from "@/ui/hooks/useT";
 import {
   useAiDraftItems,
   draftItemsFromEstimate,
 } from "@/ui/hooks/useAiDraftItems";
-import { addDaysISO, loggedAtNoonUtc, localDayISO } from "@/shared/utils";
+import {
+  addDaysISO,
+  displayLocale,
+  loggedAtNoonUtc,
+  localDayISO,
+} from "@/shared/utils";
 import {
   entryDisplayLabel,
   flattenFuelEntries,
@@ -25,6 +33,8 @@ import {
   type EntryNameLookups,
 } from "@/domain/services";
 import {
+  displayDefaultName,
+  shownEntryName,
   entryPortionLabel,
   recentEntries,
   relogInput,
@@ -44,18 +54,18 @@ import {
 /** How many days back (the viewed day included) History looks. */
 export const HISTORY_DAYS = 14;
 
-const DAY_NOTE = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long",
-  day: "numeric",
-  month: "short",
-});
-
 /** "Tuesday 21 Jul" for the past-day note (QA-20). */
 export function pastDayLabel(iso: string): string {
-  return DAY_NOTE.format(new Date(`${iso}T12:00:00`)).replace(",", "");
+  const note = new Intl.DateTimeFormat(displayLocale("en-GB"), {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(`${iso}T12:00:00`));
+  // Only English drops the comma after the weekday.
+  return currentLanguage() === "en" ? note.replace(",", "") : note;
 }
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 /** One pickable thing on the menu, with how to log it. */
 type MenuPick = {
@@ -84,6 +94,7 @@ type MenuPick = {
  *             specs/13-nutrition-tracking/tasks.md T-13.11.2
  */
 export function QuickAddSheetContainer() {
+  const t = useT();
   const { storage, api } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -106,6 +117,7 @@ export function QuickAddSheetContainer() {
   const onSheetClose = useCallback(() => {
     if (visible) close();
   }, [visible, close]);
+  const startSave = useCloseAfterSave(visible, close);
 
   // Root-mounted, so gate the reads on `visible` (launch fan-out reduction).
   const savedMeals = useGetMeals(visible);
@@ -128,7 +140,9 @@ export function QuickAddSheetContainer() {
   const [servings, setServings] = useState(1);
   const [describeText, setDescribeText] = useState("");
   const [isEstimatingText, setIsEstimatingText] = useState(false);
-  const [describeError, setDescribeError] = useState<string | null>(null);
+  const [describeError, setDescribeError] = useState<
+    "describeLimit" | "describeFailed" | null
+  >(null);
   const [describeAdded, setDescribeAdded] = useState(false);
 
   const search = useSearchFoods(query);
@@ -198,22 +212,30 @@ export function QuickAddSheetContainer() {
       m.set(`e:${e.id}`, {
         row: {
           key: `e:${e.id}`,
-          name: entryDisplayLabel(e, lookups),
-          sub: `${entryPortionLabel(e, food)} · ${fmt(e.kcal)} kcal`,
+          name: shownEntryName(e, entryDisplayLabel(e, lookups)),
+          sub: t("fuel:quickAdd.rowSub", {
+            portion: entryPortionLabel(e, food),
+            number: fmt(e.kcal),
+          }),
         },
         kcal: e.kcal,
-        input: (t, at) => relogInput(e, t, at),
+        input: (into, at) => relogInput(e, into, at),
       });
     }
     for (const sm of savedMeals.data ?? []) {
       m.set(`m:${sm.id}`, {
         row: {
           key: `m:${sm.id}`,
-          name: sm.name,
-          sub: `My meal · ${fmt(sm.totalKcal)} kcal`,
+          name: displayDefaultName(sm.name),
+          sub: t("fuel:quickAdd.rowMeal", { number: fmt(sm.totalKcal) }),
         },
         kcal: sm.totalKcal,
-        input: (t, at) => ({ ...t, mealId: sm.id, servings: 1, loggedAt: at }),
+        input: (into, at) => ({
+          ...into,
+          mealId: sm.id,
+          servings: 1,
+          loggedAt: at,
+        }),
       });
     }
     for (const r of recipes.data ?? []) {
@@ -223,11 +245,11 @@ export function QuickAddSheetContainer() {
         row: {
           key: `r:${r.id}`,
           name: r.name,
-          sub: `Recipe · ${fmt(kcal)} kcal`,
+          sub: t("fuel:quickAdd.rowRecipe", { number: fmt(kcal) }),
         },
         kcal,
-        input: (t, at) => ({
-          ...t,
+        input: (into, at) => ({
+          ...into,
           recipeId: r.id,
           servings: 1,
           loggedAt: at,
@@ -235,7 +257,7 @@ export function QuickAddSheetContainer() {
       });
     }
     return m;
-  }, [history, savedMeals.data, recipes.data, storage, lookups]);
+  }, [history, savedMeals.data, recipes.data, storage, lookups, t]);
 
   const prefix = tab === "all" ? "e:" : tab === "meals" ? "m:" : "r:";
   const rows: QuickAddRowVM[] = [...picks.values()]
@@ -246,8 +268,11 @@ export function QuickAddSheetContainer() {
   const pickedKcal = pickedNow.reduce((a, k) => a + picks.get(k)!.kcal, 0);
   const addLabel =
     pickedNow.length === 0
-      ? "Pick what to add"
-      : `Add ${pickedNow.length} · ${fmt(pickedKcal)} kcal`;
+      ? t("fuel:quickAdd.pick")
+      : t("fuel:quickAdd.addPicked", {
+          count: pickedNow.length,
+          number: fmt(pickedKcal),
+        });
 
   const onToggleRow = useCallback((key: string) => {
     setPicked((prev) => {
@@ -263,21 +288,23 @@ export function QuickAddSheetContainer() {
     if (keys.length === 0 || addingRef.current) return;
     addingRef.current = true;
     setAdding(true);
+    const save = startSave();
     try {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       await logEntries.mutate(
         keys.map((k) => picks.get(k)!.input(target, loggedAt)),
       );
       notifyMutated();
-      close();
+      save.close();
     } finally {
       addingRef.current = false;
       setAdding(false);
     }
-  }, [picked, picks, logEntries, target, loggedAt, notifyMutated, close]);
+  }, [picked, picks, logEntries, target, loggedAt, notifyMutated, startSave]);
 
   const onAdd = useCallback(async () => {
     if (!selected) return;
+    const save = startSave();
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await logEntry.mutate({
       foodId: selected.id,
@@ -288,8 +315,16 @@ export function QuickAddSheetContainer() {
       loggedAt,
     });
     notifyMutated();
-    close();
-  }, [selected, target, servings, logEntry, notifyMutated, close, loggedAt]);
+    save.close();
+  }, [
+    selected,
+    target,
+    servings,
+    logEntry,
+    notifyMutated,
+    startSave,
+    loggedAt,
+  ]);
 
   const onSubmitDescribe = useCallback(async () => {
     const description = describeText.trim();
@@ -300,9 +335,7 @@ export function QuickAddSheetContainer() {
     setIsEstimatingText(false);
     if (!result.ok) {
       setDescribeError(
-        result.error.status === 429
-          ? "Daily AI limit reached — it resets tomorrow. Log with Quick Add instead."
-          : "Couldn't estimate that — try rephrasing or use Quick Add instead.",
+        result.error.status === 429 ? "describeLimit" : "describeFailed",
       );
       return;
     }
@@ -312,20 +345,20 @@ export function QuickAddSheetContainer() {
 
   const { confirm: confirmDescribeDraft } = describeDraft;
   const onConfirmDescribe = useCallback(async () => {
+    const save = startSave();
     const count = await confirmDescribeDraft(target);
     if (count === 0) return;
     notifyMutated();
+    if (!save.isOpen()) return;
     setDescribeAdded(true);
-    setTimeout(() => {
-      close();
-    }, 900);
-  }, [confirmDescribeDraft, target, notifyMutated, close]);
+    save.close(900);
+  }, [confirmDescribeDraft, target, notifyMutated, startSave]);
 
   return (
     <QuickAddSheetPresenter
       visible={visible}
       onClose={onSheetClose}
-      mealLabel={meal.name}
+      mealLabel={displayDefaultName(meal.name)}
       meals={choice.meals}
       mealKey={meal.id}
       onMealChange={choice.setMealKey}
@@ -381,7 +414,7 @@ export function QuickAddSheetContainer() {
       describeText={describeText}
       onDescribeTextChange={setDescribeText}
       isEstimatingText={isEstimatingText}
-      describeError={describeError}
+      describeError={describeError ? t(`fuel:quickAdd.${describeError}`) : null}
       onSubmitDescribe={() => void onSubmitDescribe()}
       describeItems={describeDraft.items}
       onEditDescribeGrams={describeDraft.onEditGrams}

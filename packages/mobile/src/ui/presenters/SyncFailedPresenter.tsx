@@ -9,6 +9,9 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import type { SyncQueueEntry } from "@/domain/ports/storage.port";
 import { color } from "@/ui/theme/tokens";
+import { syncEntryParts } from "@/ui/components/subscription/planText";
+import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * Failed-sync review screen — pure presenter.
@@ -43,19 +46,12 @@ export interface SyncFailedPresenterProps {
   onDiscard: (entry: SyncQueueEntry) => void;
 }
 
-function describeEntry(entry: SyncQueueEntry): string {
-  // Brief: "Workout #1 from 2026-05-23". Mirrors SyncBlockedPresenter's
-  // describeEntry — entityType + createdAt, since entityId can be a local
-  // UUID that's meaningless to the user.
-  const createdDate = entry.createdAt.slice(0, 10);
-  return `${entry.entityType} from ${createdDate}`;
-}
-
 export function SyncFailedPresenter({
   entries,
   onRetry,
   onDiscard,
 }: SyncFailedPresenterProps) {
+  const t = useT();
   if (entries.length === 0) {
     return (
       <View style={styles.emptyContainer} testID="sync-failed-empty">
@@ -64,10 +60,8 @@ export function SyncFailedPresenter({
           size={48}
           color={color.$success}
         />
-        <Text style={styles.emptyTitle}>All clear</Text>
-        <Text style={styles.emptyBody}>
-          Nothing is currently stuck — everything has synced.
-        </Text>
+        <Text style={styles.emptyTitle}>{t("account:sync.clear")}</Text>
+        <Text style={styles.emptyBody}>{t("account:sync.failed.none")}</Text>
       </View>
     );
   }
@@ -90,7 +84,7 @@ export function SyncFailedPresenter({
               color={color.$error}
             />
             <Text style={styles.cardTitle} numberOfLines={2}>
-              {describeEntry(entry)}
+              {t("account:sync.entry", syncEntryParts(entry))}
             </Text>
           </View>
 
@@ -107,7 +101,9 @@ export function SyncFailedPresenter({
               activeOpacity={0.7}
               testID={`sync-failed-retry-${entry.id}`}
             >
-              <Text style={styles.primaryButtonText}>Retry</Text>
+              <Text style={styles.primaryButtonText} {...fitWord(t("retry"))}>
+                {t("retry")}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -116,7 +112,12 @@ export function SyncFailedPresenter({
               activeOpacity={0.7}
               testID={`sync-failed-discard-${entry.id}`}
             >
-              <Text style={styles.secondaryButtonText}>Discard</Text>
+              <Text
+                style={styles.secondaryButtonText}
+                {...fitWord(t("account:profile.discard"))}
+              >
+                {t("account:profile.discard")}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

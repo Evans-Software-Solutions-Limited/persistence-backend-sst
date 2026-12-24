@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import * as Haptics from "expo-haptics";
 import { localIdFactory } from "@/application/commands/localId";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
+import { useT } from "@/ui/hooks/useT";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import {
   addItemToMeal,
   planItemFromRecipe,
   planItemFromSavedMeal,
   visibleOwnPlans,
 } from "@/domain/services/nutritionPlans.service";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { PLAN_ITEMS_PER_MEAL_MAX } from "@/domain/models/nutritionPlans";
 import type { Meal, Recipe } from "@/domain/models/nutrition";
 import { AddToPlanSheetPresenter } from "@/ui/presenters/fuel/AddToPlanSheetPresenter";
@@ -34,6 +37,7 @@ export function AddToPlanSheetContainer({
   source,
   onClose,
 }: AddToPlanSheetContainerProps) {
+  const t = useT();
   const plansState = useNutritionPlans(visible);
   const plans = useMemo(
     () => visibleOwnPlans(plansState.cache),
@@ -42,6 +46,7 @@ export function AddToPlanSheetContainer({
   const [planId, setPlanId] = useState<string | null>(null);
   const [mealId, setMealId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const startSave = useCloseAfterSave(visible, onClose);
 
   useEffect(() => {
     if (!visible) return;
@@ -63,6 +68,7 @@ export function AddToPlanSheetContainer({
   const onAdd = useCallback(async () => {
     if (!source || !plan || !planMeal || full || adding) return;
     setAdding(true);
+    const save = startSave();
     const id = `local-${localIdFactory()}`;
     const item =
       source.kind === "meal"
@@ -71,14 +77,16 @@ export function AddToPlanSheetContainer({
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     try {
       await plansState.save(addItemToMeal(plan, planMeal.id, item));
-      onClose();
+      save.close();
     } finally {
       setAdding(false);
     }
-  }, [source, plan, planMeal, full, adding, plansState, onClose]);
+  }, [source, plan, planMeal, full, adding, plansState, startSave]);
 
   const itemName =
-    source?.kind === "meal" ? source.meal.name : (source?.recipe.name ?? "");
+    source?.kind === "meal"
+      ? displayDefaultName(source.meal.name)
+      : (source?.recipe.name ?? "");
 
   return (
     <AddToPlanSheetPresenter
@@ -93,12 +101,18 @@ export function AddToPlanSheetContainer({
       onSelectMeal={setMealId}
       note={
         full
-          ? `${planMeal.name} is full. Pick another meal.`
+          ? t("train:plans.addToPlan.full", {
+              name: displayDefaultName(planMeal.name),
+            })
           : plan
-            ? `Adding to your ${plan.name} plan, not today's log`
+            ? t("train:plans.addToPlan.note", { name: plan.name })
             : ""
       }
-      addLabel={plan ? `Add to ${plan.name}` : "Add to plan"}
+      addLabel={
+        plan
+          ? t("train:plans.addToPlan.addTo", { name: plan.name })
+          : t("train:plans.addToPlan.add")
+      }
       canAdd={source !== null && planMeal !== null && !full}
       adding={adding}
       onAdd={() => void onAdd()}

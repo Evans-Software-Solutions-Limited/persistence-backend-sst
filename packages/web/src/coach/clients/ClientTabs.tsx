@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import { IconLock } from "../ui/icons";
 
 /** The 11 client tabs (C3, K layout). Web shows all of them. */
@@ -16,6 +17,21 @@ const TABS = [
   "Settings",
 ] as const;
 export type ClientTab = (typeof TABS)[number];
+
+/** What each tab is called on screen; the `ClientTab` itself is its id. */
+const TAB_KEYS = {
+  Overview: "webCoach:clientPage.tabOverview",
+  Training: "webCoach:say.training",
+  Nutrition: "webCoach:say.nutrition",
+  "Check-ins": "webCoach:say.checkIns",
+  Photos: "webCoach:clientPage.tabPhotos",
+  Body: "webCoach:say.body",
+  Habits: "webCoach:say.habits",
+  Messages: "webCoach:clientPage.tabMessages",
+  Resources: "webCoach:say.resources",
+  Notes: "webCoach:say.notes",
+  Settings: "webCoach:clientPage.tabSettings",
+} as const satisfies Record<ClientTab, string>;
 
 /**
  * `open` tabs link to `hrefFor(tab)`. Locked tabs (an invited client) show a
@@ -40,9 +56,11 @@ export function ClientTabs({
   /** PER-209: tabs left out of the strip (C11d has no Settings). */
   hidden?: readonly ClientTab[];
 }) {
+  const t = useT();
   return (
-    <div className="tabs" role="tablist" aria-label="Client">
+    <div className="tabs" role="tablist" aria-label={t("webCoach:say.client")}>
       {TABS.filter((tab) => !hidden.includes(tab)).map((tab) => {
+        const label = t(TAB_KEYS[tab]);
         if (open.includes(tab)) {
           return (
             <Link
@@ -50,11 +68,16 @@ export function ClientTabs({
               role="tab"
               aria-selected={tab === selected}
               aria-label={
-                counts[tab] ? `${tab}, ${counts[tab]} new` : undefined
+                counts[tab]
+                  ? t("webCoach:clientPage.tabNew", {
+                      tab: label,
+                      count: counts[tab],
+                    })
+                  : undefined
               }
               to={hrefFor(tab)}
             >
-              {tab}
+              {label}
               {!!counts[tab] && (
                 <span className="mono tab-count" aria-hidden="true">
                   {counts[tab]}
@@ -70,12 +93,14 @@ export function ClientTabs({
             aria-selected={false}
             aria-disabled="true"
             aria-label={
-              locked ? `${tab}, ${lockedReason}` : `${tab}, not on the web yet`
+              locked
+                ? `${label}, ${lockedReason}`
+                : t("webCoach:clientPage.tabNotOnWeb", { tab: label })
             }
-            title={locked ? undefined : "Not on the web yet"}
+            title={locked ? undefined : t("webCoach:clientPage.notOnWebTitle")}
           >
             {locked && <IconLock size={14} />}
-            {tab}
+            {label}
           </span>
         );
       })}

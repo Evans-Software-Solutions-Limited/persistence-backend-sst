@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import type { EquipmentPickerGroup } from "@/domain/services/loadout.service";
 import { itemLabel } from "@/shared/utils";
@@ -7,6 +8,8 @@ import { Pill } from "@/ui/components/foundation";
 import { EquipmentChipGrid } from "./EquipmentChipGrid";
 import { LoadoutScaffold } from "./LoadoutScaffold";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * <LoadoutManualStep> — the grouped equipment checklist plus name + save toggle
@@ -50,18 +53,18 @@ export function LoadoutManualStep({
   onBack,
   onAdapt,
 }: LoadoutManualStepProps) {
+  const t = useT();
   const count = selectedIds.size;
   const canAdapt = count > 0;
 
   return (
     <LoadoutScaffold
-      title="Pick equipment"
-      eyebrow="LOADOUT"
+      title={t("account:gym.start.pick")}
       onBack={onBack}
       testID="loadout-manual"
       trailing={
         <Pill tone={canAdapt ? "primary" : "neutral"} size="sm">
-          {`${count} SELECTED`}
+          {t("account:loadout.manual.selected", { number: count })}
         </Pill>
       }
       footer={
@@ -71,10 +74,10 @@ export function LoadoutManualStep({
               style={styles.nameInput}
               value={name}
               onChangeText={onNameChange}
-              placeholder="Name this gym (e.g. Hotel gym)"
+              placeholder={t("account:loadout.manual.namePlaceholder")}
               placeholderTextColor={color.$text4}
               testID="loadout-manual-name"
-              accessibilityLabel="Name this gym"
+              accessibilityLabel={t("account:gym.nameThis")}
               returnKeyType="done"
             />
             <TouchableOpacity
@@ -82,7 +85,7 @@ export function LoadoutManualStep({
               onPress={onToggleSave}
               testID="loadout-manual-save-toggle"
               accessibilityRole="switch"
-              accessibilityLabel="Save this gym for next time"
+              accessibilityLabel={t("account:loadout.manual.saveLabel")}
               accessibilityState={{ checked: saveAsGym }}
             >
               <Ionicons
@@ -91,12 +94,16 @@ export function LoadoutManualStep({
                 color={saveAsGym ? color.$primary : color.$text3}
               />
               <Text style={[styles.saveText, saveAsGym && styles.saveTextOn]}>
-                Save
+                {t("account:loadout.manual.save")}
               </Text>
             </TouchableOpacity>
           </View>
           <TouchableOpacity
-            style={[styles.cta, !canAdapt && styles.ctaDisabled]}
+            style={[
+              styles.cta,
+              buttonHeight(52),
+              !canAdapt && styles.ctaDisabled,
+            ]}
             onPress={onAdapt}
             disabled={!canAdapt}
             testID="loadout-manual-adapt"
@@ -105,23 +112,26 @@ export function LoadoutManualStep({
           >
             <Text style={[styles.ctaText, !canAdapt && styles.ctaTextDisabled]}>
               {canAdapt
-                ? `Adapt to ${itemLabel(count)}`
-                : "Pick your kit to continue"}
+                ? t("account:loadout.manual.adaptTo", {
+                    items: itemLabel(count),
+                  })
+                : t("account:loadout.manual.pickFirst")}
             </Text>
           </TouchableOpacity>
         </View>
       }
     >
       {isLoading && groups.length === 0 ? (
-        <Text style={styles.loading} testID="loadout-manual-loading">
-          Loading the equipment list…
-        </Text>
+        <View style={styles.loader} testID="loadout-manual-loading">
+          <LoadingSpinner
+            accessibilityLabel={t("account:gym.loadingEquipment")}
+          />
+        </View>
       ) : null}
 
       {!isLoading && groups.length === 0 ? (
         <Text style={styles.loading} testID="loadout-manual-empty">
-          We couldn&apos;t load the equipment list. Check your connection and
-          try again.
+          {t("account:gym.equipmentFailed")}
         </Text>
       ) : null}
 
@@ -135,6 +145,7 @@ export function LoadoutManualStep({
 }
 
 const styles = StyleSheet.create({
+  loader: { paddingVertical: space.$2xl, alignItems: "center" },
   loading: { fontSize: 13, color: color.$text3, lineHeight: 19 },
   footer: { flex: 1, gap: space.$sm },
   nameRow: { flexDirection: "row", alignItems: "center", gap: space.$sm },

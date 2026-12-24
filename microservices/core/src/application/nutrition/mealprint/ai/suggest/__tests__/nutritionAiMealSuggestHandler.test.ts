@@ -1,8 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
+const reader = vi.hoisted(() => ({
+  language: vi.fn(async (_id: string) => "en"),
+}));
+vi.mock("../../../../../notifications/text/recipientLanguage", () => ({
+  recipientLanguage: reader.language,
+}));
 const aiBudget = vi.hoisted(() => ({
   allowed: true,
   calls: [] as unknown[][],
@@ -339,6 +349,21 @@ describe("nutritionAiMealSuggestHandler", () => {
     expect(aiBudget.calls.at(-1)?.[1]).toBe("/nutrition/ai/meal-suggest");
   });
 
+  it("asks for the answer in the reader's own language (PER-246)", async () => {
+    reader.language.mockResolvedValueOnce("de");
+    const h = await handler();
+    for (let i = 0; i < 2; i++) {
+      expect((await h.handle(post())).status).toBe(200);
+    }
+
+    expect(reader.language).toHaveBeenCalledWith("test-user-id");
+    const [german, english] = composeSuggestionsMock.mock.calls.map(
+      (args: any[]) => args[0],
+    );
+    expect(german.language).toBe("de");
+    expect(english).not.toHaveProperty("language");
+  });
+
   it("gates on meal_ai, not ai_access", async () => {
     // `ai_access` is true on every paid tier, so gating on it would hand Mealprint
     // to £12.99 Premium — the hard-gate decision (no taster) would be a no-op.
@@ -552,6 +577,28 @@ describe("nutritionAiMealSuggestHandler", () => {
     expect(args.forbiddenAllergenTags).toContain("en:milk");
   });
 
+  it("draws a German user's pool from Germany, on tag verdicts", async () => {
+    prefMocks.get.mockResolvedValue({
+      ...PREFS,
+      locale: "de-DE",
+      dietaryPatterns: ["vegan"],
+      avoidAllergens: ["milk"],
+    });
+    const h = await handler();
+    await h.handle(post());
+    expect(
+      candidateMocks.listCuratedCandidates.mock.calls[0]![0],
+    ).toMatchObject({
+      locale: "de-DE",
+      requireKnownAllergens: true,
+      requiredAnalysisTags: ["en:vegan"],
+      excludedAnalysisTags: [
+        "en:vegan-status-unknown",
+        "en:palm-oil-content-unknown",
+      ],
+    });
+  });
+
   it("does not require known allergens when no chip is set", async () => {
     const h = await handler();
     await h.handle(post());
@@ -576,10 +623,14 @@ describe("nutritionAiMealSuggestHandler", () => {
 
   it("writes exactly one usage row for a successful inference", async () => {
     const h = await handler();
+    composeSuggestionsMock.mockImplementationOnce(
+      billed(composeSuggestionsMock.getMockImplementation()!),
+    );
     await h.handle(post());
     expect(usageMocks.record).toHaveBeenCalledTimes(1);
     expect(usageMocks.record).toHaveBeenCalledWith(
       expect.objectContaining({
+        usage: BILLED_USAGE,
         userId: "test-user-id",
         endpoint: "/nutrition/ai/meal-suggest",
       }),

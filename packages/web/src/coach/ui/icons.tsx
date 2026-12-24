@@ -94,6 +94,12 @@ export const IconEye = (p: P) => (
     <circle cx="12" cy="12" r="3" />
   </Svg>
 );
+/** PER-246: the line under a translated message. */
+export const IconLanguage = (p: P) => (
+  <Svg {...p}>
+    <path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" />
+  </Svg>
+);
 export const IconCopy = (p: P) => (
   <Svg {...p}>
     <rect x="9" y="9" width="13" height="13" rx="2" />

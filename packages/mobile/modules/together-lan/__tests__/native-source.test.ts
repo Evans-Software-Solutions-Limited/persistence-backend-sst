@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -89,4 +88,25 @@ it("holds a connecting peer for 30 s on both platforms, matched to the Nearby mo
   expect(source).toContain("private const val CONNECT_DEADLINE_SECONDS = 30L");
   expect(source).toContain("deadline(id, peer, CONNECT_DEADLINE_SECONDS)");
   expect(source).toContain("(CONNECT_DEADLINE_SECONDS * 1000).toInt()");
+});
+
+it("both platforms log the framework's own error, and iOS codes a connect that never opened (PER-249)", () => {
+  for (const line of [
+    'emit(["type": "log", "message": message, "data": data])',
+    'case let .posix(posix): domain = "NWError.posix"',
+    'case let .dns(dns): domain = "NWError.dns"',
+    'self.log("connection failed", self.detail(error))',
+    'self.log("discovery waiting", self.detail(error))',
+    'self.drop(id, code: peer.ready ? "read_failed" : "connect_failed")',
+    'self.log(error == nil ? "closed by peer" : "read failed"',
+  ])
+    expect(swift).toContain(line);
+  for (const line of [
+    'log("connection failed", error); drop(id, "connect_failed")',
+    'log(if (error is EOFException) "closed by peer" else "read failed", error)',
+    'log("discovery failed", "domain" to "android.net.nsd", "errorCode" to code)',
+  ])
+    expect(source).toContain(line);
+  for (const text of [swift, source])
+    expect(text).not.toMatch(/log\([^\n]*"frame"/);
 });

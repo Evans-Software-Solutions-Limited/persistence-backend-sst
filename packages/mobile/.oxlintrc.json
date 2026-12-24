@@ -12,6 +12,10 @@
     {
       "name": "design-system",
       "specifier": "./eslint-rules/no-raw-hex-colors.js"
+    },
+    {
+      "name": "copy",
+      "specifier": "../i18n/lint/no-hard-coded-copy.js"
     }
   ],
   "categories": {
@@ -24,7 +28,7 @@
   "ignorePatterns": ["android/app/build", "dist/*", "coverage/*", ".expo/*"],
   "settings": {
     "react": {
-      "version": "19.2.0"
+      "version": "19.3.0"
     }
   },
   "rules": {
@@ -191,6 +195,13 @@
         ]
       },
       "plugins": ["typescript"]
+    },
+    {
+      "files": ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
+      "excludeFiles": ["**/__tests__/**"],
+      "rules": {
+        "copy/no-hard-coded-copy": "error"
+      }
     },
     {
       "files": ["src/ui/**/*.{ts,tsx}"],

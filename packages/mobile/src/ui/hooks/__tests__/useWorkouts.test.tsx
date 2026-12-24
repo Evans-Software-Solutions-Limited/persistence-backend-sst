@@ -8,6 +8,7 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useWorkouts } from "@/ui/hooks/useWorkouts";
+import { settle } from "../../../../__tests__/test-utils";
 
 const mockFetch = jest.fn();
 (globalThis as Record<string, unknown>).fetch = mockFetch;
@@ -267,6 +268,7 @@ describe("useWorkouts", () => {
 
     // Cached workout still visible
     expect(result.current.mine.workouts[0].id).toBe("w-cached");
+    await settle();
   });
 
   it("flushes the sync queue before fetching during refresh()", async () => {

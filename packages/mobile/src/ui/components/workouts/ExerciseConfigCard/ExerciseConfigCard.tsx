@@ -19,6 +19,8 @@ import {
   type SetRepRange,
 } from "@/domain/services/setTargets.service";
 import type { SetRangePatch } from "@/ui/hooks/useWorkoutForm";
+import { parseTypedInteger } from "@/shared/utils/typed-number";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ExerciseConfigCard> — one exercise in Create / Edit workout, with the
@@ -107,6 +109,7 @@ export default function ExerciseConfigCard({
   lastTimeHint,
   error,
 }: ExerciseConfigCardProps) {
+  const t = useT();
   const isInSuperset =
     isSupersetStart ||
     isSupersetEnd ||
@@ -137,10 +140,8 @@ export default function ExerciseConfigCard({
       max: Number(exercise.target_reps_max) || 0,
     };
   const toNumber = (text: string): number | null => {
-    const trimmed = text.trim();
-    if (trimmed === "") return null;
-    const n = Number.parseInt(trimmed, 10);
-    return Number.isFinite(n) ? n : 0;
+    if (text.trim() === "") return null;
+    return parseTypedInteger(text) ?? 0;
   };
 
   return (
@@ -169,7 +170,9 @@ export default function ExerciseConfigCard({
               color={toneHex("primary").base}
             />
             <Pill tone="primary" size="xs" filled>
-              {`SUPERSET ${supersetLetter ?? supersetGroupNumber}`}
+              {t("train:workout.card.supersetPill", {
+                letter: supersetLetter ?? supersetGroupNumber,
+              })}
             </Pill>
           </View>
           <View
@@ -226,7 +229,9 @@ export default function ExerciseConfigCard({
             accessibilityState={{ expanded }}
             accessibilityLabel={`${name}, ${summary}`}
             accessibilityHint={
-              expanded ? "Hides the sets" : "Shows the sets to edit"
+              expanded
+                ? t("train:workout.card.hidesSets")
+                : t("train:workout.card.showsSets")
             }
             testID="exercise-header"
           >
@@ -264,7 +269,9 @@ export default function ExerciseConfigCard({
               tone="ghost"
               onPress={onToggleExpanded}
               accessibilityLabel={
-                expanded ? `Collapse ${name}` : `Expand ${name}`
+                expanded
+                  ? t("train:workout.card.collapse", { name })
+                  : t("train:workout.card.expand", { name })
               }
               testID="toggle-button"
             />
@@ -273,7 +280,7 @@ export default function ExerciseConfigCard({
             icon={<IconTrash size={16} />}
             tone="ghost"
             onPress={onRemove}
-            accessibilityLabel="Remove exercise"
+            accessibilityLabel={t("train:workout.card.removeExercise")}
             testID="remove-button"
           />
         </View>
@@ -314,7 +321,7 @@ export default function ExerciseConfigCard({
                     color="$text2"
                     width={44}
                   >
-                    {`Set ${i + 1}`}
+                    {t("train:workout.card.set", { number: i + 1 })}
                   </Text>
                   <Text
                     fontFamily="$body"
@@ -322,7 +329,7 @@ export default function ExerciseConfigCard({
                     color="$text3"
                     flex={1}
                   >
-                    Reps
+                    {t("train:workout.card.reps")}
                   </Text>
                   <View width={112}>
                     <RepRange
@@ -352,8 +359,12 @@ export default function ExerciseConfigCard({
                       }}
                       minTestID={`set-${i}-min`}
                       maxTestID={`set-${i}-max`}
-                      minAccessibilityLabel={`Set ${i + 1} reps, from`}
-                      maxAccessibilityLabel={`Set ${i + 1} reps, up to`}
+                      minAccessibilityLabel={t("train:workout.card.repsFrom", {
+                        number: i + 1,
+                      })}
+                      maxAccessibilityLabel={t("train:workout.card.repsTo", {
+                        number: i + 1,
+                      })}
                     />
                   </View>
                   {setCount > 1 && !shouldDisableSharedFields ? (
@@ -362,7 +373,9 @@ export default function ExerciseConfigCard({
                       tone="ghost"
                       size={30}
                       onPress={() => onRemoveSet?.(i)}
-                      accessibilityLabel={`Remove set ${i + 1}`}
+                      accessibilityLabel={t("train:workout.card.removeSet", {
+                        number: i + 1,
+                      })}
                       testID={`set-${i}-remove`}
                     />
                   ) : null}
@@ -378,7 +391,7 @@ export default function ExerciseConfigCard({
               flexWrap="wrap"
             >
               <Chip
-                label="Add set"
+                label={t("train:workout.card.addSet")}
                 icon={
                   <IconPlus
                     size={12}
@@ -391,7 +404,7 @@ export default function ExerciseConfigCard({
                 testID="add-set"
               />
               <Chip
-                label="Same reps for all"
+                label={t("train:workout.card.sameReps")}
                 disabled={setCount < 2}
                 onPress={onSameRepsForAll}
                 testID="same-reps"
@@ -404,7 +417,7 @@ export default function ExerciseConfigCard({
                 opacity={shouldDisableSharedFields ? 0.55 : 1}
               >
                 <Text fontFamily="$body" fontSize={12} color="$text3">
-                  Rest
+                  {t("train:workout.card.rest")}
                 </Text>
                 <IconBtn
                   icon={<IconMinus size={11} strokeWidth={2.5} />}
@@ -417,7 +430,7 @@ export default function ExerciseConfigCard({
                       Math.max(0, exercise.rest_seconds - REST_STEP_SECONDS),
                     )
                   }
-                  accessibilityLabel="Less rest"
+                  accessibilityLabel={t("train:workout.card.lessRest")}
                   testID="rest-dec"
                 />
                 <Text
@@ -442,7 +455,7 @@ export default function ExerciseConfigCard({
                       exercise.rest_seconds + REST_STEP_SECONDS,
                     )
                   }
-                  accessibilityLabel="More rest"
+                  accessibilityLabel={t("train:workout.card.moreRest")}
                   testID="rest-inc"
                 />
               </View>
@@ -455,7 +468,7 @@ export default function ExerciseConfigCard({
                 color="$text4"
                 textAlign="right"
               >
-                Inherited from superset
+                {t("train:workout.card.inherited")}
               </Text>
             ) : null}
           </View>

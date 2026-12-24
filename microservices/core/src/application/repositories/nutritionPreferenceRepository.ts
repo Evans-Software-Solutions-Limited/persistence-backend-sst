@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { nutritionPreferences } from "@persistence/db";
+import { nutritionPreferences, profiles } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import {
   DIETARY_PATTERNS,
@@ -8,10 +8,13 @@ import {
   isAllergenKey,
   isDietaryPattern,
   isEffortLevel,
+  DEFAULT_LOCALE,
   isSupportedLocale,
   normaliseFoodText,
+  resolveNutritionMarket,
   SUPPORTED_LOCALES,
   type EffortLevel,
+  type SupportedLocale,
 } from "../nutrition/mealprint/preferences/vocabulary";
 
 /**
@@ -33,7 +36,11 @@ export type NutritionPreferenceDTO = {
   likedFoods: string[];
   mealsPerDay: number;
   effortLevel: EffortLevel;
-  locale: string;
+  /**
+   * The user's RESOLVED nutrition market, not the raw column: a market set on
+   * the profile wins over the locale saved with these preferences.
+   */
+  locale: SupportedLocale;
   updatedAt: string | null;
   /**
    * TRUE when no row exists and these are the {@link DEFAULT_PREFERENCES}.
@@ -65,7 +72,7 @@ export const DEFAULT_PREFERENCES = {
   likedFoods: [] as string[],
   mealsPerDay: 4,
   effortLevel: "balanced" as EffortLevel,
-  locale: "en-GB",
+  locale: DEFAULT_LOCALE,
 } as const;
 
 /**
@@ -184,7 +191,7 @@ export function validatePreferenceInput(
   }
 
   if (!isSupportedLocale(input.locale)) {
-    // v1 is en-GB only. Rejecting rather than silently coercing matters: a
+    // Rejecting rather than silently coercing matters: a
     // request for a locale whose catalogue does not exist would otherwise be
     // served UK candidates under a French label.
     throw new PreferenceValidationError(
@@ -228,6 +235,36 @@ export class NutritionPreferenceRepository {
    * unconditionally.
    */
   async get(userId: string): Promise<NutritionPreferenceDTO> {
+    const [preferences, market] = await Promise.all([
+      this.read(userId),
+      this.getMarket(userId),
+    ]);
+    return { ...preferences, locale: market };
+  }
+
+  /**
+   * The market food search and Mealprint use for this user (PER-246). Kept to
+   * two scalar columns because every food search calls it.
+   */
+  async getMarket(userId: string): Promise<SupportedLocale> {
+    const rows = await getDb()
+      .select({
+        market: profiles.nutritionMarket,
+        preferenceLocale: nutritionPreferences.locale,
+      })
+      .from(profiles)
+      .leftJoin(
+        nutritionPreferences,
+        eq(nutritionPreferences.userId, profiles.id),
+      )
+      .where(eq(profiles.id, userId))
+      .limit(1);
+    return resolveNutritionMarket(rows[0]?.market, rows[0]?.preferenceLocale);
+  }
+
+  private async read(
+    userId: string,
+  ): Promise<Omit<NutritionPreferenceDTO, "locale">> {
     const db = getDb();
     const rows = await db
       .select({
@@ -238,7 +275,6 @@ export class NutritionPreferenceRepository {
         likedFoods: nutritionPreferences.likedFoods,
         mealsPerDay: nutritionPreferences.mealsPerDay,
         effortLevel: nutritionPreferences.effortLevel,
-        locale: nutritionPreferences.locale,
         updatedAt: nutritionPreferences.updatedAt,
       })
       .from(nutritionPreferences)
@@ -272,7 +308,6 @@ export class NutritionPreferenceRepository {
       effortLevel: isEffortLevel(row.effortLevel)
         ? row.effortLevel
         : DEFAULT_PREFERENCES.effortLevel,
-      locale: row.locale,
       updatedAt:
         row.updatedAt instanceof Date
           ? row.updatedAt.toISOString()

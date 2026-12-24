@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { reorderableTestApi } from "../../../../../__tests__/reorderable-test-api";
 import { Text, TextInput } from "react-native";
@@ -13,10 +14,16 @@ import { resetSyncedProfileIdsForTest } from "@/application/commands/coachClient
 import {
   COACH,
   FULL_SETUP,
+  SCHEDULES,
   profile,
   programmeDetail,
   setupClients,
 } from "./kit";
+import { settle } from "../../../../../__tests__/test-utils";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -239,6 +246,7 @@ describe("C11g Set up", () => {
       pathname: "/(app)/coach-clients/[profileId]/who",
       params: { profileId: "p-lena", flow: "add" },
     });
+    await settle();
   });
 
   it("copies a set-up from an active client (online), and says when offline", async () => {
@@ -318,6 +326,7 @@ describe("C11g Set up", () => {
     expect(accepted.getByTestId("redirect").props.children).toBe(
       "/(app)/clients/c-lena",
     );
+    await settle();
   });
 });
 
@@ -422,6 +431,7 @@ describe("C11l–r section pages", () => {
     fireEvent.press(view.getByTestId("section-cancel"));
     expect(mockRouter.back).toHaveBeenCalled();
     expect(queued(h)).toHaveLength(0);
+    await settle();
   });
 
   it("Back with nothing changed saves nothing", async () => {
@@ -497,7 +507,7 @@ describe("C11l–r section pages", () => {
     await waitFor(() => expect(view.getByTestId("section-error")).toBeTruthy());
     expect(mockRouter.back).not.toHaveBeenCalled();
     fireEvent.changeText(view.getByTestId("targets-proteinG"), "160");
-    fireEvent.changeText(view.getByTestId("targets-kcal"), "2200");
+    fireEvent.changeText(view.getByTestId("targets-kcal"), "2,200");
     fireEvent.press(view.getByTestId("section-back"));
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
     expect(sent(h)[0]!.items[0]!.config).toEqual({
@@ -575,7 +585,7 @@ describe("C11l–r section pages", () => {
       },
     ];
     expect(
-      view.getByText("Shown on Lena's Coach tab when they accept."),
+      view.getByText("Shown in Lena's Train › Plan when they accept."),
     ).toBeTruthy();
     fireEvent.press(view.getByTestId("resource-picker"));
     await waitFor(() =>
@@ -653,12 +663,121 @@ describe("C11s preview", () => {
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
-  it("renders an empty preview when the profile isn't on this phone", () => {
+  it("renders an empty preview when the profile isn't on this phone", async () => {
     const h = setupClients({ online: false });
     mockParams = { profileId: "p-x" };
     const view = h.render(<ClientPreviewContainer />);
     expect(view.getByText("Your coach from today")).toBeTruthy();
     expect(view.queryByText("Fill in")).toBeNull();
     expect(Text).toBeTruthy();
+    await settle();
+  });
+});
+
+describe("Adding a client in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("Who, with its first-name error", async () => {
+    const h = setupClients({ online: false });
+    const view = h.render(<AddClientWhoContainer />);
+    expect(leftAfterGerman(view)).toEqual([]);
+    fireEvent.press(view.getByTestId("who-next"));
+    expect(await view.findByText("Gib einen Vornamen ein.")).toBeTruthy();
+  });
+
+  it("the checklist's summaries", async () => {
+    const h = setupClients({ online: false });
+    h.storage.cacheCoachClientProfile(
+      COACH,
+      profile("p-lena", { setup: FULL_SETUP }),
+    );
+    mockParams = { profileId: "p-lena", flow: "add" };
+    const view = h.render(<SetupChecklistContainer />);
+    await settle();
+    expect(leftAfterGerman(view)).toEqual([]);
+    expect(view.getByTestId("setup-count").props.children).toBe(
+      "6 von 7 eingerichtet",
+    );
+    expect(view.getByText("2.100 kcal · 150 g Eiweiß")).toBeTruthy();
+    expect(
+      view.getByText("Wöchentlich · So 09:00 · 2 Erinnerungen"),
+    ).toBeTruthy();
+  });
+
+  /** Form titles the coach typed, and the rule editor's words (#742). */
+  const typed =
+    /goals and health|Lifestyle and schedule|Weekly check-in|^(Time|Due|if not done|Remove reminder .*)$/;
+  it.each([
+    "starter_form",
+    "repeating_form",
+    "programme",
+    "nutrition_target",
+    "meal_plan",
+    "resource",
+    "welcome_message",
+  ])("the %s page", async (section) => {
+    const h = setupClients();
+    h.storage.cacheCoachClientProfile(
+      COACH,
+      profile("p-lena", { setup: FULL_SETUP }),
+    );
+    mockParams = { profileId: "p-lena", section };
+    const view = h.render(<SetupSectionContainer />);
+    await settle();
+    expect(leftAfterGerman(view).filter((text) => !typed.test(text))).toEqual(
+      [],
+    );
+  });
+
+  /** Items whose form, rule or plan has gone from the coach's library. */
+  const GONE = {
+    starter_form: [{ refId: "f-gone", config: {}, sortOrder: 0 }],
+    meal_plan: [{ refId: "pl-gone", config: {}, sortOrder: 0 }],
+    programme: [{ refId: "pr-gone", config: {}, sortOrder: 0 }],
+  };
+  function openWith(setup: typeof FULL_SETUP, params: Record<string, string>) {
+    const h = setupClients({ online: false });
+    h.storage.cacheCoachClientProfile(COACH, profile("p-lena", { setup }));
+    mockParams = { profileId: "p-lena", ...params };
+    return h;
+  }
+
+  it.each([
+    ["starter_form", "Formular"],
+    ["meal_plan", "Ernährungsplan"],
+  ])("a missing %s is called %s", async (section, name) => {
+    const view = openWith(GONE, { section }).render(<SetupSectionContainer />);
+    await settle();
+    act(() => setCurrentLanguage("de"));
+    expect(view.getAllByText(name).length).toBeGreaterThan(0);
+  });
+
+  it("the preview names missing items by what they are", async () => {
+    const view = openWith(GONE, {}).render(<ClientPreviewContainer />);
+    await settle();
+    act(() => setCurrentLanguage("de"));
+    expect(view.getByText("Formular")).toBeTruthy();
+    expect(view.getAllByText("Ernährungsplan").length).toBeGreaterThan(0);
+    expect(view.getByText("Ab heute dein Coach · Programm")).toBeTruthy();
+  });
+
+  it("the check-in picker says when each rule sends", async () => {
+    const h = openWith({}, { section: "repeating_form" });
+    h.api.coachFormSchedules = [
+      ...SCHEDULES,
+      { ...SCHEDULES[0]!, id: "s-lost", formId: "f-gone", timeLocal: null },
+      { ...SCHEDULES[1]!, id: "s-daily-any", timeLocal: null },
+      { ...SCHEDULES[1]!, id: "s-once", trigger: "once" },
+    ];
+    h.storage.cacheCoachFormSchedules(COACH, h.api.coachFormSchedules);
+    const view = h.render(<SetupSectionContainer />);
+    await settle();
+    act(() => setCurrentLanguage("de"));
+    fireEvent.press(view.getByTestId("checkin-picker"));
+    expect(view.getByText("Wöchentlich · So 09:00")).toBeTruthy();
+    expect(view.getByText("Wöchentlich · So")).toBeTruthy();
+    expect(view.getByText("Check-in")).toBeTruthy();
+    expect(view.getAllByText(/^Täglich ·/)).toHaveLength(2);
+    expect(view.getByText("Einmalig")).toBeTruthy();
   });
 });

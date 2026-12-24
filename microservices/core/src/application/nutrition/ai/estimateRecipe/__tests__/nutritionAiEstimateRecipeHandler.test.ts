@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
@@ -233,6 +237,9 @@ describe("nutritionAiEstimateRecipeHandler", () => {
   it("returns 200 with the whole-recipe totals and logs usage", async () => {
     const { nutritionAiEstimateRecipeHandler } =
       await import("../nutritionAiEstimateRecipeHandler");
+    estimateRecipeMacrosMock.mockImplementationOnce(
+      billed(estimateRecipeMacrosMock.getMockImplementation()!),
+    );
     const response = await nutritionAiEstimateRecipeHandler.handle(
       authedRequest(BODY),
     );
@@ -240,6 +247,7 @@ describe("nutritionAiEstimateRecipeHandler", () => {
     expect((await response.json()) as any).toEqual({ data: VALID_MACROS });
     expect(usageLogRecordMock).toHaveBeenCalledWith(
       expect.objectContaining({
+        usage: BILLED_USAGE,
         userId: "test-user-id",
         endpoint: "estimate-recipe",
         responseSizeBytes: expect.any(Number),

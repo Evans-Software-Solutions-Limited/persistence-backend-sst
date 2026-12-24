@@ -1,13 +1,21 @@
-import { fireEvent } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { fireEvent, within } from "@testing-library/react-native";
+import {
+  StyleSheet,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
 import {
   CoachTodayPresenter,
   type CoachTodayPresenterProps,
   type TodayRowVM,
 } from "@/ui/presenters/coachNotifications/CoachTodayPresenter";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import {
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../../__tests__/test-utils";
 
-/** PER-186: the coach Today on iPhone follows canvas C2b. */
+/** PER-186: the coach Today on iPhone follows canvas C2b, flat since PER-247 (C1). */
 
 const noop = () => {};
 
@@ -16,8 +24,6 @@ const row = (over: Partial<TodayRowVM> = {}): TodayRowVM => ({
   name: "Sam Patel",
   initials: "SP",
   label: "Weekly check-in",
-  tone: "violet",
-  badge: "answers",
   facts: "82.4 kg (+0.4) · 4 of 4 sessions",
   time: "2h",
   unread: true,
@@ -37,12 +43,7 @@ function props(
       { key: "training", value: "9", of: "/14", label: "Training" },
       { key: "calories", value: "6", of: "/11", label: "Calories" },
     ],
-    next: {
-      time: "12:30",
-      title: "Priya Shah",
-      kind: "Video call",
-      video: true,
-    },
+    sessions: [],
     filters: [{ id: "all", label: "All", count: 2 }],
     filter: "all",
     rows: [
@@ -51,14 +52,11 @@ function props(
         eventId: "r2",
         name: "Jade Moss",
         label: "Missed weekly check-in",
-        tone: "ember",
-        badge: "missed",
         actionLabel: "Message",
       }),
-      row({ eventId: "r3", badge: null }),
+      row({ eventId: "r3", canOpenPerson: false }),
     ],
     moreLabel: null,
-    unreadCount: 0,
     notice: null,
     isLoading: false,
     loadError: null,
@@ -66,19 +64,21 @@ function props(
     onRefresh: noop,
     onFilter: noop,
     onShowMore: noop,
-    onOpenNotifications: noop,
     onShowCalendar: noop,
-    onInviteClient: noop,
     onOpenPerson: noop,
     onAction: noop,
+    onOpenSession: noop,
+    onSessionAction: noop,
     ...over,
   };
 }
 
 const viewStyle = (n: { props: { style?: unknown } }) =>
-  (StyleSheet.flatten(n.props.style) ?? {}) as ViewStyle;
+  (StyleSheet.flatten(n.props.style as StyleProp<TextStyle>) ??
+    {}) as ViewStyle;
 const textStyle = (n: { props: { style?: unknown } }) =>
-  (StyleSheet.flatten(n.props.style) ?? {}) as TextStyle;
+  (StyleSheet.flatten(n.props.style as StyleProp<TextStyle>) ??
+    {}) as TextStyle;
 
 describe("CoachTodayPresenter (C2b, PER-186)", () => {
   it("the strip is hairline rules, not a card, with per-area cells", () => {
@@ -107,68 +107,126 @@ describe("CoachTodayPresenter (C2b, PER-186)", () => {
     const v = renderWithTheme(<CoachTodayPresenter {...props()} />);
     const label = textStyle(v.getByText("Training"));
     expect(label.textTransform).toBe("uppercase");
-    expect(label.letterSpacing).toBe(1.6);
-    expect(label.fontSize).toBe(10);
+    expect(label.letterSpacing).toBe(1.2);
+    expect(label.fontSize).toBe(9.5);
     const number = textStyle(v.getByText("9", { exact: false }));
     expect(String(number.fontFamily)).toMatch(/mono/i);
-    expect(number.fontSize).toBe(20);
+    expect(number.fontSize).toBe(16);
   });
 
-  it("header: 44px round Search, bell and invite; no Calendar icon (PER-195)", () => {
-    const onOpenSearch = jest.fn();
-    const v = renderWithTheme(
-      <CoachTodayPresenter {...props({ onOpenSearch, unreadCount: 3 })} />,
-    );
-    fireEvent.press(v.getByLabelText("Search clients"));
-    expect(onOpenSearch).toHaveBeenCalled();
-    expect(v.queryByTestId("coach-today-calendar")).toBeNull();
-    expect(v.getByLabelText("Notifications, 3 unread")).toBeTruthy();
-    const circle = viewStyle(v.getByTestId("coach-today-search-circle"));
-    expect(circle.width).toBe(44);
-    expect(circle.height).toBe(44);
-    expect(circle.borderRadius ?? circle.borderTopLeftRadius).toBe(9999);
-  });
-
-  it("without a search handler there is no Search button", () => {
+  it("header: avatar and bell only; Search and Invite are on Clients (PER-242)", () => {
     const v = renderWithTheme(<CoachTodayPresenter {...props()} />);
+    const header = within(v.getByTestId("tab-header"));
+    expect(header.getByTestId("header-avatar")).toBeTruthy();
+    expect(header.getByTestId("header-bell")).toBeTruthy();
     expect(v.queryByLabelText("Search clients")).toBeNull();
+    expect(v.queryByLabelText("Invite client")).toBeNull();
   });
 
-  it("queue rows: uppercase eyebrow and a badge for known kinds", () => {
-    const v = renderWithTheme(<CoachTodayPresenter {...props()} />);
-    const eyebrow = textStyle(v.getByTestId("coach-today-label-r1"));
-    expect(eyebrow.textTransform).toBe("uppercase");
-    expect(eyebrow.letterSpacing).toBe(1.4);
-    expect(v.getByTestId("coach-today-badge-r1")).toBeTruthy();
-    expect(v.getByTestId("coach-today-badge-r2")).toBeTruthy();
-    expect(v.queryByTestId("coach-today-badge-r3")).toBeNull();
-  });
-
-  it("the Next row is a button with a chevron when it can open", () => {
-    const onOpenNext = jest.fn();
+  it("queue rows: a grey eyebrow, no type badge, the action as text (C1)", () => {
+    const onAction = jest.fn();
+    const onOpenPerson = jest.fn();
     const v = renderWithTheme(
-      <CoachTodayPresenter {...props({ onOpenNext })} />,
+      <CoachTodayPresenter {...props({ onAction, onOpenPerson })} />,
     );
-    fireEvent.press(v.getByLabelText("Next 12:30, Priya Shah, Video call"));
-    expect(onOpenNext).toHaveBeenCalled();
+    const eyebrow = textStyle(v.getByTestId("coach-today-label-r2"));
+    expect(eyebrow.textTransform).toBe("uppercase");
+    expect(eyebrow.color).toBe("#8A8A98");
+    expect(v.queryByTestId(/^coach-today-badge/)).toBeNull();
+    fireEvent.press(
+      v.getByLabelText("Message: Jade Moss, Missed weekly check-in"),
+    );
+    expect(onAction).toHaveBeenCalledWith("r2");
+    fireEvent.press(v.getByTestId("coach-today-person-r1"));
+    expect(onOpenPerson).toHaveBeenCalledWith("r1");
+    // Nobody to open: the person isn't a button.
+    expect(v.queryByTestId("coach-today-person-r3")).toBeNull();
+    expect(rawTextOutsideText(v)).toEqual([]);
   });
 
-  it("the Next row is plain text when nothing opens it", () => {
+  it("booked sessions lead the queue: violet, amber until accepted (C4, C5)", () => {
+    const onOpenSession = jest.fn();
+    const onSessionAction = jest.fn();
     const v = renderWithTheme(
       <CoachTodayPresenter
         {...props({
-          next: {
-            time: "17:00",
-            title: "Upper A",
-            kind: "Your training",
-            video: false,
-          },
+          onOpenSession,
+          onSessionAction,
+          sessions: [
+            {
+              id: "s1",
+              state: "Session today",
+              at: "12:30",
+              title: "Priya Shah",
+              detail: "Video call · Lower Body check-in",
+              time: "in 2 h",
+              confirmed: true,
+              action: { kind: "open", label: "Open" },
+            },
+            {
+              id: "s2",
+              state: "Not confirmed",
+              at: "17:30",
+              title: "Tom Reid",
+              detail: "In person · Tom hasn’t accepted yet",
+              time: "17:30",
+              confirmed: false,
+              action: { kind: "message", label: "Message", clientId: "c" },
+            },
+          ],
         })}
       />,
     );
-    expect(v.getByTestId("coach-today-next")).toBeTruthy();
-    expect(v.queryByLabelText(/^Next 17:00/)).toBeNull();
-    expect(v.getByText(/Upper A · Your training/)).toBeTruthy();
+    const order = within(v.getByTestId("coach-today-queue"))
+      .getAllByTestId(/^coach-today-row-/)
+      .map((n) => n.props.testID);
+    expect([...new Set(order)]).toEqual([
+      "coach-today-row-session-s1",
+      "coach-today-row-session-s2",
+      "coach-today-row-r1",
+      "coach-today-row-r2",
+      "coach-today-row-r3",
+    ]);
+    expect(v.queryByText(/^Next /)).toBeNull();
+    expect(textStyle(v.getByTestId("coach-today-label-session-s1")).color).toBe(
+      "#A78BFA",
+    );
+    const amber = v.getByTestId("coach-today-label-session-s2");
+    expect(textStyle(amber).color).toBe("#FB923C");
+    expect(v.getByText("Not confirmed · 17:30")).toBeTruthy();
+    fireEvent.press(
+      v.getByLabelText("Message: Tom Reid, Not confirmed · 17:30"),
+    );
+    expect(onSessionAction).toHaveBeenCalledWith("s2");
+    fireEvent.press(
+      v.getByLabelText(
+        "Priya Shah: Session today · 12:30. Video call · Lower Body check-in",
+      ),
+    );
+    expect(onOpenSession).toHaveBeenCalledWith("s1");
+    expect(rawTextOutsideText(v)).toEqual([]);
+  });
+
+  it("only sessions left is not All clear", () => {
+    const session = {
+      id: "s1",
+      state: "Session today",
+      at: "12:30",
+      title: "Priya Shah",
+      detail: "Video call · 45 min",
+      time: "in 2 h",
+      confirmed: true,
+      action: { kind: "open", label: "Open" },
+    } as const;
+    const v = renderWithTheme(
+      <CoachTodayPresenter {...props({ rows: [], sessions: [session] })} />,
+    );
+    expect(v.queryByTestId("coach-today-empty")).toBeNull();
+    v.unmount();
+    const none = renderWithTheme(
+      <CoachTodayPresenter {...props({ rows: [], sessions: [] })} />,
+    );
+    expect(none.getByTestId("coach-today-empty")).toBeTruthy();
   });
 });
 
@@ -185,9 +243,9 @@ describe("CoachTodayPresenter — C4b Queue | Calendar tabs (PER-195)", () => {
     expect(
       v.getByTestId("today-tabs-calendar").props.accessibilityState,
     ).toEqual({ selected: false });
-    // Tabs, not pills: 24pt open, 18pt not.
-    expect(textStyle(v.getByText("Queue")).fontSize).toBe(24);
-    expect(textStyle(v.getByText("Calendar")).fontSize).toBe(18);
+    // PER-242 (FC1): the tabs are the header's, underlined when open.
+    expect(v.getByTestId("today-tabs-queue-underline")).toBeTruthy();
+    expect(v.queryByTestId("today-tabs-calendar-underline")).toBeNull();
     fireEvent.press(queue);
     expect(onShowCalendar).not.toHaveBeenCalled();
     fireEvent.press(v.getByTestId("today-tabs-calendar"));

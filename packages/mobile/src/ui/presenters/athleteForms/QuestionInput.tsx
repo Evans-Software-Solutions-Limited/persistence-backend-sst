@@ -14,6 +14,7 @@ import {
   PROGRESS_PHOTO_POSES,
   type ProgressPhotoPose,
 } from "@/domain/models/progressPhotos";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-130 (C4f): one question's answer control. Pure: the value comes in,
@@ -24,6 +25,8 @@ import {
 
 export type QuestionInputProps = {
   question: Question;
+  /** What to call each option on screen, in order. The answer is the option. */
+  optionLabels?: readonly string[];
   value: AnswerValue;
   onChange(value: AnswerValue): void;
   /** A pose for a progress-photos question (PER-154); none otherwise. */
@@ -131,6 +134,7 @@ function Seg(p: {
 }
 
 function PhotoSlot(p: { value: PhotoAnswer; onAdd(): void; testID?: string }) {
+  const t = useT();
   if (p.value.uri) {
     return (
       <View flexDirection="row" alignItems="flex-end" gap={12}>
@@ -138,13 +142,13 @@ function PhotoSlot(p: { value: PhotoAnswer; onAdd(): void; testID?: string }) {
           source={{ uri: p.value.uri }}
           style={{ width: 108, height: 150, borderRadius: 12 }}
           contentFit="cover"
-          accessibilityLabel="Your photo"
+          accessibilityLabel={t("train:forms.input.yourPhoto")}
           testID={p.testID ? `${p.testID}-image` : undefined}
         />
         <Pressable
           onPress={p.onAdd}
           accessibilityRole="button"
-          accessibilityLabel="Retake photo"
+          accessibilityLabel={t("train:forms.input.retakePhoto")}
           hitSlop={10}
           testID={p.testID ? `${p.testID}-retake` : undefined}
         >
@@ -154,7 +158,7 @@ function PhotoSlot(p: { value: PhotoAnswer; onAdd(): void; testID?: string }) {
             fontSize={13}
             color="$accentTrainer"
           >
-            Retake
+            {t("train:forms.input.retake")}
           </Text>
         </Pressable>
       </View>
@@ -164,7 +168,7 @@ function PhotoSlot(p: { value: PhotoAnswer; onAdd(): void; testID?: string }) {
     <Pressable
       onPress={p.onAdd}
       accessibilityRole="button"
-      accessibilityLabel="Add photo"
+      accessibilityLabel={t("train:forms.input.addPhoto")}
       testID={p.testID ? `${p.testID}-add` : undefined}
     >
       <View
@@ -185,18 +189,27 @@ function PhotoSlot(p: { value: PhotoAnswer; onAdd(): void; testID?: string }) {
           fontSize={12}
           color="$accentTrainerBright"
         >
-          Add photo
+          {t("train:forms.input.addPhoto")}
         </Text>
       </View>
     </Pressable>
   );
 }
 
-const POSE_LABEL: Record<ProgressPhotoPose, string> = {
-  front: "Front",
-  side: "Side",
-  back: "Back",
-};
+const POSE_KEYS = {
+  front: {
+    name: "train:photos.pose.front",
+    word: "train:photos.poseInline.front",
+  },
+  side: {
+    name: "train:photos.pose.side",
+    word: "train:photos.poseInline.side",
+  },
+  back: {
+    name: "train:photos.pose.back",
+    word: "train:photos.poseInline.back",
+  },
+} as const satisfies Record<ProgressPhotoPose, unknown>;
 
 /**
  * PER-154 — C4f "Progress photos": front, side and back slots, each "Front ✓"
@@ -207,11 +220,14 @@ function ProgressSlots(p: {
   onAdd(pose: ProgressPhotoPose): void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View flexDirection="row" gap={10} testID={p.testID}>
       {PROGRESS_PHOTO_POSES.map((pose) => {
         const photo = p.value.poses?.[pose] ?? null;
-        const label = photo ? `${POSE_LABEL[pose]} ✓` : POSE_LABEL[pose];
+        const name = t(POSE_KEYS[pose].name);
+        const inline = t(POSE_KEYS[pose].word);
+        const label = photo ? `${name} ✓` : name;
         return (
           <Pressable
             key={pose}
@@ -219,8 +235,8 @@ function ProgressSlots(p: {
             accessibilityRole="button"
             accessibilityLabel={
               photo
-                ? `Retake ${POSE_LABEL[pose].toLowerCase()} photo`
-                : `Add ${POSE_LABEL[pose].toLowerCase()} photo`
+                ? t("train:forms.input.retakePose", { pose: inline })
+                : t("train:forms.input.addPose", { pose: inline })
             }
             style={{ flex: 1 }}
             testID={p.testID ? `${p.testID}-${pose}` : undefined}
@@ -231,7 +247,9 @@ function ProgressSlots(p: {
                   source={{ uri: photo.uri }}
                   style={{ width: "100%", aspectRatio: 0.72, borderRadius: 12 }}
                   contentFit="cover"
-                  accessibilityLabel={`Your ${POSE_LABEL[pose].toLowerCase()} photo`}
+                  accessibilityLabel={t("train:forms.input.yourPose", {
+                    pose: inline,
+                  })}
                 />
               ) : (
                 <View
@@ -265,6 +283,7 @@ function ProgressSlots(p: {
 }
 
 export function QuestionInput(p: QuestionInputProps) {
+  const t = useT();
   const q = p.question;
   const id = p.testID ?? "question";
   switch (q.type) {
@@ -273,9 +292,9 @@ export function QuestionInput(p: QuestionInputProps) {
       return (
         <TextInput
           value={typeof p.value === "string" ? p.value : ""}
-          onChangeText={(t) => p.onChange(t)}
+          onChangeText={(text) => p.onChange(text)}
           multiline={q.type === "long_text"}
-          placeholder="Your answer"
+          placeholder={t("train:forms.input.yourAnswer")}
           placeholderTextColor="#5C5C68"
           accessibilityLabel={q.prompt}
           style={[
@@ -292,7 +311,7 @@ export function QuestionInput(p: QuestionInputProps) {
         <View flexDirection="row" alignItems="center" gap={10}>
           <TextInput
             value={typeof p.value === "string" ? p.value : ""}
-            onChangeText={(t) => p.onChange(t)}
+            onChangeText={(text) => p.onChange(text)}
             keyboardType="decimal-pad"
             placeholder="0"
             placeholderTextColor="#5C5C68"
@@ -321,7 +340,7 @@ export function QuestionInput(p: QuestionInputProps) {
               label={String(n)}
               selected={p.value === n}
               onPress={() => p.onChange(n)}
-              accessibilityLabel={`${n} of 5`}
+              accessibilityLabel={t("train:forms.input.scale", { number: n })}
               testID={`${id}-scale-${n}`}
             />
           ))}
@@ -342,7 +361,7 @@ export function QuestionInput(p: QuestionInputProps) {
           {(q.options ?? []).map((o, i) => (
             <Choice
               key={o}
-              label={o}
+              label={p.optionLabels?.[i] ?? o}
               multi={multi}
               selected={picked.includes(o)}
               onPress={() => {
@@ -368,13 +387,13 @@ export function QuestionInput(p: QuestionInputProps) {
         <View gap={12}>
           <View flexDirection="row" gap={8} accessibilityRole="radiogroup">
             <Seg
-              label="Yes"
+              label={t("train:forms.yes")}
               selected={v.value === true}
               onPress={() => p.onChange({ ...v, value: true })}
               testID={`${id}-yes`}
             />
             <Seg
-              label="No"
+              label={t("train:forms.no")}
               selected={v.value === false}
               onPress={() => p.onChange({ ...v, value: false })}
               testID={`${id}-no`}
@@ -383,11 +402,11 @@ export function QuestionInput(p: QuestionInputProps) {
           {q.detailsIfYes && v.value === true ? (
             <TextInput
               value={v.details}
-              onChangeText={(t) => p.onChange({ ...v, details: t })}
+              onChangeText={(text) => p.onChange({ ...v, details: text })}
               multiline
-              placeholder="Tell us more"
+              placeholder={t("train:forms.input.tellMore")}
               placeholderTextColor="#5C5C68"
-              accessibilityLabel="Details"
+              accessibilityLabel={t("train:forms.input.details")}
               style={[
                 INPUT_STYLE,
                 { minHeight: 100, textAlignVertical: "top" },

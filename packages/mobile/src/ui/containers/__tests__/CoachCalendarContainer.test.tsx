@@ -1,3 +1,8 @@
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
+import { setCurrentLanguage } from "@persistence/i18n";
 import { StyleSheet } from "react-native";
 import { act, fireEvent, within } from "@testing-library/react-native";
 import type { TrainerClient } from "@/domain/models/trainerClient";
@@ -16,6 +21,9 @@ import {
   sessionRows,
 } from "@/ui/containers/CoachCalendarContainer";
 import { ME, harness } from "./coachNotificationsKit";
+import { holdCall } from "../../../../__tests__/holdCall";
+import { SessionSheetPresenter } from "@/ui/presenters/coachCalendar/SessionSheetPresenter";
+import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -145,6 +153,26 @@ describe("CoachCalendarContainer (C4b)", () => {
     expect(mockBack).not.toHaveBeenCalled();
   });
 
+  it("opens on the session a queue row asked for", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer
+        now={now}
+        onShowQueue={mockShowQueue}
+        openSessionId="next"
+      />,
+    );
+    await settle();
+    expect(v.getByText("Bring bands")).toBeTruthy();
+    v.unmount();
+    // No session asked for: just the day.
+    const plain = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    expect(plain.queryByText("Bring bands")).toBeNull();
+  });
+
   it("moves between days and weeks, reading again past the cache", async () => {
     const h = setUp();
     const v = h.render(
@@ -235,6 +263,45 @@ describe("CoachCalendarContainer (C4b)", () => {
     fireEvent.press(v.getByTestId("calendar-toast-dismiss"));
     expect(v.queryByTestId("calendar-toast")).toBeNull();
     expect(v.getByText("Cancelled")).toBeTruthy();
+  });
+
+  it("another session opened while one is cancelling stays open", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-row-next"));
+    fireEvent.press(v.getByTestId("session-cancel"));
+    const held = holdCall(h.api, "cancelCoachSession");
+    fireEvent.press(v.getByTestId("session-cancel-confirm"));
+    await settle();
+    expect(held.calls).toHaveLength(1);
+    act(() => void v.UNSAFE_getByType(SessionSheetPresenter).props.onClose());
+    fireEvent.press(v.getByTestId("calendar-row-rep"));
+    await held.release();
+    expect(v.getByTestId("session-sheet")).toBeTruthy();
+    expect(v.getByText("Session cancelled.")).toBeTruthy();
+  });
+
+  it("a session opened to edit while another booking saves stays open", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-row-next"));
+    fireEvent.press(v.getByTestId("session-edit"));
+    fireEvent.changeText(v.getByTestId("schedule-video"), "https://x.example");
+    const held = holdCall(h.api, "updateCoachSession");
+    fireEvent.press(v.getByTestId("schedule-submit"));
+    await settle();
+    expect(held.calls).toHaveLength(1);
+    act(() => void v.UNSAFE_getByType(ScheduleSheetContainer).props.onClose());
+    fireEvent.press(v.getByTestId("calendar-row-rep"));
+    fireEvent.press(v.getByTestId("session-edit"));
+    await held.release();
+    expect(v.getByTestId("schedule-submit")).toBeTruthy();
   });
 
   it("cancels this and later on a repeating session, and says when it fails", async () => {
@@ -972,5 +1039,61 @@ describe("sessionRows", () => {
     const quiet = sessionRows(session({ reminderMinutes: null }));
     expect(quiet.find((r) => r.label === "Reminder")?.value).toBe("None");
     expect(quiet.some((r) => r.label === "Repeats")).toBe(false);
+  });
+});
+
+describe("CoachCalendarContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+  const typed = ["Bring bands"];
+
+  it("the week, an open session and its cancel follow the language", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-forms-forms|2026-10-28|f1"));
+    expect(leftAfterGerman(v, typed)).toEqual([]);
+    expect(v.getByLabelText("Mi, 28. Okt., 3 Einheiten")).toBeTruthy();
+    expect(v.getByText("2 Kunden · 1 verspätet")).toBeTruthy();
+    expect(
+      v.getByLabelText("Tom Reid, verspätet: Check-ins öffnen"),
+    ).toBeTruthy();
+    backToEnglish();
+    fireEvent.press(v.getByTestId("calendar-row-rep"));
+    fireEvent.press(v.getByTestId("session-cancel"));
+    h.api.cancelCoachSessionResults.push(
+      fail({ kind: "api", code: "server", message: "boom", status: 500 }),
+    );
+    await act(async () => {
+      fireEvent.press(v.getByTestId("session-cancel-series"));
+    });
+    // The error on screen follows too, not only the next one.
+    expect(leftAfterGerman(v, typed)).toEqual([]);
+    expect(v.getByText(/^Wir konnten diese Einheit nicht/)).toBeTruthy();
+    expect(v.getByText("Diese und spätere absagen")).toBeTruthy();
+    expect(v.getByText("Wöchentlich · Mi und Do")).toBeTruthy();
+    backToEnglish();
+    await act(async () => {
+      fireEvent.press(v.getByTestId("session-cancel-this"));
+    });
+    expect(v.getByText("Session cancelled.")).toBeTruthy();
+    act(() => setCurrentLanguage("de"));
+    expect(v.getByText("Einheit abgesagt.")).toBeTruthy();
+  });
+
+  it("offline, and a day with nothing booked", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    await act(async () => h.netInfo.setConnected(false));
+    fireEvent.press(v.getByTestId("calendar-day-2026-10-30"));
+    expect(leftAfterGerman(v)).toEqual([]);
+    expect(
+      v.getByText("Du bist offline. Das ist der zuletzt geladene Kalender."),
+    ).toBeTruthy();
+    expect(v.getByText("Nichts gebucht")).toBeTruthy();
   });
 });

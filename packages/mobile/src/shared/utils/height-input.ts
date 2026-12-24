@@ -1,11 +1,12 @@
+import { plainNumber } from "./locale";
+import { parseTypedNumber } from "./typed-number";
+
 /** Entry formats only; profiles continue to store centimetres. */
 export type HeightInputFormat = "cm" | "mcm" | "in" | "ftin";
 export type HeightInputParts = { value: string; inches: string };
 const number = (text: string): number | null => {
-  const trimmed = text.trim().replace(",", ".");
-  if (!/^\d+(?:\.\d*)?$/.test(trimmed)) return null;
-  const value = Number(trimmed);
-  return Number.isFinite(value) ? value : null;
+  const value = parseTypedNumber(text);
+  return value !== null && value >= 0 ? value : null;
 };
 export function parseHeightInput(
   parts: HeightInputParts,
@@ -25,7 +26,7 @@ export function formatHeightInput(
   format: HeightInputFormat,
 ): HeightInputParts {
   if (cm === null) return { value: "", inches: "" };
-  const rounded = (n: number) => String(Math.round(n * 100) / 100);
+  const rounded = (n: number) => plainNumber(Math.round(n * 100) / 100);
   if (format === "cm") return { value: rounded(cm), inches: "" };
   if (format === "in") return { value: rounded(cm / 2.54), inches: "" };
   const total = Math.round((format === "mcm" ? cm : cm / 2.54) * 100) / 100;

@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
@@ -10,7 +11,7 @@ import {
   WorkoutFormBody,
   type WorkoutSetEditorProps,
 } from "@/ui/presenters/WorkoutFormBody";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <WorkoutEditorPresenter> — v3 restyle onto the foundation kit + prototype
@@ -61,9 +62,17 @@ export function WorkoutEditorPresenter({
   onGoBackFromError,
   ...rest
 }: WorkoutEditorPresenterProps) {
+  const t = useT();
   if (isLoading) {
     return (
-      <SafeAreaView style={{ flex: 1 }}>
+      <ScreenShell
+        template="sheet"
+        title={t("train:workoutForm.editTitle")}
+        onClose={onGoBackFromError}
+        closeLabel={t("cancel")}
+        closeTestID="editor-back-button"
+        bottomInset
+      >
         <View
           flex={1}
           alignItems="center"
@@ -72,16 +81,23 @@ export function WorkoutEditorPresenter({
         >
           <PLogoDrawLoader />
           <Text fontFamily="$body" fontSize={13} color="$text2" marginTop={12}>
-            Loading workout…
+            {t("train:workoutForm.loading")}
           </Text>
         </View>
-      </SafeAreaView>
+      </ScreenShell>
     );
   }
 
   if (loadError) {
     return (
-      <SafeAreaView style={{ flex: 1 }}>
+      <ScreenShell
+        template="sheet"
+        title={t("train:workoutForm.editTitle")}
+        onClose={onGoBackFromError}
+        closeLabel={t("cancel")}
+        closeTestID="editor-back-button"
+        bottomInset
+      >
         <View
           flex={1}
           alignItems="center"
@@ -97,7 +113,7 @@ export function WorkoutEditorPresenter({
             fontSize={18}
             color="$text"
           >
-            Failed to load workout
+            {t("train:workout.failedToLoadOne")}
           </Text>
           <Text
             fontFamily="$body"
@@ -106,7 +122,7 @@ export function WorkoutEditorPresenter({
             textAlign="center"
             marginBottom={8}
           >
-            Please try again later
+            {t("train:workoutForm.tryLater")}
           </Text>
           <Btn
             variant="filled"
@@ -114,20 +130,20 @@ export function WorkoutEditorPresenter({
             onPress={onGoBackFromError}
             testID="editor-error-back-button"
           >
-            Go Back
+            {t("train:workoutForm.goBack")}
           </Btn>
         </View>
-      </SafeAreaView>
+      </ScreenShell>
     );
   }
 
   return (
     <WorkoutFormBody
       {...rest}
-      headerTitle="Edit Workout"
+      headerTitle={t("train:workoutForm.editTitle")}
       backTestID="editor-back-button"
-      saveLabel="Update workout"
-      ownerToggleSub="Keep this workout in your own library. It stays assignable to clients either way."
+      saveLabel={t("train:workoutForm.update")}
+      ownerToggleSub={t("train:workoutForm.editorOwnerHint")}
     />
   );
 }

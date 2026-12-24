@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { t as translate } from "@persistence/i18n";
 import { applyServerErrors, messageAt } from "@/lib/form";
+import { useLanguage, useT } from "@/lib/useT";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import { COACH_NETWORK_MODE, useOnline } from "../hooks/coachQueries";
 import { LoadError, Loading } from "../ui/parts";
@@ -19,6 +21,7 @@ import {
   libraryKeys,
   refreshWorkouts,
   useEquipment,
+  useExerciseNames,
   useMuscleGroups,
   useProgrammeDetails,
   useProgrammes,
@@ -33,24 +36,24 @@ import {
   removeExercise,
   sameWorkout,
   toWorkoutInput,
+  withNames,
   workoutValues,
   type WorkoutValues,
 } from "./workoutBuilder";
 import {
-  WORKOUT_SERVER_FIELDS,
   workoutErrors,
+  workoutLimitMessage,
   workoutResolver,
   workoutServerField,
+  workoutServerFields,
   type WorkoutErrors,
 } from "./workoutForm";
 
 const SEARCH_DELAY_MS = 300;
-export const WORKOUT_SAVE_FAILED =
-  "Couldn’t save. Your changes are still here — try again.";
-const OFFLINE_SAVE =
-  "You’re offline. Your changes stay here; save when you’re back online.";
-export const WORKOUT_LIMIT =
-  "Your plan’s workout limit is reached, so this workout can’t be saved.";
+const workoutSaveFailedMessage = () =>
+  translate("webCoachTools:workoutBuilder.saveFailed");
+const offlineSaveMessage = () =>
+  translate("webCoachTools:programmeBuilder.offlineStays");
 
 export interface EmbeddedBuilder {
   backLabel: string;
@@ -69,6 +72,7 @@ export function WorkoutBuilderContainer({
 }: {
   embedded?: EmbeddedBuilder;
 }) {
+  const t = useT();
   const { workoutId: routeId } = useParams();
   const workoutId = embedded ? undefined : routeId;
   const isNew = !workoutId;
@@ -96,7 +100,38 @@ export function WorkoutBuilderContainer({
     defaultValues: emptyWorkout(),
     values: base ?? undefined,
   });
-  const values = form.watch();
+  const draft = form.watch();
+  // The language can change while the builder is open. The saved workout is
+  // read again then; exercises added since are read one by one.
+  const language = useLanguage();
+  const [openedIn] = useState(language);
+  const [switched, setSwitched] = useState(false);
+  if (language !== openedIn && !switched) setSwitched(true);
+  const names = new Map(
+    (saved.data?.exercises ?? []).flatMap((ex) =>
+      ex.exercise ? [[ex.exerciseId, ex.exercise.name]] : [],
+    ),
+  );
+  const addedNames = useExerciseNames(
+    switched
+      ? [
+          ...new Set(
+            draft.exercises
+              .filter((ex) => !ex.unnamed && !names.has(ex.exerciseId))
+              .map((ex) => ex.exerciseId),
+          ),
+        ]
+      : [],
+  );
+  const values: WorkoutValues = switched
+    ? {
+        ...draft,
+        exercises: withNames(
+          draft.exercises,
+          new Map([...names, ...addedNames]),
+        ),
+      }
+    : draft;
   // C12f opens the first exercise's set editor until the coach picks one.
   const [chosenKey, setOpenKey] = useState<string | null | undefined>(
     undefined,
@@ -116,11 +151,11 @@ export function WorkoutBuilderContainer({
   const [chip, setChip] = useState<MuscleChip>("All");
   const [picked, setPicked] = useState<string[]>([]);
   useEffect(() => {
-    const t = window.setTimeout(
+    const timer = window.setTimeout(
       () => setDebounced(query.trim()),
       SEARCH_DELAY_MS,
     );
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
   }, [query]);
   useEffect(() => {
     if (online) setNotice(null);
@@ -142,8 +177,8 @@ export function WorkoutBuilderContainer({
         <LoadError
           message={
             isCoachApiError(saved.error) && saved.error.status === 404
-              ? "This workout isn’t in your library."
-              : "Couldn’t load this workout. Check your connection and try again."
+              ? t("webCoachTools:workoutBuilder.notInLibrary")
+              : t("webCoachTools:workoutBuilder.loadFailed")
           }
           onRetry={() => void saved.refetch()}
         />
@@ -198,7 +233,7 @@ export function WorkoutBuilderContainer({
       if (embedded) embedded.onSaved(result);
       else void navigate(`/coach/library/workouts?workout=${result.id}`);
     } catch (e) {
-      if (applyServerErrors(e, form.setError, WORKOUT_SERVER_FIELDS)) return;
+      if (applyServerErrors(e, form.setError, workoutServerFields())) return;
       const field =
         isCoachApiError(e) && e.status === 400 && e.code
           ? workoutServerField(e.code)
@@ -207,11 +242,12 @@ export function WorkoutBuilderContainer({
         form.setError(field.field, { type: "server", message: field.message });
         return;
       }
-      if (isCoachApiError(e) && e.offline) setNotice(OFFLINE_SAVE);
-      else if (isCoachApiError(e) && e.status === 402) setError(WORKOUT_LIMIT);
+      if (isCoachApiError(e) && e.offline) setNotice(offlineSaveMessage());
+      else if (isCoachApiError(e) && e.status === 402)
+        setError(workoutLimitMessage());
       else if (isCoachApiError(e) && e.status === 404) {
-        setError("This workout isn’t in your library any more.");
-      } else setError(WORKOUT_SAVE_FAILED);
+        setError(t("webCoachTools:workoutBuilder.gone"));
+      } else setError(workoutSaveFailedMessage());
     } finally {
       setBusy(false);
     }
@@ -250,7 +286,7 @@ export function WorkoutBuilderContainer({
       back={
         embedded
           ? { onBack: leave, label: embedded.backLabel }
-          : { to: backTo, label: "Workouts" }
+          : { to: backTo, label: t("webCoachTools:say.workouts") }
       }
       values={values}
       openKey={openKey}
@@ -299,8 +335,8 @@ export function WorkoutBuilderContainer({
           error={
             exercises.isError
               ? online
-                ? "Couldn’t load exercises. Try again."
-                : "You’re offline. Exercises load when you’re back online."
+                ? t("webCoachTools:exercises.loadFailed")
+                : t("webCoachTools:exercises.offline")
               : null
           }
           onQuery={setQuery}

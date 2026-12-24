@@ -5,6 +5,8 @@ import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { useSendBriefSheet } from "@/state/send-brief-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <SendBriefSheet> — coach sends a client a short free-text brief (M17).
@@ -20,22 +22,24 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 export const BRIEF_MAX_LENGTH = 500;
 
 export function SendBriefSheet() {
+  const t = useT();
   const open = useSendBriefSheet((s) => s.open);
   const clientId = useSendBriefSheet((s) => s.clientId);
   const clientName = useSendBriefSheet((s) => s.clientName);
   const closeSheet = useSendBriefSheet((s) => s.closeSheet);
+  const startSave = useCloseAfterSave(open, closeSheet);
   const onSent = useSendBriefSheet((s) => s.onSent);
 
   const { api } = useAdapters();
 
   const [message, setMessage] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setMessage("");
-    setError(null);
+    setFailed(false);
     setSubmitting(false);
   }, [open]);
 
@@ -44,23 +48,24 @@ export function SendBriefSheet() {
 
   const handleSend = useCallback(async () => {
     if (!canSend || clientId === null) return;
-    setError(null);
+    setFailed(false);
     setSubmitting(true);
+    const save = startSave();
     const result = await api.sendClientBrief(clientId, { message: trimmed });
     setSubmitting(false);
     if (result.ok) {
-      closeSheet();
+      save.close();
       onSent?.();
       return;
     }
-    setError("Couldn’t send the brief. Please try again.");
-  }, [api, canSend, clientId, trimmed, closeSheet, onSent]);
+    setFailed(true);
+  }, [api, canSend, clientId, trimmed, startSave, onSent]);
 
   return (
     <BottomSheet
       visible={open}
       onClose={closeSheet}
-      title="Send brief"
+      title={t("coachTools:brief.title")}
       accent="trainer"
       height="default"
     >
@@ -74,12 +79,14 @@ export function SendBriefSheet() {
             textTransform="uppercase"
             color="$text3"
           >
-            {clientName ? `Brief for ${clientName}` : "Brief"}
+            {clientName
+              ? t("coachTools:brief.for", { name: clientName })
+              : t("coachTools:brief.brief")}
           </Text>
           <TextInput
             value={message}
             onChangeText={setMessage}
-            placeholder="e.g. Your new block starts Monday — check your Training page"
+            placeholder={t("coachTools:brief.placeholder")}
             placeholderTextColor="#8A8A98"
             multiline
             autoCorrect
@@ -111,17 +118,17 @@ export function SendBriefSheet() {
         </View>
 
         <Text fontFamily="$body" fontSize={12.5} color="$text3">
-          They’ll get a notification that opens their Training page.
+          {t("coachTools:brief.note")}
         </Text>
 
-        {error ? (
+        {failed ? (
           <Text
             fontFamily="$body"
             fontSize={13}
             color="$error"
             testID="send-brief-error"
           >
-            {error}
+            {t("coachTools:brief.failed")}
           </Text>
         ) : null}
 
@@ -132,7 +139,9 @@ export function SendBriefSheet() {
           onPress={handleSend}
           testID="send-brief-submit"
         >
-          {submitting ? "Sending…" : "Send brief"}
+          {submitting
+            ? t("coachTools:brief.sending")
+            : t("coachTools:brief.title")}
         </Btn>
       </View>
     </BottomSheet>

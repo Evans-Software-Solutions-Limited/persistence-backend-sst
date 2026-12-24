@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { randomBytes, createPublicKey, verify } from "node:crypto";
 import vector from "./offline-wire-vector.json";
 import {

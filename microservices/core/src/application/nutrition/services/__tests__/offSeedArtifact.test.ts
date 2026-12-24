@@ -1,10 +1,9 @@
-import { createReadStream, existsSync, readFileSync } from "node:fs";
-import { createGunzip } from "node:zlib";
-import { createInterface } from "node:readline";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { mapOffProductToFood, type OffProduct } from "../offMapper";
+import { LOCALE_OFF_TAG } from "../../mealprint/preferences/vocabulary";
+import { mapOffProductToFood } from "../offMapper";
 
 function findFromRoot(relativePath: string): string {
   let dir = dirname(fileURLToPath(import.meta.url));
@@ -16,52 +15,69 @@ function findFromRoot(relativePath: string): string {
   throw new Error(`Could not locate ${relativePath}`);
 }
 
-describe("committed OFF seed trust boundary", () => {
-  it("projects kJ and quality signals from the Parquet schema", () => {
-    const script = readFileSync(
-      findFromRoot("packages/seed/src/refreshOffDump.sh"),
-      "utf8",
-    )
-      .split("\n")
-      .filter((line) => !line.trim().startsWith("#"))
-      .join("\n");
+describe("OFF loader trust boundary", () => {
+  const script = readFileSync(
+    findFromRoot("packages/seed/src/loadOffMarkets.sh"),
+    "utf8",
+  )
+    .split("\n")
+    .filter((line) => !/^\s*(#|--)/.test(line))
+    .join("\n");
 
+  it("projects kJ, quality signals and every tag column from the Parquet schema", () => {
     expect(script).toContain("'energy-kj_100g'");
     expect(script).toContain("data_quality_info_tags AS data_quality_tags");
-    expect(script).toContain("data_quality_errors_tags");
-    expect(script).toContain("data_quality_warnings_tags");
+    for (const column of [
+      "data_quality_errors_tags",
+      "data_quality_warnings_tags",
+      "allergens_tags",
+      "categories_tags",
+      "ingredients_analysis_tags",
+    ]) {
+      expect(script).toMatch(new RegExp(`^\\s+${column},$`, "m"));
+    }
   });
 
-  it("contains the audited products with corrected, quarantined energy", async () => {
-    const expected = new Map([
-      ["01851960", 203.3],
-      ["5018605966459", 357.1],
-      ["9555387101471", 291.7],
-    ]);
-    const found = new Map<string, ReturnType<typeof mapOffProductToFood>>();
-    const input = createReadStream(
-      findFromRoot("packages/seed/data/off-uk.jsonl.gz"),
-    ).pipe(createGunzip());
-    const lines = createInterface({ input, crlfDelay: Infinity });
-
-    for await (const line of lines) {
-      const product = JSON.parse(line) as OffProduct;
-      if (!product.code || !expected.has(product.code)) continue;
-      found.set(product.code, mapOffProductToFood(product));
-      if (found.size === expected.size) {
-        lines.close();
-        input.destroy();
-        break;
-      }
+  it("can load every market the app supports", () => {
+    for (const tag of Object.values(LOCALE_OFF_TAG)) {
+      expect(script).toContain(tag);
     }
+  });
 
-    for (const [barcode, kcal] of expected) {
-      expect(found.get(barcode)).toMatchObject({
-        barcode,
-        kcal,
+  // Real rows from the UK dump whose kcal contradicts their kJ.
+  it.each([
+    ["01851960", 203.3, 2.4000000953674316, 850.5999755859375, 11.3, 29.7, 2.4],
+    [
+      "5018605966459",
+      357.1,
+      9.489999771118164,
+      1494.300048828125,
+      9.4,
+      77.5,
+      0.2,
+    ],
+    ["9555387101471", 291.7, 2, 1220.4000244140625, 15, 11, 12],
+  ])(
+    "corrects and quarantines the audited product %s",
+    (code, expectedKcal, kcal, kj, protein, carbs, fat) => {
+      expect(
+        mapOffProductToFood({
+          code,
+          product_name: "Audited product",
+          nutriments: {
+            "energy-kcal_100g": kcal,
+            "energy-kj_100g": kj,
+            proteins_100g: protein,
+            carbohydrates_100g: carbs,
+            fat_100g: fat,
+          },
+        }),
+      ).toMatchObject({
+        barcode: code,
+        kcal: expectedKcal,
         nutritionDataValid: false,
         nutritionDataIssue: "energy_mismatch",
       });
-    }
-  });
+    },
+  );
 });

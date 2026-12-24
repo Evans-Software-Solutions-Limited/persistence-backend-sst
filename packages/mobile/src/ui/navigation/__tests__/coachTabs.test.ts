@@ -1,36 +1,31 @@
 import {
   IconBook,
   IconInbox,
-  IconMessage,
   IconUser,
   IconUsers,
 } from "@/ui/components/icons";
 import {
   COACH_TAB_HREFS,
   COACH_TABS,
-  coachTabBarHeight,
-  coachTabsWithUnread,
   isCoachTabId,
   showsCoachTabBar,
 } from "../coachTabs";
 
 describe("COACH_TABS (PER-185, canvas C2b)", () => {
-  it("is Today · Clients · Library · Messages · You", () => {
+  it("is Today · Clients · Library · You", () => {
     expect(COACH_TABS.map((t) => [t.id, t.label])).toEqual([
       ["index", "Today"],
       ["clients", "Clients"],
       ["library", "Library"],
-      ["messages", "Messages"],
       ["you", "You"],
     ]);
   });
 
-  it("draws an inbox tray, people, an open book, a bubble and a person", () => {
+  it("draws an inbox tray, people, an open book and a person", () => {
     expect(COACH_TABS.map((t) => t.icon)).toEqual([
       IconInbox,
       IconUsers,
       IconBook,
-      IconMessage,
       IconUser,
     ]);
   });
@@ -47,30 +42,11 @@ describe("COACH_TABS (PER-185, canvas C2b)", () => {
   });
 });
 
-describe("coachTabsWithUnread", () => {
-  it("leaves the tabs alone with nothing unread", () => {
-    expect(coachTabsWithUnread(0)).toBe(COACH_TABS);
-    expect(coachTabsWithUnread(-1)).toBe(COACH_TABS);
-  });
-
-  it("badges Messages with the unread thread count, and nothing else", () => {
-    const tabs = coachTabsWithUnread(2);
-    expect(tabs.find((t) => t.id === "messages")?.badge).toBe("2");
-    expect(tabs.filter((t) => t.badge !== undefined)).toHaveLength(1);
-  });
-});
-
 describe("isCoachTabId", () => {
   it("rejects ids that aren't coach tabs", () => {
     expect(isCoachTabId("train")).toBe(false);
+    expect(isCoachTabId("messages")).toBe(false);
     expect(isCoachTabId("toString")).toBe(false);
-  });
-});
-
-describe("coachTabBarHeight", () => {
-  it("is the 60pt bar, the bottom inset and the 8pt float gap", () => {
-    expect(coachTabBarHeight(34)).toBe(102);
-    expect(coachTabBarHeight(0)).toBe(68);
   });
 });
 

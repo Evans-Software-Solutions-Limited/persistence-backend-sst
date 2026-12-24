@@ -59,13 +59,14 @@ export const profilesAvatarHandler = new Elysia()
       if (!ALLOWED_MIME_TYPES.has(mimeType)) {
         ctx.set.status = 400;
         return {
+          code: "avatar_type_not_supported",
           error: "Unsupported content type. Expected image/jpeg|png|webp.",
         };
       }
 
       if (file.size > MAX_AVATAR_BYTES) {
         ctx.set.status = 400;
-        return { error: "Avatar exceeds 5MB limit." };
+        return { code: "avatar_too_large", error: "Avatar exceeds 5MB limit." };
       }
 
       const buffer = Buffer.from(await file.arrayBuffer());
@@ -92,7 +93,7 @@ export const profilesAvatarHandler = new Elysia()
 
       if (!profile) {
         ctx.set.status = 404;
-        return { error: "Profile not found" };
+        return { code: "profile_not_found", error: "Profile not found" };
       }
 
       return { data: { avatarUrl } };
@@ -132,7 +133,7 @@ export const profilesAvatarHandler = new Elysia()
 
     if (!profile) {
       ctx.set.status = 404;
-      return { error: "Profile not found" };
+      return { code: "profile_not_found", error: "Profile not found" };
     }
 
     return { data: { avatarUrl: null } };

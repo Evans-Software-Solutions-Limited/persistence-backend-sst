@@ -1,3 +1,4 @@
+import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { act, fireEvent, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { FROZEN } from "@/adapters/chat/__tests__/fake-chat.adapter";
@@ -395,7 +396,7 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     mockParams.back = "Priya Shah";
     mockParams.from = "client";
     const { v } = await open();
-    expect(v.getByText("Priya Shah")).toBeTruthy();
+    expect(v.getByLabelText("Back to Priya Shah")).toBeTruthy();
     expect(v.queryByTestId("chat-thread-action")).toBeNull();
     expect(v.getByText("Can we swap Thursday?")).toBeTruthy();
     // C3.6b: the quick replies show inside the client too.
@@ -412,7 +413,7 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
       ],
     });
     const { v } = await open(h);
-    expect(v.getByText("Coach")).toBeTruthy();
+    expect(v.getByLabelText("Back to Coach")).toBeTruthy();
     expect(v.queryByTestId("chat-thread-action")).toBeNull();
     expect(v.getByPlaceholderText("Message Ellie")).toBeTruthy();
     mockPick.mockResolvedValueOnce("file:///p.jpg");
@@ -545,8 +546,9 @@ describe("helpers", () => {
     });
     expect(linkRoute(p, "athlete")).toEqual({ pathname: "/(app)/(tabs)/fuel" });
     expect(linkRoute(f, "athlete")).toEqual({
-      pathname: "/(app)/(tabs)/coach",
+      pathname: "/(app)/(tabs)/train",
     });
+    expect(useTrainSegment.getState().pendingSegment).toBe("Training");
   });
 
   it("thread notices", () => {

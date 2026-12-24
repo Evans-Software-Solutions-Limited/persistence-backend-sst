@@ -1,7 +1,13 @@
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
+import { fail } from "@/shared/errors/result";
 import { act, fireEvent } from "@testing-library/react-native";
 import type { ProgramDetail } from "@/domain/models/program";
 import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
 import { harness } from "./coachNotificationsKit";
+import { holdCall } from "../../../../__tests__/holdCall";
 
 /**
  * PER-195 (canvas C4c): "Schedule with Sam" from Client Detail — the frame
@@ -133,6 +139,28 @@ describe("ScheduleSheetContainer from Client Detail (C4c)", () => {
     expect(onSaved).toHaveBeenCalledWith("12 sessions scheduled");
   });
 
+  it("closes itself once saved, but nothing if it was closed while saving", async () => {
+    const a = setUp();
+    await settle();
+    fireEvent.press(a.v.getByTestId("schedule-submit"));
+    await settle();
+    expect(a.onClose).toHaveBeenCalledTimes(1);
+    expect(a.onSaved).toHaveBeenCalledTimes(1);
+    a.v.unmount();
+
+    const b = setUp();
+    await settle();
+    const held = holdCall(b.h.api, "createCoachSession");
+    fireEvent.press(b.v.getByTestId("schedule-submit"));
+    await settle();
+    expect(held.calls).toHaveLength(1);
+    b.v.unmount();
+    await held.release();
+    expect(b.onClose).not.toHaveBeenCalled();
+    // It was still booked, so it still says so.
+    expect(b.onSaved).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the coach's own pick when the programme answers later", async () => {
     let open = () => {};
     const gate = new Promise<void>((r) => {
@@ -174,5 +202,31 @@ describe("ScheduleSheetContainer from Client Detail (C4c)", () => {
     fireEvent.press(v.getByTestId("schedule-workout"));
     expect(v.getByTestId("schedule-workout-options-w-lib")).toBeTruthy();
     expect(v.queryByText(/from Lean bulk/)).toBeNull();
+  });
+});
+
+describe("ScheduleSheetContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the sheet, its choices and a failed save follow the language", async () => {
+    const { h, v } = setUp();
+    await settle();
+    h.api.createCoachSessionResults.push(
+      fail({ kind: "api", code: "server", message: "boom", status: 500 }),
+    );
+    await act(async () => {
+      fireEvent.press(v.getByTestId("schedule-submit"));
+    });
+    expect(v.getByText(/^We couldn't save this session/)).toBeTruthy();
+    expect(leftAfterGerman(v)).toEqual([]);
+    expect(v.getByText("Einheit mit Sam")).toBeTruthy();
+    expect(v.getByText("Upper B · aus Lean bulk")).toBeTruthy();
+    expect(v.getByText("Einladung + Erinnerung 2 Std. vorher")).toBeTruthy();
+    expect(v.getByText(/^Wir konnten diese Einheit nicht/)).toBeTruthy();
+    fireEvent.press(v.getByTestId("schedule-repeat"));
+    fireEvent.press(v.getByTestId("schedule-repeat-options-mode-weekly"));
+    expect(v.getByLabelText("An diesen Tagen")).toBeTruthy();
+    expect(v.getByLabelText("Mittwoch, Tag des Datums")).toBeTruthy();
+    expect(v.getByLabelText("Montag")).toBeTruthy();
   });
 });

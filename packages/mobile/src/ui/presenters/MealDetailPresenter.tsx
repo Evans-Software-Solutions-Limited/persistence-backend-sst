@@ -1,13 +1,13 @@
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { ScrollView } from "react-native";
 import { View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorState, PLogoDrawLoader, EmptyState } from "@/ui/components";
-import { IconClipboard } from "@/ui/components/icons";
+import { IconClipboard, IconEdit } from "@/ui/components/icons";
 import type { ApiError } from "@/shared/errors";
 import {
-  DetailBackButton,
-  DetailEditButton,
   DetailHero,
   IngredientRow,
   KcalTotal,
@@ -16,6 +16,9 @@ import {
   PinnedActionBar,
   SectionEyebrow,
 } from "./fuel/FoodDetailParts";
+import { t as translate } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 
 /**
  * <MealDetailPresenter> — the saved-meal page, canvas N13 (PER-177): a 300px
@@ -64,8 +67,8 @@ export type MealDetailPresenterProps = {
 };
 
 export function mealEyebrow(foodCount: number | null): string {
-  if (!foodCount) return "Saved meal";
-  return `Saved meal · ${foodCount} food${foodCount === 1 ? "" : "s"}`;
+  if (!foodCount) return translate("fuel:meals.detail.saved");
+  return translate("fuel:meals.detail.eyebrow", { count: foodCount });
 }
 
 export function MealDetailPresenter({
@@ -87,20 +90,18 @@ export function MealDetailPresenter({
   onAddToPlan,
   testID = "meal-detail-screen",
 }: MealDetailPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
-  const back = (
-    <DetailBackButton
-      onPress={onBack}
-      top={insets.top + 4}
-      testID="meal-detail-back"
-    />
-  );
-
   const state = (body: ReactNode) => (
-    <View flex={1} paddingTop={insets.top + 56} testID={testID}>
-      {back}
+    <ScreenShell
+      template="pushed"
+      title={t("fuel:meals.detail.title")}
+      onBack={onBack}
+      backTestID="meal-detail-back"
+      testID={testID}
+    >
       {body}
-    </View>
+    </ScreenShell>
   );
 
   if (isLoading && !found) {
@@ -114,7 +115,7 @@ export function MealDetailPresenter({
   if (error && !found) {
     return state(
       <ErrorState
-        message="Couldn't load this meal. Pull to retry."
+        message={t("fuel:meals.detail.loadFailed")}
         onRetry={onRetry}
         testID="meal-detail-error"
       />,
@@ -125,15 +126,31 @@ export function MealDetailPresenter({
     return state(
       <EmptyState
         icon={<IconClipboard size={28} color="#8A8A98" />}
-        title="Meal not found"
-        description="It may have been removed."
+        title={t("fuel:meals.detail.notFound")}
+        description={t("fuel:meals.detail.removed")}
         testID="meal-detail-not-found"
       />,
     );
   }
 
   return (
-    <View flex={1} testID={testID}>
+    <ScreenShell
+      template="pushed"
+      title={t("fuel:meals.detail.title")}
+      onBack={onBack}
+      backTestID="meal-detail-back"
+      action={
+        onEdit ? (
+          <HeaderIconButton
+            icon={IconEdit}
+            label={t("fuel:meals.detail.edit")}
+            onPress={onEdit}
+            testID="meal-detail-edit"
+          />
+        ) : undefined
+      }
+      testID={testID}
+    >
       <ScrollView
         contentContainerStyle={{
           paddingBottom: PINNED_BAR_SPACE + insets.bottom,
@@ -142,7 +159,7 @@ export function MealDetailPresenter({
         <DetailHero
           photoUrl={photoUrl}
           eyebrow={mealEyebrow(foodCount)}
-          title={name}
+          title={displayDefaultName(name)}
           testID="meal-detail"
         />
         <View paddingHorizontal={20} paddingTop={6}>
@@ -155,7 +172,9 @@ export function MealDetailPresenter({
           />
           {ingredients.length > 0 ? (
             <View testID="meal-detail-ingredients">
-              <SectionEyebrow>Ingredients</SectionEyebrow>
+              <SectionEyebrow>
+                {t("fuel:meals.detail.ingredients")}
+              </SectionEyebrow>
               {ingredients.map((ing) => (
                 <IngredientRow
                   key={ing.id}
@@ -170,21 +189,12 @@ export function MealDetailPresenter({
           ) : null}
         </View>
       </ScrollView>
-      {back}
-      {onEdit ? (
-        <DetailEditButton
-          onPress={onEdit}
-          top={insets.top + 4}
-          label="Edit meal"
-          testID="meal-detail-edit"
-        />
-      ) : null}
       <PinnedActionBar
         onAddToPlan={onAddToPlan}
         onLog={onLog}
         bottomInset={insets.bottom}
         testID="meal-detail"
       />
-    </View>
+    </ScreenShell>
   );
 }

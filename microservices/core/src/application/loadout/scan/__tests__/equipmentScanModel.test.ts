@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { resolveModelId } from "../../../ai/provider/aiProvider";
 import {
   buildEquipmentScanPrompt,
   equipmentScanModelId,
@@ -60,7 +61,9 @@ afterEach(() => {
 
 describe("equipmentScanModelId", () => {
   it("defaults to the Opus-class id E1 selected", () => {
-    expect(equipmentScanModelId()).toBe(DEFAULT_EQUIPMENT_SCAN_MODEL_ID);
+    expect(equipmentScanModelId()).toBe(
+      resolveModelId(DEFAULT_EQUIPMENT_SCAN_MODEL_ID),
+    );
     // Pin the tier, not just the constant: E1 overturned design § 8.1's
     // "Haiku-class first" and a silent drop back to Haiku would halve recall.
     expect(DEFAULT_EQUIPMENT_SCAN_MODEL_ID).toContain("opus");
@@ -79,12 +82,16 @@ describe("equipmentScanModelId", () => {
 
   it("honours the env override", () => {
     process.env.AI_EQUIPMENT_SCAN_MODEL_ID = "eu.anthropic.something-else";
-    expect(equipmentScanModelId()).toBe("eu.anthropic.something-else");
+    expect(equipmentScanModelId()).toBe(
+      resolveModelId("eu.anthropic.something-else"),
+    );
   });
 
   it("falls back when the env var is blank or whitespace", () => {
     process.env.AI_EQUIPMENT_SCAN_MODEL_ID = "   ";
-    expect(equipmentScanModelId()).toBe(DEFAULT_EQUIPMENT_SCAN_MODEL_ID);
+    expect(equipmentScanModelId()).toBe(
+      resolveModelId(DEFAULT_EQUIPMENT_SCAN_MODEL_ID),
+    );
   });
 });
 

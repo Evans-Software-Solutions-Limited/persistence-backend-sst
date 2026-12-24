@@ -1,3 +1,5 @@
+import { answerLanguageFor } from "../../../../ai/answerLanguage";
+import { AiUsageMeter } from "../../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../../ai/aiBudget";
 import { notWantedMealsSchema, type NotWantedMeal } from "../mealContext";
 
@@ -26,12 +28,9 @@ import {
   describeAssembly,
 } from "../../candidates/assembleCandidates";
 import {
-  forbiddenAllergenTags,
-  forbiddenPatternAllergenTags,
-  hasAllergenConstraint,
   assessAvoidance,
+  curatedPoolConstraints,
 } from "../../safety/avoidanceFilter";
-import { isSupportedLocale } from "../../preferences/vocabulary";
 import type { MealprintCandidate } from "../../../../repositories/mealprintCandidateRepository";
 import {
   composeDayPlan,
@@ -101,6 +100,7 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
       const startedAt = Date.now();
+      const meter = new AiUsageMeter();
       const requestSizeBytes = Buffer.byteLength(JSON.stringify(ctx.body));
       let responseSizeBytes: number | null = null;
       let reachedModel = false;
@@ -127,7 +127,10 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
           return AI_BUDGET_EXHAUSTED_BODY;
         }
 
-        const preferences = await ctx.NutritionPreferenceRepository.get(userId);
+        const [preferences, answerLanguage] = await Promise.all([
+          ctx.NutritionPreferenceRepository.get(userId),
+          answerLanguageFor(userId),
+        ]);
 
         // The target the NEW meal aims at = the day target minus what is held.
         // Clamped at zero: a day already at target leaves nothing to compose.
@@ -169,25 +172,14 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
           );
         }
 
-        const locale = isSupportedLocale(preferences.locale)
-          ? preferences.locale
-          : "en-GB";
-
-        const requireKnownAllergens = hasAllergenConstraint(preferences);
-        const forbidden = [
-          ...new Set([
-            ...forbiddenAllergenTags(preferences.avoidAllergens),
-            ...forbiddenPatternAllergenTags(preferences.dietaryPatterns),
-          ]),
-        ];
+        const poolConstraints = curatedPoolConstraints(preferences);
+        const { locale } = poolConstraints;
         const maxServingKcal = remaining.kcal * DEFAULT_MAX_SERVING_FRACTION;
 
         const [curated, ownFoods, ownRecipes, ownMeals] = await Promise.all([
           ctx.MealprintCandidateRepository.listCuratedCandidates({
-            locale,
+            ...poolConstraints,
             maxServingKcal,
-            forbiddenAllergenTags: forbidden,
-            requireKnownAllergens,
           }),
           ctx.MealprintCandidateRepository.listOwnFoodCandidates(
             userId,
@@ -248,27 +240,30 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
         // Reuse the day composer with mealsPerDay = 1: one meal, fitting the
         // remaining budget. The prompt's "compose exactly 1 meal" is the swap.
         // `count: 3` (PER-119) asks the same call for 3 alternatives instead.
-        const result = await composeDayPlan(
-          {
-            target: remaining,
-            mealsPerDay: 1,
-            ...(optionCount > 1 ? { alternatives: optionCount } : {}),
-            maxMealKcal: mealKcalCeiling,
-            maxSnackKcal: mealKcalCeiling,
-            steer: steer ?? null,
-            candidates: assembly.candidates,
-            dietaryPatterns: preferences.dietaryPatterns,
-            avoidAllergens: preferences.avoidAllergens,
-            avoidFoods: preferences.avoidFoods,
-            notWantedMeals: ctx.body.notWantedMeals ?? [],
-            originalRequest: ctx.body.originalRequest,
-            targetLogSlot: logSlot,
-            likedFoods: preferences.likedFoods,
-            savedEffortLevel: preferences.effortLevel,
-            effortLevel: preferences.effortLevel,
-            locale,
-          },
-          { timeoutMs: attemptMs },
+        const result = await meter.run(() =>
+          composeDayPlan(
+            {
+              target: remaining,
+              mealsPerDay: 1,
+              ...(optionCount > 1 ? { alternatives: optionCount } : {}),
+              maxMealKcal: mealKcalCeiling,
+              maxSnackKcal: mealKcalCeiling,
+              steer: steer ?? null,
+              candidates: assembly.candidates,
+              dietaryPatterns: preferences.dietaryPatterns,
+              avoidAllergens: preferences.avoidAllergens,
+              avoidFoods: preferences.avoidFoods,
+              notWantedMeals: ctx.body.notWantedMeals ?? [],
+              originalRequest: ctx.body.originalRequest,
+              targetLogSlot: logSlot,
+              likedFoods: preferences.likedFoods,
+              savedEffortLevel: preferences.effortLevel,
+              effortLevel: preferences.effortLevel,
+              locale,
+              ...answerLanguage,
+            },
+            { timeoutMs: attemptMs },
+          ),
         );
 
         // Recompute from DB rows + avoidance re-run (defence in depth).
@@ -375,6 +370,7 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
               requestSizeBytes,
               responseSizeBytes,
               ms: Date.now() - startedAt,
+              usage: meter.total(),
             });
           }
         } catch (logError) {
@@ -544,7 +540,7 @@ export function verifySwapMeal(
 
 const normalise = (text: string) =>
   text
-    .toLocaleLowerCase("en-GB")
+    .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();

@@ -1,9 +1,9 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { IconCamera, IconChevronL } from "@/ui/components/icons";
+import { IconCamera } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
-import { IconButton, TopBar } from "../you/youKit";
 import {
   AddPhotosButton,
   EmptyPhotoRow,
@@ -11,6 +11,7 @@ import {
   type PhotoPoseLabel,
   type PhotoTileView,
 } from "./PhotoTile";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ProgressPhotosGalleryPresenter> — canvas Y3 Gallery (PER-137): back,
@@ -54,32 +55,29 @@ export type ProgressPhotosGalleryPresenterProps = {
 export function ProgressPhotosGalleryPresenter(
   p: ProgressPhotosGalleryPresenterProps,
 ) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   return (
-    <View flex={1} paddingTop={insets.top} testID="photo-gallery-screen">
-      <TopBar
-        left={
-          <IconButton
-            label="Back"
-            onPress={p.onBack}
-            testID="photo-gallery-back"
-          >
-            <IconChevronL size={20} color={color.$text} />
-          </IconButton>
-        }
-        title="Gallery"
-        right={
-          <IconButton
-            label="Add photos"
-            onPress={p.onAdd}
-            testID="photo-gallery-add-icon"
-          >
-            <IconCamera size={20} color={color.$primary} />
-          </IconButton>
-        }
-      />
+    <ScreenShell
+      template="pushed"
+      title={t("train:photos.gallery.title")}
+      onBack={p.onBack}
+      backTestID="photo-gallery-back"
+      action={
+        <HeaderIconButton
+          icon={IconCamera}
+          label={t("train:photos.addPhotos")}
+          onPress={p.onAdd}
+          testID="photo-gallery-add-icon"
+        />
+      }
+      testID="photo-gallery-screen"
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 60,
+        }}
         refreshControl={
           <RefreshControl
             refreshing={p.isRefreshing}
@@ -112,7 +110,7 @@ export function ProgressPhotosGalleryPresenter(
                 lineHeight={18}
                 color="$primaryBright"
               >
-                Compare photos
+                {t("train:photos.gallery.compare")}
               </Text>
             </View>
           </Pressable>
@@ -158,7 +156,9 @@ export function ProgressPhotosGalleryPresenter(
                 <Pressable
                   onPress={() => p.onEditSet(set.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Edit the photos from ${set.dateLabel}`}
+                  accessibilityLabel={t("train:photos.gallery.editLabel", {
+                    date: set.dateLabel,
+                  })}
                   hitSlop={10}
                   testID={`photo-set-${set.id}-edit`}
                 >
@@ -168,7 +168,7 @@ export function ProgressPhotosGalleryPresenter(
                     fontSize={13}
                     color="$primary"
                   >
-                    Edit
+                    {t("train:photos.gallery.edit")}
                   </Text>
                 </Pressable>
               </View>
@@ -182,6 +182,6 @@ export function ProgressPhotosGalleryPresenter(
           </View>
         ))}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

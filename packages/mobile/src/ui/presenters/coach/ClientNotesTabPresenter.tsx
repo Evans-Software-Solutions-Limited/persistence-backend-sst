@@ -12,6 +12,8 @@ import {
 } from "@/domain/services/coachClientNotes.service";
 import { IconPlus } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * PER-213: the coach's iPhone client Notes tab (C3.8b). All / Private /
@@ -62,6 +64,7 @@ function Muted(p: { children: string; testID: string }) {
 }
 
 function RetryLine(p: { text: string; onRetry: () => void; testID: string }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -91,7 +94,7 @@ function RetryLine(p: { text: string; onRetry: () => void; testID: string }) {
           fontSize={12.5}
           color="$accentTrainer"
         >
-          Retry
+          {t("retry")}
         </Text>
       </Pressable>
     </View>
@@ -163,6 +166,7 @@ function Entry(p: {
   entry: CoachNoteEntry;
   onEditPrivate: (entry: CoachNoteEntry) => void;
 }) {
+  const t = useT();
   const e = p.entry;
   const pill = PILL_STYLE[e.kind];
   const day = dayMonth(e.at);
@@ -214,8 +218,8 @@ function Entry(p: {
     <Pressable
       onPress={() => p.onEditPrivate(e)}
       accessibilityRole="button"
-      accessibilityLabel={`Private note, ${day}. ${e.text}`}
-      accessibilityHint="Edit or delete this note"
+      accessibilityLabel={t("coach:notesTab.noteLabel", { day, text: e.text })}
+      accessibilityHint={t("coach:notesTab.noteHint")}
       testID={`notes-entry-${e.id}`}
     >
       {body}
@@ -223,18 +227,19 @@ function Entry(p: {
   );
 }
 
-const EMPTY: Record<NoteFilter, string> = {
-  all: "No notes yet. Private notes are only for you; a brief goes to",
-  private: "No private notes yet. Only you can see them.",
-  brief: "No briefs sent yet.",
-};
+const EMPTY = {
+  all: "coach:notesTab.noneAll",
+  private: "coach:notesTab.nonePrivate",
+  brief: "coach:notesTab.noneBrief",
+} as const satisfies Record<NoteFilter, string>;
 
 export function ClientNotesTabPresenter(p: ClientNotesTabProps) {
+  const t = useT();
   if (p.refused) {
     return (
       <View paddingHorizontal={20} testID="client-notes-tab">
         <Muted testID="notes-refused">
-          {`You can't see notes for ${p.clientFirst}. Only their current coaches can.`}
+          {t("coach:notesTab.denied", { name: p.clientFirst })}
         </Muted>
       </View>
     );
@@ -245,7 +250,7 @@ export function ClientNotesTabPresenter(p: ClientNotesTabProps) {
       <Chips counts={p.counts} filter={p.filter} onFilter={p.onFilter} />
       {p.partial ? (
         <RetryLine
-          text="Showing private notes only. Briefs and session notes couldn't be loaded."
+          text={t("coach:notesTab.privateOnly")}
           onRetry={p.partial.onRetry}
           testID="notes-partial"
         />
@@ -253,18 +258,16 @@ export function ClientNotesTabPresenter(p: ClientNotesTabProps) {
       {shown === null ? (
         p.error ? (
           <RetryLine
-            text="Couldn't load notes."
+            text={t("coach:notesTab.failed")}
             onRetry={p.error.onRetry}
             testID="notes-error"
           />
         ) : (
-          <Muted testID="notes-loading">Loading…</Muted>
+          <Muted testID="notes-loading">{t("loadingEllipsis")}</Muted>
         )
       ) : shown.length === 0 ? (
         <Muted testID={`notes-empty-${p.filter}`}>
-          {p.filter === "all"
-            ? `${EMPTY.all} ${p.clientFirst}.`
-            : EMPTY[p.filter]}
+          {t(EMPTY[p.filter], { name: p.clientFirst })}
         </Muted>
       ) : (
         shown.map((e) => (
@@ -287,6 +290,7 @@ export function ClientNotesActions(p: {
   onAddNote: () => void;
   onSendBrief: () => void;
 }) {
+  const t = useT();
   return (
     <View flexDirection="row" gap={8} testID="notes-actions">
       <Pressable
@@ -296,7 +300,7 @@ export function ClientNotesActions(p: {
         style={{ flex: 1 }}
       >
         <View
-          height={48}
+          {...buttonHeight(48)}
           borderRadius={14}
           borderWidth={1}
           borderColor="rgba(255,255,255,0.16)"
@@ -308,7 +312,7 @@ export function ClientNotesActions(p: {
         >
           <IconPlus size={16} color={color.$text} />
           <Text fontFamily="$body" fontWeight="600" fontSize={14} color="$text">
-            Add note
+            {t("coach:notesTab.add")}
           </Text>
         </View>
       </Pressable>
@@ -319,7 +323,7 @@ export function ClientNotesActions(p: {
         style={{ flex: 1 }}
       >
         <View
-          height={48}
+          {...buttonHeight(48)}
           borderRadius={14}
           backgroundColor="$accentTrainer"
           alignItems="center"
@@ -331,7 +335,7 @@ export function ClientNotesActions(p: {
             fontSize={14}
             color="$accentTrainerInk"
           >
-            Send brief
+            {t("coach:notesTab.sendBrief")}
           </Text>
         </View>
       </Pressable>

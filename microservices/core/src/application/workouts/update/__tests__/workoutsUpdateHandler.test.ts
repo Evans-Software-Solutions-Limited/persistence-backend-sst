@@ -312,6 +312,7 @@ describe("WorkoutsUpdateHandler", () => {
           description: "D",
           estimatedDurationMinutes: 60,
         }),
+        "en",
       );
     });
 
@@ -333,6 +334,7 @@ describe("WorkoutsUpdateHandler", () => {
         "workout-1",
         "test-user-id",
         expect.objectContaining({ showInOwnerLibrary: true }),
+        "en",
       );
     });
 
@@ -387,6 +389,7 @@ describe("WorkoutsUpdateHandler", () => {
             expect.objectContaining({ exerciseId: "ex-1" }),
           ]),
         }),
+        "en",
       );
     });
 
@@ -408,6 +411,7 @@ describe("WorkoutsUpdateHandler", () => {
         "workout-1",
         "test-user-id",
         expect.objectContaining({ exercises: [] }),
+        "en",
       );
     });
 

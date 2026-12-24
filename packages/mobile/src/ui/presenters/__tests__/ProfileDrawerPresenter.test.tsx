@@ -1,4 +1,5 @@
-import { fireEvent } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
+import { act, fireEvent } from "@testing-library/react-native";
 
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
@@ -361,5 +362,61 @@ describe("ProfileDrawerPresenter", () => {
   it("fires onClose from the header close button", () => {
     // Close icon removed per owner decision (backdrop tap + drag-down are
     // sufficient). This test is retained as a no-op marker for the decision.
+  });
+});
+
+describe("the Language row (PER-246, canvas L1 and L5)", () => {
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  it("is left out while there is one language", () => {
+    const view = renderDrawer();
+    expect(view.queryByTestId("row-language")).toBeNull();
+    expect(view.queryByText("Language")).toBeNull();
+  });
+
+  it("opens the setting, and the open menu switches with it", () => {
+    const onOpenLanguage = jest.fn();
+    const view = renderDrawer({ onOpenLanguage });
+    expect(view.getByText("English")).toBeTruthy();
+    fireEvent.press(view.getByTestId("row-language"));
+    expect(onOpenLanguage).toHaveBeenCalledTimes(1);
+
+    act(() => setCurrentLanguage("de"));
+    for (const text of [
+      "Konto",
+      "Profildaten",
+      "Erfolge",
+      "Health & Apps",
+      "Apple Health verbunden",
+      "Einstellungen",
+      "Mitteilungen",
+      "Tägliche Erinnerung · 07:00",
+      "Datenschutz",
+      "Sprache",
+      "Deutsch",
+      "Abmelden",
+    ])
+      expect(view.getByText(text)).toBeTruthy();
+  });
+});
+
+describe("the Food market row (PER-246)", () => {
+  it("is left out while the UK is the only market", () => {
+    const view = renderDrawer({ foodMarket: "en-GB" });
+    expect(view.queryByTestId("row-food-market")).toBeNull();
+    expect(view.queryByText("Food market")).toBeNull();
+  });
+
+  it.each([
+    [undefined, "United Kingdom"],
+    ["en-GB", "United Kingdom"],
+    ["de-DE", "Germany"],
+  ] as const)("shows the market %s as %s and opens it", (foodMarket, name) => {
+    const onOpenFoodMarket = jest.fn();
+    const view = renderDrawer({ foodMarket, onOpenFoodMarket });
+    expect(view.getByText("Food market")).toBeTruthy();
+    expect(view.getByText(name)).toBeTruthy();
+    fireEvent.press(view.getByTestId("row-food-market"));
+    expect(onOpenFoodMarket).toHaveBeenCalledTimes(1);
   });
 });

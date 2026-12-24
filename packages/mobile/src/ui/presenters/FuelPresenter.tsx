@@ -1,14 +1,22 @@
 import type { ReactNode, RefObject } from "react";
-import { RefreshControl, ScrollView } from "react-native";
+import {
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+} from "react-native";
 import { View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation";
+import { IconCalendar, IconPlus } from "@/ui/components/icons";
 import { DateCalendarModal } from "@/ui/components/DatePickerField";
 import { localDayISO } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import type { ApiError } from "@/shared/errors";
 import type { MealSlot } from "@/domain/models/nutrition";
 import { MealLogPresenter, type MealSlotVM } from "./MealLogPresenter";
 import {
+  FUEL_SECTIONS,
   FuelLogHeaderPresenter,
   type FuelSection,
   type WeekDayVM,
@@ -27,8 +35,8 @@ import {
 } from "./fuel/ShoppingListEntryPresenter";
 
 /**
- * <FuelPresenter> — the Fuel Log screen, canvas N1 (PER-132): header with
- * Log · Plan · Meals and the week strip → compact rings with Eaten · Target ·
+ * <FuelPresenter> — the Fuel tab, canvas N1 (PER-132): the app header with
+ * Log · Plan · Meals (PER-242, canvas FA4), then on Log the week strip → compact rings with Eaten · Target ·
  * Left → the five quick buttons → Your meals. Pure presentational;
  * <FuelContainer> wires the cache-first day aggregate, Your meals, mutations,
  * sheet opens and day state.
@@ -99,7 +107,7 @@ export type FuelPresenterProps = {
   onOpenTargets: () => void;
   onPressRow?: (id: string, slot: MealSlot) => void;
   onDeleteEntry?: (id: string, slot: MealSlot) => void;
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   /**
    * PER-133: the Plan (N6–N10) or Meals (N11–N12) section's content, shown
    * under the header instead of the day's log when `section` isn't "log".
@@ -154,6 +162,7 @@ export function FuelPresenter(props: FuelPresenterProps) {
     onOpenShoppingList,
     testID = "fuel-screen",
   } = props;
+  const t = useT();
 
   const shoppingEntry =
     shoppingList && onOpenShoppingList ? (
@@ -164,83 +173,63 @@ export function FuelPresenter(props: FuelPresenterProps) {
       />
     ) : null;
 
-  const insets = useSafeAreaInsets();
-
-  const header = (
-    <View paddingHorizontal={20}>
-      <FuelLogHeaderPresenter
-        section={section}
-        onSection={onSection}
-        dayLabel={dateLabel}
-        week={week}
-        onSelectDay={onSelectDay}
-        onOpenCalendar={onOpenCalendar}
-        onOpenTargets={onOpenTargets}
-        onNew={onNew}
-      />
+  const shell = (children: ReactNode) => (
+    <ScreenShell
+      template="tab"
+      testID={testID}
+      tabs={{
+        // Copies, so each tab's label is read in the language on screen.
+        tabs: FUEL_SECTIONS.map((s) => ({ ...s })),
+        value: section,
+        onChange: (id) => {
+          const next = FUEL_SECTIONS.find((s) => s.id === id);
+          if (next) onSection(next.id);
+        },
+        accessibilityLabel: t("fuel:diary.screen.sections"),
+      }}
+      actions={
+        section === "log" ? (
+          <HeaderIconButton
+            icon={IconCalendar}
+            label={t("fuel:diary.screen.pickDay")}
+            onPress={onOpenCalendar}
+            testID="fuel-open-calendar"
+          />
+        ) : section === "meals" ? (
+          <HeaderIconButton
+            icon={IconPlus}
+            label={t("fuel:diary.screen.newMealOrRecipe")}
+            onPress={onNew ?? (() => {})}
+            testID="fuel-new-meal"
+          />
+        ) : null
+      }
+    >
+      {children}
       <DateCalendarModal
         visible={calendarOpen}
         selectedDate={selectedDate}
         maximumDate={localDayISO()}
         onSelectDate={onSelectDate}
         onClose={onCloseCalendar}
-        label="Choose Fuel date"
+        label={t("fuel:diary.screen.chooseDate")}
         testID="fuel-calendar-modal"
+      />
+    </ScreenShell>
+  );
+
+  const header = (
+    <View paddingHorizontal={20}>
+      <FuelLogHeaderPresenter
+        dayLabel={dateLabel}
+        week={week}
+        onSelectDay={onSelectDay}
       />
     </View>
   );
 
   if (section !== "log") {
-    return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={{ paddingBottom: 140 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefreshing}
-              onRefresh={onRefresh}
-              tintColor="#22D3EE"
-            />
-          }
-        >
-          {header}
-          <View paddingHorizontal={20} testID={`${testID}-${section}`}>
-            {section === "meals" && shoppingEntry ? (
-              <View marginTop={14}>{shoppingEntry}</View>
-            ) : null}
-            {sectionContent}
-          </View>
-        </ScrollView>
-      </View>
-    );
-  }
-
-  if (isLoading && !hasData) {
-    return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        {header}
-        <View flex={1} alignItems="center" justifyContent="center">
-          <PLogoDrawLoader />
-        </View>
-      </View>
-    );
-  }
-
-  if (error && !hasData) {
-    return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        {header}
-        <ErrorState
-          message="Couldn't load your day. Pull to retry."
-          onRetry={onRefresh}
-        />
-      </View>
-    );
-  }
-
-  return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
+    return shell(
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={{ paddingBottom: 140 }}
@@ -252,34 +241,78 @@ export function FuelPresenter(props: FuelPresenterProps) {
           />
         }
       >
-        {header}
-        <View paddingHorizontal={20}>
-          <View gap={14}>
-            <FuelLogSummaryPresenter
-              eatenKcal={consumedKcal}
-              targetKcal={targetKcal}
-              eatenProteinG={consumedProteinG}
-              eatenCarbsG={consumedCarbsG}
-              eatenFatG={consumedFatG}
-              macros={macros}
-              noTarget={noTarget}
-              onOpenTargets={onOpenTargets}
-            />
-            <FuelQuickActionsPresenter {...quickActions} />
-          </View>
-          {/* Canvas N1: each meal header sits 18px below what comes before. */}
-          <MealLogPresenter
-            slots={slots}
-            onAddToMeal={onAddToMeal}
-            onMealOptions={onMealOptions}
-            onCopyYesterday={onCopyYesterday}
-            onEditMeals={onEditMeals}
-            onPressRow={onPressRow}
-            onDeleteEntry={onDeleteEntry}
-          />
-          {shoppingEntry ? <View marginTop={18}>{shoppingEntry}</View> : null}
+        <View paddingHorizontal={20} testID={`${testID}-${section}`}>
+          {section === "meals" && shoppingEntry ? (
+            <View marginTop={14}>{shoppingEntry}</View>
+          ) : null}
+          {sectionContent}
         </View>
-      </ScrollView>
-    </View>
+      </ScrollView>,
+    );
+  }
+
+  if (isLoading && !hasData) {
+    return shell(
+      <>
+        {header}
+        <View flex={1} alignItems="center" justifyContent="center">
+          <PLogoDrawLoader />
+        </View>
+      </>,
+    );
+  }
+
+  if (error && !hasData) {
+    return shell(
+      <>
+        {header}
+        <ErrorState
+          message={t("fuel:diary.screen.loadFailed")}
+          onRetry={onRefresh}
+        />
+      </>,
+    );
+  }
+
+  return shell(
+    <ScrollView
+      ref={scrollRef}
+      contentContainerStyle={{ paddingBottom: 140 }}
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={onRefresh}
+          tintColor="#22D3EE"
+        />
+      }
+    >
+      {header}
+      <View paddingHorizontal={20}>
+        <View gap={14}>
+          <FuelLogSummaryPresenter
+            eatenKcal={consumedKcal}
+            targetKcal={targetKcal}
+            eatenProteinG={consumedProteinG}
+            eatenCarbsG={consumedCarbsG}
+            eatenFatG={consumedFatG}
+            macros={macros}
+            noTarget={noTarget}
+            onOpenTargets={onOpenTargets}
+          />
+          <FuelQuickActionsPresenter {...quickActions} />
+        </View>
+        {/* Canvas N1: each meal header sits 18px below what comes before. */}
+        <MealLogPresenter
+          slots={slots}
+          onAddToMeal={onAddToMeal}
+          onMealOptions={onMealOptions}
+          onCopyYesterday={onCopyYesterday}
+          onEditMeals={onEditMeals}
+          onPressRow={onPressRow}
+          onDeleteEntry={onDeleteEntry}
+        />
+        {shoppingEntry ? <View marginTop={18}>{shoppingEntry}</View> : null}
+      </View>
+    </ScrollView>,
   );
 }

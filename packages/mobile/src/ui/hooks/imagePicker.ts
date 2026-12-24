@@ -1,6 +1,7 @@
 import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { runNativePermissionRequest } from "@/lib/nativePermissionQueue";
+import { t } from "@persistence/i18n";
 
 /**
  * The app's photo-picking flow, shared by the profile picture
@@ -19,16 +20,16 @@ export type PickImageResult =
 /** The Camera / Photo Library / Cancel alert. Resolves null on cancel. */
 export function chooseImageSource(
   title: string,
-  message = "Choose an option",
+  message = t("photo.chooseOption"),
 ): Promise<ImageSource | null> {
   return new Promise((resolve) => {
     Alert.alert(
       title,
       message,
       [
-        { text: "Camera", onPress: () => resolve("camera") },
-        { text: "Photo Library", onPress: () => resolve("library") },
-        { text: "Cancel", style: "cancel", onPress: () => resolve(null) },
+        { text: t("photo.camera"), onPress: () => resolve("camera") },
+        { text: t("photo.library"), onPress: () => resolve("library") },
+        { text: t("cancel"), style: "cancel", onPress: () => resolve(null) },
       ],
       { cancelable: true, onDismiss: () => resolve(null) },
     );

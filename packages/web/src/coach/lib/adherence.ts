@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+import { fixedNumber, plainNumber } from "@/lib/locale";
 import type {
   AdherenceByArea,
   BodyTrendPoint,
@@ -10,9 +12,9 @@ import type {
   WeekCheckIn,
 } from "../api/types";
 import type { CoachSession } from "../calendar/types";
-import { KIND_LABEL, clock, longDay, weekdayName } from "../calendar/lib";
+import { clock, kindLabel, longDay, weekdayName } from "../calendar/lib";
 import { kcalText } from "./mealPlans";
-import { NOT_SHARED } from "./sharing";
+import { notShared } from "./sharing";
 
 /**
  * PER-127: display helpers for per-area adherence. Every number comes from
@@ -22,9 +24,16 @@ import { NOT_SHARED } from "./sharing";
  * otherwise).
  */
 
-export const NOT_TRACKED = "Not tracked";
+export const notTracked = () => t("webCoachTools:week.notTracked");
 
 export type Area = "Training" | "Calories";
+
+/** The area as the coach reads it; `Area` itself is only an identifier. */
+export function areaName(area: Area): string {
+  return area === "Training"
+    ? t("webCoachTools:say.training")
+    : t("webCoachTools:week.calories");
+}
 
 export interface AreaFigure {
   area: Area;
@@ -64,8 +73,9 @@ export function areaFigures(
 
 /** "Adherence: Training 4/4, Calories 6/7" (the canvas's aria-label). */
 export function areaLabel(figures: AreaFigure[]): string {
-  if (figures.length === 0) return `Adherence: ${NOT_TRACKED.toLowerCase()}`;
-  return `Adherence: ${figures.map((f) => `${f.area} ${f.value}`).join(", ")}`;
+  if (figures.length === 0) return t("webCoachTools:week.adherenceNotTracked");
+  const list = figures.map((f) => `${areaName(f.area)} ${f.value}`).join(", ");
+  return t("webCoachTools:week.adherence", { list });
 }
 
 export type Tone = "ok" | "warn" | "idle";
@@ -75,20 +85,25 @@ export function trainingStatus(state: TrainingState): {
   text: string;
   tone: Tone;
 } {
-  if (state === "met") return { text: "On track", tone: "ok" };
-  if (state === "behind") return { text: "Behind", tone: "warn" };
-  return { text: "No target", tone: "idle" };
+  if (state === "met")
+    return { text: t("webCoachTools:week.onTrack"), tone: "ok" };
+  if (state === "behind")
+    return { text: t("webCoachTools:week.behind"), tone: "warn" };
+  return { text: t("webCoachTools:week.noTarget"), tone: "idle" };
 }
 
 /** The calories line under the figure in the This week band. */
 export function calorieSub(c: CalorieAdherence): string {
   if (c.daysCounted === 0) {
     const noTarget = (c.perDay ?? []).some((d) => d.result === "noTarget");
-    return noTarget ? "No target set yet" : "No full days yet";
+    return noTarget
+      ? t("webCoachTools:week.noTargetSet")
+      : t("webCoachTools:week.noFullDays");
   }
+  const within = t("webCoachTools:week.withinTarget");
   return c.daysNotLogged > 0
-    ? `Days within target · ${c.daysNotLogged} not logged`
-    : "Days within target";
+    ? `${within} · ${t("webCoachTools:week.daysNotLogged", { count: c.daysNotLogged })}`
+    : within;
 }
 
 // ─── C3.2 "What Sam ate · 7 days" ──────────────────────────────────────────
@@ -115,11 +130,16 @@ function signed(n: number): string {
   return r > 0 ? `+${kcalText(r)}` : r < 0 ? `-${kcalText(-r)}` : "0";
 }
 
-const NOT_SCORED: Partial<Record<CalorieDay["result"], string>> = {
-  notLogged: "Not logged",
-  noTarget: "No target",
-  beforeCoaching: "Before coaching",
-};
+const NOT_SCORED = {
+  notLogged: "webCoachTools:week.notLogged",
+  noTarget: "webCoachTools:week.noTarget",
+  beforeCoaching: "webCoachTools:week.beforeCoaching",
+} as const;
+
+function notScored(result: CalorieDay["result"]): string | undefined {
+  const key = NOT_SCORED[result as keyof typeof NOT_SCORED];
+  return key ? t(key) : undefined;
+}
 
 export function dayRows(perDay: CalorieDay[]): DayRow[] {
   return perDay.map((d) => ({
@@ -127,7 +147,7 @@ export function dayRows(perDay: CalorieDay[]): DayRow[] {
     day: dayName(d.date),
     kcal: d.kcal === null ? "–" : kcalText(d.kcal),
     vs:
-      NOT_SCORED[d.result] ??
+      notScored(d.result) ??
       (d.kcal !== null && d.targetKcal !== null
         ? signed(d.kcal - d.targetKcal)
         : "–"),
@@ -144,11 +164,11 @@ export function weightLine(points: BodyTrendPoint[]): string | null {
     .filter((w): w is number => w != null);
   if (kg.length === 0) return null;
   const now = kg[kg.length - 1]!;
-  const head = `${Number(now.toFixed(1))} kg`;
+  const head = `${plainNumber(Number(now.toFixed(1)))} kg`;
   if (kg.length < 2) return head;
   const change = Math.round((now - kg[0]!) * 10) / 10;
   const sign = change > 0 ? "+" : change < 0 ? "-" : "±";
-  return `${head} · ${sign}${Math.abs(change).toFixed(1)}`;
+  return `${head} · ${sign}${fixedNumber(Math.abs(change), 1)}`;
 }
 
 /** The client's next booked session (not cancelled or declined), if any. */
@@ -176,7 +196,7 @@ export function nextSession(
 /** "Thu 07:00 · Upper B" (the workout, or the kind of session). */
 export function nextSessionLine(s: CoachSession): string {
   const at = new Date(s.startsAt);
-  return `${weekdayName(at)} ${clock(at)} · ${s.workout?.name ?? KIND_LABEL[s.kind]}`;
+  return `${weekdayName(at)} ${clock(at)} · ${s.workout?.name ?? kindLabel(s.kind)}`;
 }
 
 // ─── C10f This week band (PER-222) ─────────────────────────────────────────
@@ -206,16 +226,18 @@ function momentOf(iso: string, now: number): string {
 }
 
 function trainingCell(
-  t: TrainingAdherence,
+  training: TrainingAdherence,
   next: string | null | undefined,
 ): BandCell {
   return {
     key: "training",
-    area: "Training",
-    value: String(t.done),
-    of: t.target === null ? undefined : `/${t.target}`,
-    status: trainingStatus(t.state),
-    sub: next ? `Next: ${next}` : t.label,
+    area: t("webCoachTools:say.training"),
+    value: String(training.done),
+    of: training.target === null ? undefined : `/${training.target}`,
+    status: trainingStatus(training.state),
+    sub: next
+      ? t("webCoachTools:week.next", { session: next })
+      : training.label,
   };
 }
 
@@ -225,15 +247,15 @@ function caloriesCell(
 ): BandCell {
   return {
     key: "calories",
-    area: "Calories",
+    area: t("webCoachTools:week.calories"),
     value: c.daysCounted === 0 ? "–" : String(c.daysOnTarget),
     of: c.daysCounted === 0 ? undefined : `/${c.daysCounted}`,
     status:
       onTrack == null
         ? undefined
         : onTrack
-          ? { text: "On track", tone: "ok" }
-          : { text: "Behind", tone: "warn" },
+          ? { text: t("webCoachTools:week.onTrack"), tone: "ok" }
+          : { text: t("webCoachTools:week.behind"), tone: "warn" },
     sub: calorieSub(c),
   };
 }
@@ -247,47 +269,52 @@ function notSharedCell(key: "training" | "calories", area: string): BandCell {
     key,
     area,
     value: "–",
-    status: { text: NOT_SHARED, tone: "idle" },
-    sub: "Set on their Coach tab",
+    status: { text: notShared(), tone: "idle" },
+    sub: t("webCoachTools:week.setByThem"),
   };
 }
 
 function checkInCell(c: WeekCheckIn | null, now: number): BandCell {
-  const area = "Weekly check-in";
+  const area = t("webCoachTools:week.weeklyCheckIn");
   if (!c) {
-    return { key: "check-in", area, value: "–", sub: "None sent this week" };
+    return {
+      key: "check-in",
+      area,
+      value: "–",
+      sub: t("webCoachTools:week.noneSent"),
+    };
   }
   if (c.state === "done") {
     const at = momentOf(c.submittedAt ?? c.sentAt, now);
     return {
       key: "check-in",
       area,
-      value: "Done",
+      value: t("webCoachTools:say.done"),
       status: c.late
-        ? { text: "Late", tone: "warn" }
-        : { text: "On time", tone: "ok" },
-      sub: `${at} · ${c.reviewed ? "reviewed" : "to review"}`,
+        ? { text: t("webCoachTools:week.late"), tone: "warn" }
+        : { text: t("webCoachTools:week.onTime"), tone: "ok" },
+      sub: `${at} · ${c.reviewed ? t("webCoachTools:week.reviewed") : t("webCoachTools:week.toReview")}`,
     };
   }
   if (c.state === "missed") {
     return {
       key: "check-in",
       area,
-      value: "Missed",
-      status: { text: "Overdue", tone: "warn" },
+      value: t("webCoachTools:week.missed"),
+      status: { text: t("webCoachTools:week.overdue"), tone: "warn" },
       sub: c.dueAt
-        ? `Was due ${momentOf(c.dueAt, now)}`
-        : `Sent ${dayOf(c.sentAt, now)}`,
+        ? t("webCoachTools:week.wasDue", { when: momentOf(c.dueAt, now) })
+        : t("webCoachTools:week.sentWhen", { when: dayOf(c.sentAt, now) }),
     };
   }
   return {
     key: "check-in",
     area,
-    value: "Sent",
-    status: { text: "Not yet", tone: "idle" },
+    value: t("webCoachTools:week.sent"),
+    status: { text: t("webCoachTools:week.notYet"), tone: "idle" },
     sub: c.dueAt
-      ? `Due ${momentOf(c.dueAt, now)}`
-      : `Sent ${dayOf(c.sentAt, now)}`,
+      ? t("webCoachTools:week.dueWhen", { when: momentOf(c.dueAt, now) })
+      : t("webCoachTools:week.sentWhen", { when: dayOf(c.sentAt, now) }),
   };
 }
 
@@ -295,19 +322,19 @@ function formsCell(f: ClientWeek["forms"], now: number): BandCell {
   if (f.outstanding === 0 || !f.newest) {
     return {
       key: "forms",
-      area: "Forms",
+      area: t("webCoachTools:week.forms"),
       value: "0",
-      status: { text: "All done", tone: "ok" },
-      sub: "Nothing outstanding",
+      status: { text: t("webCoachTools:week.allDone"), tone: "ok" },
+      sub: t("webCoachTools:week.nothingOutstanding"),
     };
   }
   const more = f.outstanding > 1 ? ` +${f.outstanding - 1}` : "";
   return {
     key: "forms",
-    area: "Forms",
+    area: t("webCoachTools:week.forms"),
     value: String(f.outstanding),
-    status: { text: "Outstanding", tone: "warn" },
-    sub: `${f.newest.title}${more} · sent ${dayOf(f.newest.sentAt, now)}`,
+    status: { text: t("webCoachTools:week.outstanding"), tone: "warn" },
+    sub: `${f.newest.title}${more} · ${t("webCoachTools:week.sentLower", { when: dayOf(f.newest.sentAt, now) })}`,
   };
 }
 
@@ -318,18 +345,20 @@ function messagesCell(
   if (m.waiting === 0 || !m.oldestAt) {
     return {
       key: "messages",
-      area: "Messages",
+      area: t("webCoachTools:say.messages"),
       value: "0",
-      status: { text: "Up to date", tone: "ok" },
-      sub: "Nothing waiting",
+      status: { text: t("webCoachTools:week.upToDate"), tone: "ok" },
+      sub: t("webCoachTools:week.nothingWaiting"),
     };
   }
   return {
     key: "messages",
-    area: "Messages",
+    area: t("webCoachTools:say.messages"),
     value: String(m.waiting),
-    status: { text: "To reply", tone: "warn" },
-    sub: `Waiting since ${momentOf(m.oldestAt, now)}`,
+    status: { text: t("webCoachTools:week.toReply"), tone: "warn" },
+    sub: t("webCoachTools:week.waitingSince", {
+      when: momentOf(m.oldestAt, now),
+    }),
   };
 }
 
@@ -344,14 +373,14 @@ export function bandCells(r: ClientAdherence, now: number): BandCell[] {
   const out: BandCell[] = [];
   if (r.training) out.push(trainingCell(r.training, w?.nextWorkout));
   else if (r.sharing?.workouts === false)
-    out.push(notSharedCell("training", "Training"));
+    out.push(notSharedCell("training", t("webCoachTools:say.training")));
   if (w) {
     out.push(checkInCell(w.checkIn, now));
     out.push(formsCell(w.forms, now));
   }
   if (r.calories) out.push(caloriesCell(r.calories, w?.caloriesOnTrack));
   else if (r.sharing?.food === false)
-    out.push(notSharedCell("calories", "Calories"));
+    out.push(notSharedCell("calories", t("webCoachTools:week.calories")));
   if (w?.messages) out.push(messagesCell(w.messages, now));
   return out;
 }

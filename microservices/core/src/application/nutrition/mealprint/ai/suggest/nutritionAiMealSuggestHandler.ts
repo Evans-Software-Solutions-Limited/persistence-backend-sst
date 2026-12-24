@@ -1,3 +1,5 @@
+import { answerLanguageFor } from "../../../../ai/answerLanguage";
+import { AiUsageMeter } from "../../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../../ai/aiBudget";
 import { notWantedMealsSchema } from "../mealContext";
 
@@ -29,12 +31,7 @@ import {
   assembleCandidates,
   describeAssembly,
 } from "../../candidates/assembleCandidates";
-import {
-  forbiddenAllergenTags,
-  forbiddenPatternAllergenTags,
-  hasAllergenConstraint,
-} from "../../safety/avoidanceFilter";
-import { isSupportedLocale } from "../../preferences/vocabulary";
+import { curatedPoolConstraints } from "../../safety/avoidanceFilter";
 import {
   composeSuggestions,
   MIN_USEFUL_GENERATION_MS,
@@ -157,6 +154,7 @@ export const nutritionAiMealSuggestHandler = new Elysia()
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
       const startedAt = Date.now();
+      const meter = new AiUsageMeter();
       const requestSizeBytes = Buffer.byteLength(JSON.stringify(ctx.body));
       let responseSizeBytes: number | null = null;
       // Usage rows record ACTUAL inferences (success, 422, 503) — never
@@ -199,11 +197,13 @@ export const nutritionAiMealSuggestHandler = new Elysia()
         const occasion: SuggestOccasion = ctx.body.occasion ?? "on_plan";
         const today = ctx.body.date;
 
-        const [entries, target, preferences] = await Promise.all([
-          ctx.NutritionEntryRepository.listByDate(userId, today),
-          ctx.NutritionTargetRepository.get(userId),
-          ctx.NutritionPreferenceRepository.get(userId),
-        ]);
+        const [entries, target, preferences, answerLanguage] =
+          await Promise.all([
+            ctx.NutritionEntryRepository.listByDate(userId, today),
+            ctx.NutritionTargetRepository.get(userId),
+            ctx.NutritionPreferenceRepository.get(userId),
+            answerLanguageFor(userId),
+          ]);
 
         const respondEmpty = (
           emptyReason: "no_targets" | "budget_exhausted" | "no_candidates",
@@ -264,17 +264,8 @@ export const nutritionAiMealSuggestHandler = new Elysia()
         }
 
         // 5. Candidate assembly (stage 1). Deterministic, no model involved.
-        const locale = isSupportedLocale(preferences.locale)
-          ? preferences.locale
-          : "en-GB";
-
-        const requireKnownAllergens = hasAllergenConstraint(preferences);
-        const forbidden = [
-          ...new Set([
-            ...forbiddenAllergenTags(preferences.avoidAllergens),
-            ...forbiddenPatternAllergenTags(preferences.dietaryPatterns),
-          ]),
-        ];
+        const poolConstraints = curatedPoolConstraints(preferences);
+        const { locale } = poolConstraints;
 
         // ⚠ Amendment § A.3 decision 1: the cheat-meal "Have it" card is meant to
         // be genuinely indulgent and MAY exceed the remaining budget. If
@@ -292,10 +283,8 @@ export const nutritionAiMealSuggestHandler = new Elysia()
 
         const [curated, ownFoods, ownRecipes, ownMeals] = await Promise.all([
           ctx.MealprintCandidateRepository.listCuratedCandidates({
-            locale,
+            ...poolConstraints,
             maxServingKcal: candidateKcalCeiling,
-            forbiddenAllergenTags: forbidden,
-            requireKnownAllergens,
           }),
           ctx.MealprintCandidateRepository.listOwnFoodCandidates(
             userId,
@@ -376,25 +365,28 @@ export const nutritionAiMealSuggestHandler = new Elysia()
           dailyKcal: target.dailyKcal,
           mealsPerDay: preferences.mealsPerDay,
         });
-        const result = await composeSuggestions(
-          {
-            shape: shape as SuggestShape,
-            occasion,
-            remaining,
-            maxMealKcal: normalMealKcalCeiling,
-            maxCheatMealKcal: cheatMealKcalCeiling,
-            steer: steer ?? null,
-            candidates: assembly.candidates,
-            dietaryPatterns: preferences.dietaryPatterns,
-            avoidAllergens: preferences.avoidAllergens,
-            avoidFoods: preferences.avoidFoods,
-            notWantedMeals: ctx.body.notWantedMeals ?? [],
-            likedFoods: preferences.likedFoods,
-            savedEffortLevel: preferences.effortLevel,
-            effortLevel: preferences.effortLevel,
-            locale,
-          },
-          { timeoutMs: attemptMs },
+        const result = await meter.run(() =>
+          composeSuggestions(
+            {
+              shape: shape as SuggestShape,
+              occasion,
+              remaining,
+              maxMealKcal: normalMealKcalCeiling,
+              maxCheatMealKcal: cheatMealKcalCeiling,
+              steer: steer ?? null,
+              candidates: assembly.candidates,
+              dietaryPatterns: preferences.dietaryPatterns,
+              avoidAllergens: preferences.avoidAllergens,
+              avoidFoods: preferences.avoidFoods,
+              notWantedMeals: ctx.body.notWantedMeals ?? [],
+              likedFoods: preferences.likedFoods,
+              savedEffortLevel: preferences.effortLevel,
+              effortLevel: preferences.effortLevel,
+              locale,
+              ...answerLanguage,
+            },
+            { timeoutMs: attemptMs },
+          ),
         );
 
         // Stage 3 — every macro recomputed from DB rows, avoidance re-run.
@@ -496,6 +488,7 @@ export const nutritionAiMealSuggestHandler = new Elysia()
               requestSizeBytes,
               responseSizeBytes,
               ms: Date.now() - startedAt,
+              usage: meter.total(),
             });
           }
         } catch (logError) {

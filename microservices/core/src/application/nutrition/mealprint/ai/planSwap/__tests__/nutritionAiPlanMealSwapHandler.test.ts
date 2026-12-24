@@ -1,8 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
+const reader = vi.hoisted(() => ({
+  language: vi.fn(async (_id: string) => "en"),
+}));
+vi.mock("../../../../../notifications/text/recipientLanguage", () => ({
+  recipientLanguage: reader.language,
+}));
 const aiBudget = vi.hoisted(() => ({
   allowed: true,
   calls: [] as unknown[][],
@@ -209,6 +219,20 @@ describe("POST /nutrition/ai/plan-meal-swap", () => {
     expect(arg.maxMealKcal).toBe(600);
   });
 
+  it("asks for the answer in the reader's own language (PER-246)", async () => {
+    reader.language.mockResolvedValueOnce("de");
+    for (let i = 0; i < 2; i++) {
+      expect((await app.handle(post())).status).toBe(200);
+    }
+
+    expect(reader.language).toHaveBeenCalledWith("test-user-id");
+    const [german, english] = composeDayPlanMock.mock.calls.map(
+      (args: any[]) => args[0],
+    );
+    expect(german.language).toBe("de");
+    expect(english).not.toHaveProperty("language");
+  });
+
   it("re-sizes an oversized replacement to what is left of the day", async () => {
     composeDayPlanMock.mockResolvedValue({
       meals: [
@@ -321,6 +345,27 @@ describe("POST /nutrition/ai/plan-meal-swap", () => {
     expect(usageMocks.record).not.toHaveBeenCalled();
   });
 
+  it("draws a German user's pool from Germany, on tag verdicts", async () => {
+    prefMocks.get.mockResolvedValue({
+      ...PREFS,
+      locale: "de-DE",
+      dietaryPatterns: ["vegan"],
+      avoidAllergens: ["milk"],
+    });
+    await app.handle(post());
+    expect(
+      candidateMocks.listCuratedCandidates.mock.calls[0]![0],
+    ).toMatchObject({
+      locale: "de-DE",
+      requireKnownAllergens: true,
+      requiredAnalysisTags: ["en:vegan"],
+      excludedAnalysisTags: [
+        "en:vegan-status-unknown",
+        "en:palm-oil-content-unknown",
+      ],
+    });
+  });
+
   it("returns no_candidates when the pool is empty after filtering", async () => {
     candidateMocks.listCuratedCandidates.mockResolvedValue([]);
     const res = await app.handle(post());
@@ -329,8 +374,12 @@ describe("POST /nutrition/ai/plan-meal-swap", () => {
   });
 
   it("records a usage row once the model was reached", async () => {
+    composeDayPlanMock.mockImplementationOnce(
+      billed(composeDayPlanMock.getMockImplementation()!),
+    );
     await app.handle(post());
     expect(usageMocks.record).toHaveBeenCalledTimes(1);
+    expect(usageMocks.record.mock.calls[0]![0].usage).toEqual(BILLED_USAGE);
     expect(usageMocks.record.mock.calls[0]![0].endpoint).toBe(
       "/nutrition/ai/plan-meal-swap",
     );

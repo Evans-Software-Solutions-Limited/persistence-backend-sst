@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CLIENT_SETTINGS_LIMITS } from "@persistence/form-limits";
+import { useT } from "@/lib/useT";
 import type { AlertMode, ClientSettings, FeatureKey } from "../api/types";
 import type { CoachingDetail } from "../lib/settings";
 import { Dialog, Notice, OfflineBanner, Toggle } from "../ui/parts";
@@ -13,32 +14,71 @@ import { Dialog, Notice, OfflineBanner, Toggle } from "../ui/parts";
  */
 
 /** The ten C3.9a switches, in the board's order. Food logging is `nutrition`. */
-const FEATURE_ROWS: { key: FeatureKey; title: string; sub: string }[] = [
-  { key: "messages", title: "Messages", sub: "Chat with you" },
-  { key: "checkIns", title: "Check-ins", sub: "Weekly and daily forms" },
-  { key: "photos", title: "Progress photos", sub: "Front, side and back" },
-  { key: "habits", title: "Habits", sub: "Steps, water, sleep, custom" },
+const FEATURE_ROWS = [
+  {
+    key: "messages",
+    titleKey: "webCoachTools:say.messages",
+    subKey: "webCoachTools:coachSettings.feature.messages",
+  },
+  {
+    key: "checkIns",
+    titleKey: "webCoachTools:say.checkIns",
+    subKey: "webCoachTools:coachSettings.feature.checkIns",
+  },
+  {
+    key: "photos",
+    titleKey: "webCoachTools:say.progressPhotos",
+    subKey: "webCoachTools:coachSettings.feature.photos",
+  },
+  {
+    key: "habits",
+    titleKey: "webCoachTools:say.habits",
+    subKey: "webCoachTools:coachSettings.feature.habits",
+  },
   {
     key: "trainingPlan",
-    title: "Training plan",
-    sub: "Your programmes and edits",
+    titleKey: "webCoachTools:coachSettings.feature.trainingPlanTitle",
+    subKey: "webCoachTools:coachSettings.feature.trainingPlan",
   },
   {
     key: "workoutLogging",
-    title: "Workout logging",
-    sub: "Log sessions themselves",
+    titleKey: "webCoachTools:coachSettings.feature.workoutLoggingTitle",
+    subKey: "webCoachTools:coachSettings.feature.workoutLogging",
   },
-  { key: "mealPlans", title: "Meal plans", sub: "Plans you send" },
-  { key: "nutrition", title: "Food logging", sub: "Their own diary" },
-  { key: "resources", title: "Resources", sub: "Files and videos you share" },
-  { key: "aiSummary", title: "AI summary", sub: "Weekly summary for you" },
-];
+  {
+    key: "mealPlans",
+    titleKey: "webCoachTools:say.mealPlans",
+    subKey: "webCoachTools:coachSettings.feature.mealPlans",
+  },
+  {
+    key: "nutrition",
+    titleKey: "webCoachTools:coachSettings.feature.nutritionTitle",
+    subKey: "webCoachTools:coachSettings.feature.nutrition",
+  },
+  {
+    key: "resources",
+    titleKey: "webCoachTools:say.resources",
+    subKey: "webCoachTools:coachSettings.feature.resources",
+  },
+  {
+    key: "aiSummary",
+    titleKey: "webCoachTools:coachSettings.feature.aiSummaryTitle",
+    subKey: "webCoachTools:coachSettings.feature.aiSummary",
+  },
+] as const satisfies readonly {
+  key: FeatureKey;
+  titleKey: string;
+  subKey: string;
+}[];
 
-const ALERTS: { mode: AlertMode; label: string }[] = [
-  { mode: "default", label: "Use my defaults" },
-  { mode: "mute", label: "Mute all" },
-  { mode: "everything", label: "Boost: every event" },
-];
+const ALERTS = [
+  { mode: "default", labelKey: "webCoachTools:coachSettings.alert.default" },
+  { mode: "mute", labelKey: "webCoachTools:coachSettings.alert.mute" },
+  {
+    mode: "everything",
+    labelKey: "webCoachTools:coachSettings.alert.everything",
+  },
+] as const satisfies readonly { mode: AlertMode; labelKey: string }[];
 
 const SESSIONS_MIN = CLIENT_SETTINGS_LIMITS.sessionsPerWeekMin;
 const SESSIONS_MAX = CLIENT_SETTINGS_LIMITS.sessionsPerWeekMax;
@@ -119,6 +159,8 @@ function SwitchRow({
 }
 
 export function ClientSettingsView(p: ClientSettingsViewProps) {
+  const t = useT();
+  const name = p.clientFirst;
   const offline = p.offlineAsOf !== null;
   const off = offline || p.busy;
   const s = p.settings;
@@ -131,13 +173,17 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="grid-3">
-        <section aria-label={`Features for ${p.clientFirst}`}>
-          <Eyebrow>{`Features for ${p.clientFirst}`}</Eyebrow>
+        <section
+          aria-label={t("webCoachTools:coachSettings.featuresFor", { name })}
+        >
+          <Eyebrow>
+            {t("webCoachTools:coachSettings.featuresFor", { name })}
+          </Eyebrow>
           {FEATURE_ROWS.map((f) => (
             <SwitchRow
               key={f.key}
-              title={f.title}
-              sub={f.sub}
+              title={t(f.titleKey)}
+              sub={t(f.subKey)}
               checked={s.features[f.key] !== false}
               disabled={off}
               onChange={(v) => p.onFeature(f.key, v)}
@@ -150,18 +196,21 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
               color: "var(--muted)",
             }}
           >
-            Off hides it from {p.clientFirst}'s app. What their membership
-            includes still applies.
+            {t("webCoachTools:coachSettings.offHides", { name })}
           </span>
         </section>
 
         <div>
           {p.sharesSlot}
-          <section aria-label={`Tracked for ${p.clientFirst}`}>
-            <Eyebrow>{`Tracked for ${p.clientFirst}`}</Eyebrow>
+          <section
+            aria-label={t("webCoachTools:coachSettings.trackedFor", { name })}
+          >
+            <Eyebrow>
+              {t("webCoachTools:coachSettings.trackedFor", { name })}
+            </Eyebrow>
             <SwitchRow
-              title="Training"
-              sub="Sessions done vs your weekly target"
+              title={t("webCoachTools:say.training")}
+              sub={t("webCoachTools:coachSettings.trainingSub")}
               checked={s.trackTraining}
               disabled={off}
               onChange={p.onTrackTraining}
@@ -180,12 +229,12 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
                   style={{ flex: 1, fontSize: 14, fontWeight: 500 }}
                   id="sessions-label"
                 >
-                  Sessions a week
+                  {t("webCoachTools:coachSettings.sessionsAWeek")}
                 </span>
                 <button
                   type="button"
                   className="day"
-                  aria-label="Fewer sessions"
+                  aria-label={t("webCoachTools:coachSettings.fewer")}
                   disabled={off || sessions <= SESSIONS_MIN}
                   onClick={() => p.onSessions(sessions - 1)}
                 >
@@ -206,7 +255,7 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
                 <button
                   type="button"
                   className="day"
-                  aria-label="More sessions"
+                  aria-label={t("webCoachTools:coachSettings.more")}
                   disabled={off || sessions >= SESSIONS_MAX}
                   onClick={() => p.onSessions(sessions + 1)}
                 >
@@ -215,8 +264,8 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
               </div>
             )}
             <SwitchRow
-              title="Calories"
-              sub="Days within 10% of the target"
+              title={t("webCoachTools:coachSettings.calories")}
+              sub={t("webCoachTools:coachSettings.caloriesSub")}
               checked={s.trackCalories}
               disabled={off}
               onChange={p.onTrackCalories}
@@ -228,16 +277,21 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
                 color: "var(--muted)",
               }}
             >
-              Adherence shows one line for each area you track.
+              {t("webCoachTools:coachSettings.adherenceHint")}
             </span>
           </section>
 
           <section
-            aria-label={`Alerts for ${p.clientFirst}`}
+            aria-label={t("webCoachTools:coachSettings.alertsFor", { name })}
             style={{ marginTop: 16 }}
           >
-            <Eyebrow>{`Alerts for ${p.clientFirst}`}</Eyebrow>
-            <div role="radiogroup" aria-label={`Alerts for ${p.clientFirst}`}>
+            <Eyebrow>
+              {t("webCoachTools:coachSettings.alertsFor", { name })}
+            </Eyebrow>
+            <div
+              role="radiogroup"
+              aria-label={t("webCoachTools:coachSettings.alertsFor", { name })}
+            >
               {ALERTS.map((a) => (
                 <div
                   key={a.mode}
@@ -248,14 +302,14 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
                   }}
                 >
                   <span style={{ flex: 1, fontSize: 14, fontWeight: 500 }}>
-                    {a.label}
+                    {t(a.labelKey)}
                   </span>
                   <button
                     type="button"
                     className="tg"
                     role="radio"
                     aria-checked={s.alertMode === a.mode}
-                    aria-label={a.label}
+                    aria-label={t(a.labelKey)}
                     disabled={off}
                     onClick={() => s.alertMode !== a.mode && p.onAlert(a.mode)}
                   >
@@ -269,12 +323,17 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
 
         <div>
           {p.details.length > 0 && (
-            <section aria-label="Coaching" style={{ marginBottom: 16 }}>
-              <Eyebrow>Coaching</Eyebrow>
+            <section
+              aria-label={t("webCoachTools:coachSettings.coaching")}
+              style={{ marginBottom: 16 }}
+            >
+              <Eyebrow>{t("webCoachTools:coachSettings.coaching")}</Eyebrow>
               <dl style={{ margin: 0 }}>
-                {p.details.map((d) => (
+                {p.details.map((d, i) => (
                   <div
-                    key={d.label}
+                    // Fixed rows with no state; their text changes with
+                    // the language, so it can't be the key.
+                    key={i}
                     style={{
                       display: "flex",
                       justifyContent: "space-between",
@@ -301,8 +360,8 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
               </dl>
             </section>
           )}
-          <section aria-label="End coaching">
-            <Eyebrow>End coaching</Eyebrow>
+          <section aria-label={t("webCoachTools:coachSettings.endCoaching")}>
+            <Eyebrow>{t("webCoachTools:coachSettings.endCoaching")}</Eyebrow>
             <p
               style={{
                 margin: 0,
@@ -311,8 +370,7 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
                 color: "var(--ink-2)",
               }}
             >
-              {p.clientFirst} keeps their history. You lose access to their data
-              straight away; your notes stay private to you.
+              {t("webCoachTools:coachSettings.keepsHistory", { name })}
             </p>
             {/* C3.9a: an outline red button, full width (ghost, recoloured). */}
             <button
@@ -329,23 +387,22 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
                 color: "var(--red)",
               }}
             >
-              End coaching with {p.clientFirst}
+              {t("webCoachTools:coachSettings.endWith", { name })}
             </button>
           </section>
         </div>
       </div>
       {p.confirmEnd && (
         <Dialog
-          title={`End coaching with ${p.clientFirst}?`}
+          title={t("webCoachTools:coachSettings.endWithQuestion", { name })}
           onClose={p.onKeep}
         >
           <p className="sub" style={{ margin: 0 }}>
-            {p.clientFirst} keeps their history. You lose access to their data
-            straight away; your notes stay private to you.
+            {t("webCoachTools:coachSettings.keepsHistory", { name })}
           </p>
           <div className="footer-bar">
             <button type="button" className="btn sm ghost" onClick={p.onKeep}>
-              Keep coaching
+              {t("webCoachTools:coachSettings.keepCoaching")}
             </button>
             <button
               type="button"
@@ -353,7 +410,9 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
               onClick={p.onConfirmEnd}
               disabled={p.ending}
             >
-              {p.ending ? "Ending…" : "End coaching"}
+              {p.ending
+                ? t("webCoachTools:coachSettings.ending")
+                : t("webCoachTools:coachSettings.endCoaching")}
             </button>
           </div>
         </Dialog>

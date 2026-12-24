@@ -4,26 +4,29 @@
  * (`scripts/ai-cost-model.ts`) so the two cannot drift (spec-29 design § 2,
  * task 1.1).
  *
+ * Since PER-104 the budget sums the real `ai_usage_log.cost_usd`; these profiles
+ * price the NEXT call before it runs, and rows with no recorded cost.
+ *
  * ⚠ Only two profiles are MEASURED (Phase E). Every other one is an estimate
- * from a declared token shape, flagged `measured: false`. Replace them with
- * real figures (Bedrock CloudWatch token metrics ÷ invocations) as they become
- * available — the budget and the pricing model both move with this file.
+ * from a declared token shape, flagged `measured: false`. Replace them with the
+ * per-endpoint averages `scripts/ai-cost-model.ts --usage` prints, and change
+ * `model` here when a route's production default changes.
  *
  * Keys are the `ai_usage_log.endpoint` strings each handler writes, because the
  * budget prices a user's spend by counting those rows.
  */
 
-/**
- * USD per million tokens, Anthropic list price. Bedrock EU inference profiles
- * add ~10 %; the budget is a fail-safe, not an invoice, so list price is close
- * enough and errs slightly generous to the user.
- */
-export const PRICE_PER_MTOK = {
-  haiku: { input: 1, output: 5 },
-  opus: { input: 5, output: 25 },
-} as const;
+import { MODEL_PRICE_PER_MTOK, type PricedModelId } from "./aiModelPrices";
 
-export type ModelTier = keyof typeof PRICE_PER_MTOK;
+export {
+  BEDROCK_REGIONAL_UPLIFT,
+  MODEL_PRICE_PER_MTOK,
+  callCostUsd,
+  canonicalModelId,
+  type AiProvider,
+  type CallTokens,
+  type PricedModelId,
+} from "./aiModelPrices";
 
 /**
  * An endpoint's per-call token shape. `measured: true` means the cost came from
@@ -33,14 +36,20 @@ export type ModelTier = keyof typeof PRICE_PER_MTOK;
 export type TokenProfile = {
   readonly inputTokens: number;
   readonly outputTokens: number;
-  readonly model: ModelTier;
+  /** The model the numbers were measured or estimated on. */
+  readonly model: PricedModelId;
   readonly measured: boolean;
   /** Where the numbers came from, so a reader can judge them. */
   readonly basis: string;
 };
 
+/**
+ * List price, without Bedrock's regional uplift: this is the estimate used
+ * before a call and for rows with no recorded cost. Recorded costs
+ * (`callCostUsd`) carry the uplift.
+ */
 export function costPerCall(profile: TokenProfile): number {
-  const price = PRICE_PER_MTOK[profile.model];
+  const price = MODEL_PRICE_PER_MTOK[profile.model];
   return (
     (profile.inputTokens / 1_000_000) * price.input +
     (profile.outputTokens / 1_000_000) * price.output
@@ -60,7 +69,7 @@ export const AI_COSTS = {
     key: "nutrition_photo",
     usageEndpoint: "/nutrition/ai/estimate",
     profile: {
-      model: "opus",
+      model: "claude-opus-4-6",
       inputTokens: 1_100,
       outputTokens: 400,
       measured: false,
@@ -72,7 +81,7 @@ export const AI_COSTS = {
     key: "nutrition_text",
     usageEndpoint: "/nutrition/ai/estimate-text",
     profile: {
-      model: "haiku",
+      model: "claude-haiku-4-5",
       inputTokens: 500,
       outputTokens: 300,
       measured: false,
@@ -83,7 +92,7 @@ export const AI_COSTS = {
     key: "recipe_extract",
     usageEndpoint: "extract-recipe",
     profile: {
-      model: "opus",
+      model: "claude-opus-4-6",
       inputTokens: 1_100,
       outputTokens: 1_200,
       measured: false,
@@ -95,7 +104,7 @@ export const AI_COSTS = {
     key: "recipe_estimate",
     usageEndpoint: "estimate-recipe",
     profile: {
-      model: "haiku",
+      model: "claude-haiku-4-5",
       inputTokens: 800,
       outputTokens: 200,
       measured: false,
@@ -106,7 +115,7 @@ export const AI_COSTS = {
     key: "resolve_ingredient",
     usageEndpoint: "resolve-ingredient",
     profile: {
-      model: "haiku",
+      model: "claude-haiku-4-5",
       inputTokens: 300,
       outputTokens: 100,
       measured: false,
@@ -117,7 +126,7 @@ export const AI_COSTS = {
     key: "recipe_import",
     usageEndpoint: "/recipes/import",
     profile: {
-      model: "haiku",
+      model: "claude-haiku-4-5",
       inputTokens: 4_000,
       outputTokens: 900,
       measured: false,
@@ -129,7 +138,7 @@ export const AI_COSTS = {
     key: "coach_summary",
     usageEndpoint: "/trainers/me/clients/:clientId/ai-summary",
     profile: {
-      model: "haiku",
+      model: "claude-haiku-4-5",
       inputTokens: 3_000,
       outputTokens: 600,
       measured: false,
@@ -141,7 +150,7 @@ export const AI_COSTS = {
     key: "loadout_remap",
     usageEndpoint: "/workouts/:id/loadout/preview",
     profile: {
-      model: "haiku",
+      model: "claude-haiku-4-5",
       inputTokens: 4_200,
       outputTokens: 300,
       measured: true,
@@ -153,7 +162,7 @@ export const AI_COSTS = {
     key: "meal_suggest",
     usageEndpoint: "/nutrition/ai/meal-suggest",
     profile: {
-      model: "haiku",
+      model: "claude-haiku-4-5",
       inputTokens: 4_200,
       outputTokens: 300,
       measured: false,
@@ -165,7 +174,7 @@ export const AI_COSTS = {
     key: "meal_plan_generate",
     usageEndpoint: "/nutrition/ai/plan-generate",
     profile: {
-      model: "haiku",
+      model: "claude-haiku-4-5",
       inputTokens: 4_200,
       outputTokens: 2_000,
       measured: false,
@@ -177,7 +186,7 @@ export const AI_COSTS = {
     key: "meal_plan_swap",
     usageEndpoint: "/nutrition/ai/plan-meal-swap",
     profile: {
-      model: "haiku",
+      model: "claude-haiku-4-5",
       inputTokens: 4_200,
       outputTokens: 300,
       measured: false,
@@ -189,12 +198,36 @@ export const AI_COSTS = {
     key: "equipment_scan",
     usageEndpoint: "/ai/equipment-scan",
     profile: {
-      model: "opus",
+      model: "claude-opus-4-6",
       inputTokens: 3_000,
       outputTokens: 488,
       measured: true,
       basis:
         "MEASURED — Phase E1, 7 photos at 1568px: $0.0272/scan, mean 10.1s. Tokens back-derived.",
+    },
+  },
+  chat_translation: {
+    key: "chat_translation",
+    usageEndpoint: "chat-translation",
+    profile: {
+      model: "claude-haiku-5-5",
+      inputTokens: 900,
+      outputTokens: 100,
+      measured: false,
+      basis:
+        "PER-246: ~800 tokens of instructions and form plus one chat message in, the same message out.",
+    },
+  },
+  content_translation: {
+    key: "content_translation",
+    usageEndpoint: "content-translation",
+    profile: {
+      model: "claude-haiku-5-5",
+      inputTokens: 850,
+      outputTokens: 60,
+      measured: false,
+      basis:
+        "PER-246: ~800 tokens of instructions and form plus one title, note or form question in, the same text out.",
     },
   },
 } as const satisfies Record<string, AiCostEntry>;

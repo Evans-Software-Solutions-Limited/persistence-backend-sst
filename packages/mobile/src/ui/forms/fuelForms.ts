@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaAccepts, schemaResolver, trimmed } from "@/shared/form";
 import { USER_MEAL_NAME_MAX } from "@/domain/models/userMeals";
@@ -23,7 +24,7 @@ export const mealNameSchema = Type.Object({
   name: Type.String({
     minLength: 1,
     maxLength: USER_MEAL_NAME_MAX,
-    errorMessage: "Name the meal.",
+    errorMessage: () => t("fuel:foodErrors.mealName"),
   }),
 });
 
@@ -40,7 +41,7 @@ export const quickLogSchema = Type.Object({
   kcal: Type.Number({
     exclusiveMinimum: 0,
     maximum: 10_000,
-    errorMessage: "Enter the calories.",
+    errorMessage: () => t("fuel:foodErrors.calories"),
   }),
   protein: macro,
   carbs: macro,

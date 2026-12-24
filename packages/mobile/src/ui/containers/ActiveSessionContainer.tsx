@@ -54,13 +54,16 @@ import { ExerciseNotesPopover } from "@/ui/components/session/ExerciseNotesPopov
 import { renumberSets } from "@/domain/services/sessionService";
 import type { Exercise } from "@/domain/models/exercise";
 import type { ExerciseSet } from "@/domain/models/session";
+import { OnePhoneLoggingContainer } from "@/ui/containers/onePhone/OnePhoneLoggingContainer";
+import { useOnePhoneLive } from "@/ui/hooks/useOnePhoneSession";
+import { useOnePhoneSessionStore } from "@/state/one-phone-session";
 import { TogetherLobbyContainer } from "@/ui/containers/TogetherLobbyContainer";
 import { TogetherFinishChoicePresenter } from "@/ui/presenters/TogetherFinishChoicePresenter";
 import { ActiveSessionPresenter } from "@/ui/presenters/ActiveSessionPresenter";
-import { formatBarElapsed } from "@/ui/presenters/ActiveWorkoutBarPresenter";
 import { EndConfirmDialogPresenter } from "@/ui/presenters/EndConfirmDialogPresenter";
 import {
   activeWorkoutElapsedSeconds,
+  formatWorkoutElapsed,
   pointerFromSession,
   useActiveWorkout,
 } from "@/state/active-workout";
@@ -68,6 +71,7 @@ import { useActiveSession } from "@/ui/hooks/useActiveSession";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
 import { RECENT_SETS_TABLES } from "@/adapters/storage/tables";
+import { ownPerson } from "@/ui/hooks/useOwnPerson";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useRestTimer } from "@/ui/hooks/useRestTimer";
 import { useWorkout } from "@/ui/hooks/useWorkout";
@@ -85,6 +89,7 @@ import { buildTemplateMap } from "@/ui/containers/active-session-template";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { AdaptiveSuiteRouteGuard } from "@/ui/components/subscription/AdaptiveSuiteRouteGuard";
 import { isIsoDateString } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import { format, isAfter, isValid, parse, set } from "date-fns";
 
 // Default rest seconds when the workout template doesn't carry one.
@@ -111,6 +116,7 @@ export function retrospectiveCompletedAtForDay(
 }
 
 export function ActiveSessionContainer() {
+  const t = useT();
   const togetherGate = useTogetherGate();
   const { storage, api, auth, netInfo, togetherLobby, togetherCloud } =
     useAdapters();
@@ -325,13 +331,13 @@ export function ActiveSessionContainer() {
         rereadCache();
       } catch {
         Alert.alert(
-          "Change not saved",
-          "Your workout is unchanged. Reopen it and try again.",
+          t("train:session.alert.changeTitle"),
+          t("train:session.alert.changeBody"),
         );
         rereadCache();
       }
     },
-    [rereadCache, session, storage, userId],
+    [rereadCache, session, storage, userId, t],
   );
 
   const onRetrospectiveDateChange = useCallback(
@@ -384,6 +390,7 @@ export function ActiveSessionContainer() {
   // Drives the legacy "{N} sets × {min}-{max} reps" caption + thumbnail
   // + START NS REST button label. Quick-Start sessions land outside the
   // map and the presenter falls back to a default rest seconds.
+  const onePhone = useOnePhoneLive(userId ?? null, session?.id);
   const templateByExercise = useMemo(() => {
     const categoryByExerciseId = new Map(
       storage
@@ -417,15 +424,15 @@ export function ActiveSessionContainer() {
           rereadCache();
         } catch {
           Alert.alert(
-            "Rest not saved",
-            "Your workout is unchanged. Try again.",
+            t("train:session.alert.restTitle"),
+            t("train:session.alert.restBody"),
           );
           return;
         }
       }
       restTimer.start(restSeconds, exercise.exerciseName);
     },
-    [session, templateByExercise, restTimer, userId, storage, rereadCache],
+    [session, templateByExercise, restTimer, userId, storage, rereadCache, t],
   );
 
   // -- Mutation wiring --------------------------------------------------
@@ -609,12 +616,12 @@ export function ActiveSessionContainer() {
     (sessionExerciseId: string) => {
       if (!userId) return;
       Alert.alert(
-        "Remove exercise",
-        "Are you sure? Logged sets on this exercise will be lost.",
+        t("train:session.alert.removeTitle"),
+        t("train:session.alert.removeBody"),
         [
-          { text: "Cancel", style: "cancel" },
+          { text: t("cancel"), style: "cancel" },
           {
-            text: "Remove",
+            text: t("train:session.alert.remove"),
             style: "destructive",
             onPress: () => {
               removeExerciseCommand({ storage, userId }, { sessionExerciseId });
@@ -624,7 +631,7 @@ export function ActiveSessionContainer() {
         ],
       );
     },
-    [userId, storage, rereadCache],
+    [userId, storage, rereadCache, t],
   );
 
   const onMoveExercise = useCallback(
@@ -726,11 +733,10 @@ export function ActiveSessionContainer() {
   }, []);
 
   const onMinimize = useCallback(() => {
-    // Collapse to the floating <ActiveWorkoutBar> (STORY-002 AC 2.4 /
-    // STORY-006). Dismiss the session modal — the route segment leaves
-    // "session" and <ActiveWorkoutOverlay> re-shows the bar. The session is
-    // NOT cancelled; it stays live in SQLite (the existence authority), so
-    // tapping the bar re-pushes this screen with the in-progress sets intact.
+    // Dismiss the session modal (STORY-002 AC 2.4 / STORY-006). The session is
+    // NOT cancelled: it stays live in SQLite (the existence authority), the P
+    // in the tab bar carries its clock, and Open in the quick actions panel
+    // re-pushes this screen with the in-progress sets intact.
     router.dismiss();
   }, []);
 
@@ -780,8 +786,8 @@ export function ActiveSessionContainer() {
         return;
       if (mode === "finish_all" && !canFinishForAll()) {
         Alert.alert(
-          "Session changed",
-          "Sharing has ended. Finish your own workout instead.",
+          t("train:session.alert.changedTitle"),
+          t("train:session.alert.changedBody"),
         );
         return;
       }
@@ -790,7 +796,7 @@ export function ActiveSessionContainer() {
         params: { localSessionId: choice.localSessionId, mode },
       } as never);
     },
-    [finishChoice, userId, storage, canFinishForAll],
+    [finishChoice, userId, storage, canFinishForAll, t],
   );
 
   const onFinish = useCallback(() => {
@@ -820,9 +826,9 @@ export function ActiveSessionContainer() {
     });
     if (!hasLoggedSet) {
       Alert.alert(
-        "Add a set first",
-        "Log at least one complete set before completing the workout.",
-        [{ text: "OK", style: "default" }],
+        t("train:session.alert.noSetTitle"),
+        t("train:session.alert.noSetBody"),
+        [{ text: t("train:session.alert.ok"), style: "default" }],
       );
       return;
     }
@@ -837,7 +843,7 @@ export function ActiveSessionContainer() {
       return;
     }
     router.push("/(app)/session/rate" as never);
-  }, [session, templateByExercise, userId, canFinishForAll]);
+  }, [session, templateByExercise, userId, canFinishForAll, t]);
 
   // 05.4: the header "End" pill opens the styled <EndConfirmDialogPresenter>
   // (replacing the legacy Alert.alert). Confirming fires cancelSessionCommand
@@ -871,8 +877,8 @@ export function ActiveSessionContainer() {
         void togetherLobby?.cancel().catch(() => {});
       } catch {
         Alert.alert(
-          "Could not close the workout",
-          "Your workout is still on this device. Please try End again.",
+          t("train:session.alert.closeTitle"),
+          t("train:session.alert.closeBody"),
         );
         return;
       }
@@ -883,8 +889,11 @@ export function ActiveSessionContainer() {
     // withClient/retroactive (read at lines 81-82) could leak into a future
     // session once M8 wires start() to populate them.
     void useActiveWorkout.getState().end();
+    // Partners' sets logged on this phone go with the workout (PER-254).
+    if (session)
+      void useOnePhoneSessionStore.getState().drop(userId, session.id);
     router.dismissAll();
-  }, [userId, storage, session, togetherLobby, togetherCloud]);
+  }, [userId, storage, session, togetherLobby, togetherCloud, t]);
 
   // Existing-exercise ids gate every picker (Add, Add-to-Superset,
   // Swap) — Brad's rule after the in-place swap fix landed: no
@@ -939,8 +948,8 @@ export function ActiveSessionContainer() {
         rereadCache();
       } catch {
         Alert.alert(
-          "Rest not saved",
-          "Try again to stop the shared rest timer.",
+          t("train:session.alert.restTitle"),
+          t("train:session.alert.restStopBody"),
         );
         return false;
       }
@@ -954,6 +963,7 @@ export function ActiveSessionContainer() {
     <ActiveSessionPresenter
       togetherRow={togetherRow}
       partnerView={partnerView}
+      finishWithPartner={!!onePhone.live}
       sessionName={session.name}
       startedAt={session.startedAt}
       exercises={session.exercises}
@@ -1014,10 +1024,20 @@ export function ActiveSessionContainer() {
 
   return (
     <>
-      {togetherLobby &&
-      !withClient &&
-      !retroactive &&
-      (togetherGate.allowed || !!session.together) ? (
+      {onePhone.live && userId ? (
+        <OnePhoneLoggingContainer
+          userId={userId}
+          live={onePhone.live}
+          session={session}
+          targets={templateByExercise}
+          weightUnit={weightUnit}
+        >
+          {renderPresenter}
+        </OnePhoneLoggingContainer>
+      ) : togetherLobby &&
+        !withClient &&
+        !retroactive &&
+        (togetherGate.allowed || !!session.together) ? (
         <TogetherLobbyContainer
           lobby={togetherLobby}
           weightUnit={weightUnit}
@@ -1045,7 +1065,8 @@ export function ActiveSessionContainer() {
           cloud={togetherCloud}
           accountId={userId}
           workoutName={session.name}
-          displayName={profile?.fullName ?? profile?.username ?? undefined}
+          displayName={ownPerson(profile).name || undefined}
+          avatarUrl={ownPerson(profile).avatarUrl}
           exerciseNames={Object.fromEntries(
             session.exercises.map((e) => [e.exerciseId, e.exerciseName]),
           )}
@@ -1156,7 +1177,9 @@ export function ActiveSessionContainer() {
               ? (session.exercises.find(
                   (ex) => ex.id === notesTarget.sessionExerciseId,
                 )?.exerciseName ?? "")
-              : `Superset Set ${notesTarget.setNumber}`
+              : t("train:session.superset.notesTitle", {
+                  number: notesTarget.setNumber,
+                })
         }
         initialNotes={
           notesTarget == null
@@ -1187,7 +1210,7 @@ export function ActiveSessionContainer() {
       />
       {endConfirmVisible && (
         <EndConfirmDialogPresenter
-          elapsed={formatBarElapsed(
+          elapsed={formatWorkoutElapsed(
             activeWorkoutElapsedSeconds(session.startedAt),
           )}
           onKeepGoing={() => setEndConfirmVisible(false)}

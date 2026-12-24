@@ -12,7 +12,13 @@ import {
   workouts,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
-import { SYSTEM_USER_ID } from "./exerciseRepository";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
+import {
+  exerciseName as exerciseNameIn,
+  SYSTEM_USER_ID,
+  withTranslations,
+} from "./exerciseRepository";
+import { builtInText } from "../workouts/shared/builtInWorkouts";
 import { hasLapsed } from "../entitlement/assertEntitlement";
 import { ProgramAssignmentRepository } from "./programAssignmentRepository";
 import { isNextOrNotSequenced } from "../programs/sequenceProgress";
@@ -349,7 +355,10 @@ export class DashboardRepository {
    * cold-start latency stays bounded (AC 7.8). Each sub-query is a private
    * method with its own test seams.
    */
-  async getDashboard(userId: string): Promise<DashboardData> {
+  async getDashboard(
+    userId: string,
+    language: Language = DEFAULT_LANGUAGE,
+  ): Promise<DashboardData> {
     const today = new Date().toISOString().slice(0, 10);
 
     // Rolling top-up for indefinite programmes BEFORE the reads below so
@@ -377,9 +386,9 @@ export class DashboardRepository {
     ] = await Promise.all([
       this.getProfileSlice(userId),
       this.getSubscriptionSlice(userId),
-      this.getRecentWorkouts(userId),
+      this.getRecentWorkouts(userId, undefined, language),
       this.getRecentActivity(userId),
-      this.getPROfTheWeek(userId),
+      this.getPROfTheWeek(userId, undefined, language),
       this.getProgressStats(userId),
       this.getLatestMeasurement(userId),
       this.programAssignmentRepository.getActiveProgrammeForClient(
@@ -480,6 +489,7 @@ export class DashboardRepository {
   async getRecentWorkouts(
     userId: string,
     limit = 10,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<DashboardRecentWorkout[]> {
     const db = getDb();
 
@@ -563,8 +573,8 @@ export class DashboardRepository {
       seen.add(row.id);
       combined.push({
         id: row.id,
-        name: row.name,
-        description: row.description,
+        name: builtInText(row.name, row.createdBy, language),
+        description: builtInText(row.description, row.createdBy, language),
         estimatedDurationMinutes: row.estimatedDurationMinutes,
         createdBy: row.createdBy ?? SYSTEM_USER_ID,
         isAssigned: false,
@@ -578,8 +588,8 @@ export class DashboardRepository {
       seen.add(row.id);
       combined.push({
         id: row.id,
-        name: row.name,
-        description: row.description,
+        name: builtInText(row.name, row.createdBy, language),
+        description: builtInText(row.description, row.createdBy, language),
         estimatedDurationMinutes: row.estimatedDurationMinutes,
         createdBy: row.createdBy ?? SYSTEM_USER_ID,
         isAssigned: true,
@@ -594,8 +604,8 @@ export class DashboardRepository {
       seen.add(row.id);
       combined.push({
         id: row.id,
-        name: row.name,
-        description: row.description,
+        name: builtInText(row.name, row.createdBy, language),
+        description: builtInText(row.description, row.createdBy, language),
         estimatedDurationMinutes: row.estimatedDurationMinutes,
         createdBy: row.createdBy ?? SYSTEM_USER_ID,
         isAssigned: false,
@@ -647,6 +657,7 @@ export class DashboardRepository {
   async getPROfTheWeek(
     userId: string,
     windowDays = 7,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<DashboardPROfTheWeek | null> {
     const db = getDb();
     const threshold = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
@@ -681,12 +692,12 @@ export class DashboardRepository {
 
     // Second hop for exercise display name. We keep this separate from the
     // window scan so the main PR fetch stays filter-only (smaller plan).
-    const exerciseRows = await db
-      .select({
-        id: exercises.id,
-        name: exercises.name,
-      })
-      .from(exercises)
+    const exerciseRows = await withTranslations(
+      db
+        .select({ id: exercises.id, name: exerciseNameIn(language) })
+        .from(exercises),
+      language,
+    )
       .where(eq(exercises.id, winner.exerciseId))
       .limit(1);
 

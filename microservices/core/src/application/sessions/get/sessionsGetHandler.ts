@@ -5,6 +5,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 
 export const sessionsGetHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -20,18 +21,26 @@ export const sessionsGetHandler = new Elysia()
 
       const session =
         ctx.query.summary === "true"
-          ? await ctx.SessionRepository.getRecordedSummary(sessionId, userId)
+          ? await ctx.SessionRepository.getRecordedSummary(
+              sessionId,
+              userId,
+              exerciseLanguage(ctx.query.lang),
+            )
           : await ctx.SessionRepository.getById(sessionId, userId);
 
       if (!session) {
         ctx.set.status = 404;
-        return { error: "Session not found" };
+        return {
+          code: "workout_session_not_found",
+          error: "Session not found",
+        };
       }
 
       return { data: session };
     },
     {
       query: t.Object({
+        lang: langQuery,
         summary: t.Optional(t.Union([t.Literal("true"), t.Literal("false")])),
       }),
       params: t.Object({

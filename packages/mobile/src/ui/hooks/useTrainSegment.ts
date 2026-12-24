@@ -2,8 +2,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 
 /**
- * useTrainSegment — Train hub segment slice (Training | Workouts | Exercises |
- * Together | Gyms).
+ * useTrainSegment — which page of the Train hub is open.
+ *
+ * PER-242: the header tabs are Plan · Library · Together, and Library holds
+ * Workouts · Exercises · Gyms. A segment is still one of the five pages, so
+ * `"Training"` is the Plan tab and the three library pages are the Library
+ * tab. The names stay as they were because the value is saved on the phone.
  *
  * Spec: specs/14-navigation/design.md § <TrainHubContainer> — Segmented
  *       composition
@@ -33,8 +37,27 @@ export type TrainSegment =
   | "Together"
   | "Gyms";
 
+/** The pages inside the Library tab, in the order they show. */
+export const LIBRARY_SEGMENTS = ["Workouts", "Exercises", "Gyms"] as const;
+export type LibrarySegment = (typeof LIBRARY_SEGMENTS)[number];
+
+export function isLibrarySegment(
+  segment: TrainSegment,
+): segment is LibrarySegment {
+  return (LIBRARY_SEGMENTS as readonly string[]).includes(segment);
+}
+
+/** Remembers the library page, so the Library tab reopens on it. */
+function withLibrary(segment: TrainSegment) {
+  return isLibrarySegment(segment)
+    ? { segment, librarySegment: segment }
+    : { segment };
+}
+
 export interface TrainSegmentState {
   segment: TrainSegment;
+  /** The library page last open: where the Library tab goes back to. */
+  librarySegment: LibrarySegment;
   /** One-shot flag set by the /exercises/create deep-link redirect. */
   pendingCreate: boolean;
   /**
@@ -78,6 +101,7 @@ export const useTrainSegment = create<TrainSegmentState>((set, get) => ({
   // The Train tab LEADS with the Training overview (M16), so a fresh install
   // lands there; a returning user keeps their last-persisted segment.
   segment: "Training",
+  librarySegment: "Workouts",
   pendingCreate: false,
   pendingSegment: null,
   hydrated: false,
@@ -87,7 +111,7 @@ export const useTrainSegment = create<TrainSegmentState>((set, get) => ({
     // before AsyncStorage.getItem resolves; without this guard the late
     // .then() callback would overwrite the deep-link write with the prior
     // session's value.
-    set({ segment: next, hydrated: true });
+    set({ ...withLibrary(next), hydrated: true });
     AsyncStorage.setItem(KEY, next).catch(() => undefined);
   },
   setPendingCreate: (next) => set({ pendingCreate: next }),
@@ -104,6 +128,7 @@ export const useTrainSegment = create<TrainSegmentState>((set, get) => ({
     // resurrect the prior segment. Disk clear is best-effort (fire-and-forget).
     set({
       segment: "Training",
+      librarySegment: "Workouts",
       pendingCreate: false,
       pendingSegment: null,
       hydrated: true,
@@ -120,7 +145,7 @@ void AsyncStorage.getItem(KEY)
   .then((v) => {
     if (useTrainSegment.getState().hydrated) return; // setSegment already won the race
     if (isTrainSegment(v)) {
-      useTrainSegment.setState({ segment: v, hydrated: true });
+      useTrainSegment.setState({ ...withLibrary(v), hydrated: true });
     } else {
       useTrainSegment.setState({ hydrated: true });
     }

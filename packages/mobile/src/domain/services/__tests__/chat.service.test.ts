@@ -1,3 +1,4 @@
+import type { MyCoach } from "@/domain/models/myCoaching";
 import type {
   ChatMessage,
   ChatOutboxItem,
@@ -26,13 +27,14 @@ import {
   outboxAsMessage,
   partyName,
   previewOf,
-  QUICK_TEXT_REPLIES,
+  quickTextReplies,
   reconcileThreads,
   refusedCopy,
   sendableOutbox,
   sharedItems,
   timeline,
   toStreamAttachments,
+  unreadFromCoaches,
   unreadThreadCount,
   withQuickReply,
 } from "../chat.service";
@@ -660,7 +662,7 @@ describe("coach iPhone inbox and thread (PER-192)", () => {
   });
 
   it("a quick reply fills an empty box, or goes in front of typed text", () => {
-    expect(QUICK_TEXT_REPLIES).toEqual(["Moved it for you", "See you then"]);
+    expect(quickTextReplies()).toEqual(["Moved it for you", "See you then"]);
     expect(withQuickReply("", "See you then")).toBe("See you then");
     expect(withQuickReply("   ", "See you then")).toBe("See you then");
     expect(withQuickReply(" Friday 12:30 works. ", "Moved it for you")).toBe(
@@ -738,5 +740,26 @@ describe("messagePrompt / clientWeekLabel (blank names)", () => {
       expect(messagePrompt(p as never, "coach")).toBe("Message your client");
       expect(clientWeekLabel(p as never)).toBe("Client’s week");
     }
+  });
+});
+
+describe("unreadFromCoaches (PER-242)", () => {
+  const thread = (id: string, unread: number) =>
+    ({ otherParty: { id }, unread }) as ChatThread;
+  const coach = (trainerId: string, messages?: boolean) =>
+    ({
+      trainerId,
+      ...(messages === undefined ? {} : { features: { messages } }),
+    }) as MyCoach;
+
+  it("adds up the messages from coaches who have Messages on", () => {
+    expect(
+      unreadFromCoaches(
+        [thread("a", 2), thread("b", 1), thread("off", 4), thread("gone", 8)],
+        [coach("a", true), coach("b", true), coach("off", false)],
+      ),
+    ).toBe(3);
+    expect(unreadFromCoaches([], [coach("a", true)])).toBe(0);
+    expect(unreadFromCoaches([thread("a", 2)], [])).toBe(0);
   });
 });

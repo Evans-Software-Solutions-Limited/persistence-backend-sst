@@ -6,6 +6,7 @@ import {
 } from "./TogetherAthleteAvatar";
 import { TogetherPill } from "./TogetherPill";
 import { IconSettings, iconDefaults } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /** Me is primary; partners take info, success and gold in roster order. */
 export function togetherMemberTone(
@@ -28,7 +29,12 @@ export function togetherMemberTone(
  * avatars are the tabs between your workout and each partner's (row 2).
  */
 export function TogetherWorkoutRow(p: {
-  members: readonly { userId: string; name: string }[];
+  members: readonly {
+    userId: string;
+    /** Yours is your own name, or "" when unknown: only the avatar uses it. */
+    name: string;
+    avatarUrl?: string | null;
+  }[];
   /**
    * The full roster each partner's colour is worked out from, when `members`
    * shows only who is still training; without it a partner who finishes
@@ -46,6 +52,7 @@ export function TogetherWorkoutRow(p: {
   onEnd(): void;
   endLabel?: string;
 }) {
+  const t = useT();
   const me = p.accountId ?? p.selectedId;
   const statusColor =
     p.tone === "live" ? "$success" : p.tone === "warn" ? "$ember" : "$text2";
@@ -67,7 +74,7 @@ export function TogetherWorkoutRow(p: {
           flexDirection="row"
           gap={6}
           accessibilityRole="tablist"
-          accessibilityLabel="Whose workout"
+          accessibilityLabel={t("together:row.whose")}
         >
           {p.members.map((m) => {
             const mine = m.userId === me;
@@ -75,6 +82,7 @@ export function TogetherWorkoutRow(p: {
               <TogetherAthleteAvatar
                 key={m.userId}
                 name={m.name}
+                avatarUrl={m.avatarUrl}
                 tone={togetherMemberTone(
                   p.toneMembers ?? p.members,
                   me,
@@ -83,7 +91,9 @@ export function TogetherWorkoutRow(p: {
                 selected={m.userId === p.selectedId}
                 accessibilityRole="tab"
                 accessibilityLabel={
-                  mine ? "Show my workout" : `Show ${m.name}’s workout`
+                  mine
+                    ? t("together:row.showMine")
+                    : t("together:onePhone.row.show", { name: m.name })
                 }
                 onPress={() => p.onSelect(m.userId)}
               />
@@ -110,11 +120,17 @@ export function TogetherWorkoutRow(p: {
             {p.status}
           </Text>
         </View>
-        {p.onInvite && <TogetherPill onPress={p.onInvite}>Invite</TogetherPill>}
-        <TogetherPill onPress={p.onEnd}>{p.endLabel ?? "End"}</TogetherPill>
+        {p.onInvite && (
+          <TogetherPill onPress={p.onInvite}>
+            {t("together:row.invite")}
+          </TogetherPill>
+        )}
+        <TogetherPill onPress={p.onEnd}>
+          {p.endLabel ?? t("together:end")}
+        </TogetherPill>
         <TogetherPill
           onPress={p.onSettings}
-          accessibilityLabel="Together settings"
+          accessibilityLabel={t("together:settings.title")}
           icon={<IconSettings {...iconDefaults({ size: 16 })} />}
         />
       </View>

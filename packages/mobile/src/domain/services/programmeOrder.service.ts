@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type {
   ActiveProgramme,
   TodaysTrainingItem,
@@ -255,7 +256,27 @@ export function programmeWeek(p: ActiveProgramme): {
   return { week: p.week, of: p.totalWeeks };
 }
 
+/**
+ * Whether every workout in a programme with no dates is done. `fullOrder` is
+ * true when `inOrder` came from every open workout (the coach's relationship
+ * read, under the server's per-coach cap): an empty list then means all done,
+ * even when the read still names a Next that this phone has since finished
+ * offline. A cut-off read, or the cached Home payload (Next only), can't say.
+ */
+export function programmeAllDone(
+  programme: ActiveProgramme | null,
+  inOrder: readonly TodaysTrainingItem[],
+  fullOrder: boolean,
+): boolean {
+  return (
+    programme !== null &&
+    isSequenceProgramme(programme) &&
+    inOrder.length === 0 &&
+    (fullOrder || programme.nextAssignmentId === null)
+  );
+}
+
 /** "7 exercises · about 55 min" style meta for a row ("about 55 min"). */
 export function minutesLabel(minutes: number | null): string | null {
-  return minutes ? `about ${minutes} min` : null;
+  return minutes ? t("train:workout.aboutMinutes", { number: minutes }) : null;
 }

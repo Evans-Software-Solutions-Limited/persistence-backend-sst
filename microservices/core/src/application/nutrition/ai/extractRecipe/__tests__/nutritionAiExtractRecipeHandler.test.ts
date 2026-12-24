@@ -1,8 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
+const reader = vi.hoisted(() => ({
+  language: vi.fn(async (_id: string) => "en"),
+}));
+vi.mock("../../../../notifications/text/recipientLanguage", () => ({
+  recipientLanguage: reader.language,
+}));
 const aiBudget = vi.hoisted(() => ({
   allowed: true,
   calls: [] as unknown[][],
@@ -316,6 +326,28 @@ describe("nutritionAiExtractRecipeHandler", () => {
     );
   });
 
+  it("asks for the answer in the reader's own language (PER-246)", async () => {
+    reader.language.mockResolvedValueOnce("de");
+    const { nutritionAiExtractRecipeHandler } =
+      await import("../nutritionAiExtractRecipeHandler");
+    for (let i = 0; i < 2; i++) {
+      const res = await nutritionAiExtractRecipeHandler.handle(
+        authedRequest({
+          imageBase64: VALID_JPEG_BASE64,
+          mediaType: "image/jpeg",
+        }),
+      );
+      expect(res.status).toBe(200);
+    }
+
+    expect(reader.language).toHaveBeenCalledWith("test-user-id");
+    const [german, english] = (
+      extractRecipeFromPhotoMock as any
+    ).mock.calls.map((args: any[]) => args[0]);
+    expect(german.language).toBe("de");
+    expect(english).not.toHaveProperty("language");
+  });
+
   it("proceeds normally one call under the recipe ceiling", async () => {
     usageLogCountMock.mockResolvedValueOnce(11);
     const { nutritionAiExtractRecipeHandler } =
@@ -381,11 +413,13 @@ describe("nutritionAiExtractRecipeHandler", () => {
     expect(body).toEqual({ error: "ai_unreadable" });
   });
 
-  it("writes a usage-log row on a 422 failure", async () => {
+  it("writes a usage-log row with the real cost on a 422 failure", async () => {
     const { AiUnreadableError } =
       await import("../../../services/recipeExtraction");
-    extractRecipeFromPhotoMock.mockRejectedValueOnce(
-      new AiUnreadableError("model refused"),
+    extractRecipeFromPhotoMock.mockImplementationOnce(
+      billed(() => {
+        throw new AiUnreadableError("model refused");
+      }),
     );
 
     const { nutritionAiExtractRecipeHandler } =
@@ -399,6 +433,7 @@ describe("nutritionAiExtractRecipeHandler", () => {
 
     expect(usageLogRecordMock).toHaveBeenCalledWith(
       expect.objectContaining({
+        usage: BILLED_USAGE,
         endpoint: "extract-recipe",
         responseSizeBytes: expect.any(Number),
       }),

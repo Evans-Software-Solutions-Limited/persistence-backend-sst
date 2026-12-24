@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import type { ClientFormEntry, CoachForm, FormResponse } from "../api/types";
 import {
   compareRows,
@@ -20,6 +21,7 @@ import {
   IconX,
 } from "../ui/icons";
 import { Dialog, Notice, OfflineBanner } from "../ui/parts";
+import { useTranslatedText } from "../ui/useTranslatedText";
 
 /**
  * Client → Check-ins (C3.3a): "Sent to {name}" with last-done pills,
@@ -78,11 +80,12 @@ const repeats = (trigger: string | undefined) =>
   trigger === "weekly" || trigger === "daily";
 
 export function CheckinsTab(p: CheckinsTabProps) {
+  const t = useT();
   return (
     <>
       {p.offlineAsOf !== null && (
         <OfflineBanner
-          subject={`${p.clientFirst}'s check-ins`}
+          subject={t("webCoach:checkins.subject", { name: p.clientFirst })}
           asOf={p.offlineAsOf}
         />
       )}
@@ -99,7 +102,7 @@ export function CheckinsTab(p: CheckinsTabProps) {
             }}
           >
             <span className="eb" style={{ flex: 1 }}>
-              Sent to {p.clientFirst}
+              {t("webCoach:checkins.sentTo", { name: p.clientFirst })}
             </span>
             <button
               type="button"
@@ -107,12 +110,12 @@ export function CheckinsTab(p: CheckinsTabProps) {
               style={{ minHeight: 0, fontSize: 12.5 }}
               onClick={p.onAddForm}
             >
-              + Add form
+              {t("webCoach:checkins.addForm")}
             </button>
           </div>
           {p.entries.length === 0 && (
             <p className="hint">
-              No forms sent to {p.clientFirst} yet. Add one from your library.
+              {t("webCoach:checkins.noForms", { name: p.clientFirst })}
             </p>
           )}
           {p.entries.map((e) => {
@@ -124,7 +127,10 @@ export function CheckinsTab(p: CheckinsTabProps) {
                 type="button"
                 className="row"
                 aria-current={on ? "true" : undefined}
-                aria-label={`${e.form.title}: set up for ${p.clientFirst}`}
+                aria-label={t("webCoach:checkins.setUpFor", {
+                  title: e.form.title,
+                  name: p.clientFirst,
+                })}
                 style={on ? selectedRow : undefined}
                 onClick={() => p.onOpenForm(e.form.id)}
               >
@@ -145,11 +151,11 @@ export function CheckinsTab(p: CheckinsTabProps) {
           <div style={{ marginTop: 14 }}>
             <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
               <span className="eb" style={{ flex: 1 }}>
-                History
+                {t("webCoach:checkins.history")}
               </span>
             </div>
             {p.history.length === 0 && (
-              <p className="hint">Nothing answered yet.</p>
+              <p className="hint">{t("webCoach:checkins.nothingAnswered")}</p>
             )}
             {p.history.map((r) => (
               <button
@@ -164,7 +170,11 @@ export function CheckinsTab(p: CheckinsTabProps) {
                   <span className="n">{responseTitle(r)}</span>
                   <span className="s">{responseLine(r)}</span>
                 </span>
-                {!r.reviewedAt && <span className="pl plV">To review</span>}
+                {!r.reviewedAt && (
+                  <span className="pl plV">
+                    {t("webCoach:checkins.toReview")}
+                  </span>
+                )}
                 <IconChevron size={16} />
               </button>
             ))}
@@ -176,15 +186,52 @@ export function CheckinsTab(p: CheckinsTabProps) {
   );
 }
 
+/** One question. While an answer is translated, one line stands for the row. */
+function AnswerRow({
+  row: { q, now, before, trend, nowTranslation, beforeTranslation },
+}: {
+  row: ReturnType<typeof compareRows>[number];
+}) {
+  const t = useT();
+  const { texts, line } = useTranslatedText([
+    { original: now, translation: nowTranslation },
+    { original: before, translation: beforeTranslation },
+  ]);
+  return (
+    <div className="cmp">
+      <span>{q.prompt}</span>
+      <span>
+        {texts[0] || <span style={{ color: "var(--faint)" }}>—</span>}
+        {trend && (
+          <span className={`pl ${trend === "up" ? "ok" : "warn"}`}>
+            <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
+            <span className="sr-only">
+              {trend === "up"
+                ? t("webCoach:checkins.upFromBefore")
+                : t("webCoach:checkins.downFromBefore")}
+            </span>
+          </span>
+        )}
+      </span>
+      <span>{texts[1]}</span>
+      {line}
+    </div>
+  );
+}
+
 function Comparison(p: CheckinsTabProps) {
+  const t = useT();
   const r = p.shown;
   if (!r) {
     const entry = p.entries.find((e) => e.form.id === p.selectedFormId);
     return (
       <div className="sub">
         {entry
-          ? `${entry.form.title}: no answers from ${p.clientFirst} yet.`
-          : "Pick a form or a check-in to see the answers."}
+          ? t("webCoach:checkins.noAnswers", {
+              title: entry.form.title,
+              name: p.clientFirst,
+            })
+          : t("webCoach:checkins.pickOne")}
       </div>
     );
   }
@@ -202,26 +249,35 @@ function Comparison(p: CheckinsTabProps) {
         <span className="st" style={{ flex: 1 }}>
           {r.title}
         </span>
-        {r.late && <span className="pl warn">Late</span>}
+        {r.late && (
+          <span className="pl warn">{t("webCoach:checkins.late")}</span>
+        )}
         <span className={`pl ${r.reviewedAt ? "ok" : "plV"}`}>
-          {r.reviewedAt ? "Reviewed" : "To review"}
+          {r.reviewedAt
+            ? t("webCoach:checkins.reviewed")
+            : t("webCoach:checkins.toReview")}
         </span>
       </div>
       <div className="cmp head">
-        <span style={{ font: "600 12px var(--font)" }}>Question</span>
+        <span style={{ font: "600 12px var(--font)" }}>
+          {t("webCoach:checkins.question")}
+        </span>
         <span style={{ font: "600 12.5px var(--font)" }}>
-          {shortDate(r.submittedAt)}
           {p.history.find((h) => h.formId === r.formId)?.id === r.id
-            ? " · latest"
-            : ""}
+            ? t("webCoach:checkins.latest", {
+                date: shortDate(r.submittedAt),
+              })
+            : shortDate(r.submittedAt)}
         </span>
         {p.earlier.length > 0 ? (
           // C3.3a: "vs" sits inside the canvas's own dropdown.
           <Dropdown
             id="checkin-compare"
             className="ck-dd"
-            label="Compare with"
-            leading={<span className="ck-dd-vs">vs</span>}
+            label={t("webCoach:checkins.compareWith")}
+            leading={
+              <span className="ck-dd-vs">{t("webCoach:checkins.vs")}</span>
+            }
             value={p.compareWith?.id ?? ""}
             options={p.earlier.map((x) => ({
               value: x.id,
@@ -230,29 +286,18 @@ function Comparison(p: CheckinsTabProps) {
             onChange={p.onCompare}
           />
         ) : (
-          <span style={{ font: "500 12.5px var(--font)" }}>No earlier one</span>
+          <span style={{ font: "500 12.5px var(--font)" }}>
+            {t("webCoach:checkins.noEarlier")}
+          </span>
         )}
       </div>
-      {rows.map(({ q, now, before, trend }) => (
-        <div key={q.id} className="cmp">
-          <span>{q.prompt}</span>
-          <span>
-            {now || <span style={{ color: "var(--faint)" }}>—</span>}
-            {trend && (
-              <span className={`pl ${trend === "up" ? "ok" : "warn"}`}>
-                <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
-                <span className="sr-only">
-                  {trend === "up" ? "up" : "down"} from before
-                </span>
-              </span>
-            )}
-          </span>
-          <span>{before}</span>
-        </div>
+      {rows.map((row) => (
+        // By response too: "Show original" is for the answers on screen.
+        <AnswerRow key={`${r.id}-${p.compareWith?.id}-${row.q.id}`} row={row} />
       ))}
       {r.replyText && (
         <div className="sec-block" style={{ marginTop: 12 }}>
-          <span className="fl">Your reply</span>
+          <span className="fl">{t("webCoach:checkins.yourReply")}</span>
           <p className="sub" style={{ margin: 0, color: "var(--ink-2)" }}>
             {r.replyText}
           </p>
@@ -261,7 +306,7 @@ function Comparison(p: CheckinsTabProps) {
       {p.replyOpen ? (
         <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
           <label className="fl" htmlFor="checkin-reply">
-            Reply to {p.clientFirst}
+            {t("webCoach:checkins.replyTo", { name: p.clientFirst })}
           </label>
           <textarea
             id="checkin-reply"
@@ -280,7 +325,7 @@ function Comparison(p: CheckinsTabProps) {
               disabled={p.busy || !p.reply.trim()}
               onClick={p.onSendReply}
             >
-              Send reply and mark reviewed
+              {t("webCoach:checkins.sendReply")}
             </button>
             <button
               type="button"
@@ -288,7 +333,7 @@ function Comparison(p: CheckinsTabProps) {
               disabled={p.busy}
               onClick={() => p.onReplyOpen(false)}
             >
-              Cancel
+              {t("common:cancel")}
             </button>
           </div>
         </div>
@@ -300,7 +345,9 @@ function Comparison(p: CheckinsTabProps) {
             disabled={p.busy}
             onClick={() => p.onReplyOpen(true)}
           >
-            {r.replyText ? "Change reply" : "Review and reply"}
+            {r.replyText
+              ? t("webCoach:checkins.changeReply")
+              : t("webCoach:checkins.reviewAndReply")}
           </button>
           {!r.reviewedAt && (
             <button
@@ -309,7 +356,7 @@ function Comparison(p: CheckinsTabProps) {
               disabled={p.busy}
               onClick={p.onMarkReviewed}
             >
-              Mark reviewed
+              {t("webCoach:checkins.markReviewed")}
             </button>
           )}
         </div>
@@ -330,12 +377,16 @@ export function AddFormDialog({
   onPick: (formId: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
-    <Dialog title={`Send a form to ${clientFirst}`} onClose={onClose}>
+    <Dialog
+      title={t("webCoach:checkins.sendFormTitle", { name: clientFirst })}
+      onClose={onClose}
+    >
       <button
         type="button"
         className="ibtn"
-        aria-label="Close"
+        aria-label={t("common:close")}
         onClick={onClose}
         style={{ position: "absolute", top: 16, right: 16 }}
       >
@@ -343,8 +394,7 @@ export function AddFormDialog({
       </button>
       {forms.length === 0 ? (
         <p className="sub">
-          Every form in your library already goes to {clientFirst}, or your
-          library is empty. Make one in Library → Forms.
+          {t("webCoach:checkins.allSent", { name: clientFirst })}
         </p>
       ) : (
         forms.map((f) => (
@@ -358,7 +408,9 @@ export function AddFormDialog({
             <span className="tx">
               <span className="n">{f.title}</span>
               <span className="s">
-                {f.version?.questions.length ?? 0} questions
+                {t("webCoach:checkins.questions", {
+                  count: f.version?.questions.length ?? 0,
+                })}
               </span>
             </span>
             <IconChevron size={16} />

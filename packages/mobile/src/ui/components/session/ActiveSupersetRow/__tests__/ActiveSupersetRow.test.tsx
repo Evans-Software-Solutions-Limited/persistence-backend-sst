@@ -1,4 +1,5 @@
-import { fireEvent } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
+import { act, fireEvent } from "@testing-library/react-native";
 import React from "react";
 import { ActiveSupersetRow } from "../ActiveSupersetRow";
 import type { ExerciseSet, SessionExercise } from "@/domain/models/session";
@@ -296,6 +297,42 @@ describe("ActiveSupersetRow", () => {
     fireEvent.press(getByTestId("superset-1-add-exercise"));
     expect(baseProps.onAddExerciseToSuperset).toHaveBeenCalledWith(1);
   });
+
+  it("reads a comma decimal weight, and 1,000 reps as a thousand (PER-246)", () => {
+    const onUpdateSet = jest.fn();
+    const { getByTestId } = renderWithTheme(
+      <ActiveSupersetRow {...baseProps} onUpdateSet={onUpdateSet} />,
+    );
+    fireEvent.changeText(getByTestId("superset-row-se-A-1-weight"), "82,5");
+    expect(onUpdateSet).toHaveBeenLastCalledWith("se-A", "set-A1", {
+      weightKg: 82.5,
+    });
+    fireEvent.changeText(getByTestId("superset-row-se-A-1-reps"), "1,000");
+    expect(onUpdateSet).toHaveBeenLastCalledWith("se-A", "set-A1", {
+      reps: 1000,
+    });
+  });
+
+  it.each([
+    ["en", "de", "1.125", "1,125"],
+    ["de", "en", "1,125", "1.125"],
+  ] as const)(
+    "rewrites an open weight when %s changes to %s (PER-246)",
+    (from, to, before, after) => {
+      setCurrentLanguage(from);
+      try {
+        const { getByTestId } = renderWithTheme(
+          <ActiveSupersetRow {...baseProps} />,
+        );
+        const weight = () => getByTestId("superset-row-se-A-1-weight");
+        fireEvent.changeText(weight(), before);
+        act(() => setCurrentLanguage(to));
+        expect(weight().props.value).toBe(after);
+      } finally {
+        act(() => setCurrentLanguage("en"));
+      }
+    },
+  );
 
   it("editing reps / weight on a peer mini-row forwards onUpdateSet with the matching setId", () => {
     const { getByTestId } = renderWithTheme(

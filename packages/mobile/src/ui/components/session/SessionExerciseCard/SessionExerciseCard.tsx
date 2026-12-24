@@ -31,7 +31,9 @@ import { color } from "@/ui/theme/tokens";
 import type { ExerciseSet, SessionExercise } from "@/domain/models/session";
 import type { WeightUnit } from "@/shared/utils";
 import { formatDurationInput } from "@/shared/utils/activityUnits";
-import { setCountLabel } from "@/domain/services/setTargets.service";
+import { useT } from "@/ui/hooks/useT";
+import type { Translate } from "@persistence/i18n";
+import { fitWord } from "@/shared/utils/fitWord";
 
 export type SessionExerciseCardProps = {
   exercise: SessionExercise;
@@ -107,15 +109,18 @@ export type SessionExerciseCardProps = {
 };
 
 const formatRepsLabel = (
+  t: Translate,
   min: number | undefined,
   max: number | undefined,
 ): string | null => {
   if (min == null) return null;
-  if (max == null || min === max) return `${min} reps`;
-  return `${min}-${max} reps`;
+  if (max == null || min === max)
+    return t("train:session.card.reps", { reps: min });
+  return t("train:session.card.reps", { reps: `${min}-${max}` });
 };
 
 export function SessionExerciseCard(props: SessionExerciseCardProps) {
+  const t = useT();
   const weightUnit = props.weightUnit ?? "kg";
   const trackingMode =
     props.category === "cardio"
@@ -123,7 +128,11 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
       : props.category === "plyometric"
         ? "plyometric"
         : "strength";
-  const repsLabel = formatRepsLabel(props.targetRepsMin, props.targetRepsMax);
+  const repsLabel = formatRepsLabel(
+    t,
+    props.targetRepsMin,
+    props.targetRepsMax,
+  );
   const targetLabel =
     trackingMode === "cardio" && props.targetDurationSeconds != null
       ? formatDurationInput(props.targetDurationSeconds)
@@ -164,8 +173,14 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
           <Text style={styles.exerciseDescription} numberOfLines={2}>
             {props.caption ??
               (perSet
-                ? `${setCountLabel(perSet.length)} · ${perSet.join(", ")} reps`
-                : `${props.targetSets} ${props.targetSets === 1 ? "set" : "sets"} × ${targetLabel}`)}
+                ? t("train:session.card.perSet", {
+                    sets: t("train:count.sets", { count: perSet.length }),
+                    reps: perSet.join(", "),
+                  })
+                : t("train:session.card.prescription", {
+                    count: props.targetSets,
+                    target: targetLabel,
+                  }))}
           </Text>
         </View>
       )}
@@ -197,7 +212,9 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
             onPress={props.onTapExercise}
             style={styles.exerciseInfo}
             testID="session-exercise-tap"
-            accessibilityLabel={`Open ${props.exercise.exerciseName} details`}
+            accessibilityLabel={t("train:session.card.open", {
+              name: props.exercise.exerciseName,
+            })}
           >
             {title}
           </TouchableOpacity>
@@ -211,7 +228,11 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
               onPress={props.onOpenNotes}
               style={styles.actionButton}
               testID="session-exercise-notes"
-              accessibilityLabel={hasNotes ? "Edit notes" : "Add notes"}
+              accessibilityLabel={
+                hasNotes
+                  ? t("train:session.card.editNotes")
+                  : t("train:session.card.addNotes")
+              }
             >
               <IconNote
                 size={15}
@@ -222,7 +243,7 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
               onPress={props.onSubstitute}
               style={styles.actionButton}
               testID="session-exercise-substitute"
-              accessibilityLabel="Substitute exercise"
+              accessibilityLabel={t("train:session.card.substitute")}
             >
               <IconSwap size={15} color={color.$text3} />
             </TouchableOpacity>
@@ -230,7 +251,7 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
               onPress={props.onRemoveExercise}
               style={styles.actionButton}
               testID="session-exercise-remove"
-              accessibilityLabel="Remove exercise"
+              accessibilityLabel={t("train:session.card.removeExercise")}
             >
               <IconTrash size={15} color={color.$error} />
             </TouchableOpacity>
@@ -239,23 +260,30 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
       </View>
 
       <View style={styles.columnHeaders}>
-        <Text style={[styles.columnHeader, styles.columnHeaderSet]}>SET</Text>
+        <Text
+          style={[styles.columnHeader, styles.columnHeaderSet]}
+          {...fitWord(t("train:session.card.columnSet"))}
+        >
+          {t("train:session.card.columnSet")}
+        </Text>
         <Text style={[styles.columnHeader, styles.columnHeaderPrevious]}>
-          PREV
+          {t("train:session.card.columnPrevious")}
         </Text>
         <Text style={[styles.columnHeader, styles.columnHeaderReps]}>
-          {trackingMode === "cardio" ? "TIME" : "REPS"}
+          {trackingMode === "cardio"
+            ? t("train:session.card.columnTime")
+            : t("train:session.card.columnReps")}
         </Text>
         <Text style={[styles.columnHeader, styles.columnHeaderKg]}>
           {trackingMode === "strength"
             ? weightUnit.toUpperCase()
             : trackingMode === "cardio"
               ? props.preferredUnits === "imperial"
-                ? "MI"
-                : "KM"
+                ? t("train:session.card.miles")
+                : t("train:session.card.kilometres")
               : props.preferredUnits === "imperial"
-                ? "IN"
-                : "CM"}
+                ? t("train:session.card.inches")
+                : t("train:session.card.centimetres")}
         </Text>
         <View style={styles.columnHeaderSpacer} />
       </View>
@@ -309,11 +337,15 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
           <TouchableOpacity
             onPress={props.onSkip}
             accessibilityLabel={
-              props.exercise.skipped ? "Resume exercise" : "Skip exercise"
+              props.exercise.skipped
+                ? t("train:session.card.resume")
+                : t("train:session.card.skip")
             }
           >
             <Text style={styles.footerButtonText}>
-              {props.exercise.skipped ? "SKIPPED · RESUME" : "SKIP EXERCISE"}
+              {props.exercise.skipped
+                ? t("train:session.card.skippedResume")
+                : t("train:session.card.skipExercise")}
             </Text>
           </TouchableOpacity>
         )}
@@ -323,21 +355,25 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
               onPress={props.onLogSet}
               style={styles.footerButton}
               testID="session-exercise-add-set"
-              accessibilityLabel="Add a new set"
+              accessibilityLabel={t("train:session.card.addNewSet")}
             >
               <IconPlus size={12} color={color.$primary} strokeWidth={2.5} />
-              <Text style={styles.footerButtonText}>ADD SET</Text>
+              <Text style={styles.footerButtonText}>
+                {t("train:session.card.addSet")}
+              </Text>
             </TouchableOpacity>
             {!props.partner && (
               <TouchableOpacity
                 onPress={props.onStartRest}
                 style={styles.footerButton}
                 testID="session-exercise-start-rest"
-                accessibilityLabel={`Start ${props.restSeconds} second rest timer`}
+                accessibilityLabel={t("train:session.card.startRest", {
+                  seconds: props.restSeconds,
+                })}
               >
                 <IconTimer size={12} color={color.$primary} />
                 <Text style={styles.footerButtonText}>
-                  {props.restSeconds}S REST
+                  {t("train:session.card.rest", { seconds: props.restSeconds })}
                 </Text>
               </TouchableOpacity>
             )}

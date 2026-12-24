@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+import { useT } from "@/lib/useT";
 import type { CoachResource, RosterClient } from "../api/types";
 import { LibraryTabs } from "../forms/FormsLibrary";
 import "../library/library.css";
@@ -21,11 +23,11 @@ import {
 import { Avatar, Dialog, Notice, OfflineBanner } from "../ui/parts";
 import { ResourceIcon } from "./ClientResourcesTab";
 
-const FILTERS: { key: ResourceFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "file", label: "Files" },
-  { key: "link", label: "Links" },
-];
+const FILTERS = [
+  { key: "all", textKey: "webCoachTools:resources.all" },
+  { key: "file", textKey: "webCoachTools:resources.files" },
+  { key: "link", textKey: "webCoachTools:resources.links" },
+] as const;
 
 /**
  * Library → Resources (C5b): search, All · Files · Links, the list with who
@@ -72,6 +74,7 @@ export interface ResourcesLibraryProps {
 }
 
 export function ResourcesLibrary(p: ResourcesLibraryProps) {
+  const t = useT();
   return (
     <>
       <LibraryTabs current="resources" />
@@ -85,39 +88,46 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
       >
         <div style={{ flex: 1, minWidth: 200 }}>
           <p className="eb" style={{ margin: 0 }}>
-            Library
+            {t("webCoachTools:resources.library")}
           </p>
-          <h1 className="h1">Resources</h1>
+          <h1 className="h1">{t("webCoachTools:say.resources")}</h1>
         </div>
         <label
           className="search-field"
           style={{ width: 280, maxWidth: "100%" }}
         >
           <IconSearch size={16} />
-          <span className="sr-only">Search resources</span>
+          <span className="sr-only">{t("webCoachTools:resources.search")}</span>
           <input
             type="search"
             className="fld"
-            placeholder="Search resources"
+            placeholder={t("webCoachTools:resources.search")}
             value={p.query}
             onChange={(e) => p.onQuery(e.target.value)}
           />
         </label>
         <button type="button" className="btn ghost sm" onClick={p.onAddLink}>
           <IconLink size={16} />
-          Add link
+          {t("webCoachTools:resources.addLink")}
         </button>
         <button type="button" className="btn v sm" onClick={p.onUpload}>
           <IconUpload size={16} />
-          Upload
+          {t("webCoachTools:resources.upload")}
         </button>
       </header>
       {p.offlineAsOf !== null && (
-        <OfflineBanner subject="your resources" asOf={p.offlineAsOf} />
+        <OfflineBanner
+          subject={t("webCoachTools:resources.offlineSubject")}
+          asOf={p.offlineAsOf}
+        />
       )}
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
-      <div className="chips" role="group" aria-label="Show">
+      <div
+        className="chips"
+        role="group"
+        aria-label={t("webCoachTools:resources.show")}
+      >
         {FILTERS.map((f) => (
           <button
             key={f.key}
@@ -126,7 +136,7 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
             aria-pressed={p.filter === f.key}
             onClick={() => p.onFilter(f.key)}
           >
-            {f.label} <b className="mono">{p.counts[f.key]}</b>
+            {t(f.textKey)} <b className="mono">{p.counts[f.key]}</b>
           </button>
         ))}
       </div>
@@ -134,16 +144,18 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
         <div style={{ minWidth: 0 }}>
           <div className="res-head" aria-hidden="true">
             <span />
-            <span className="eb">Name</span>
-            <span className="eb">Type</span>
-            <span className="eb">Shared with</span>
-            <span className="eb">Opens</span>
+            <span className="eb">{t("webCoachTools:resources.name")}</span>
+            <span className="eb">{t("webCoachTools:resources.type")}</span>
+            <span className="eb">
+              {t("webCoachTools:resources.sharedWith")}
+            </span>
+            <span className="eb">{t("webCoachTools:resources.opens")}</span>
           </div>
           {p.rows.length === 0 && (
             <p className="hint">
               {p.counts.all === 0
-                ? "No resources yet. Upload a PDF or image, or add a link, then share it with your clients."
-                : "Nothing matches."}
+                ? t("webCoachTools:resources.empty")
+                : t("webCoachTools:resources.noMatch")}
             </p>
           )}
           {p.rows.map((r) => (
@@ -167,17 +179,17 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
         {p.selected ? (
           <Detail {...p} selected={p.selected} />
         ) : (
-          <p className="sub">Pick a resource to share it or see its details.</p>
+          <p className="sub">{t("webCoachTools:resources.pickOne")}</p>
         )}
       </div>
       {p.confirmDelete && p.selected && (
         <Dialog
-          title={`Delete ${p.selected.title}?`}
+          title={t("webCoachTools:resources.deleteTitle", {
+            title: p.selected.title,
+          })}
           onClose={p.onCancelDelete}
         >
-          <p className="sub">
-            It's removed from your Library and from every client who has it.
-          </p>
+          <p className="sub">{t("webCoachTools:resources.deleteBody")}</p>
           <div
             style={{
               display: "flex",
@@ -191,7 +203,7 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
               className="btn sm ghost"
               onClick={p.onCancelDelete}
             >
-              Keep
+              {t("webCoachTools:resources.keep")}
             </button>
             <button
               type="button"
@@ -199,7 +211,7 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
               disabled={p.busy}
               onClick={p.onConfirmDelete}
             >
-              Delete
+              {t("common:delete")}
             </button>
           </div>
         </Dialog>
@@ -210,6 +222,7 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
 
 /** C5b side panel: preview tile, title, Shared with, Opened, Not opened. */
 function Detail(p: ResourcesLibraryProps & { selected: CoachResource }) {
+  const t = useT();
   const r = p.selected;
   const ids = idsOf(p, r.id);
   const opened = openedOf(p, r.id);
@@ -220,7 +233,9 @@ function Detail(p: ResourcesLibraryProps & { selected: CoachResource }) {
       <span
         className="res-tile"
         role="img"
-        aria-label={`${typeLabel(r)} preview`}
+        aria-label={t("webCoachTools:resources.preview", {
+          type: typeLabel(r),
+        })}
       >
         {resourceMeta(r)}
       </span>
@@ -229,28 +244,30 @@ function Detail(p: ResourcesLibraryProps & { selected: CoachResource }) {
       </h2>
       {r.url && (
         <div className="kv">
-          <span>Link</span>
+          <span>{t("webCoachTools:resources.link")}</span>
           <a href={r.url} target="_blank" rel="noreferrer">
             {hostOf(r.url)}
           </a>
         </div>
       )}
       <div className="kv">
-        <span>Shared with</span>
+        <span>{t("webCoachTools:resources.sharedWith")}</span>
         <b>{ids === null ? "—" : sharedWithFull(ids, p.nameOf)}</b>
       </div>
       {ids !== null && ids.length > 0 && opened !== null && (
         <div className="kv">
-          <span>Opened</span>
+          <span>{t("webCoachTools:resources.opened")}</span>
           <b className="mono">
-            {opened.length} of{" "}
-            {ids.length === 1 ? "1 client" : `${ids.length} clients`}
+            {t("webCoachTools:resources.openedOf", {
+              opened: opened.length,
+              count: ids.length,
+            })}
           </b>
         </div>
       )}
       {notOpened.length > 0 && (
         <div className="kv">
-          <span>Not opened</span>
+          <span>{t("webCoachTools:resources.notOpened")}</span>
           <b className="res-warn">{sharedWithFull(notOpened, p.nameOf)}</b>
         </div>
       )}
@@ -261,7 +278,7 @@ function Detail(p: ResourcesLibraryProps & { selected: CoachResource }) {
           disabled={p.busy}
           onClick={p.onShare}
         >
-          Share
+          {t("webCoachTools:resources.share")}
         </button>
         {p.onReplace && (
           <button
@@ -270,7 +287,9 @@ function Detail(p: ResourcesLibraryProps & { selected: CoachResource }) {
             disabled={p.busy}
             onClick={p.onReplace}
           >
-            {r.kind === "link" ? "Replace link" : "Replace file"}
+            {r.kind === "link"
+              ? t("webCoachTools:resources.replaceLink")
+              : t("webCoachTools:resources.replaceFile")}
           </button>
         )}
       </div>
@@ -282,11 +301,11 @@ function Detail(p: ResourcesLibraryProps & { selected: CoachResource }) {
         style={{ marginTop: 4 }}
       >
         <IconTrash size={14} />
-        Delete from Library
+        {t("webCoachTools:resources.deleteFromLibrary")}
       </button>
       {p.offline && (
         <span className="hint" style={{ display: "block", marginTop: 8 }}>
-          Sharing, replacing and deleting need a connection.
+          {t("webCoachTools:resources.needConnection")}
         </span>
       )}
     </section>
@@ -311,7 +330,10 @@ function opensLabel(
   opened: readonly string[] | null,
 ): string {
   if (ids === null || opened === null || ids.length === 0) return "—";
-  return `${opened.length} of ${ids.length}`;
+  return t("webCoachTools:resources.openedRatio", {
+    opened: opened.length,
+    total: ids.length,
+  });
 }
 
 /** PER-211: who opened it; null while loading or when the API doesn't say. */
@@ -366,16 +388,20 @@ export function ShareDialog({
   onShare: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const shown = clients.filter((c) =>
     c.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
   const n = picked.length;
   return (
-    <Dialog title={`Share ${title}`} onClose={onClose}>
+    <Dialog
+      title={t("webCoachTools:resources.shareTitle", { title })}
+      onClose={onClose}
+    >
       <button
         type="button"
         className="ibtn"
-        aria-label="Close"
+        aria-label={t("common:close")}
         onClick={onClose}
         style={{ position: "absolute", top: 16, right: 16 }}
       >
@@ -384,17 +410,19 @@ export function ShareDialog({
       {error && <Notice tone="error">{error}</Notice>}
       <label className="search-field" style={{ margin: "12px 0 4px" }}>
         <IconSearch size={16} />
-        <span className="sr-only">Search clients</span>
+        <span className="sr-only">
+          {t("webCoachTools:resources.searchClients")}
+        </span>
         <input
           type="search"
           className="fld"
-          placeholder="Search clients"
+          placeholder={t("webCoachTools:resources.searchClients")}
           value={query}
           onChange={(e) => onQuery(e.target.value)}
         />
       </label>
       {clients.length === 0 && (
-        <p className="hint">You have no active clients to share with yet.</p>
+        <p className="hint">{t("webCoachTools:resources.noClients")}</p>
       )}
       {shown.map((c) => (
         <label key={c.id} className="row" style={{ cursor: "pointer" }}>
@@ -420,7 +448,7 @@ export function ShareDialog({
         }}
       >
         <button type="button" className="btn sm ghost" onClick={onClose}>
-          Cancel
+          {t("common:cancel")}
         </button>
         <button
           type="button"
@@ -429,13 +457,13 @@ export function ShareDialog({
           onClick={onShare}
         >
           {busy ? (
-            "Sharing…"
+            t("webCoachTools:resources.sharing")
           ) : n === 0 ? (
-            "Share"
+            t("webCoachTools:resources.share")
           ) : (
             <>
               <IconCheck size={16} />
-              {`Share with ${n === 1 ? "1 client" : `${n} clients`}`}
+              {t("webCoachTools:resources.shareWithCount", { count: n })}
             </>
           )}
         </button>

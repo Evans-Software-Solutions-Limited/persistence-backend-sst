@@ -7,8 +7,7 @@
  *   - SemiCircleSlider drives the 1-10 difficulty scale (legacy uses
  *     a bespoke 250-LOC top-semicircle SVG slider; ported verbatim
  *     into `@/ui/components/workouts/SemiCircleSlider`).
- *   - "← Back" text-only back button (legacy parity — V2 had a
- *     chevron + "Back" before this phase).
+ *   - The app header (PER-242) in place of legacy's "← Back" text.
  *   - Difficulty band 3-4 uses `Colors.info.DEFAULT` (V2 was
  *     incorrectly using `Colors.primary.DEFAULT` before).
  *
@@ -19,8 +18,14 @@
  *       "Confirmation to save session"
  */
 
-import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
-import React, { useState } from "react";
+import { t as translate } from "@persistence/i18n";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
+import {
+  TogetherAthleteAvatar,
+  type TogetherAvatarTone,
+} from "./TogetherAthleteAvatar";
+import React, { useState, type ReactNode } from "react";
 import {
   Keyboard,
   Platform,
@@ -31,7 +36,7 @@ import {
 } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useT } from "@/ui/hooks/useT";
 import { color } from "@/ui/theme/tokens";
 import { SemiCircleSlider } from "@/ui/components/workouts/SemiCircleSlider";
 
@@ -39,11 +44,11 @@ const MIN_RATING = 1;
 const MAX_RATING = 10;
 
 export const getDifficultyMessage = (rating: number): string => {
-  if (rating <= 2) return "Too Easy";
-  if (rating <= 4) return "Easy";
-  if (rating <= 6) return "Moderate";
-  if (rating <= 8) return "Hard";
-  return "Extremely Hard";
+  if (rating <= 2) return translate("train:sessionRating.tooEasy");
+  if (rating <= 4) return translate("train:sessionRating.easy");
+  if (rating <= 6) return translate("train:sessionRating.moderate");
+  if (rating <= 8) return translate("train:sessionRating.hard");
+  return translate("train:sessionRating.extremelyHard");
 };
 
 // 05.6: RPE band → design-system token mapping (design.md § WorkoutRating
@@ -60,16 +65,42 @@ export const getDifficultyColor = (rating: number): string => {
 
 export type WorkoutRatingPresenterProps = {
   isLoading?: boolean;
-  group?: readonly { id: string; name: string; own: boolean }[];
+  group?: readonly {
+    id: string;
+    name: string;
+    own: boolean;
+    /** The name behind the avatar, where `name` says "You". */
+    avatarName?: string;
+    tone?: TogetherAvatarTone;
+    avatarUrl?: string | null;
+  }[];
   initialNotes?: string;
+  initialRating?: number;
   onSubmit: (rating: number, notes: string) => void;
   onBack: () => void;
   onDiscard?: () => void;
+  /** One phone (PER-254, canvas A9 and A11): the same screen in other words. */
+  onePhone?: {
+    title?: string;
+    subtitle?: string;
+    backLabel?: string;
+    /** Under the subtitle: whose rating this is. */
+    badge?: ReactNode;
+    /** What a partner's row in the group says, and the line under the group. */
+    partnerNote?: string;
+    groupNote?: string;
+    submitLabel?: string;
+    /** A partner's rating carries no notes. */
+    hideNotes?: boolean;
+    onSkip?: () => void;
+  };
 };
 
 export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
-  const [rating, setRating] = useState(MIN_RATING);
+  const t = useT();
+  const [rating, setRating] = useState(props.initialRating ?? MIN_RATING);
   const [notes, setNotes] = useState(props.initialNotes ?? "");
+  const one = props.onePhone;
   const accent = getDifficultyColor(rating);
   const message = getDifficultyMessage(rating);
 
@@ -81,39 +112,27 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
   // iOS presents this route as a page sheet, already below the status bar.
   // Android presents a "modal" full screen and edge to edge, so the header
   // (Back and a Together athlete's Discard) sat under the status bar.
-  const insets = useSafeAreaInsets();
   return (
-    <View
-      style={[
-        styles.container,
-        Platform.OS === "android" && { paddingTop: insets.top },
-      ]}
+    <ScreenShell
+      template="pushed"
+      topInset={Platform.OS === "android"}
+      title={one?.title ?? t("train:sessionRating.title")}
+      onBack={props.onBack}
+      backLabel={one?.backLabel ?? t("train:sessionRating.back")}
+      backTestID="workout-rating-back"
       testID="workout-rating-screen"
-    >
-      {/* "← Back" text-only back button (legacy parity — the chevron-
-          icon variant V2 shipped before this phase didn't match the
-          rest of the legacy back-button language). */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={props.onBack}
-          style={styles.backButton}
-          accessibilityLabel="Back to active session"
-          testID="workout-rating-back"
-        >
-          <Text style={styles.backLabel}>← Back</Text>
-        </TouchableOpacity>
-        {props.onDiscard && (
-          <TouchableOpacity
-            onPress={props.onDiscard}
+      action={
+        one?.onSkip ? (
+          <HeaderTextButton
+            label={t("train:sessionRating.skip")}
+            tone="quiet"
+            onPress={one.onSkip}
             disabled={props.isLoading}
-            accessibilityLabel="Discard without saving"
-            testID="workout-rating-discard"
-          >
-            <Text style={{ color: color.$error }}>Discard without saving</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
+            testID="workout-rating-skip"
+          />
+        ) : undefined
+      }
+    >
       {/* PER-68: this route is an iOS page-sheet modal, so the sheet sits
             below the top of the window. The keyboard-aware scroll measures the
             focused notes field in WINDOW coordinates, so it scrolls it clear
@@ -125,8 +144,23 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
         keyboardShouldPersistTaps="handled"
         testID="workout-rating-scroll"
       >
-        <Text style={styles.congrats}>Save your workout</Text>
-        <Text style={styles.subtitle}>Review your effort before saving.</Text>
+        {props.onDiscard && (
+          <TouchableOpacity
+            onPress={props.onDiscard}
+            disabled={props.isLoading}
+            accessibilityLabel={t("train:sessionRating.discard")}
+            testID="workout-rating-discard"
+            style={styles.discard}
+          >
+            <Text style={{ color: color.$error }}>
+              {t("train:sessionRating.discard")}
+            </Text>
+          </TouchableOpacity>
+        )}
+        <Text style={styles.subtitle}>
+          {one?.subtitle ?? t("train:sessionRating.subtitle")}
+        </Text>
+        {one?.badge}
 
         {!!props.group?.length && (
           <View
@@ -136,7 +170,7 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
             <Text
               style={{ color: color.$text, fontSize: 17, fontWeight: "600" }}
             >
-              Finishing together
+              {t("train:sessionRating.finishingTogether")}
             </Text>
             {props.group.map((member) => (
               <View
@@ -148,23 +182,28 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
                 }}
               >
                 <TogetherAthleteAvatar
-                  name={member.name}
+                  name={member.avatarName ?? member.name}
                   selected={member.own}
+                  tone={member.tone}
+                  avatarUrl={member.avatarUrl}
                 />
                 <Text style={{ color: color.$text, flex: 1 }}>
                   {member.name}
                 </Text>
                 <Text style={{ color: color.$text2, fontSize: 12 }}>
-                  {member.own ? "Your rating below" : "Rates on their phone"}
+                  {member.own
+                    ? t("train:sessionRating.yourRating")
+                    : (one?.partnerNote ??
+                      t("train:sessionRating.ratesOnPhone"))}
                 </Text>
               </View>
             ))}
             <Text style={{ color: color.$text2, fontSize: 12 }}>
-              Everyone rates and saves their own workout.
+              {one?.groupNote ?? t("train:sessionRating.groupNote")}
             </Text>
           </View>
         )}
-        <Text style={styles.question}>How difficult was that?</Text>
+        <Text style={styles.question}>{t("train:sessionRating.question")}</Text>
 
         <View
           style={styles.sliderContainer}
@@ -202,21 +241,25 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
           </Text>
         </View>
 
-        <View style={styles.notesContainer}>
-          <Text style={styles.notesLabel}>Workout Notes (Optional)</Text>
-          <TextInput
-            style={styles.notesInput}
-            placeholder="Add any notes about your workout..."
-            placeholderTextColor={color.$text4}
-            value={notes}
-            onChangeText={setNotes}
-            multiline
-            numberOfLines={6}
-            textAlignVertical="top"
-            editable={!props.isLoading}
-            testID="workout-rating-notes"
-          />
-        </View>
+        {!one?.hideNotes && (
+          <View style={styles.notesContainer}>
+            <Text style={styles.notesLabel}>
+              {t("train:sessionRating.notesLabel")}
+            </Text>
+            <TextInput
+              style={styles.notesInput}
+              placeholder={t("train:sessionRating.notesPlaceholder")}
+              placeholderTextColor={color.$text4}
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              numberOfLines={6}
+              textAlignVertical="top"
+              editable={!props.isLoading}
+              testID="workout-rating-notes"
+            />
+          </View>
+        )}
 
         <TouchableOpacity
           style={[
@@ -229,32 +272,18 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
           testID="workout-rating-submit"
         >
           <Text style={styles.submitLabel}>
-            {props.isLoading ? "Submitting..." : "Submit Workout"}
+            {props.isLoading
+              ? t("train:sessionRating.submitting")
+              : (one?.submitLabel ?? t("train:sessionRating.submit"))}
           </Text>
         </TouchableOpacity>
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: {
-    flex: 1,
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-  },
-  backButton: {
-    paddingVertical: 4,
-  },
-  backLabel: {
-    fontSize: 16,
-    fontWeight: "400",
-    lineHeight: 24,
-    color: color.$text2,
-  },
   content: {
     width: "100%",
     paddingHorizontal: 24,
@@ -262,13 +291,7 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingBottom: 32,
   },
-  congrats: {
-    fontSize: 32,
-    fontWeight: "700",
-    color: color.$text,
-    textAlign: "center",
-    paddingTop: 8,
-  },
+  discard: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center" },
   subtitle: {
     fontSize: 16,
     fontWeight: "400",

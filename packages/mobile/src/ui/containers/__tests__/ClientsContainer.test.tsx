@@ -26,7 +26,12 @@ import { makeTrainerClients } from "@/ui/presenters/coach/__tests__/trainerClien
 import {
   expectOneVisibleGlow,
   inScreenLayout,
+  settle,
 } from "../../../../__tests__/test-utils";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
 
 const mockFetch = jest.fn(async () => ({
   ok: true,
@@ -182,7 +187,7 @@ beforeEach(() => {
 });
 
 describe("ClientsContainer", () => {
-  it("renders a loading spinner while the subscription cache is resolving", () => {
+  it("renders a loading spinner while the subscription cache is resolving", async () => {
     // No subscription set on the adapter AND auth in place means the
     // hook fires the query but it has not yet settled — `isPending` is
     // true on the first synchronous render before the in-memory adapter
@@ -194,9 +199,10 @@ describe("ClientsContainer", () => {
       </Wrapper>,
     );
     expect(screen.getByTestId("clients-loading")).toBeTruthy();
+    await settle();
   });
 
-  it("shows the shared violet glow through its loading root (PER-167)", () => {
+  it("shows the shared violet glow through its loading root (PER-167)", async () => {
     useUserMode.setState({ mode: "coach", isTrainerEligible: true });
     const { adapters } = makeAdapters(null);
     const view = render(
@@ -206,6 +212,7 @@ describe("ClientsContainer", () => {
     );
     expect(view.getByTestId("clients-loading")).toBeTruthy();
     expectOneVisibleGlow(view, "coach");
+    await settle();
   });
 
   describe("PER-77: athlete escape while the coach subscription is unavailable", () => {
@@ -515,6 +522,7 @@ describe("ClientsContainer", () => {
       pathname: "/(app)/chat/[channelId]",
       params: { channelId: "client-c-priya", back: "Clients" },
     });
+    await settle();
   });
 
   it("PER-128: the expanded row reads and shows the client's AI summary", async () => {
@@ -797,5 +805,28 @@ describe("ClientsContainer", () => {
       );
       alertSpy.mockRestore();
     });
+  });
+});
+
+describe("ClientsContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the list, its filters and the eyebrow follow the language", async () => {
+    const { adapters, api } = makeAdapters(makeTrainerSub());
+    api.trainerClients = makeTrainerClients();
+    const view = render(
+      <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+        <ClientsContainer />
+      </Wrapper>,
+    );
+    await view.findByTestId("client-row-c-priya");
+    // "NEW PR" is the server's own pill.
+    expect(leftAfterGerman(view, ["NEW PR"])).toEqual([]);
+    expect(view.getByText("Kunden")).toBeTruthy();
+    expect(view.getByTestId("clients-eyebrow").props.children).toBe(
+      "5 VON 30 PLÄTZEN",
+    );
+    expect(view.getByText("Handlungsbedarf")).toBeTruthy();
+    expect(view.getByLabelText("Priya Shah: Einhaltung 100 %")).toBeTruthy();
   });
 });

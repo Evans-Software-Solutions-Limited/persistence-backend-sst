@@ -1,8 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
+const reader = vi.hoisted(() => ({
+  language: vi.fn(async (_id: string) => "en"),
+}));
+vi.mock("../../../../notifications/text/recipientLanguage", () => ({
+  recipientLanguage: reader.language,
+}));
 const aiBudget = vi.hoisted(() => ({
   allowed: true,
   calls: [] as unknown[][],
@@ -250,6 +260,25 @@ describe("nutritionAiEstimateTextHandler", () => {
     expect(aiBudget.calls.at(-1)?.[1]).toBe("/nutrition/ai/estimate-text");
   });
 
+  it("asks for the answer in the reader's own language (PER-246)", async () => {
+    reader.language.mockResolvedValueOnce("de");
+    const { nutritionAiEstimateTextHandler } =
+      await import("../nutritionAiEstimateTextHandler");
+    for (let i = 0; i < 2; i++) {
+      const res = await nutritionAiEstimateTextHandler.handle(
+        authedRequest({ description: "a bowl of porridge" }),
+      );
+      expect(res.status).toBe(200);
+    }
+
+    expect(reader.language).toHaveBeenCalledWith("test-user-id");
+    const [german, english] = (estimateFromTextMock as any).mock.calls.map(
+      (args: any[]) => args[0],
+    );
+    expect(german.language).toBe("de");
+    expect(english).not.toHaveProperty("language");
+  });
+
   it("proceeds normally one call under the text ceiling", async () => {
     usageLogCountMock.mockResolvedValueOnce(29);
     const { nutritionAiEstimateTextHandler } =
@@ -292,11 +321,13 @@ describe("nutritionAiEstimateTextHandler", () => {
     expect(body).toEqual({ error: "ai_unreadable" });
   });
 
-  it("writes a usage-log row on a 422 failure", async () => {
+  it("writes a usage-log row with the real cost on a 422 failure", async () => {
     const { AiUnreadableError } =
       await import("../../../services/aiEstimation");
-    estimateFromTextMock.mockRejectedValueOnce(
-      new AiUnreadableError("model refused"),
+    estimateFromTextMock.mockImplementationOnce(
+      billed(() => {
+        throw new AiUnreadableError("model refused");
+      }),
     );
 
     const { nutritionAiEstimateTextHandler } =
@@ -306,7 +337,10 @@ describe("nutritionAiEstimateTextHandler", () => {
     );
 
     expect(usageLogRecordMock).toHaveBeenCalledWith(
-      expect.objectContaining({ endpoint: "/nutrition/ai/estimate-text" }),
+      expect.objectContaining({
+        usage: BILLED_USAGE,
+        endpoint: "/nutrition/ai/estimate-text",
+      }),
     );
   });
 

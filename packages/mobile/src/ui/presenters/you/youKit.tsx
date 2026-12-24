@@ -9,6 +9,7 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconChevronR } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /** Canvas `.ibtn`: a 44pt round icon button on a faint fill. */
 export function IconButton(p: {
@@ -41,40 +42,6 @@ export function IconButton(p: {
         {p.children}
       </View>
     </Pressable>
-  );
-}
-
-/** Canvas `.top`: left button, centred 19pt title, right slot. */
-export function TopBar(p: {
-  left: ReactNode;
-  title: ReactNode;
-  right: ReactNode;
-}) {
-  return (
-    <View
-      flexDirection="row"
-      alignItems="center"
-      justifyContent="space-between"
-      paddingHorizontal={16}
-      height={52}
-    >
-      {p.left}
-      {typeof p.title === "string" ? (
-        <Text
-          fontFamily="$display"
-          fontWeight="700"
-          fontSize={19}
-          lineHeight={24}
-          color="$text"
-          accessibilityRole="header"
-        >
-          {p.title}
-        </Text>
-      ) : (
-        p.title
-      )}
-      {p.right}
-    </View>
   );
 }
 
@@ -254,6 +221,7 @@ export type LiftRowData = {
 
 /** Canvas `.lr`: rank, name over a mono detail, value right (gold for records). */
 export function LiftRow(p: { lift: LiftRowData; testID?: string }) {
+  const t = useT();
   const l = p.lift;
   return (
     <View
@@ -265,7 +233,7 @@ export function LiftRow(p: { lift: LiftRowData; testID?: string }) {
       borderColor="rgba(255,255,255,0.07)"
       testID={p.testID}
       accessible
-      accessibilityLabel={`${l.rank}. ${l.name}, ${l.detail}, ${l.value}${l.gold ? ", record" : ""}`}
+      accessibilityLabel={`${l.rank}. ${l.name}, ${l.detail}, ${l.value}${l.gold ? `, ${t("train:you.record")}` : ""}`}
     >
       <Text width={18} fontFamily="$mono" fontSize={13} color="$text3">
         {l.rank}

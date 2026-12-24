@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react-native";
 import type { RefObject } from "react";
-import type { ScrollView } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { useScrollToTopOnTabPress } from "../useScrollToTopOnTabPress";
 
 // `mock`-prefixed so jest's hoisted factory may reference them.
@@ -19,8 +19,8 @@ beforeEach(() => {
   addListener.mockReturnValue(unsubscribe);
 });
 
-function refWith(scrollTo: jest.Mock): RefObject<ScrollView | null> {
-  return { current: { scrollTo } as unknown as ScrollView };
+function refWith(scrollTo: jest.Mock): RefObject<ScrollViewInstance | null> {
+  return { current: { scrollTo } as unknown as ScrollViewInstance };
 }
 
 describe("useScrollToTopOnTabPress", () => {
@@ -37,7 +37,7 @@ describe("useScrollToTopOnTabPress", () => {
   });
 
   it("no-ops safely when the ref isn't attached yet", () => {
-    const ref: RefObject<ScrollView | null> = { current: null };
+    const ref: RefObject<ScrollViewInstance | null> = { current: null };
     renderHook(() => useScrollToTopOnTabPress(ref));
     const cb = addListener.mock.calls[0][1];
     expect(() => cb()).not.toThrow();

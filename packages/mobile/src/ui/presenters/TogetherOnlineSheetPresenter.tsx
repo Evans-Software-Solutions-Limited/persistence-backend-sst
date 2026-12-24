@@ -3,6 +3,8 @@ import { Text, View } from "@tamagui/core";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { formatSessionCode } from "@/adapters/together/planDetails";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * What the Online Train together sheet is showing (Brad, build 40, 15 Dec):
@@ -21,36 +23,36 @@ export type TogetherOnlineSheetMode =
   /** Asked a host who is not a partner to let you in. */
   | "waiting";
 
-export const START_FAILED_COPY =
-  "Couldn’t start a shared session. Check your connection.";
+export const startFailedCopy = () => t("together:online.startFailed");
 
 /** The server refused because this account is still in a live session (PER-248). */
-export const STILL_IN_SESSION_COPY =
-  "You’re still in another Together session. Finish or leave it, then try again.";
+export const stillInSessionCopy = () => t("together:online.stillIn");
 
 /**
  * The session this athlete asked to join closed or expired before they were
  * let in (PER-248, Brad 17 Dec): say so, rather than offering to start one.
  */
-export const SESSION_ENDED_COPY = "This session is no longer available.";
+export const sessionEndedCopy = () => t("together:online.gone");
 
 /** Codes after which Try again has nothing to try: the session is gone. */
 export const SESSION_ENDED_CODES = ["cloud-join-unavailable"] as const;
 
 /**
- * The failure line written for a server code, or undefined for the generic
- * START_FAILED_COPY. Only a code with its own line is here.
+ * The failure line written for a server code, or undefined for the generic * startFailedCopy. Only a code with its own line is here.
  */
 export function togetherStartFailedCopy(code?: string): string | undefined {
-  if (code === "ACTIVE_SESSION_EXISTS") return STILL_IN_SESSION_COPY;
+  if (code === "ACTIVE_SESSION_EXISTS") return stillInSessionCopy();
   if ((SESSION_ENDED_CODES as readonly string[]).includes(code ?? ""))
-    return SESSION_ENDED_COPY;
+    return sessionEndedCopy();
   return undefined;
 }
 
 export interface TogetherOnlineSheetMember {
   id: string;
   name: string;
+  /** The name behind the avatar, where `name` says "You". */
+  avatarName?: string;
+  avatarUrl?: string | null;
 }
 
 /** The sheet's one heading, given to the BottomSheet so nothing repeats it. */
@@ -61,8 +63,10 @@ export function togetherOnlineSheetTitle(
 ): string {
   if (mode === "host") return workoutName;
   if (mode === "guest" || mode === "waiting")
-    return hostName ? `${hostName}’s session` : "Shared session";
-  return "Train together";
+    return hostName
+      ? t("together:session.of", { name: hostName })
+      : t("together:session.shared");
+  return t("together:title");
 }
 
 /**
@@ -83,7 +87,7 @@ export function TogetherOnlineSheetPresenter(p: {
   /** Shown while the connection drops; the app reconnects on its own. */
   reconnecting?: boolean;
   busy?: boolean;
-  /** The failure line, when the reason is known; START_FAILED_COPY otherwise. */
+  /** The failure line, when the reason is known; startFailedCopy otherwise. */
   failedCopy?: string;
   /**
    * Try again is offered unless the server refused the session for good (the
@@ -103,6 +107,7 @@ export function TogetherOnlineSheetPresenter(p: {
   /** Nearby only (TOGETHER_NEARBY_ENABLED): back to the Nearby lobby. */
   onLocal?(): void;
 }) {
+  const t = useT();
   const reconnecting = p.reconnecting && (
     <Text
       fontFamily="$body"
@@ -113,7 +118,7 @@ export function TogetherOnlineSheetPresenter(p: {
       accessibilityLiveRegion="polite"
       testID="together-reconnecting"
     >
-      Reconnecting…
+      {t("together:online.reconnecting")}
     </Text>
   );
   if (p.mode === "starting" || p.mode === "start-failed") {
@@ -128,22 +133,22 @@ export function TogetherOnlineSheetPresenter(p: {
           accessibilityLiveRegion="polite"
         >
           {failed
-            ? (p.failedCopy ?? START_FAILED_COPY)
+            ? (p.failedCopy ?? startFailedCopy())
             : p.reconnecting
-              ? "Reconnecting…"
-              : "Starting a shared session…"}
+              ? t("together:online.reconnecting")
+              : t("together:online.starting")}
         </Text>
         {failed && p.canRetry !== false && (
           <TogetherBtn disabled={p.busy} onPress={p.onRetry}>
-            Try again
+            {t("tryAgain")}
           </TogetherBtn>
         )}
         <TogetherBtn variant="quiet" onPress={p.onCancel}>
-          Cancel · keep my workout
+          {t("together:online.cancel")}
         </TogetherBtn>
         {p.onLocal && (
           <TogetherBtn variant="quiet" onPress={p.onLocal}>
-            Use nearby or Wi-Fi instead
+            {t("together:online.nearby")}
           </TogetherBtn>
         )}
       </View>
@@ -160,11 +165,11 @@ export function TogetherOnlineSheetPresenter(p: {
           accessibilityLiveRegion="polite"
         >
           {p.hostName
-            ? `Waiting for ${p.hostName} to let you in.`
-            : "Waiting for the host to let you in."}
+            ? t("together:online.waiting", { name: p.hostName })
+            : t("together:online.waitingHost")}
         </Text>
         <TogetherBtn variant="quiet" disabled={p.busy} onPress={p.onCancel}>
-          Cancel
+          {t("cancel")}
         </TogetherBtn>
       </View>
     );
@@ -182,7 +187,7 @@ export function TogetherOnlineSheetPresenter(p: {
             fontSize={15}
             color="$text"
           >
-            Invite partners
+            {t("together:online.invite")}
           </Text>
           {p.qr ? (
             <View
@@ -191,7 +196,7 @@ export function TogetherOnlineSheetPresenter(p: {
               backgroundColor="white"
               overflow="hidden"
               accessibilityRole="image"
-              accessibilityLabel="Session QR code"
+              accessibilityLabel={t("together:invite.qr")}
             >
               {p.qr}
             </View>
@@ -202,7 +207,9 @@ export function TogetherOnlineSheetPresenter(p: {
                 disabled={p.busy}
                 onPress={p.onShowQr}
               >
-                {p.busy ? "Preparing QR code…" : "Show QR code"}
+                {p.busy
+                  ? t("together:online.preparingQr")
+                  : t("together:online.showQr")}
               </TogetherBtn>
             </View>
           )}
@@ -215,7 +222,9 @@ export function TogetherOnlineSheetPresenter(p: {
               letterSpacing={3}
               color="$text"
               textAlign="center"
-              accessibilityLabel={`Session code ${p.code.split("").join(" ")}`}
+              accessibilityLabel={t("together:invite.codeLabel", {
+                code: p.code.split("").join(" "),
+              })}
               testID="together-session-code"
             >
               {formatSessionCode(p.code)}
@@ -229,7 +238,7 @@ export function TogetherOnlineSheetPresenter(p: {
                 disabled={p.busy || !p.qr}
                 onPress={p.onShare}
               >
-                Share
+                {t("together:share")}
               </TogetherBtn>
             </View>
             <View flex={1}>
@@ -239,7 +248,7 @@ export function TogetherOnlineSheetPresenter(p: {
                 disabled={!p.code}
                 onPress={p.onCopy}
               >
-                Copy code
+                {t("together:online.copy")}
               </TogetherBtn>
             </View>
           </View>
@@ -257,11 +266,16 @@ export function TogetherOnlineSheetPresenter(p: {
           fontSize={15}
           color="$text"
         >
-          {`Who’s in · ${p.members.length} of 4`}
+          {t("together:online.whosIn", { number: p.members.length })}
         </Text>
         {p.members.slice(0, 4).map((m) => (
           <View key={m.id} flexDirection="row" alignItems="center" gap={10}>
-            <TogetherAthleteAvatar name={m.name} size={28} tone="neutral" />
+            <TogetherAthleteAvatar
+              name={m.avatarName ?? m.name}
+              avatarUrl={m.avatarUrl}
+              size={28}
+              tone="neutral"
+            />
             <Text fontFamily="$body" fontSize={14} color="$text">
               {m.name}
             </Text>
@@ -269,12 +283,12 @@ export function TogetherOnlineSheetPresenter(p: {
         ))}
         {host && others === 0 && (
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            No one has joined yet.
+            {t("together:online.nobody")}
           </Text>
         )}
       </View>
       <TogetherBtn variant="quiet" disabled={p.busy} onPress={p.onEnd}>
-        {host ? "End shared session" : "Leave"}
+        {host ? t("together:online.end") : t("together:leave.action")}
       </TogetherBtn>
     </View>
   );

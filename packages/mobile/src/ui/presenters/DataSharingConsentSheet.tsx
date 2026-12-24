@@ -5,6 +5,7 @@ import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconCheck } from "@/ui/components/icons";
 import { PRIVACY_POLICY_URL } from "@/domain/models/consent";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <DataSharingConsentSheet> — the shared UK GDPR Art 9(2)(a) explicit-consent
@@ -57,6 +58,7 @@ export function DataSharingConsentSheet({
   confirmLabel,
   testIDPrefix,
 }: DataSharingConsentSheetProps) {
+  const t = useT();
   const [checked, setChecked] = useState(false);
 
   // Never pre-ticked: every time the sheet (re)opens, start from unticked —
@@ -76,34 +78,29 @@ export function DataSharingConsentSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      eyebrow="COACHING"
-      title="Share your data with your coach"
+      eyebrow={t("account:consent.eyebrow")}
+      title={t("account:consent.title")}
       accent="trainer"
       testID={`${testIDPrefix}-consent-sheet`}
     >
       <View gap={14}>
         <Text fontFamily="$body" fontSize={13.5} color="$text2" lineHeight={19}>
-          To coach you, your coach will be able to see the fitness and health
-          data you record in Persistence: your body measurements (like weight
-          and body fat), your workout sessions and personal records, your
-          nutrition totals, and your goals, your habits and your daily steps.
+          {t("account:consent.what")}
         </Text>
 
         <Text fontFamily="$body" fontSize={13} color="$text3" lineHeight={18}>
-          Sleep and heart data is not shared unless you turn it on later from
-          your Coach tab.
+          {t("account:consent.sleep")}
         </Text>
 
         <Text fontFamily="$body" fontSize={13} color="$text3" lineHeight={18}>
-          You can stop sharing at any time by leaving your coach, which
-          immediately ends all data sharing.
+          {t("account:consent.stop")}
         </Text>
 
         <Pressable
           onPress={toggleChecked}
           accessibilityRole="checkbox"
           accessibilityState={{ checked }}
-          accessibilityLabel="I agree to share the data above with my coach."
+          accessibilityLabel={t("account:consent.agree")}
           testID={`${testIDPrefix}-consent-checkbox`}
         >
           <View flexDirection="row" alignItems="center" gap={10}>
@@ -130,7 +127,7 @@ export function DataSharingConsentSheet({
               fontWeight="600"
               color="$text"
             >
-              I agree to share the data above with my coach.
+              {t("account:consent.agree")}
             </Text>
           </View>
         </Pressable>
@@ -147,7 +144,7 @@ export function DataSharingConsentSheet({
             color={toneHex("trainer").base}
             textDecorationLine="underline"
           >
-            Read our Privacy Policy
+            {t("account:consent.policy")}
           </Text>
         </Pressable>
 

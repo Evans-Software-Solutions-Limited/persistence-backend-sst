@@ -1,6 +1,8 @@
+import type { Language } from "@persistence/i18n";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import type { TogetherCloudApi } from "./togetherCloud.port";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
+import type { OnePhoneApi } from "./onePhone.port";
 import type { TogetherSocialApi } from "./togetherSocial.port";
 import type { TogetherOfflineApi } from "./togetherOfflineApi.port";
 import type { DashboardPayload } from "@/domain/models/dashboard";
@@ -46,6 +48,7 @@ import type {
   PlanSwapInput,
   PlanSwapResult,
   SetMealprintPreferencesInput,
+  SupportedLocale,
   RecentMealprint,
   RecentMealprintKind,
 } from "@/domain/models/mealprint";
@@ -94,7 +97,11 @@ import type {
   SetupMealPlan,
   SetupResource,
 } from "@/domain/models/coachClientProfiles";
-import type { ChatChannel, ChatToken } from "@/domain/models/chat";
+import type {
+  ChatChannel,
+  ChatToken,
+  ChatTranslationAnswer,
+} from "@/domain/models/chat";
 import type { Result, ApiError } from "@/shared/errors";
 import type { ReferralsPort } from "@/domain/ports/referrals.port";
 import type { CoachPractice } from "@/domain/models/coachPractice";
@@ -248,6 +255,7 @@ export interface ApiPort extends ReferralsPort {
   togetherOffline?: TogetherOfflineApi;
   togetherCloud?: TogetherCloudApi;
   togetherSocial?: TogetherSocialApi;
+  onePhone?: OnePhoneApi;
   /** Health check */
   healthCheck(): Promise<Result<{ status: string }, ApiError>>;
 
@@ -351,7 +359,7 @@ export interface ApiPort extends ReferralsPort {
 
   // -- Sessions --
   getSessions(
-    params?: PaginationParams,
+    params?: PaginationParams & { status?: ApiSession["status"] },
   ): Promise<Result<ApiSession[], ApiError>>;
   getSession(
     id: string,
@@ -469,10 +477,12 @@ export interface ApiPort extends ReferralsPort {
   enrichExerciseLabels(exercise: Exercise): Exercise;
 
   // -- Exercises --
+  /** `language` defaults to the one on screen, as for the two reads below. */
   getExercises(
     filters?: ExerciseFilters,
     offset?: number,
     limit?: number,
+    language?: Language,
   ): Promise<Result<PaginatedResult<Exercise>, ApiError>>;
   /**
    * Full-text + trigram search via the backend `/exercises/search`
@@ -2054,6 +2064,24 @@ export interface ApiPort extends ReferralsPort {
    */
   getChatToken(): Promise<Result<ChatToken, ApiError>>;
   /**
+   * PER-246: ask again for a message's translation. `translation` is
+   * unchecked: `ChatTransportPort.checkTranslation` says whether it is ours.
+   */
+  retryChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<ChatTranslationAnswer, ApiError>>;
+  /** PER-246: say a message's translation reads wrong. Sends no text. */
+  reportChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<void, ApiError>>;
+  /**
+   * PER-246: say translated text reads wrong. `ids` are every translation its
+   * line stands for: one report. Sends no text.
+   */
+  reportTranslation(ids: readonly string[]): Promise<Result<void, ApiError>>;
+  /**
    * `GET /chat/channels`: the caller's coaching channels. Coaches see active
    * and frozen; athletes active only.
    */
@@ -2752,6 +2780,10 @@ export type ApiProfile = {
   isProfilePublic?: boolean;
   /** Whether bundled templates appear in the user's workout library. */
   showTemplateWorkouts?: boolean;
+  /** PER-246: the language of the app, notifications and emails. */
+  language?: "en" | "de" | null;
+  /** PER-246: the food market for search and Mealprint; null = never set. */
+  nutritionMarket?: SupportedLocale | null;
   createdAt: string;
   updatedAt: string;
   /**
@@ -2802,6 +2834,8 @@ export type ApiSession = {
   personalRecords?: readonly import("./storage.port").RecordResponseSummaryPR[];
   workoutsThisMonth?: number | null;
   id: string;
+  /** The id the phone that recorded it gave it (`RecordSessionInput`). */
+  clientSessionId?: string | null;
   userId: string;
   workoutId: string | null;
   name: string | null;
@@ -2873,6 +2907,8 @@ export type PersonalRecordType =
 export type ApiExercise = {
   id: string;
   name: string;
+  /** Sent only when another language was asked for (PER-246). */
+  nameEn?: string;
   description: string | null;
   instructions: string | null;
   category: string;

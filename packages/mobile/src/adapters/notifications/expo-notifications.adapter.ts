@@ -31,8 +31,10 @@ import type {
   NotificationsPort,
   NotificationError,
   NotificationResponseInfo,
+  ReceivedNotificationInfo,
 } from "@/domain/ports/notifications.port";
 import { fail, ok, type Result } from "@/shared/errors";
+import { onLanguageChange, t } from "@persistence/i18n";
 
 /**
  * Back-off for retrying a failed Expo token fetch after a native token
@@ -50,18 +52,25 @@ export const TOKEN_RETRY_DELAYS_MS: readonly number[] = [
 export const NOTIFICATION_PROMPTED_KEY = "notification_permission_prompted";
 
 let channelReady: Promise<unknown> | null = null;
+let stopRenaming: (() => void) | null = null;
 
 /**
  * Android 8+ renders nothing without a channel, and Android 13+ shows no
  * permission prompt until the app has at least one. Created once per launch,
- * before the first prompt (and from the root layout). No-op off Android.
+ * before the first prompt (and from the root layout), then renamed whenever
+ * the language changes: the stored one is restored after this first runs.
+ * No-op off Android.
  */
 export function ensureDefaultNotificationChannel(): Promise<unknown> {
   if (Platform.OS !== "android") return Promise.resolve();
+  stopRenaming ??= onLanguageChange(() => {
+    channelReady = null;
+    void ensureDefaultNotificationChannel();
+  });
   channelReady ??= Promise.resolve()
     .then(() =>
       Notifications.setNotificationChannelAsync("default", {
-        name: "Default",
+        name: t("account:notices.channel"),
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: "#0C111A",
@@ -76,6 +85,8 @@ export function ensureDefaultNotificationChannel(): Promise<unknown> {
 
 /** Test-only: forget the channel created on this "launch". */
 export function resetNotificationChannelForTests(): void {
+  stopRenaming?.();
+  stopRenaming = null;
   channelReady = null;
 }
 
@@ -100,7 +111,7 @@ function extractDeepLink(
   const notificationType = data?.notification_type ?? data?.type;
   if (notificationType === "friend_request")
     return resolveNotificationRoute(null, notificationType);
-  // PER-144: a session push opens that session in the Coach tab.
+  // PER-144: a session push opens that session in Train › Plan.
   if (notificationType === COACH_SESSION_TYPE) {
     const sessionId = data?.sessionId;
     return resolveNotificationRoute(
@@ -177,7 +188,9 @@ export class ExpoNotificationsAdapter implements NotificationsPort {
         kind: "notification",
         code: "permission_denied",
         message:
-          err instanceof Error ? err.message : "Permission request failed",
+          err instanceof Error
+            ? err.message
+            : t("account:notices.error.permission"),
       });
     }
   }
@@ -211,7 +224,9 @@ export class ExpoNotificationsAdapter implements NotificationsPort {
         kind: "notification",
         code: "token_failed",
         message:
-          err instanceof Error ? err.message : "Failed to get Expo push token",
+          err instanceof Error
+            ? err.message
+            : t("account:notices.error.expoToken"),
       });
     }
   }
@@ -306,10 +321,16 @@ export class ExpoNotificationsAdapter implements NotificationsPort {
     };
   }
 
-  addNotificationReceivedListener(listener: () => void): () => void {
-    const sub = Notifications.addNotificationReceivedListener(() => {
-      listener();
-    });
+  addNotificationReceivedListener(
+    listener: (info?: ReceivedNotificationInfo) => void,
+  ): () => void {
+    const sub = Notifications.addNotificationReceivedListener(
+      (notification) => {
+        const data = notification.request?.content?.data;
+        const type = data?.notification_type ?? data?.type;
+        listener({ type: typeof type === "string" ? type : null });
+      },
+    );
     return () => sub.remove();
   }
 
@@ -350,7 +371,9 @@ export class ExpoNotificationsAdapter implements NotificationsPort {
         kind: "notification",
         code: "token_failed",
         message:
-          err instanceof Error ? err.message : "Failed to get the device token",
+          err instanceof Error
+            ? err.message
+            : t("account:notices.error.deviceToken"),
       });
     }
   }

@@ -225,17 +225,17 @@ it.each([null, "persistencemobile-staging://profile", "/(app)/(tabs)/you"])(
   },
 );
 
-it("PER-144: a session push opens the Coach tab on that session", () => {
+it("PER-144: a session push opens Train › Plan on that session", () => {
   expect(resolveNotificationRoute(null, "coach_session", "s 1")).toBe(
-    "/(app)/(tabs)/coach?sessionId=s%201",
+    "/(app)/(tabs)/train?sessionId=s%201",
   );
-  // Without its id it still opens the Coach tab.
+  // Without its id it still opens Plan.
   expect(resolveNotificationRoute(null, "coach_session", null)).toBe(
-    "/(app)/(tabs)/coach",
+    "/(app)/(tabs)/train",
   );
   // The resolved route passes through a second resolve (push tap path).
-  expect(resolveNotificationRoute("/(app)/(tabs)/coach?sessionId=s1")).toBe(
-    "/(app)/(tabs)/coach?sessionId=s1",
+  expect(resolveNotificationRoute("/(app)/(tabs)/train?sessionId=s1")).toBe(
+    "/(app)/(tabs)/train?sessionId=s1",
   );
 });
 
@@ -268,5 +268,36 @@ describe("PER-154: form push deep links", () => {
     "persistencemobile://forms/a b",
   ])("a malformed form link (%s) falls back to Home", (link) => {
     expect(resolveNotificationRoute(link)).toBe(HOME_ROUTE);
+  });
+});
+
+describe("PER-254: a workout a partner logged for me", () => {
+  const id = "33333333-3333-4333-8333-333333333333";
+  const route = `/(app)/together/sent-workouts/${id}`;
+  it.each(["persistencemobile", "persistencemobile-staging"])(
+    "opens its review from a tap and from the OS (%s)",
+    (scheme) => {
+      const link = `${scheme}://together/sent-workouts/${id}`;
+      expect(resolveNotificationRoute(link, "sent_workout", id)).toBe(route);
+      expect(redirectSystemPathForDeepLink(link)).toBe(route);
+      expect(
+        redirectSystemPathForDeepLink(`/together/sent-workouts/${id}`),
+      ).toBe(route);
+    },
+  );
+  it("opens the sender's own workout from its link", () => {
+    const link = `persistencemobile://together/sent-workouts/sent/${id}`;
+    const sent = `/(app)/together/sent-workouts/sent/${id}`;
+    expect(resolveNotificationRoute(link, "sent_workout", id)).toBe(sent);
+    expect(redirectSystemPathForDeepLink(link)).toBe(sent);
+  });
+  it("sends a bad id Home", () => {
+    for (const path of ["sent", "sent/..", `sent/${id}/x`, "..", ""])
+      expect(
+        resolveNotificationRoute(
+          `persistencemobile://together/sent-workouts/${path}`,
+          "sent_workout",
+        ),
+      ).toBe(HOME_ROUTE);
   });
 });

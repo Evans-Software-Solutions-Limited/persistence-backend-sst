@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import type { RosterClient } from "../api/types";
 import { useCalendarApi } from "../calendar/api";
 import { NEXT_SESSION_DAYS } from "../clients/Adherence";
@@ -10,13 +11,32 @@ import {
 import { nextSession } from "../lib/adherence";
 import { firstName } from "./chatModel";
 import {
-  COULD_NOT_LOAD,
+  couldNotLoad,
   latestCheckIn,
   weekRows,
   weekSessionLine,
   type WeekRow,
 } from "./clientWeek";
+import { useTranslatedText } from "../ui/useTranslatedText";
 import { useMinuteClock } from "./useMinuteClock";
+
+function WeekLine({ row: r }: { row: WeekRow }) {
+  const { texts, line } = useTranslatedText(
+    [{ original: r.value, translation: r.translation }],
+    "under end ruled",
+  );
+  return (
+    <>
+      <div className={line ? "kv translated" : "kv"}>
+        <span title={r.label}>{r.label}</span>
+        <b className="mono" data-tone={r.tone ?? undefined}>
+          {texts[0]}
+        </b>
+      </div>
+      {line}
+    </>
+  );
+}
 
 /** "Priya this week" (C6a right, above "Shared in this chat"). */
 export function ClientWeekPanel({
@@ -26,17 +46,13 @@ export function ClientWeekPanel({
   name: string;
   rows: readonly WeekRow[];
 }) {
-  const title = `${firstName(name)} this week`;
+  const t = useT();
+  const title = t("webCoachTools:chat.thisWeek", { name: firstName(name) });
   return (
     <section className="chat-week" aria-label={title}>
       <p className="eb">{title}</p>
       {rows.map((r) => (
-        <div key={r.key} className="kv">
-          <span title={r.label}>{r.label}</span>
-          <b className="mono" data-tone={r.tone ?? undefined}>
-            {r.value}
-          </b>
-        </div>
+        <WeekLine key={`${r.key}-${r.translation?.id}`} row={r} />
       ))}
     </section>
   );
@@ -51,6 +67,7 @@ export function ClientWeekPanel({
  * panel when the thread changes, so "Next" and "Sent today" stay current.
  */
 export function ClientWeekPanelContainer({ client }: { client: RosterClient }) {
+  useT(); // The rows are worded here, so they follow a language change.
   const api = useCoachApi();
   const calendar = useCalendarApi();
   const now = useMinuteClock();
@@ -75,7 +92,7 @@ export function ClientWeekPanelContainer({ client }: { client: RosterClient }) {
     const s = nextSession(sessions.data.sessions, client.id, now);
     next = s ? weekSessionLine(s) : null;
   } else if (sessions.isError) {
-    next = COULD_NOT_LOAD;
+    next = couldNotLoad();
   }
   return (
     <ClientWeekPanel

@@ -1,5 +1,13 @@
+import {
+  type Language,
+  currentLanguage,
+  serverErrorText,
+  t,
+} from "@persistence/i18n";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import { uploadBody } from "@/shared/utils/localFile";
+import { createOnePhoneApi } from "@/adapters/onePhone/onePhoneApi";
+import { langParam } from "@/adapters/api/langParam";
 import { createCloudApis } from "@/adapters/together/cloudApi";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { MAX_IN_FLIGHT_REQUESTS, RequestLimiter } from "./requestLimiter";
@@ -243,6 +251,7 @@ import {
   pushProviderName,
   type ChatChannel,
   type ChatToken,
+  type ChatTranslationAnswer,
 } from "@/domain/models/chat";
 import type {
   AthleteFormRequests,
@@ -542,7 +551,7 @@ export class SSTApiAdapter implements ApiPort {
           return fail({
             kind: "api",
             code: "timeout",
-            message: `Request timed out after ${timeoutMs}ms`,
+            message: t("common:api.timedOut", { milliseconds: timeoutMs }),
           });
         }
         if (token) {
@@ -605,7 +614,7 @@ export class SSTApiAdapter implements ApiPort {
             kind: "api",
             code: "server",
             status: response.status,
-            message: "Invalid Together response",
+            message: t("common:api.invalidTogether"),
           });
         }
         throw error;
@@ -624,13 +633,13 @@ export class SSTApiAdapter implements ApiPort {
         return fail({
           kind: "api",
           code: "timeout",
-          message: `Request timed out after ${timeoutMs}ms`,
+          message: t("common:api.timedOut", { milliseconds: timeoutMs }),
         });
       }
       return fail({
         kind: "api",
         code: "network",
-        message: err instanceof Error ? err.message : "Network error",
+        message: err instanceof Error ? err.message : t("common:api.network"),
       });
     } finally {
       if (timeoutHandle != null) clearTimeout(timeoutHandle);
@@ -653,7 +662,7 @@ export class SSTApiAdapter implements ApiPort {
       return fail({
         kind: "api",
         code: "server",
-        message: "Invalid Together response",
+        message: t("common:api.invalidTogether"),
       });
     }
     if (isErrorResponse(body)) {
@@ -668,6 +677,9 @@ export class SSTApiAdapter implements ApiPort {
   );
   readonly togetherCloud = this.cloudApis.cloud;
   readonly togetherSocial = this.cloudApis.social;
+  readonly onePhone = createOnePhoneApi((path, options) =>
+    this.requestEnvelope(path, options),
+  );
 
   readonly togetherOffline: TogetherOfflineApi = {
     recovery: {
@@ -847,7 +859,7 @@ export class SSTApiAdapter implements ApiPort {
       return fail<ApiError>({
         kind: "api",
         code: "network",
-        message: err instanceof Error ? err.message : "Network error",
+        message: err instanceof Error ? err.message : t("common:api.network"),
       });
     }
   }
@@ -921,6 +933,7 @@ export class SSTApiAdapter implements ApiPort {
     // Opt-in only — sent (as a BooleanString) solely when true, so athlete /
     // non-trainer requests stay byte-identical to today.
     if (params?.ownerLibraryOnly) queryParams.ownerLibraryOnly = "true";
+    Object.assign(queryParams, langParam());
 
     // Backend list endpoint is double-envelope `{ data, meta }`. We
     // request the raw envelope (skipping `requestEnvelope`'s single-
@@ -941,7 +954,9 @@ export class SSTApiAdapter implements ApiPort {
   }
 
   async getWorkout(id: string): Promise<Result<Workout, ApiError>> {
-    return this.requestEnvelope<Workout>(`/workouts/${id}`);
+    return this.requestEnvelope<Workout>(`/workouts/${id}`, {
+      params: langParam(),
+    });
   }
 
   async getWorkoutHistory(
@@ -955,6 +970,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<Workout, ApiError>> {
     return this.requestEnvelope<Workout>("/workouts", {
       method: "POST",
+      params: langParam(),
       body: data,
     });
   }
@@ -965,6 +981,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<Workout, ApiError>> {
     return this.requestEnvelope<Workout>(`/workouts/${id}`, {
       method: "PATCH",
+      params: langParam(),
       body: data,
     });
   }
@@ -974,14 +991,18 @@ export class SSTApiAdapter implements ApiPort {
   }
 
   // -- Sessions --
-  async getSessions(params?: PaginationParams) {
+  async getSessions(
+    params?: PaginationParams & { status?: ApiSession["status"] },
+  ) {
     return this.requestEnvelope<ApiSession[]>("/sessions", { params });
   }
 
   async getSession(id: string, options?: { summary?: boolean }) {
     return this.requestEnvelope<ApiSession>(
       `/sessions/${id}`,
-      options?.summary ? { params: { summary: "true" } } : undefined,
+      options?.summary
+        ? { params: { summary: "true", ...langParam() } }
+        : undefined,
     );
   }
 
@@ -1019,6 +1040,7 @@ export class SSTApiAdapter implements ApiPort {
   async recordSession(payload: RecordSessionInput) {
     return this.requestEnvelope<RecordedApiSession>("/sessions/record", {
       method: "POST",
+      params: langParam(),
       body: payload,
     });
   }
@@ -1058,8 +1080,12 @@ export class SSTApiAdapter implements ApiPort {
     filters?: ExerciseFilters,
     offset?: number,
     limit?: number,
+    language: Language = currentLanguage(),
   ): Promise<Result<PaginatedResult<Exercise>, ApiError>> {
-    const params = this.buildExerciseQueryParams(filters, offset, limit);
+    const params = {
+      ...this.buildExerciseQueryParams(filters, offset, limit),
+      ...langParam(language),
+    };
     const result = await this.requestEnvelope<ApiExercisesPage>("/exercises", {
       params,
     });
@@ -1097,6 +1123,7 @@ export class SSTApiAdapter implements ApiPort {
       this.buildExerciseQueryParams(filters, offset, limit) ?? {};
     const params: Record<string, string | number | string[] | undefined> = {
       ...baseParams,
+      ...langParam(),
       q,
     };
     const result = await this.requestEnvelope<ApiExercisesPage>(
@@ -1269,7 +1296,9 @@ export class SSTApiAdapter implements ApiPort {
   }
 
   async getExercise(id: string): Promise<Result<Exercise, ApiError>> {
-    const result = await this.requestEnvelope<ApiExercise>(`/exercises/${id}`);
+    const result = await this.requestEnvelope<ApiExercise>(`/exercises/${id}`, {
+      params: langParam(),
+    });
     if (!result.ok) return result;
     return ok(this.enrichExerciseLabels(mapApiExerciseToDomain(result.value)));
   }
@@ -1351,6 +1380,7 @@ export class SSTApiAdapter implements ApiPort {
    */
   async getDashboard(): Promise<Result<DashboardPayload, ApiError>> {
     return this.requestEnvelope<DashboardPayload>("/dashboard", {
+      params: langParam(),
       timeoutMs: DASHBOARD_REQUEST_TIMEOUT_MS,
     });
   }
@@ -1608,6 +1638,7 @@ export class SSTApiAdapter implements ApiPort {
     // strands the user on a spinner. Time out at 10s → the screen falls
     // back to its error state (with retry) instead of an indefinite load.
     const res = await this.requestEnvelope<HomePayload>("/users/me/home", {
+      params: langParam(),
       timeoutMs: DASHBOARD_REQUEST_TIMEOUT_MS,
     });
     if (!res.ok) return res;
@@ -1630,6 +1661,7 @@ export class SSTApiAdapter implements ApiPort {
       params: {
         include: params.include.join(","),
         ownerLibraryOnly: params.ownerLibraryOnly ? "true" : undefined,
+        ...langParam(),
       },
       timeoutMs: BOOTSTRAP_REQUEST_TIMEOUT_MS,
       validateResponse: (value) =>
@@ -1751,6 +1783,7 @@ export class SSTApiAdapter implements ApiPort {
       params: {
         ...(limit != null ? { limit } : {}),
         ...(exerciseId ? { exerciseId } : {}),
+        ...langParam(),
       },
     });
     if (!res.ok) return res;
@@ -1769,7 +1802,7 @@ export class SSTApiAdapter implements ApiPort {
     days: number,
   ): Promise<Result<RemoteMuscleVolume, ApiError>> {
     return this.requestEnvelope<RemoteMuscleVolume>("/users/me/muscle-volume", {
-      params: { days: String(days) },
+      params: { days: String(days), ...langParam() },
     });
   }
 
@@ -1777,7 +1810,7 @@ export class SSTApiAdapter implements ApiPort {
     month: string,
   ): Promise<Result<RemoteHistoryMonth, ApiError>> {
     return this.requestEnvelope<RemoteHistoryMonth>("/users/me/history", {
-      params: { month },
+      params: { month, ...langParam() },
     });
   }
 
@@ -1785,7 +1818,7 @@ export class SSTApiAdapter implements ApiPort {
     date: string,
   ): Promise<Result<RemoteHistoryDay, ApiError>> {
     return this.requestEnvelope<RemoteHistoryDay>("/users/me/history", {
-      params: { date },
+      params: { date, ...langParam() },
     });
   }
 
@@ -1793,7 +1826,7 @@ export class SSTApiAdapter implements ApiPort {
     period: RemoteRecap["period"],
   ): Promise<Result<RemoteRecap, ApiError>> {
     return this.requestEnvelope<RemoteRecap>("/users/me/recap", {
-      params: { period },
+      params: { period, ...langParam() },
     });
   }
 
@@ -1994,6 +2027,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<ClientDetail, ApiError>> {
     return this.requestEnvelope<ClientDetail>(
       `/trainers/me/clients/${clientId}`,
+      { params: langParam() },
     );
   }
 
@@ -2112,7 +2146,7 @@ export class SSTApiAdapter implements ApiPort {
     const message =
       json !== null && "message" in json && typeof json.message === "string"
         ? json.message
-        : "Request failed";
+        : t("common:api.failed");
     const base = mapHttpErrorToApiError(status, message, json);
     return fail<GoalApiError>(
       code !== undefined ? { ...base, goalCode: code } : base,
@@ -2208,7 +2242,7 @@ export class SSTApiAdapter implements ApiPort {
     const message =
       json !== null && "message" in json && typeof json.message === "string"
         ? json.message
-        : "Failed to accept invite code";
+        : t("common:api.inviteAccept");
     const base = mapHttpErrorToApiError(status, message, json);
     return fail<AcceptInviteCodeApiError>(
       domainCode !== undefined ? { ...base, acceptCode: domainCode } : base,
@@ -2694,7 +2728,7 @@ export class SSTApiAdapter implements ApiPort {
       return fail({
         kind: "api",
         code: controller.signal.aborted ? "timeout" : "network",
-        message: err instanceof Error ? err.message : "Network error",
+        message: err instanceof Error ? err.message : t("common:api.network"),
       });
     } finally {
       clearTimeout(timer);
@@ -2722,7 +2756,7 @@ export class SSTApiAdapter implements ApiPort {
     const message =
       json !== null && "message" in json && typeof json.message === "string"
         ? json.message
-        : "Failed to load the invite";
+        : t("common:api.inviteLoad");
     const base = mapHttpErrorToApiError(status, message, json);
     return fail<AcceptInviteCodeApiError>(
       domainCode !== undefined ? { ...base, acceptCode: domainCode } : base,
@@ -2915,6 +2949,7 @@ export class SSTApiAdapter implements ApiPort {
       `/workouts/${workoutId}/loadout/preview`,
       {
         method: "POST",
+        params: langParam(),
         body: input,
         // The preview makes a Bedrock call (E2: 2.6 s p50, 3.8 s max) and
         // `createWithRetry` can spend 24 s of the route's 29 s budget on the retry
@@ -2933,7 +2968,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<WorkoutVariationSummary, LoadoutApiError>> {
     return this.requestLoadout<WorkoutVariationSummary>(
       `/workouts/${parentWorkoutId}/variations`,
-      { method: "POST", body: input },
+      { method: "POST", params: langParam(), body: input },
     );
   }
 
@@ -2972,6 +3007,7 @@ export class SSTApiAdapter implements ApiPort {
     }
     if (query.limit != null) params.limit = query.limit;
     if (query.search?.trim()) params.search = query.search.trim();
+    Object.assign(params, langParam());
 
     return this.requestLoadout<SubstitutesResult>("/exercises/substitutes", {
       params,
@@ -3024,7 +3060,7 @@ export class SSTApiAdapter implements ApiPort {
     const message =
       json !== null && "message" in json && typeof json.message === "string"
         ? json.message
-        : "Request failed";
+        : t("common:api.failed");
     const base = mapHttpErrorToApiError(status, message, json);
     return fail<ProgramApiError>(
       code !== undefined ? { ...base, programCode: code } : base,
@@ -3068,7 +3104,7 @@ export class SSTApiAdapter implements ApiPort {
           return fail({
             kind: "api",
             code: "timeout",
-            message: `Request timed out after ${timeoutMs}ms`,
+            message: t("common:api.timedOut", { milliseconds: timeoutMs }),
           });
         }
         if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -3093,7 +3129,7 @@ export class SSTApiAdapter implements ApiPort {
       return fail({
         kind: "api",
         code: aborted ? "timeout" : "network",
-        message: err instanceof Error ? err.message : "Network error",
+        message: err instanceof Error ? err.message : t("common:api.network"),
       });
     } finally {
       if (timeoutHandle != null) clearTimeout(timeoutHandle);
@@ -3149,7 +3185,7 @@ export class SSTApiAdapter implements ApiPort {
         ? json.message
         : json !== null && "error" in json && typeof json.error === "string"
           ? json.error
-          : "Request failed";
+          : t("common:api.failed");
 
     const base = mapHttpErrorToApiError(status, message, json);
     return fail<LoadoutApiError>(
@@ -3190,7 +3226,7 @@ export class SSTApiAdapter implements ApiPort {
         ? json.message
         : json !== null && "error" in json && typeof json.error === "string"
           ? (json.error as string)
-          : "Couldn't save your preferences.";
+          : t("common:api.preferencesSave");
     const field =
       json !== null && "field" in json && typeof json.field === "string"
         ? json.field
@@ -3234,7 +3270,7 @@ export class SSTApiAdapter implements ApiPort {
       json !== null && "error" in json && typeof json.error === "string"
         ? json.error
         : undefined;
-    const message = errorField ?? "Request failed";
+    const message = errorField ?? t("common:api.failed");
     const base = mapHttpErrorToApiError(status, message, json);
     const planErrorCode = isMealPlanErrorCode(errorField)
       ? errorField
@@ -3368,7 +3404,7 @@ export class SSTApiAdapter implements ApiPort {
       return fail({
         kind: "api",
         code: controller.signal.aborted ? "timeout" : "network",
-        message: err instanceof Error ? err.message : "Network error",
+        message: err instanceof Error ? err.message : t("common:api.network"),
       });
     } finally {
       clearTimeout(timer);
@@ -3468,7 +3504,10 @@ export class SSTApiAdapter implements ApiPort {
     if (status === 404) return fail({ kind: "not_found" });
     return fail({
       kind: "other",
-      message: json?.message ?? `Request failed (${status})`,
+      message:
+        serverErrorText(json) ??
+        json?.message ??
+        t("common:api.failedStatus", { status }),
     });
   }
 
@@ -3531,7 +3570,7 @@ export class SSTApiAdapter implements ApiPort {
       return fail({
         kind: "api",
         code: controller.signal.aborted ? "timeout" : "network",
-        message: err instanceof Error ? err.message : "Network error",
+        message: err instanceof Error ? err.message : t("common:api.network"),
       });
     } finally {
       clearTimeout(timer);
@@ -3602,7 +3641,7 @@ export class SSTApiAdapter implements ApiPort {
     return this.requestCoachClient<IssuedInvite>(
       `/trainers/me/client-profiles/${encodeURIComponent(id)}/invite`,
       { method: "POST", idempotencyKey },
-      "Couldn't send the invite",
+      t("common:api.inviteSend"),
     );
   }
 
@@ -3612,7 +3651,7 @@ export class SSTApiAdapter implements ApiPort {
     const result = await this.requestCoachClient<unknown>(
       `/trainers/me/client-profiles/${encodeURIComponent(id)}/invite`,
       { method: "DELETE" },
-      "Couldn't cancel the invite",
+      t("common:api.inviteCancel"),
     );
     return result.ok ? ok(undefined) : result;
   }
@@ -3624,7 +3663,7 @@ export class SSTApiAdapter implements ApiPort {
     return this.requestCoachClient<ClientProfileDetail>(
       `/trainers/me/client-profiles/${encodeURIComponent(id)}/setup/copy-from`,
       { method: "POST", body: { sourceClientId } },
-      "Couldn't copy the set-up",
+      t("common:api.setupCopy"),
     );
   }
 
@@ -3651,7 +3690,7 @@ export class SSTApiAdapter implements ApiPort {
           ...(statementTextHash ? { statementTextHash } : {}),
         },
       },
-      "Couldn't save the declaration",
+      t("common:api.declarationSave"),
     );
   }
 
@@ -3782,7 +3821,7 @@ export class SSTApiAdapter implements ApiPort {
     if (status >= 200 && status < 300 && json?.data) return ok(json.data);
     const base = mapHttpErrorToApiError(
       status,
-      status >= 200 && status < 300 ? "Unexpected response" : "",
+      status >= 200 && status < 300 ? t("common:api.unexpected") : "",
       json,
     );
     const denial = denialFromResponse(status, json?.code);
@@ -3795,6 +3834,35 @@ export class SSTApiAdapter implements ApiPort {
     return this.requestEnvelope<ChatToken>("/chat/token", { method: "POST" });
   }
 
+  async retryChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<ChatTranslationAnswer, ApiError>> {
+    return this.requestEnvelope<ChatTranslationAnswer>(
+      `/chat/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}/translation`,
+      { method: "POST" },
+    );
+  }
+
+  async reportChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<void, ApiError>> {
+    return this.request<void>(
+      `/chat/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}/translation/report`,
+      { method: "POST" },
+    );
+  }
+
+  async reportTranslation(
+    ids: readonly string[],
+  ): Promise<Result<void, ApiError>> {
+    return this.request<void>("/translations/report", {
+      method: "POST",
+      body: { ids },
+    });
+  }
+
   async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {
     return this.requestEnvelope<ChatChannel[]>("/chat/channels");
   }
@@ -3805,12 +3873,16 @@ export class SSTApiAdapter implements ApiPort {
   async getCoachNotifications(): Promise<Result<CoachFeedPage, ApiError>> {
     const result = await this.request<CoachFeedPage>(
       "/trainers/me/notifications",
-      { params: { limit: COACH_FEED_LIMIT } },
+      { params: { limit: COACH_FEED_LIMIT, ...langParam() } },
     );
     if (!result.ok) return result;
     const page = result.value;
     if (!page || !Array.isArray(page.data)) {
-      return fail({ kind: "api", code: "server", message: "Bad feed" });
+      return fail({
+        kind: "api",
+        code: "server",
+        message: t("common:api.badFeed"),
+      });
     }
     return ok(page);
   }
@@ -3841,7 +3913,7 @@ export class SSTApiAdapter implements ApiPort {
     if (status >= 200 && status < 300 && json?.data) return ok(json.data);
     const base = mapHttpErrorToApiError(
       status,
-      status >= 200 && status < 300 ? "Unexpected response" : "",
+      status >= 200 && status < 300 ? t("common:api.unexpected") : "",
       json,
     );
     return fail<CoachSettingsSaveError>({
@@ -3860,7 +3932,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<CoachTrainingReview, ApiError>> {
     return this.requestEnvelope<CoachTrainingReview>(
       `/trainers/me/clients/${encodeURIComponent(clientId)}/training-review`,
-      { params: { window: "7d" } },
+      { params: { window: "7d", ...langParam() } },
     );
   }
 
@@ -3947,7 +4019,7 @@ export class SSTApiAdapter implements ApiPort {
     return fail<CoachSessionWriteError>({
       ...mapHttpErrorToApiError(
         status,
-        status >= 200 && status < 300 ? "Unexpected response" : "",
+        status >= 200 && status < 300 ? t("common:api.unexpected") : "",
         json,
       ),
       body: json,
@@ -4022,6 +4094,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<CoachClientTrainingWeek, ApiError>> {
     return this.requestEnvelope<CoachClientTrainingWeek>(
       `/trainers/me/clients/${encodeURIComponent(clientId)}/training-week`,
+      { params: langParam() },
     );
   }
 
@@ -4112,7 +4185,9 @@ export class SSTApiAdapter implements ApiPort {
   // -- PER-216: coach iPhone You --
 
   async getCoachPractice(): Promise<Result<CoachPractice, ApiError>> {
-    return this.requestEnvelope<CoachPractice>("/trainers/me/practice");
+    return this.requestEnvelope<CoachPractice>("/trainers/me/practice", {
+      params: langParam(),
+    });
   }
 
   // -- PER-191: coach iPhone client tabs --
@@ -4262,9 +4337,10 @@ export function mapHttpErrorToApiError(
     message?: unknown;
   } | null;
   const message =
+    serverErrorText(body) ??
     (typeof errorBody?.error === "string" ? errorBody.error : null) ??
     (typeof errorBody?.message === "string" ? errorBody.message : null) ??
-    (statusText || "Request failed");
+    (statusText || t("common:api.failed"));
 
   if (status === 402) {
     const entitlement = parseEntitlementDeniedBody(body);
@@ -4352,6 +4428,7 @@ function mapApiExerciseToDomain(api: ApiExercise): Exercise {
   return {
     id: api.id,
     name: api.name,
+    ...(api.nameEn && { nameEn: api.nameEn }),
     description: api.description,
     instructions: api.instructions,
     category: api.category as ExerciseCategory,

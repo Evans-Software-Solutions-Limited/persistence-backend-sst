@@ -1,0 +1,36 @@
+{
+  "name": "@persistence/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mobile": "./src/mobile.ts",
+    "./server": "./src/server.ts",
+    "./web": "./src/web.ts",
+    "./web-coach": "./src/webCoach.ts",
+    "./bundled-text": "./tools/bundledText.ts"
+  },
+  "sideEffects": [
+    "./src/mobile.ts",
+    "./src/server.ts",
+    "./src/web.ts",
+    "./src/webCoach.ts"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --coverage",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "i18next": "^27.2.16"
+  },
+  "devDependencies": {
+    "@babel/parser": "^7.29.3",
+    "@tsconfig/node22": "^22",
+    "@types/node": "^22",
+    "@vitest/coverage-v8": "5.1.1",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.1"
+  }
+}

@@ -1,5 +1,5 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../../__tests__/test-utils";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -244,6 +244,7 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     await waitFor(() =>
       expect(getProgram.mock.calls.length).toBeGreaterThan(before),
     );
+    await settle();
   });
 
   it("a long sequence programme doesn't hide single workouts: they're their own read", async () => {

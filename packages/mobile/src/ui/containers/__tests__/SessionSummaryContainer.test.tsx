@@ -7,6 +7,7 @@
  */
 
 import { fireEvent, waitFor } from "@testing-library/react-native";
+import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import React from "react";
 import { Share } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -17,7 +18,7 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { SessionSummaryContainer } from "@/ui/containers/SessionSummaryContainer";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 
 const mockCaptureRef = jest.fn(
   async (_view: unknown, _options: unknown) => "file:///tmp/summary.png",
@@ -363,6 +364,21 @@ describe("SessionSummaryContainer", () => {
     expect(q.getByText("120 kg ★")).toBeTruthy();
   });
 
+  it("shows who trained on one phone (PER-254)", async () => {
+    mockUseLocalSearchParams.mockReturnValue({
+      rating: "7",
+      together: JSON.stringify({
+        self: "Bradley Evans",
+        names: ["Jo Hart", "Sam Patel"],
+        connection: "One phone",
+      }),
+    });
+    const storage = new InMemoryStorageAdapter();
+    seedActive(storage);
+    const q = await renderSummary(storage);
+    expect(q.getByText("With Jo Hart and Sam Patel")).toBeTruthy();
+  });
+
   it("shows the effort and who trained together from the rating screen's params", async () => {
     mockUseLocalSearchParams.mockReturnValue({
       rating: "8",
@@ -381,6 +397,31 @@ describe("SessionSummaryContainer", () => {
     expect(await q.findByText(/Hard 8\/10 · with Brad, Tom/)).toBeTruthy();
     fireEvent.press(q.getByTestId("workout-details-back"));
     expect(await q.findByTestId("session-summary-screen")).toBeTruthy();
+  });
+
+  it("draws the athlete's own face from their cached profile (PER-256)", async () => {
+    mockUseLocalSearchParams.mockReturnValue({
+      together: JSON.stringify({
+        self: "",
+        names: ["Brad"],
+        connection: "Online",
+      }),
+    });
+    const storage = new InMemoryStorageAdapter();
+    seedActive(storage);
+    storage.cacheProfilePage("user-1", {
+      ...PROFILE_PAGE_FIXTURE,
+      profile: {
+        ...PROFILE_PAGE_FIXTURE.profile,
+        fullName: "Zoe Quill",
+        avatarUrl: "https://x.test/z.jpg",
+      },
+    });
+    const q = await renderSummary(storage);
+    const photo = q.getByTestId("image");
+    expect(photo.props.source).toEqual({ uri: "https://x.test/z.jpg" });
+    fireEvent(photo, "error");
+    expect(q.getByText("Z")).toBeTruthy();
   });
 
   it.each([
@@ -439,7 +480,7 @@ describe("SessionSummaryContainer", () => {
   it("shares a picture of the page on screen, and the workout details as text", async () => {
     const share = jest
       .spyOn(Share, "share")
-      .mockResolvedValue({ action: "sharedAction" });
+      .mockResolvedValue({ action: "sharedAction", activityType: undefined });
     mockCaptureRef.mockClear();
     mockShareAsync.mockClear();
     const storage = new InMemoryStorageAdapter();
@@ -475,7 +516,7 @@ describe("SessionSummaryContainer", () => {
     expect(mockCaptureRef).toHaveBeenCalledTimes(2);
   });
 
-  it("renders nothing when no active session exists (race guard)", () => {
+  it("renders nothing when no active session exists (race guard)", async () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
 
@@ -486,6 +527,7 @@ describe("SessionSummaryContainer", () => {
     );
 
     expect(queryByTestId("session-summary-screen")).toBeNull();
+    await settle();
   });
 });
 

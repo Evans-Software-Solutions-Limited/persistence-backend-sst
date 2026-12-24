@@ -1,3 +1,4 @@
+import type { Language } from "@persistence/i18n";
 import type { DashboardPayload } from "@/domain/models/dashboard";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import type {
@@ -214,7 +215,11 @@ import type {
   RemoteRecap,
 } from "@/domain/models/trainingReads";
 import type { InvitePreview, MyCoaching } from "@/domain/models/myCoaching";
-import type { ChatChannel, ChatToken } from "@/domain/models/chat";
+import type {
+  ChatChannel,
+  ChatToken,
+  ChatTranslationAnswer,
+} from "@/domain/models/chat";
 import type {
   AthleteFormRequests,
   FormAnswerUpload,
@@ -461,8 +466,10 @@ export class InMemoryApiAdapter implements ApiPort {
         return w.visibility === "public" && w.createdBy !== "test-user";
       return true; // assigned: in-memory fake doesn't track assignments
     });
+    // The server's default page is 20 rows.
+    const from = params?.offset ?? 0;
     return this.mayFail<GetWorkoutsResult>({
-      workouts: filtered,
+      workouts: filtered.slice(from, from + (params?.limit ?? 20)),
       total: filtered.length,
       quota: type === "mine" ? this.workoutQuota : null,
     });
@@ -577,8 +584,15 @@ export class InMemoryApiAdapter implements ApiPort {
     return this.mayFail(undefined);
   }
 
-  async getSessions(_params?: PaginationParams) {
-    return this.mayFail(this.sessions);
+  async getSessions(
+    params?: PaginationParams & { status?: ApiSession["status"] },
+  ) {
+    const from = params?.offset ?? 0;
+    return this.mayFail(
+      this.sessions
+        .filter((s) => !params?.status || s.status === params.status)
+        .slice(from, from + (params?.limit ?? 20)),
+    );
   }
 
   async getSession(id: string) {
@@ -774,6 +788,7 @@ export class InMemoryApiAdapter implements ApiPort {
     filters?: ExerciseFilters,
     _offset?: number,
     _limit?: number,
+    _language?: Language,
   ): Promise<Result<PaginatedResult<Exercise>, ApiError>> {
     const filtered = filters
       ? filterExercises(this.exercises, filters)
@@ -4792,6 +4807,50 @@ export class InMemoryApiAdapter implements ApiPort {
   async getChatToken(): Promise<Result<ChatToken, ApiError>> {
     this.getChatTokenCalls += 1;
     return this.chatTokenResults.shift() ?? this.mayFail({ ...this.chatToken });
+  }
+
+  /** Answers for `retryChatTranslation`, in order; then a failure. */
+  public chatTranslationResults: Result<ChatTranslationAnswer, ApiError>[] = [];
+  public chatTranslationCalls: { channelId: string; messageId: string }[] = [];
+
+  async retryChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<ChatTranslationAnswer, ApiError>> {
+    this.chatTranslationCalls.push({ channelId, messageId });
+    return (
+      this.chatTranslationResults.shift() ??
+      fail({
+        kind: "api",
+        code: "server",
+        status: 502,
+        message: "We couldn't translate that message.",
+      })
+    );
+  }
+
+  /** Answers for `reportChatTranslation`, in order; then success. */
+  public chatTranslationReportResults: Result<void, ApiError>[] = [];
+  public chatTranslationReports: { channelId: string; messageId: string }[] =
+    [];
+
+  async reportChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<void, ApiError>> {
+    this.chatTranslationReports.push({ channelId, messageId });
+    return this.chatTranslationReportResults.shift() ?? ok(undefined);
+  }
+
+  /** Answers for `reportTranslation`, in order; then success. */
+  public translationReportResults: Result<void, ApiError>[] = [];
+  public translationReports: string[][] = [];
+
+  async reportTranslation(
+    ids: readonly string[],
+  ): Promise<Result<void, ApiError>> {
+    this.translationReports.push([...ids]);
+    return this.translationReportResults.shift() ?? ok(undefined);
   }
 
   public chatChannels: ChatChannel[] = [];

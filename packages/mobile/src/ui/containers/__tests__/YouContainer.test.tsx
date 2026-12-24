@@ -382,7 +382,6 @@ describe("YouContainer", () => {
     expect(p.coaches.map((c) => c.id)).toEqual(["r1", "r2"]);
     expect(p).not.toHaveProperty("pendingRequestCount");
     expect(p).not.toHaveProperty("myPendingCoachRequests");
-    expect(p.initials).toBe("BS");
   });
 
   it("PER-126: before coaching has ever been read (offline), lists the active relationships", async () => {
@@ -418,7 +417,7 @@ describe("YouContainer", () => {
     mockProbe.last!.onOpenCoach!("rel 1");
     expect(mockPush).toHaveBeenCalledWith(
       expect.stringMatching(
-        /^\/\(app\)\/\(tabs\)\/coach\?coachId=rel%201&nav=\d+$/,
+        /^\/\(app\)\/\(tabs\)\/train\?coachId=rel%201&nav=\d+$/,
       ),
     );
   });
@@ -618,13 +617,6 @@ describe("YouContainer", () => {
     } finally {
       jest.useRealTimers();
     }
-  });
-
-  it("falls back to the email initial until the profile resolves", async () => {
-    const { adapters } = makeAdapters();
-    renderYou(adapters);
-    await waitFor(() => expect(mockProbe.last).not.toBeNull());
-    expect(mockProbe.last?.initials).toBe("A");
   });
 
   it("regression: returning to You (focus) reflects a weigh-in logged from another tab", async () => {

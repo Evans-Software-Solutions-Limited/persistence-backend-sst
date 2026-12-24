@@ -3,6 +3,7 @@ import { Card } from "@/ui/components/foundation";
 import { toneTokens, type Tone } from "@/ui/components/foundation/tones";
 import { IconChevronR } from "@/ui/components/icons";
 import { CoachAttribution } from "./CoachAttribution";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ProgrammeCard> — the "ACTIVE PROGRAMME" block shared by the athlete Home
@@ -45,6 +46,7 @@ export function ProgrammeCard({
   onPress,
   testID,
 }: ProgrammeCardProps) {
+  const t = useT();
   const accentBase = toneTokens(accent).base;
   const isIndefinite = totalWeeks === null;
   const remaining = isIndefinite ? 0 : Math.max(totalWeeks - week, 0);
@@ -55,7 +57,9 @@ export function ProgrammeCard({
       radius={16}
       onPress={onPress}
       testID={testID}
-      accessibilityLabel={`Active programme: ${programName}`}
+      accessibilityLabel={t("coachTools:programme.activeNamed", {
+        name: programName,
+      })}
       style={{ borderLeftWidth: 3, borderLeftColor: accentBase }}
     >
       {/* Header: eyebrow + name, optional chevron. */}
@@ -75,7 +79,7 @@ export function ProgrammeCard({
             color="$text3"
             marginBottom={4}
           >
-            Active programme
+            {t("coachTools:programme.active")}
           </Text>
           <Text
             fontFamily="$display"
@@ -99,12 +103,12 @@ export function ProgrammeCard({
       >
         <Text fontFamily="$mono" fontSize={12} color="$text2">
           {isIndefinite
-            ? `Week ${week} · Ongoing`
-            : `Week ${week} / ${totalWeeks}`}
+            ? t("coachTools:programme.weekOngoing", { week })
+            : t("coachTools:programme.weekSlash", { week, total: totalWeeks })}
         </Text>
         {!isIndefinite && remaining > 0 ? (
           <Text fontFamily="$mono" fontSize={12} color="$text3">
-            {`· ${remaining} week${remaining === 1 ? "" : "s"} remaining`}
+            {t("coachTools:programme.weeksLeft", { count: remaining })}
           </Text>
         ) : null}
       </View>
@@ -135,7 +139,10 @@ export function ProgrammeCard({
           marginTop={isIndefinite ? 10 : 12}
           testID={testID ? `${testID}-coach` : undefined}
         >
-          <CoachAttribution name={coachName} label="Assigned by Coach" />
+          <CoachAttribution
+            name={coachName}
+            label={t("coachTools:programme.assignedByCoach")}
+          />
         </View>
       ) : null}
     </Card>

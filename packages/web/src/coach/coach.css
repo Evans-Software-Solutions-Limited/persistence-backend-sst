@@ -136,6 +136,82 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The rail footer's menu (canvas W2, PER-246). */
+.coach-account {
+  position: relative;
+}
+button.coach-me {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.coach-account-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  box-sizing: border-box;
+  width: 240px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: #1a1d29;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+.coach-account-menu [role^="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #f4f4f8;
+  font: 600 14px/1 var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+.coach-account-menu [role^="menuitem"]:is(:hover, :focus-visible) {
+  background: rgba(255, 255, 255, 0.06);
+}
+.coach-account-menu [aria-checked="true"] {
+  background: rgba(167, 139, 250, 0.12);
+}
+.coach-account-menu small {
+  margin-left: auto;
+  color: #8a8a98;
+  font: 400 12px/1 var(--font);
+}
+.coach-account-menu .ic {
+  color: #a78bfa;
+}
+.coach-account-menu .danger {
+  color: #f87171;
+}
+.coach-account-menu .heading {
+  padding: 8px 10px 6px;
+  color: #8a8a98;
+  font: 600 10.5px/14px var(--font);
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+.coach-account-menu .error {
+  margin: 4px 10px;
+  color: #f87171;
+  font: 400 12px/17px var(--font);
+}
+.coach-account-menu hr {
+  margin: 6px 4px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
 .coach-main {
   flex: 1;
   min-width: 0;
@@ -161,7 +237,8 @@
     padding: 0 10px;
   }
   .coach-rail .spacer,
-  .coach-me {
+  .coach-me,
+  .coach-account {
     display: none;
   }
   .coach-main {
@@ -1510,6 +1587,64 @@ input.pick {
   display: flex;
   gap: 12px;
 }
+/* PER-246 (W1): the quiet line under a translated message. */
+.persistence-coach .chat-translation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font: 500 11.5px/16px var(--font);
+  color: var(--muted);
+}
+/* The same line under a client's answer or note: no hairline of its own. */
+.persistence-coach .chat-translation.under {
+  grid-column: 1 / -1;
+  padding: 2px 0 0;
+  border-top: 0;
+}
+.persistence-coach .chat-translation.under.end {
+  justify-content: flex-end;
+  padding-bottom: 4px;
+}
+/* The comparison grid's row gap is meant for its columns. */
+.persistence-coach .cmp > .chat-translation {
+  margin-top: -12px;
+}
+/* Takes over the rule from the row above it. */
+.persistence-coach .chat-week .kv.translated {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.persistence-coach .chat-translation.under.ruled {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-3);
+}
+.persistence-coach .chat-translation .dot {
+  opacity: 0.5;
+}
+.persistence-coach .chat-translation button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: #22d3ee;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* A 44px touch target without a taller line. */
+.persistence-coach .chat-translation button::after {
+  content: "";
+  position: absolute;
+  inset: -14px -8px;
+}
+.persistence-coach .chat-translation button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .persistence-coach .chat-time {
   font-size: 10px;
   opacity: 0.65;
@@ -2463,4 +2598,35 @@ input.pick {
 }
 .invited-ready .row > .ic:last-child {
   color: var(--faint);
+}
+
+/* German labels are longer than English ones. These rules are off in English (PER-246). */
+@media (max-width: 640px) {
+  :root:not(:lang(en)) .persistence-coach header {
+    flex-wrap: wrap;
+  }
+  :root:not(:lang(en)) .persistence-coach .btn {
+    white-space: normal;
+  }
+  :root:not(:lang(en)) .persistence-coach .btn.sm,
+  :root:not(:lang(en)) .persistence-coach .btn.xs {
+    padding: 0 10px;
+  }
+  :root:not(:lang(en)) .persistence-coach .cal-tabs [role="tab"] {
+    padding: 0 6px;
+  }
+  :root:not(:lang(en))
+    .persistence-coach
+    .cal-tabs
+    [role="tab"][aria-selected="true"] {
+    font-size: 24px;
+  }
+}
+/* Keeps a table's hidden heading words inside its own sideways scroll. */
+:root:not(:lang(en)) .persistence-coach th {
+  position: relative;
+}
+:root:not(:lang(en)) .persistence-coach .tr-head,
+:root:not(:lang(en)) .persistence-coach .tr-row {
+  gap: 4px;
 }

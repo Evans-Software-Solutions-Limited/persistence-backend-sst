@@ -1,4 +1,6 @@
-import { Pressable, ScrollView } from "react-native";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
+import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
@@ -8,13 +10,13 @@ import type {
 } from "@/domain/services/nutritionPlans.service";
 import { Btn } from "@/ui/components/foundation";
 import {
-  BackLink,
   EditedElsewhere,
   EyebrowHead,
   Note,
 } from "@/ui/presenters/coachForms/kit";
 import { PlanTargetSummaryPresenter } from "@/ui/presenters/fuel/plans/PlanTargetSummaryPresenter";
 import { MoreButton } from "./CoachMealPlansLibraryPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 export type PlanViewItem = {
   id: string;
@@ -63,45 +65,33 @@ export type CoachPlanViewProps = {
  * reading the safe-area insets.
  */
 export function CoachPlanViewPresenter(p: CoachPlanViewProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-plan-view">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        paddingHorizontal={20}
-        gap={8}
-      >
-        <View flex={1}>
-          <BackLink
-            label="Library"
-            onPress={p.onBack}
-            testID="coach-plan-view-back"
+    <ScreenShell
+      template="pushed"
+      title={t("coach:plans.mealPlan")}
+      onBack={p.onBack}
+      backLabel={t("coach:plans.backToLibrary")}
+      backTestID="coach-plan-view-back"
+      action={
+        <>
+          <HeaderTextButton
+            label={t("coach:schedule.edit")}
+            accessibilityLabel={t("coach:plans.edit", { name: p.name })}
+            tone="trainer"
+            onPress={p.onEdit}
+            testID="coach-plan-view-edit"
           />
-        </View>
-        <Pressable
-          onPress={p.onEdit}
-          accessibilityRole="button"
-          accessibilityLabel={`Edit ${p.name}`}
-          hitSlop={6}
-          testID="coach-plan-view-edit"
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <Text
-            fontFamily="$body"
-            fontWeight="600"
-            fontSize={15}
-            color="#A78BFA"
-          >
-            Edit
-          </Text>
-        </Pressable>
-        <MoreButton
-          label={`More actions for ${p.name}`}
-          onPress={p.onMore}
-          testID="coach-plan-view-more"
-        />
-      </View>
+          <MoreButton
+            label={t("coach:plans.moreActions", { name: p.name })}
+            onPress={p.onMore}
+            testID="coach-plan-view-more"
+          />
+        </>
+      }
+      testID="coach-plan-view"
+    >
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
         testID="coach-plan-view-scroll"
@@ -133,7 +123,9 @@ export function CoachPlanViewPresenter(p: CoachPlanViewProps) {
           />
         </View>
         <View marginTop={16}>
-          <EyebrowHead title={`Meals · ${p.meals.length}`} />
+          <EyebrowHead
+            title={t("coach:plans.mealsCount", { number: p.meals.length })}
+          />
         </View>
         <View marginTop={8} gap={10}>
           {p.meals.map((m) => (
@@ -167,7 +159,7 @@ export function CoachPlanViewPresenter(p: CoachPlanViewProps) {
                   color="$text3"
                   marginTop={6}
                 >
-                  Nothing yet
+                  {t("coach:plans.nothingYet")}
                 </Text>
               ) : (
                 m.items.map((it) => (
@@ -224,7 +216,7 @@ export function CoachPlanViewPresenter(p: CoachPlanViewProps) {
           onPress={p.onAssign}
           testID="coach-plan-view-assign"
         >
-          Assign to a client
+          {t("coach:plans.assign")}
         </Btn>
         {p.assignNote ? (
           <Text
@@ -239,6 +231,6 @@ export function CoachPlanViewPresenter(p: CoachPlanViewProps) {
           </Text>
         ) : null}
       </View>
-    </View>
+    </ScreenShell>
   );
 }

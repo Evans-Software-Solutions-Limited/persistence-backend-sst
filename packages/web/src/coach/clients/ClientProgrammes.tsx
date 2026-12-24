@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { useT } from "@/lib/useT";
 import type { CoachClientAssignment, ProgramSummary } from "../library/types";
 import { IconChevronDown } from "../ui/icons";
 import { Dialog, Notice } from "../ui/parts";
@@ -34,11 +35,12 @@ export interface ClientProgrammesViewProps {
 
 /** "Programmes" as a plain section: loading, failed or none yet. */
 function ProgrammesSection({ children }: { children: ReactNode }) {
+  const t = useT();
   const headingId = useId();
   return (
     <section className="sec-block" aria-labelledby={headingId}>
       <h2 id={headingId} className="st" style={{ margin: 0 }}>
-        Programmes
+        {t("webCoach:say.programmes")}
       </h2>
       {children}
     </section>
@@ -56,6 +58,7 @@ function ProgrammeBlock({
   exerciseCounts: ReadonlyMap<string, number>;
   prWorkouts: ReadonlySet<string>;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(initiallyOpen);
   const listId = useId();
   return (
@@ -92,7 +95,11 @@ function ProgrammeBlock({
             <li key={w.key} className="cp-row">
               <span className="n">
                 {w.name}
-                {prWorkouts.has(w.name) && <span className="pl gold">PR</span>}
+                {prWorkouts.has(w.name) && (
+                  <span className="pl gold">
+                    {t("webCoach:clientProgrammes.pr")}
+                  </span>
+                )}
               </span>
               {line && (
                 <span className="s" data-next={w.state === "next" || undefined}>
@@ -111,12 +118,13 @@ const NO_COUNTS: ReadonlyMap<string, number> = new Map();
 const NO_PRS: ReadonlySet<string> = new Set();
 
 export function ClientProgrammesView(p: ClientProgrammesViewProps) {
+  const t = useT();
   if (p.status === "loading")
     return (
       <div data-slot="programmes">
         <ProgrammesSection>
           <p className="sub" role="status" style={{ margin: "4px 0 8px" }}>
-            Loading programmes…
+            {t("webCoach:clientProgrammes.loading")}
           </p>
         </ProgrammesSection>
       </div>
@@ -130,10 +138,10 @@ export function ClientProgrammesView(p: ClientProgrammesViewProps) {
           </p>
           <Notice tone="error">
             <span style={{ flex: 1 }}>
-              We couldn’t load the programme order.
+              {t("webCoach:clientProgrammes.orderFailed")}
             </span>
             <button type="button" className="btn xs ghost" onClick={p.onRetry}>
-              Try again
+              {t("common:tryAgain")}
             </button>
           </Notice>
         </ProgrammesSection>
@@ -144,10 +152,10 @@ export function ClientProgrammesView(p: ClientProgrammesViewProps) {
       {p.programmes.length === 0 && (
         <ProgrammesSection>
           <p className="sub" style={{ margin: "4px 0 0" }}>
-            No programme yet.
+            {t("webCoach:clientProgrammes.none")}
           </p>
           <button type="button" className="lk" onClick={p.onAssign}>
-            Assign a programme
+            {t("webCoach:clientProgrammes.assignOne")}
           </button>
         </ProgrammesSection>
       )}
@@ -166,16 +174,17 @@ export function ClientProgrammesView(p: ClientProgrammesViewProps) {
 }
 
 function SingleWorkouts({ singles }: { singles: CoachClientAssignment[] }) {
+  const t = useT();
   const headingId = useId();
   return (
     <section className="sec-block" aria-labelledby={headingId}>
       <h2 id={headingId} className="st" style={{ margin: 0 }}>
-        Single workouts
+        {t("webCoach:clientProgrammes.singles")}
       </h2>
       <ul className="cp-list">
         {singles.map((a) => (
           <li key={a.assignmentId} className="cp-row">
-            <span className="n">{a.name ?? "Workout"}</span>
+            <span className="n">{a.name ?? t("webCoach:say.workout")}</span>
             <span className="s">{singleWorkoutMeta(a)}</span>
           </li>
         ))}
@@ -203,10 +212,14 @@ export function PickProgrammeDialog({
   onNext: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
-    <Dialog title="Assign programme" onClose={onClose}>
+    <Dialog
+      title={t("webCoach:clientProgrammes.assignTitle")}
+      onClose={onClose}
+    >
       <span className="sub" style={{ marginTop: -8 }}>
-        For {clientFirst}. It runs in order with Next. No start date.
+        {t("webCoach:clientProgrammes.assignFor", { name: clientFirst })}
       </span>
       <form
         onSubmit={(e) => {
@@ -216,17 +229,17 @@ export function PickProgrammeDialog({
         style={{ display: "flex", flexDirection: "column", gap: 12 }}
       >
         <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
-          <legend className="fl">Programme</legend>
+          <legend className="fl">{t("webCoach:say.programme")}</legend>
           <div
             className="lib-dlg-list"
             role="radiogroup"
-            aria-label="Programme"
+            aria-label={t("webCoach:say.programme")}
           >
             {programmes === null ? (
-              <p className="sub">Loading…</p>
+              <p className="sub">{t("common:loadingEllipsis")}</p>
             ) : programmes.length === 0 ? (
               <p className="hint">
-                No programmes with workouts yet. Build one in Library.
+                {t("webCoach:clientProgrammes.noneWithWorkouts")}
               </p>
             ) : (
               programmes.map((prog) => (
@@ -243,9 +256,14 @@ export function PickProgrammeDialog({
                     <span className="n">{prog.name}</span>
                     <span className="s">
                       {prog.durationWeeks === null
-                        ? "Ongoing"
-                        : `${prog.durationWeeks} wk`}{" "}
-                      · {prog.daysPerWeek} a week
+                        ? t("webCoach:say.ongoing")
+                        : t("webCoach:clientProgrammes.weeksShort", {
+                            count: prog.durationWeeks,
+                          })}{" "}
+                      ·{" "}
+                      {t("webCoach:clientProgrammes.perWeek", {
+                        count: prog.daysPerWeek,
+                      })}
                     </span>
                   </span>
                 </label>
@@ -260,10 +278,10 @@ export function PickProgrammeDialog({
         </fieldset>
         <div className="footer-bar">
           <button type="button" className="btn ghost sm" onClick={onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button type="submit" className="btn v sm">
-            Next
+            {t("webCoach:say.next")}
           </button>
         </div>
       </form>

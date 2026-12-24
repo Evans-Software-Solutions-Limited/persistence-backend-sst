@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
@@ -7,6 +8,7 @@ import { Btn } from "@/ui/components/foundation/Btn";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { useEditNutritionTargetsSheet } from "@/state/edit-nutrition-targets-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import type { SetTargetsInput } from "@/domain/models/nutrition";
 import {
   ACTIVITY_LEVELS,
@@ -27,6 +29,10 @@ import {
   type VolumeUnit,
   type WeightUnit,
 } from "@/shared/utils";
+import { plainNumber } from "@/shared/utils/locale";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <EditNutritionTargetsSheet> — the coach sets a client's daily kcal + macros
@@ -57,10 +63,8 @@ type Mode = "manual" | "calculator";
 
 /** Parse a non-negative integer from a text field, or null when blank/invalid. */
 export function parseTargetField(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (trimmed === "") return null;
-  if (!/^\d+$/.test(trimmed)) return null;
-  return Number.parseInt(trimmed, 10);
+  const n = parseTypedNumber(raw);
+  return n !== null && n >= 0 && Number.isInteger(n) ? n : null;
 }
 
 /**
@@ -69,10 +73,8 @@ export function parseTargetField(raw: string): number | null {
  * target fields these accept a decimal. Null on blank/invalid/≤0.
  */
 export function parseBodyStat(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
-  const n = Number.parseFloat(trimmed);
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const n = parseTypedNumber(raw);
+  return n !== null && n > 0 ? n : null;
 }
 
 /**
@@ -100,10 +102,8 @@ export function weightKgFromInput(
  */
 export function parseWaterInput(raw: string, unit: VolumeUnit): number | null {
   if (unit === "cups") return parseTargetField(raw);
-  const trimmed = raw.trim();
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
-  const litres = Number.parseFloat(trimmed);
-  if (!Number.isFinite(litres) || litres < 0) return null;
+  const litres = parseTypedNumber(raw);
+  if (litres === null || litres < 0) return null;
   return litresToCups(litres);
 }
 
@@ -128,16 +128,63 @@ const FIELDS: {
   label: string;
   unit: string;
 }[] = [
-  { key: "dailyKcal", label: "Calories", unit: "kcal / day" },
-  { key: "proteinG", label: "Protein", unit: "g / day" },
-  { key: "carbsG", label: "Carbs", unit: "g / day" },
-  { key: "fatG", label: "Fat", unit: "g / day" },
+  {
+    key: "dailyKcal",
+    get label() {
+      return t("coach:words.calories");
+    },
+    get unit() {
+      return t("coach:targets.kcalUnit");
+    },
+  },
+  {
+    key: "proteinG",
+    get label() {
+      return t("coach:targets.protein");
+    },
+    get unit() {
+      return t("coach:targets.gramsUnit");
+    },
+  },
+  {
+    key: "carbsG",
+    get label() {
+      return t("coach:targets.carbs");
+    },
+    get unit() {
+      return t("coach:targets.gramsUnit");
+    },
+  },
+  {
+    key: "fatG",
+    get label() {
+      return t("coach:targets.fat");
+    },
+    get unit() {
+      return t("coach:targets.gramsUnit");
+    },
+  },
 ];
 
 const SEX_OPTIONS: { id: Sex; label: string }[] = [
-  { id: "male", label: "Male" },
-  { id: "female", label: "Female" },
-  { id: "other", label: "Other" },
+  {
+    id: "male",
+    get label() {
+      return t("coach:targets.male");
+    },
+  },
+  {
+    id: "female",
+    get label() {
+      return t("coach:targets.female");
+    },
+  },
+  {
+    id: "other",
+    get label() {
+      return t("coach:targets.other");
+    },
+  },
 ];
 
 /** Goal-slider stops rendered as chips (cut ↔ bulk). The values line up with
@@ -148,8 +195,18 @@ const MACRO_MODE_OPTIONS: {
   id: Exclude<MacroPresetMode, "custom">;
   label: string;
 }[] = [
-  { id: "recommended", label: "Recommended" },
-  ...MACRO_PRESETS.map((p) => ({ id: p.id, label: p.label })),
+  {
+    id: "recommended",
+    get label() {
+      return t("coach:targets.recommended");
+    },
+  },
+  ...MACRO_PRESETS.map((p) => ({
+    id: p.id,
+    get label() {
+      return p.label;
+    },
+  })),
 ];
 
 const INPUT_STYLE = {
@@ -226,11 +283,13 @@ function Chip({
 }
 
 export function EditNutritionTargetsSheet() {
+  const t = useT();
   const open = useEditNutritionTargetsSheet((s) => s.open);
   const clientId = useEditNutritionTargetsSheet((s) => s.clientId);
   const initial = useEditNutritionTargetsSheet((s) => s.initial);
   const onSaved = useEditNutritionTargetsSheet((s) => s.onSaved);
   const closeSheet = useEditNutritionTargetsSheet((s) => s.closeSheet);
+  const startSave = useCloseAfterSave(open, closeSheet);
   // The CLIENT's preferred display unit for the water field (device-QA
   // follow-up) — default litres, cups only for an explicitly-imperial client.
   const volumeUnit = useEditNutritionTargetsSheet((s) => s.volumeUnit);
@@ -262,7 +321,22 @@ export function EditNutritionTargetsSheet() {
   const [macroMode, setMacroMode] =
     useState<Exclude<MacroPresetMode, "custom">>("recommended");
 
-  const [error, setError] = useState<string | null>(null);
+  // An open field is written again when the language changes.
+  useRewriteNumbers((again) => {
+    for (const rewrite of [
+      setDailyKcal,
+      setProteinG,
+      setCarbsG,
+      setFatG,
+      setWaterText,
+      setAgeText,
+      setHeightText,
+      setWeightText,
+    ])
+      rewrite(again);
+  });
+
+  const [failed, setFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const values: Record<(typeof FIELDS)[number]["key"], string> = {
@@ -281,12 +355,12 @@ export function EditNutritionTargetsSheet() {
   // Seed from the aggregate's module d when the sheet opens; reset on close.
   useEffect(() => {
     if (!open) {
-      setError(null);
+      setFailed(false);
       setSubmitting(false);
       return;
     }
     const asText = (n: number | null | undefined) =>
-      n == null ? "" : String(n);
+      n == null ? "" : plainNumber(n);
     setMode("manual");
     setDailyKcal(asText(initial?.dailyKcal));
     setProteinG(asText(initial?.proteinG));
@@ -302,7 +376,7 @@ export function EditNutritionTargetsSheet() {
     setActivityId(DEFAULT_ACTIVITY_ID);
     setGoal(0);
     setMacroMode("recommended");
-    setError(null);
+    setFailed(false);
     setSubmitting(false);
   }, [open, initial, volumeUnit]);
 
@@ -377,23 +451,24 @@ export function EditNutritionTargetsSheet() {
 
   const handleSave = useCallback(async () => {
     if (!canSave || clientId === null || activePayload === null) return;
-    setError(null);
+    setFailed(false);
     setSubmitting(true);
+    const save = startSave();
     const result = await api.setClientNutritionTarget(clientId, activePayload);
     setSubmitting(false);
     if (result.ok) {
       onSaved?.();
-      closeSheet();
+      save.close();
       return;
     }
-    setError("Couldn't save the targets. Please try again.");
-  }, [api, canSave, clientId, activePayload, onSaved, closeSheet]);
+    setFailed(true);
+  }, [api, canSave, clientId, activePayload, onSaved, startSave]);
 
   return (
     <BottomSheet
       visible={open}
       onClose={closeSheet}
-      title="Edit targets"
+      title={t("coach:targets.title")}
       accent="trainer"
       height="tall"
     >
@@ -402,7 +477,7 @@ export function EditNutritionTargetsSheet() {
         <View flexDirection="row" gap={8}>
           <View flex={1}>
             <Chip
-              label="Manual"
+              label={t("coach:targets.manual")}
               selected={mode === "manual"}
               onPress={() => setMode("manual")}
               testID="edit-nutrition-mode-manual"
@@ -410,7 +485,7 @@ export function EditNutritionTargetsSheet() {
           </View>
           <View flex={1}>
             <Chip
-              label="Calculator"
+              label={t("coach:targets.calculator")}
               selected={mode === "calculator"}
               onPress={() => setMode("calculator")}
               testID="edit-nutrition-mode-calculator"
@@ -436,7 +511,13 @@ export function EditNutritionTargetsSheet() {
               </View>
             ))}
             <View gap={8}>
-              <SectionLabel>{`Water · ${isCups ? "cups / day" : "L / day"}`}</SectionLabel>
+              <SectionLabel>
+                {t(
+                  isCups
+                    ? "coach:targets.waterCups"
+                    : "coach:targets.waterLitres",
+                )}
+              </SectionLabel>
               <TextInput
                 value={waterText}
                 onChangeText={setWaterText}
@@ -453,7 +534,7 @@ export function EditNutritionTargetsSheet() {
           <View gap={16} testID="edit-nutrition-calculator">
             {/* Sex */}
             <View gap={8}>
-              <SectionLabel>Sex</SectionLabel>
+              <SectionLabel>{t("coach:targets.sex")}</SectionLabel>
               <View flexDirection="row" gap={8}>
                 {SEX_OPTIONS.map((o) => (
                   <View key={o.id} flex={1}>
@@ -471,7 +552,7 @@ export function EditNutritionTargetsSheet() {
             {/* Age / Height / Weight */}
             <View flexDirection="row" gap={8}>
               <View flex={1} gap={8}>
-                <SectionLabel>Age · yrs</SectionLabel>
+                <SectionLabel>{t("coach:targets.age")}</SectionLabel>
                 <TextInput
                   value={ageText}
                   onChangeText={setAgeText}
@@ -484,7 +565,7 @@ export function EditNutritionTargetsSheet() {
                 />
               </View>
               <View flex={1} gap={8}>
-                <SectionLabel>Height · cm</SectionLabel>
+                <SectionLabel>{t("coach:targets.height")}</SectionLabel>
                 <TextInput
                   value={heightText}
                   onChangeText={setHeightText}
@@ -497,7 +578,9 @@ export function EditNutritionTargetsSheet() {
                 />
               </View>
               <View flex={1} gap={8}>
-                <SectionLabel>{`Weight · ${weightUnit}`}</SectionLabel>
+                <SectionLabel>
+                  {t("coach:targets.weight", { unit: weightUnit })}
+                </SectionLabel>
                 <TextInput
                   value={weightText}
                   onChangeText={setWeightText}
@@ -513,7 +596,7 @@ export function EditNutritionTargetsSheet() {
 
             {/* Activity */}
             <View gap={8}>
-              <SectionLabel>Activity</SectionLabel>
+              <SectionLabel>{t("coach:targets.activity")}</SectionLabel>
               <View flexDirection="row" flexWrap="wrap" gap={8}>
                 {ACTIVITY_LEVELS.map((a) => (
                   <Chip
@@ -530,7 +613,7 @@ export function EditNutritionTargetsSheet() {
 
             {/* Goal */}
             <View gap={8}>
-              <SectionLabel>Goal</SectionLabel>
+              <SectionLabel>{t("coach:targets.goal")}</SectionLabel>
               <View flexDirection="row" flexWrap="wrap" gap={8}>
                 {GOAL_OPTIONS.map((g) => (
                   <Chip
@@ -546,7 +629,7 @@ export function EditNutritionTargetsSheet() {
 
             {/* Macro split */}
             <View gap={8}>
-              <SectionLabel>Macro split</SectionLabel>
+              <SectionLabel>{t("coach:targets.split")}</SectionLabel>
               <View flexDirection="row" flexWrap="wrap" gap={8}>
                 {MACRO_MODE_OPTIONS.map((m) => (
                   <Chip
@@ -578,16 +661,22 @@ export function EditNutritionTargetsSheet() {
                   color="$text"
                   testID="edit-calc-preview-kcal"
                 >
-                  {preview.kcal} kcal / day
+                  {preview.kcal}
+                  {t("coach:targets.kcalPerDay")}
                 </Text>
                 <Text fontFamily="$body" fontSize={13} color="$text2">
-                  P {preview.macroGrams.proteinG}g · C{" "}
-                  {preview.macroGrams.carbsG}g · F {preview.macroGrams.fatG}g
+                  {t("coach:targets.macros", {
+                    protein: preview.macroGrams.proteinG,
+                    carbs: preview.macroGrams.carbsG,
+                    fat: preview.macroGrams.fatG,
+                  })}
                 </Text>
                 {preview.tdee !== null ? (
                   <Text fontFamily="$body" fontSize={11} color="$text3">
-                    {goalLabel(goal).name} · maintenance ~
-                    {Math.round(preview.tdee)} kcal
+                    {t("coach:targets.maintenance", {
+                      goal: goalLabel(goal).name,
+                      kcal: Math.round(preview.tdee),
+                    })}
                   </Text>
                 ) : null}
               </View>
@@ -598,14 +687,19 @@ export function EditNutritionTargetsSheet() {
                 color="$text3"
                 testID="edit-calc-incomplete"
               >
-                Add the client’s sex, age, height and weight to calculate their
-                targets.
+                {t("coach:targets.incomplete")}
               </Text>
             )}
 
             {/* Water — not part of the TDEE calculation. */}
             <View gap={8}>
-              <SectionLabel>{`Water · ${isCups ? "cups / day" : "L / day"}`}</SectionLabel>
+              <SectionLabel>
+                {t(
+                  isCups
+                    ? "coach:targets.waterCups"
+                    : "coach:targets.waterLitres",
+                )}
+              </SectionLabel>
               <TextInput
                 value={waterText}
                 onChangeText={setWaterText}
@@ -620,14 +714,14 @@ export function EditNutritionTargetsSheet() {
           </View>
         )}
 
-        {error ? (
+        {failed ? (
           <Text
             fontFamily="$body"
             fontSize={13}
             color="$error"
             testID="edit-nutrition-targets-error"
           >
-            {error}
+            {t("coach:targets.failed")}
           </Text>
         ) : null}
 
@@ -638,7 +732,7 @@ export function EditNutritionTargetsSheet() {
           onPress={handleSave}
           testID="edit-nutrition-targets-submit"
         >
-          {submitting ? "Saving…" : "Save targets"}
+          {submitting ? t("coach:quickEdit.saving") : t("coach:targets.save")}
         </Btn>
       </View>
     </BottomSheet>

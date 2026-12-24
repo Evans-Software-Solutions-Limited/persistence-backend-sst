@@ -6,6 +6,7 @@ import type { StreakRepository } from "../repositories/streakRepository";
 import type { NutritionEntryRepository } from "../repositories/nutritionEntryRepository";
 import type { NutritionTargetRepository } from "../repositories/nutritionTargetRepository";
 import type { SleepRepository } from "../repositories/sleepRepository";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
 import { buildRings } from "./rings";
 import { DEFAULT_GOAL_ACTIVE_KCAL, DEFAULT_GOAL_STEPS } from "./loadRings";
 import { weekStartISO } from "./window";
@@ -43,6 +44,7 @@ export async function loadHome(
   ctx: HomeRepositories,
   userId: string,
   now: Date = new Date(),
+  language: Language = DEFAULT_LANGUAGE,
 ) {
   const tz = await ctx.VolumeRepository.getUserTimezone(userId);
 
@@ -114,7 +116,12 @@ export async function loadHome(
       thisWeekEnd,
     ),
     ctx.HomeReadRepository.getActiveWorkoutStreakCount(userId),
-    ctx.HomeReadRepository.getRecentPRs(userId, RECENT_PR_LIMIT),
+    ctx.HomeReadRepository.getRecentPRs(
+      userId,
+      RECENT_PR_LIMIT,
+      undefined,
+      language,
+    ),
     ctx.HabitRepository.list(userId, { windowDays: 7 }),
     // BRIEF-7 QA-1..QA-4: Gym (count) + Calories (within_tolerance) never
     // write a habit_completions row, so their grid tile is DERIVED straight

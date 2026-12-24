@@ -21,15 +21,14 @@ import { WorkoutRatingPresenter } from "../WorkoutRatingPresenter";
 const noop = () => undefined;
 
 describe("WorkoutRatingPresenter — Phase 3a port", () => {
-  it("renders the legacy '← Back' text glyph (no chevron icon)", () => {
-    const { getByTestId, getByText } = renderWithTheme(
-      <WorkoutRatingPresenter onSubmit={noop} onBack={noop} />,
+  it("titles the page and goes back from the shared header (PER-242)", () => {
+    const onBack = jest.fn();
+    const { getByLabelText, getByRole } = renderWithTheme(
+      <WorkoutRatingPresenter onSubmit={noop} onBack={onBack} />,
     );
-    const back = getByTestId("workout-rating-back");
-    expect(back).toBeTruthy();
-    // Literal legacy string — guards against drift back to a chevron
-    // icon variant.
-    expect(getByText("← Back")).toBeTruthy();
+    expect(getByRole("header", { name: "Save your workout" })).toBeTruthy();
+    fireEvent.press(getByLabelText("Back to active session"));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("difficulty band 3-4 paints the info colour, not the brand primary (legacy parity)", () => {

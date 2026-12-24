@@ -3,6 +3,7 @@
  * library grouping, rule and due/reminder wording, the C3.3b Check-ins rows,
  * answer formatting, and the C10b editor's question rules.
  */
+import { currentLanguage, formatNumber, t } from "@persistence/i18n";
 import {
   MAX_DUE_HOURS,
   MAX_REMINDER_HOURS,
@@ -21,43 +22,47 @@ import {
   type QuestionType,
   type RuleFields,
 } from "@/domain/models/coachForms";
+import type { CoachTextTranslation } from "@/domain/models/coachText";
 
 // ── Days and times ───────────────────────────────────────────────────────────
 
-export const WEEKDAYS_SHORT = [
-  "Mon",
-  "Tue",
-  "Wed",
-  "Thu",
-  "Fri",
-  "Sat",
-  "Sun",
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+const MONTHS = [
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
 ] as const;
-export const WEEKDAYS_LONG = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-] as const;
-/** Canvas day chips (C10h/C10j). */
-export const DAY_CHIPS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const;
-const MONTHS_SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+
+/** A list whose items are read when used, so they follow the language. */
+function liveList(items: readonly (() => string)[]): readonly string[] {
+  const list: string[] = [];
+  items.forEach((get, i) =>
+    Object.defineProperty(list, i, { get, enumerable: true }),
+  );
+  return Object.freeze(list);
+}
+
+/** "Mon" … "Sun". */
+export const WEEKDAYS_SHORT = liveList(
+  DAYS.map((d) => () => t(`coachTools:days.short.${d}`)),
+);
+/** "Monday" … "Sunday". */
+export const WEEKDAYS_LONG = liveList(
+  DAYS.map((d) => () => t(`coachTools:days.long.${d}`)),
+);
+/** Canvas day chips (C10h/C10j): "Mo" … "Su". */
+export const DAY_CHIPS = liveList(
+  DAYS.map((d) => () => t(`coachTools:days.chip.${d}`)),
+);
 
 const DAY_MINUTES = 24 * 60;
 const WEEK_MINUTES = 7 * DAY_MINUTES;
@@ -82,11 +87,19 @@ function isoWeekday(d: Date): number {
   return ((d.getDay() + 6) % 7) + 1;
 }
 
+/** "26 Oct" ("26. Okt."). */
+export function dayAndMonth(d: Date): string {
+  return t("coachTools:days.dayMonth", {
+    day: d.getDate(),
+    month: t(`coachTools:months.${MONTHS[d.getMonth()]!}`),
+  });
+}
+
 /** "26 Oct", with the year when it isn't this year. */
 export function dayMonth(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const base = `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+  const base = dayAndMonth(d);
   return d.getFullYear() === now.getFullYear()
     ? base
     : `${base} ${d.getFullYear()}`;
@@ -96,7 +109,10 @@ export function dayMonth(iso: string, now: Date = new Date()): string {
 export function shortDate(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return `${WEEKDAYS_SHORT[isoWeekday(d) - 1]} ${dayMonth(iso, now)}`;
+  return t("coachTools:days.weekdayDate", {
+    weekday: WEEKDAYS_SHORT[isoWeekday(d) - 1],
+    date: dayMonth(iso, now),
+  });
 }
 
 /** "Sat" within the last week (C10g "Sent Sat"), else "4 Aug". */
@@ -105,7 +121,8 @@ export function recentDay(iso: string, now: Date = new Date()): string {
   if (Number.isNaN(d.getTime())) return "";
   const days = (now.getTime() - d.getTime()) / 86_400_000;
   if (days >= 0 && days < 6) {
-    if (d.toDateString() === now.toDateString()) return "today";
+    if (d.toDateString() === now.toDateString())
+      return t("coachTools:days.today");
     return WEEKDAYS_SHORT[isoWeekday(d) - 1]!;
   }
   return dayMonth(iso, now);
@@ -183,8 +200,10 @@ export function hoursFromMoment(
 
 /** "N hours after it's sent" / "N days after it's sent" (join/once/end). */
 export function hoursAfterLabel(hours: number): string {
-  if (hours % 24 === 0) return `${plural(hours / 24, "day")} after it's sent`;
-  return `${plural(hours, "hour")} after it's sent`;
+  if (hours % 24 === 0) {
+    return t("coachTools:rule.daysAfter", { count: hours / 24 });
+  }
+  return t("coachTools:rule.hoursAfter", { count: hours });
 }
 
 /**
@@ -208,9 +227,9 @@ export function momentLabel(
 
 /** Daily due/reminder day: "Same day", "Next day", "In 3 days". */
 export function dailyDayLabel(day: number): string {
-  if (day <= 0) return "Same day";
-  if (day === 1) return "Next day";
-  return `In ${day} days`;
+  if (day <= 0) return t("coachTools:rule.sameDay");
+  if (day === 1) return t("coachTools:rule.nextDay");
+  return t("coachTools:rule.inDays", { number: day });
 }
 
 export function clampDueHours(hours: number): number {
@@ -277,11 +296,21 @@ export function fitRuleToTrigger(
 }
 
 export const TRIGGER_LABELS: Record<FormTrigger, string> = {
-  on_join: "When they join",
-  once: "Once",
-  weekly: "Weekly",
-  daily: "Daily",
-  on_end: "When coaching ends",
+  get on_join() {
+    return t("coachTools:rule.trigger.onJoin");
+  },
+  get once() {
+    return t("coachTools:rule.trigger.once");
+  },
+  get weekly() {
+    return t("coachTools:rule.trigger.weekly");
+  },
+  get daily() {
+    return t("coachTools:rule.trigger.daily");
+  },
+  get on_end() {
+    return t("coachTools:rule.trigger.onEnd");
+  },
 };
 
 /**
@@ -340,11 +369,21 @@ export type LibrarySection = {
 };
 
 const SECTION_TITLES: Record<LibrarySectionKey, string> = {
-  on_join: "Starter forms · when they join",
-  repeating: "Repeating",
-  once: "Once",
-  on_end: "When coaching ends",
-  unsent: "Not sent yet",
+  get on_join() {
+    return t("coachTools:forms.sections.onJoin");
+  },
+  get repeating() {
+    return t("coachTools:forms.sections.repeating");
+  },
+  get once() {
+    return TRIGGER_LABELS.once;
+  },
+  get on_end() {
+    return TRIGGER_LABELS.on_end;
+  },
+  get unsent() {
+    return t("coachTools:forms.sections.unsent");
+  },
 };
 
 function sectionFor(trigger: FormTrigger): LibrarySectionKey {
@@ -356,13 +395,20 @@ export function questionCount(form: Pick<CoachForm, "version">): number {
   return form.version?.questions.length ?? 0;
 }
 
+/** "12 questions". */
+export function questionsLine(form: Pick<CoachForm, "version">): string {
+  return t("coachTools:count.questions", { count: questionCount(form) });
+}
+
 /** Clients a rule reaches, as the row shows them. */
 function clientsLabel(schedule: FormSchedule, reached: number | null): string {
   if (schedule.audience === "selected") {
     const n = schedule.clients.filter((c) => c.status !== "excluded").length;
-    return plural(n, "client");
+    return t("coachTools:count.clients", { count: n });
   }
-  return reached ? plural(reached, "client") : "all clients";
+  return reached
+    ? t("coachTools:count.clients", { count: reached })
+    : t("coachTools:count.allClients");
 }
 
 /** C10g row subtitle for one live rule. */
@@ -372,7 +418,7 @@ export function scheduleSubtitle(
   reached: number | null,
   now: Date = new Date(),
 ): string {
-  const questions = plural(questionCount(form), "question");
+  const questions = questionsLine(form);
   let text: string;
   switch (schedule.trigger) {
     case "weekly":
@@ -384,23 +430,24 @@ export function scheduleSubtitle(
       text = `${schedule.timeLocal ?? ""} · ${clientsLabel(schedule, reached)}`;
       break;
     case "once":
-      text = `Sent ${recentDay(schedule.createdAt, now)} · ${clientsLabel(
-        schedule,
-        reached,
-      )}`;
+      text = `${t("coachTools:forms.sent", {
+        when: recentDay(schedule.createdAt, now),
+      })} · ${clientsLabel(schedule, reached)}`;
       break;
     case "on_join":
       text = `${questions} · ${
         schedule.audience === "selected"
           ? clientsLabel(schedule, reached)
-          : "all clients"
+          : t("coachTools:count.allClients")
       }`;
       break;
     case "on_end":
       text = questions;
       break;
   }
-  return schedule.status === "paused" ? `${text} · paused` : text;
+  return schedule.status === "paused"
+    ? `${text} · ${t("coachTools:forms.paused")}`
+    : text;
 }
 
 /**
@@ -447,7 +494,7 @@ export function groupLibrary(
         ...base,
         key: form.id,
         scheduleId: null,
-        subtitle: plural(questionCount(form), "question"),
+        subtitle: questionsLine(form),
       });
       continue;
     }
@@ -487,12 +534,10 @@ const FORM_TRIGGER_ORDER: FormTrigger[] = [
 
 // ── Answers ──────────────────────────────────────────────────────────────────
 
-const numberFormat = new Intl.NumberFormat("en-GB", {
-  maximumFractionDigits: 2,
-});
-
-function formatNumber(value: number, unit?: string): string {
-  const n = numberFormat.format(value);
+function numberText(value: number, unit?: string): string {
+  const n = formatNumber(value, currentLanguage(), {
+    maximumFractionDigits: 2,
+  });
   if (!unit) return n;
   return `${n} ${unit}`;
 }
@@ -533,7 +578,7 @@ export function formatAnswer(question: Question, raw: unknown): string {
     }
     case "number": {
       const n = numericAnswer(raw);
-      return n === null ? "—" : formatNumber(n, question.unit);
+      return n === null ? "—" : numberText(n, question.unit);
     }
     case "yes_no": {
       const value = isRecord(raw) ? raw.value : raw;
@@ -542,15 +587,16 @@ export function formatAnswer(question: Question, raw: unknown): string {
         isRecord(raw) && typeof raw.details === "string"
           ? raw.details.trim()
           : "";
-      if (!value) return "No";
-      return details ? `Yes · ${details}` : "Yes";
+      if (!value) return t("coachTools:answer.no");
+      const yes = t("coachTools:answer.yes");
+      return details ? `${yes} · ${details}` : yes;
     }
     case "single_choice":
     case "multiple_choice":
       if (Array.isArray(raw)) return raw.map(answerText).join(", ") || "—";
       return answerText(raw);
     case "photo":
-      return "Photo";
+      return t("coachTools:common.photo");
     case "short_text":
       return typeof raw === "string" ? `“${raw}”` : "—";
     case "long_text":
@@ -612,20 +658,21 @@ export function responseSummary(
     if (q.type !== "number" && q.type !== "scale") continue;
     const n = numericAnswer(response.answers[q.id]);
     if (n === null) continue;
-    const value = q.type === "scale" ? `${n}/5` : formatNumber(n, q.unit);
+    const value = q.type === "scale" ? `${n}/5` : numberText(n, q.unit);
     const prevQuestion = previous?.version.questions.find((p) => p.id === q.id);
     const arrow = prevQuestion
       ? trendArrow(q, response.answers[q.id], previous!.answers[q.id])
       : "";
     const label =
-      parts.length === 0
+      // German nouns keep their capital.
+      parts.length === 0 || currentLanguage() !== "en"
         ? shortLabel(q.prompt)
         : shortLabel(q.prompt).toLowerCase();
     parts.push([label, value, arrow].filter(Boolean).join(" "));
   }
   return parts.length > 0
     ? parts.join(" · ")
-    : plural(answerCount(response), "answer");
+    : t("coachTools:count.answers", { count: answerCount(response) });
 }
 
 export type CompareRow = {
@@ -634,7 +681,26 @@ export type CompareRow = {
   latest: string;
   previous: string | null;
   arrow: "↑" | "↓" | "";
+  /** Of the answers the client typed, worded like `latest` and `previous`. */
+  latestTranslation?: CoachTextTranslation;
+  previousTranslation?: CoachTextTranslation;
 };
+
+function translatedAnswer(
+  question: Question,
+  response: FormResponse,
+): CoachTextTranslation | undefined {
+  const t = response.translations?.answers?.[question.id];
+  if (!t) return undefined;
+  const raw = response.answers[question.id];
+  return {
+    ...t,
+    text: formatAnswer(
+      question,
+      isRecord(raw) ? { ...raw, details: t.text } : t.text,
+    ),
+  };
+}
 
 /** C3.3 compare table: this response against an earlier one. */
 export function compareRows(
@@ -643,6 +709,8 @@ export function compareRows(
 ): CompareRow[] {
   return response.version.questions.map((q) => {
     const prevQ = previous?.version.questions.find((p) => p.id === q.id);
+    const latestTranslation = translatedAnswer(q, response);
+    const previousTranslation = prevQ && translatedAnswer(prevQ, previous!);
     return {
       id: q.id,
       prompt: q.prompt,
@@ -656,6 +724,8 @@ export function compareRows(
       arrow: prevQ
         ? trendArrow(q, response.answers[q.id], previous!.answers[q.id])
         : "",
+      ...(latestTranslation ? { latestTranslation } : {}),
+      ...(previousTranslation ? { previousTranslation } : {}),
     };
   });
 }
@@ -672,10 +742,10 @@ export type HistoryRow = {
 /** "Weekly · Sun 26 Oct", or "New client form · 4 Aug" for one-off forms. */
 export function historyTitle(response: FormResponse, now = new Date()): string {
   if (response.trigger === "weekly") {
-    return `Weekly · ${shortDate(response.submittedAt, now)}`;
+    return `${TRIGGER_LABELS.weekly} · ${shortDate(response.submittedAt, now)}`;
   }
   if (response.trigger === "daily") {
-    return `Daily · ${shortDate(response.submittedAt, now)}`;
+    return `${TRIGGER_LABELS.daily} · ${shortDate(response.submittedAt, now)}`;
   }
   return `${response.title} · ${dayMonth(response.submittedAt, now)}`;
 }
@@ -689,10 +759,12 @@ export function historyRows(
     title: historyTitle(r, now),
     subtitle:
       r.reviewedAt === null
-        ? `New · ${plural(answerCount(r), "answer")}`
+        ? `${t("coachTools:checkIns.new")} · ${t("coachTools:count.answers", {
+            count: answerCount(r),
+          })}`
         : r.replyText
-          ? "Reviewed · you replied"
-          : "Reviewed",
+          ? t("coachTools:checkIns.reviewedReplied")
+          : t("coachTools:checkIns.reviewed"),
     toReview: r.reviewedAt === null,
   }));
 }
@@ -707,7 +779,9 @@ export type SentToRow = {
 /** "Sun 09:00", "Daily 08:00", "Once · sent Mon 27 Oct", … */
 export function clientRuleSubtitle(form: ClientForm, now = new Date()): string {
   if (!form.rule) {
-    return form.lastSentAt ? `Sent ${shortDate(form.lastSentAt, now)}` : "";
+    return form.lastSentAt
+      ? t("coachTools:forms.sent", { when: shortDate(form.lastSentAt, now) })
+      : "";
   }
   const rule = effectiveRule(form.rule);
   switch (rule.trigger) {
@@ -716,15 +790,19 @@ export function clientRuleSubtitle(form: ClientForm, now = new Date()): string {
         rule.timeLocal ?? ""
       }`.trim();
     case "daily":
-      return `Daily ${rule.timeLocal ?? ""}`.trim();
+      return t("coachTools:rule.dailyAt", {
+        time: rule.timeLocal ?? "",
+      }).trim();
     case "once":
       return form.lastSentAt
-        ? `Once · sent ${shortDate(form.lastSentAt, now)}`
-        : "Once";
+        ? t("coachTools:checkIns.onceSent", {
+            date: shortDate(form.lastSentAt, now),
+          })
+        : TRIGGER_LABELS.once;
     case "on_join":
-      return "When they join";
+      return TRIGGER_LABELS.on_join;
     case "on_end":
-      return "When coaching ends";
+      return TRIGGER_LABELS.on_end;
   }
 }
 
@@ -738,40 +816,81 @@ export function sentToRows(
     subtitle: clientRuleSubtitle(f, now),
     pill:
       f.state === "paused"
-        ? { tone: "paused", text: "Paused" }
+        ? { tone: "paused", text: t("coachTools:checkIns.paused") }
         : f.state === "done" && f.lastDoneAt
-          ? { tone: "done", text: `Last done ${shortDate(f.lastDoneAt, now)}` }
-          : { tone: "waiting", text: "Not done yet" },
+          ? {
+              tone: "done",
+              text: t("coachTools:checkIns.lastDone", {
+                date: shortDate(f.lastDoneAt, now),
+              }),
+            }
+          : { tone: "waiting", text: t("coachTools:checkIns.notDone") },
   }));
 }
 
 // ── C10b editor ──────────────────────────────────────────────────────────────
 
 export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
-  short_text: "Short text",
-  long_text: "Long text",
-  number: "Number",
-  scale: "Scale 1–5",
-  single_choice: "Single choice",
-  multiple_choice: "Multiple choice",
-  photo: "Photo",
-  yes_no: "Yes / no",
+  get short_text() {
+    return t("coachTools:question.type.shortText");
+  },
+  get long_text() {
+    return t("coachTools:question.type.longText");
+  },
+  get number() {
+    return t("coachTools:question.type.number");
+  },
+  get scale() {
+    return t("coachTools:question.type.scale");
+  },
+  get single_choice() {
+    return t("coachTools:question.type.singleChoice");
+  },
+  get multiple_choice() {
+    return t("coachTools:question.type.multipleChoice");
+  },
+  get photo() {
+    return t("coachTools:common.photo");
+  },
+  get yes_no() {
+    return t("coachTools:question.type.yesNo");
+  },
 };
 
 export const PREFILL_LABELS: Record<PrefillSource, string> = {
-  sessions_done: "Sessions done · from Train",
-  meal_plan_followed: "Meal plan followed · from Fuel",
-  steps: "Steps · from Health",
-  weight: "Weight · from Body",
-  progress_photos: "Progress photos · from Photos",
+  get sessions_done() {
+    return t("coachTools:question.prefill.sessions");
+  },
+  get meal_plan_followed() {
+    return t("coachTools:question.prefill.mealPlan");
+  },
+  get steps() {
+    return t("coachTools:question.prefill.steps");
+  },
+  get weight() {
+    return t("coachTools:question.prefill.weight");
+  },
+  get progress_photos() {
+    return t("coachTools:question.prefill.photos");
+  },
 };
 
 const PREFILL_FROM: Record<PrefillSource, string> = {
-  sessions_done: "Filled from Train",
-  meal_plan_followed: "Filled from Fuel",
-  steps: "Filled from Health",
-  weight: "Filled from Body",
-  progress_photos: "Filled from Photos",
+  get sessions_done() {
+    return t("coachTools:question.from.train");
+  },
+  get meal_plan_followed() {
+    return t("coachTools:question.from.fuel");
+  },
+  get steps() {
+    return t("coachTools:question.from.health");
+  },
+  get weight() {
+    return t("coachTools:question.from.body");
+  },
+  get progress_photos() {
+    return t("coachTools:question.from.photos");
+  },
 };
 
 /** "Filled for them" sources that fit a question type. */
@@ -786,14 +905,21 @@ export function questionSubtitle(q: Question): string {
   if (q.prefill) return PREFILL_FROM[q.prefill];
   const parts: string[] = [QUESTION_TYPE_LABELS[q.type]];
   if (q.type === "number" && q.unit) parts.push(q.unit);
-  if (q.type === "yes_no" && q.detailsIfYes) parts.push("details if yes");
+  if (q.type === "yes_no" && q.detailsIfYes) {
+    parts.push(t("coachTools:question.detailsIfYes"));
+  }
   if (
     (q.type === "single_choice" || q.type === "multiple_choice") &&
     q.options
   ) {
-    parts.push(plural(q.options.length, "option"));
+    parts.push(t("coachTools:count.options", { count: q.options.length }));
   }
   return parts.join(" · ");
+}
+
+/** What a new option is called until the coach names it: "Option 3". */
+export function optionName(number: number): string {
+  return t("coachTools:editor.option", { number });
 }
 
 function newId(): string {
@@ -820,7 +946,7 @@ export function retypeQuestion(q: Question, type: QuestionType): Question {
   };
   if (q.help) next.help = q.help;
   if (type === "single_choice" || type === "multiple_choice") {
-    next.options = q.options ? [...q.options] : ["Option 1", "Option 2"];
+    next.options = q.options ? [...q.options] : [optionName(1), optionName(2)];
   }
   if (type === "number") {
     if (q.min !== undefined) next.min = q.min;

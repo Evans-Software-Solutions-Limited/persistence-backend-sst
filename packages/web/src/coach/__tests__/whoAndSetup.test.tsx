@@ -415,7 +415,7 @@ describe("Add client · 2 Set up (C11b)", () => {
     });
     fireEvent.click(await screen.findByRole("radio", { name: "You set them" }));
     fireEvent.change(screen.getByLabelText("kcal a day"), {
-      target: { value: "2100" },
+      target: { value: "2,100" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Skip, set up later" }));
     expect(

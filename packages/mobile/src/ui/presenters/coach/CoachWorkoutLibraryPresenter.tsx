@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { color } from "@/ui/theme/tokens";
 import type { Workout } from "@/domain/models/workout";
@@ -11,7 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Coach Workout library (pure presenter). Lists every workout the coach has
@@ -53,12 +54,15 @@ export function CoachWorkoutLibraryPresenter({
   onRefresh,
   embedded = false,
 }: CoachWorkoutLibraryPresenterProps) {
+  const t = useT();
   const content = (
     <>
       {isLoading && workouts.length === 0 ? (
         <View style={styles.centre} testID="coach-library-loading">
           <PLogoDrawLoader />
-          <Text style={styles.centreText}>Loading your workouts…</Text>
+          <Text style={styles.centreText}>
+            {t("coachTools:workouts.loading")}
+          </Text>
         </View>
       ) : error && workouts.length === 0 ? (
         <View style={styles.centre} testID="coach-library-error">
@@ -67,14 +71,16 @@ export function CoachWorkoutLibraryPresenter({
             size={48}
             color={color.$error}
           />
-          <Text style={styles.errorTitle}>Couldn&apos;t load workouts</Text>
+          <Text style={styles.errorTitle}>
+            {t("coachTools:workouts.couldntLoad")}
+          </Text>
           <Text style={styles.centreText}>{error}</Text>
           <TouchableOpacity
             style={styles.retryButton}
             onPress={onRefresh}
             testID="coach-library-retry"
           >
-            <Text style={styles.retryButtonText}>Try again</Text>
+            <Text style={styles.retryButtonText}>{t("tryAgain")}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -96,16 +102,20 @@ export function CoachWorkoutLibraryPresenter({
               testID="coach-library-create"
             >
               <Ionicons name="add" size={20} color={color.$primary} />
-              <Text style={styles.createButtonText}>Create workout</Text>
+              <Text style={styles.createButtonText}>
+                {t("coachTools:workouts.create")}
+              </Text>
             </TouchableOpacity>
           ) : null}
 
           {workouts.length === 0 ? (
             <View style={styles.emptyBlock} testID="coach-library-empty">
               <Ionicons name="barbell-outline" size={44} color={color.$text3} />
-              <Text style={styles.emptyTitle}>No workouts yet</Text>
+              <Text style={styles.emptyTitle}>
+                {t("coachTools:workouts.none")}
+              </Text>
               <Text style={styles.emptyMessage}>
-                Build a workout to assign to your clients or keep for yourself.
+                {t("coachTools:workouts.noneBody")}
               </Text>
             </View>
           ) : (
@@ -123,9 +133,12 @@ export function CoachWorkoutLibraryPresenter({
                       {w.name}
                     </Text>
                     <Text style={styles.rowMeta}>
-                      {w.exercises.length} exercise
-                      {w.exercises.length === 1 ? "" : "s"}
-                      {w.showInOwnerLibrary ? "" : " · Hidden from my workouts"}
+                      {t("coachTools:count.exercises", {
+                        count: w.exercises.length,
+                      })}
+                      {w.showInOwnerLibrary
+                        ? ""
+                        : ` · ${t("coachTools:workouts.hidden")}`}
                     </Text>
                   </View>
                   <Ionicons
@@ -148,55 +161,21 @@ export function CoachWorkoutLibraryPresenter({
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={onBack}
-          style={styles.iconButton}
-          testID="coach-library-back"
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="arrow-back" size={24} color={color.$text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          Workout library
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <ScreenShell
+      template="pushed"
+      title={t("coachTools:workouts.title")}
+      onBack={onBack}
+      backLabel={t("coachTools:workouts.goBack")}
+      backTestID="coach-library-back"
+    >
       {content}
-    </SafeAreaView>
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: color.$surface3,
-  },
-  iconButton: {
-    padding: 8,
-    minWidth: 40,
-  },
-  headerTitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: color.$text,
-    fontWeight: "600",
-    flex: 1,
-    textAlign: "center",
-  },
-  headerSpacer: {
-    width: 40,
   },
   centre: {
     flex: 1,

@@ -1,23 +1,30 @@
 import { Text, View } from "@tamagui/core";
+import { useState } from "react";
+import { FlatRow, RowIcon, SectionHeading } from "@/ui/components/composite";
 import { Btn } from "@/ui/components/foundation";
+import { IconEye } from "@/ui/components/icons";
 import {
   sharingAreasNote,
+  sharingSummary,
   type SharingArea,
   type SharingAreas,
 } from "@/domain/models/sharingAreas";
-import { Eyebrow, WarnNote } from "./coachingKit";
+import { WarnNote } from "./coachingKit";
 import { SharingAreaRows } from "./SharingAreaRows";
+import { useT } from "@/ui/hooks/useT";
 
 /**
- * "<coach> can see" on the athlete's Coach tab (PER-212): the same C11j rows
- * as the invite, so the athlete can change what this coach sees at any time
- * (Brad, 5 Dec). Saved together with Save; the coach's screens show "Not
- * shared" for anything unticked.
+ * "<coach> can see" in Train › Plan (PER-212; PER-247, canvas T3): one row
+ * with what this coach sees now. A tap opens the invite's C11j rows in place,
+ * so the athlete can change it at any time (Brad, 5 Dec). Saved together with
+ * Save; the coach's screens show "Not shared" for anything unticked.
  *
  * Pure: the container owns the form, connectivity and the save.
  */
 export function CoachSharingSection(p: {
   firstName: string;
+  /** What's saved now, for the row; `areas` holds any unsaved change. */
+  saved: SharingAreas;
   areas: SharingAreas;
   onToggle(area: SharingArea): void;
   /** "Share everything" ticked (true) or cleared (false). */
@@ -30,10 +37,32 @@ export function CoachSharingSection(p: {
   errorMessage: string;
   onSave(): void;
 }) {
+  const t = useT();
+  const [opened, setOpened] = useState(false);
+  // An unsaved change stays in sight, with its Save.
+  const open = opened || p.dirty;
   return (
-    <View marginTop={22} testID="coach-tab-sharing">
-      <Eyebrow>{`${p.firstName} can see`}</Eyebrow>
-      <View marginTop={6}>
+    <View gap={6} testID="coach-tab-sharing">
+      <SectionHeading title={t("coach:share.canSee", { name: p.firstName })} />
+      <FlatRow
+        first
+        title={sharingSummary(p.saved)}
+        detail={t("coach:share.change")}
+        leading={<RowIcon icon={IconEye} tone="neutral" />}
+        expanded={open}
+        onPress={() => setOpened(!open)}
+        testID="coach-tab-sharing-open"
+      />
+      {open ? <Choices {...p} /> : null}
+    </View>
+  );
+}
+
+function Choices(p: Parameters<typeof CoachSharingSection>[0]) {
+  const t = useT();
+  return (
+    <View>
+      <View>
         <SharingAreaRows
           areas={p.areas}
           onToggle={p.onToggle}
@@ -46,7 +75,7 @@ export function CoachSharingSection(p: {
       {p.isOffline ? (
         <View marginTop={10}>
           <WarnNote testID="coach-tab-sharing-offline">
-            {"You're offline. Saving needs a connection."}
+            {t("coach:share.saveOffline")}
           </WarnNote>
         </View>
       ) : p.errorMessage !== "" ? (
@@ -64,7 +93,9 @@ export function CoachSharingSection(p: {
             onPress={p.onSave}
             testID="coach-tab-sharing-save"
           >
-            {p.isSaving ? "Saving…" : "Save"}
+            {p.isSaving
+              ? t("coach:quickEdit.saving")
+              : t("coach:schedule.save")}
           </Btn>
         </View>
       ) : (

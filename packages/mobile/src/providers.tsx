@@ -1,8 +1,10 @@
 import { createTogetherCloud } from "@/adapters/together/createTogetherCloud";
 import { bindTogetherCloud } from "@/adapters/together/bindTogetherCloud";
+import { withExerciseNames } from "@/application/exerciseNames";
 import { withTogetherCloudWorkout } from "@/adapters/storage/withTogetherCloudWorkout";
 import { withTogetherWorkout } from "@/adapters/storage/withTogetherWorkout";
 import { createTogetherLobby } from "@/adapters/together/createTogetherLobby";
+import { togetherAppState } from "@/adapters/together/promptLifecycle";
 import { bindTogetherLobby } from "@/adapters/together/bindTogetherLobby";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { AppState, Platform } from "react-native";
@@ -10,6 +12,7 @@ import Constants from "expo-constants";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SSTApiAdapter, getApiBaseUrl } from "@/adapters/api";
 import { createTogetherProvisioning } from "@/adapters/together/createTogetherProvisioning";
+import { restoreLanguage } from "@/application/language";
 import { bootstrapSettled } from "@/application/bootstrap/gate";
 import { bindTogetherProvisioning } from "@/adapters/together/bindTogetherProvisioning";
 import { SupabaseAuthAdapter } from "@/adapters/auth";
@@ -145,10 +148,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
       _auth: auth,
       api,
       auth,
-      storage: withTogetherCloudWorkout(
-        withTogetherWorkout(storage, togetherLobby?.workout),
-        togetherCloud,
-        storage,
+      storage: withExerciseNames(
+        withTogetherCloudWorkout(
+          withTogetherWorkout(storage, togetherLobby?.workout),
+          togetherCloud,
+          storage,
+        ),
       ),
       health: createHealthAdapter(),
       notifications: new ExpoNotificationsAdapter(),
@@ -179,7 +184,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       bindTogetherLobby(
         adapters.auth,
         adapters.netInfo,
-        AppState,
+        togetherAppState,
         adapters.togetherLobby,
       ),
     [adapters],
@@ -258,6 +263,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
           return adapters._auth.clearLocalSession();
         }
       })
+      .then(restoreLanguage)
       .then(() => {
         if (!cancelled) setStorageStatus({ settled: true, error: null });
       })

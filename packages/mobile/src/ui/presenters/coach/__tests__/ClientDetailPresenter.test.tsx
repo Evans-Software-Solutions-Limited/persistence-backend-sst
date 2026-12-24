@@ -1,7 +1,10 @@
 import { act, fireEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import {
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../../__tests__/test-utils";
 import {
   ClientDetailPresenter,
   initialsOf,
@@ -226,8 +229,9 @@ function testIdsInOrder(node: unknown, out: string[] = []): string[] {
 
 describe("ClientDetailPresenter — loader / error", () => {
   it("shows the loader when loading with no data", () => {
-    const { getByTestId } = render({ detail: null, isLoading: true });
-    expect(getByTestId("client-detail-loader")).toBeTruthy();
+    const view = render({ detail: null, isLoading: true });
+    expect(view.getByTestId("client-detail-loader")).toBeTruthy();
+    expect(rawTextOutsideText(view)).toEqual([]);
   });
 
   it("shows the error state when errored with no data", () => {
@@ -555,7 +559,7 @@ describe("ClientDetailPresenter — coach tab bar (C3b, C3.xb, PER-185)", () => 
     expect(ids.indexOf("bar")).toBeGreaterThan(
       ids.indexOf("client-detail-scroll"),
     );
-    // Bar 60 + inset 34 + gap 8 = 102, plus 32 of room.
+    // Bar 66 + 28 under it on a 34pt inset = 94, plus 40 to clear P (PER-242).
     const scroll = UNSAFE_getByType(ScrollView);
     expect(
       StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom,
@@ -571,8 +575,8 @@ describe("ClientDetailPresenter — coach tab bar (C3b, C3.xb, PER-185)", () => 
     const footer = StyleSheet.flatten(
       getByTestId("client-detail-tab-footer").props.style,
     );
-    // Above the 102pt bar, clear of its COACH tag; without it, 34 + 12.
-    expect(footer.bottom).toBe(126);
+    // 40 above the 94pt bar, clear of P (PER-242); without it, 34 + 12.
+    expect(footer.bottom).toBe(134);
     const scroll = UNSAFE_getByType(ScrollView);
     expect(
       StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom,

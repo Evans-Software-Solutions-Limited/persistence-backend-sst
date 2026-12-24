@@ -139,6 +139,16 @@ describe("Privacy", () => {
     ).toBeTruthy();
   });
 
+  it("PER-242: says where to change what a coach sees", () => {
+    renderPage(<Privacy />);
+    expect(
+      screen.getByText(
+        /change what a coach sees at any time from Train › Plan,/,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Coach tab/)).toBeNull();
+  });
+
   it("names all four legal bases with their Article references", () => {
     renderPage(<Privacy />);
     expect(

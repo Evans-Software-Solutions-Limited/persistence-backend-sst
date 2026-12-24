@@ -8,18 +8,20 @@
  * workout in history can open it unchanged.
  */
 
-import { ScrollView, StyleSheet } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
+import { Platform, ScrollView, StyleSheet } from "react-native";
 import { Text, View } from "@tamagui/core";
 import {
   muscleShare,
   type WorkoutSummaryModel,
 } from "@/domain/services/workoutSummary";
+import { sessionDisplayName } from "@/domain/services/sessionService";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
-import { IconChevronL, IconShareUp } from "@/ui/components/icons";
+import { IconShareUp } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 import { color } from "@/ui/theme/tokens";
 import { tint } from "@/ui/theme/tint";
-import { RoundButton } from "./SessionSummaryPresenter";
 import {
   clock,
   distanceText,
@@ -29,6 +31,7 @@ import {
   weightText,
 } from "./summaryFormat";
 import { getDifficultyMessage } from "./WorkoutRatingPresenter";
+import { fitWord } from "@/shared/utils/fitWord";
 
 export type WorkoutDetailsPresenterProps = {
   model: WorkoutSummaryModel;
@@ -46,7 +49,7 @@ const COLUMNS = [34, 1.2, 0.8, 0.8, 1] as const;
 const NO_MUSCLES = muscleShare([]);
 
 export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   const unit = p.weightUnit ?? "kg";
   const m = p.model;
   const meta = [
@@ -55,24 +58,22 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
     p.rating != null
       ? `${getDifficultyMessage(p.rating)} ${p.rating}/10`
       : null,
-    p.partners?.length ? `with ${p.partners.join(", ")}` : null,
+    p.partners?.length
+      ? t("train:sessionDetails.with", { names: p.partners.join(", ") })
+      : null,
   ].filter(Boolean);
   return (
-    <View flex={1} paddingTop={insets.top} testID="workout-details-screen">
-      <View
-        flexDirection="row"
-        justifyContent="space-between"
-        paddingHorizontal={16}
-      >
-        <RoundButton
-          label="Back to summary"
-          onPress={p.onBack}
-          testID="workout-details-back"
-        >
-          <IconChevronL size={20} color={color.$text} />
-        </RoundButton>
-        <RoundButton
-          label="Share workout"
+    <ScreenShell
+      template="pushed"
+      topInset={Platform.OS === "android"}
+      title={t("train:sessionDetails.title")}
+      onBack={p.onBack}
+      backLabel={t("train:sessionDetails.back")}
+      backTestID="workout-details-back"
+      action={
+        <HeaderIconButton
+          icon={IconShareUp}
+          label={t("train:sessionDetails.share")}
           onPress={() =>
             p.onShare(
               summaryShareText("details", {
@@ -85,10 +86,10 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
             )
           }
           testID="workout-details-share"
-        >
-          <IconShareUp size={20} color={color.$text} />
-        </RoundButton>
-      </View>
+        />
+      }
+      testID="workout-details-screen"
+    >
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -106,7 +107,7 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
           color="$text"
           accessibilityRole="header"
         >
-          {m.name}
+          {sessionDisplayName(m.name)}
         </Text>
         <Text
           marginTop={8}
@@ -126,10 +127,18 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
           borderColor="$border2"
         >
           {[
-            { label: "Sets", value: String(m.sets) },
-            { label: "Volume", value: volumeText(m.volumeKg, unit), unit },
-            { label: "Reps", value: String(m.reps) },
-            { label: "Records", value: String(p.recordsCount), gold: true },
+            { label: t("train:sessionDetails.sets"), value: String(m.sets) },
+            {
+              label: t("train:sessionDetails.volume"),
+              value: volumeText(m.volumeKg, unit),
+              unit,
+            },
+            { label: t("train:sessionDetails.reps"), value: String(m.reps) },
+            {
+              label: t("train:sessionDetails.records"),
+              value: String(p.recordsCount),
+              gold: true,
+            },
           ].map((s, i) => (
             <View
               key={s.label}
@@ -169,6 +178,7 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
                 letterSpacing={1.6}
                 textTransform="uppercase"
                 color="$text3"
+                {...fitWord(s.label)}
               >
                 {s.label}
               </Text>
@@ -212,7 +222,16 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
                 <TimedSets exercise={e} unit={unit} />
               ) : (
                 <>
-                  <Row header cells={["Set", "Weight", "Reps", "1RM", "Vol"]} />
+                  <Row
+                    header
+                    cells={[
+                      t("train:sessionDetails.set"),
+                      t("train:sessionDetails.weight"),
+                      t("train:sessionDetails.reps"),
+                      t("train:sessionDetails.oneRepMax"),
+                      t("train:sessionDetails.vol"),
+                    ]}
+                  />
                   {e.sets.map((s) => (
                     <Row
                       key={s.id}
@@ -251,7 +270,7 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
           </View>
         ))}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 
@@ -269,9 +288,17 @@ function exerciseDistance(e: DetailsExercise, unit: WeightUnit) {
 }
 
 function TimedSets(p: { exercise: DetailsExercise; unit: WeightUnit }) {
+  const t = useT();
   return (
     <>
-      <Row header cells={["Set", "Time", "Distance"]} />
+      <Row
+        header
+        cells={[
+          t("train:sessionDetails.set"),
+          t("train:sessionDetails.time"),
+          t("train:sessionDetails.distance"),
+        ]}
+      />
       {p.exercise.sets.map((s) => (
         <Row
           key={s.id}

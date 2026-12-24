@@ -79,6 +79,22 @@ jest.mock("react-native-reanimated", () => {
   };
 });
 
+// Use React Native's FormData, as the app does. Expo patches `FormData.prototype`
+// when `expo` is first imported; Node's class is shared by every test file in
+// the worker, so patching that one broke whichever upload test ran next.
+globalThis.FormData =
+  require("react-native/Libraries/Network/FormData").default;
+
+// React Native's StatusBar keeps the last `setImmediate` handle it was given and
+// clears it on the next change. After a fake-timer test that handle is a fake
+// one, and Node's real `clearImmediate` still takes it off its count of pending
+// immediates. The count is then wrong for the rest of the file, immediates stop
+// firing, and React never re-renders. Only pass on handles Node made.
+const nodeClearImmediate = globalThis.clearImmediate;
+globalThis.clearImmediate = ((handle?: NodeJS.Immediate) => {
+  if (handle && "_destroyed" in handle) nodeClearImmediate(handle);
+}) as typeof clearImmediate;
+
 // Mock react-native-gesture-handler — SemiCircleSlider's gesture
 // overlay (Phase 3a) imports `Gesture.Pan() / .Tap() / .Race()` and
 // `<GestureDetector>`. We render the wrapped child as a plain View
@@ -108,6 +124,8 @@ jest.mock("react-native-gesture-handler", () => {
     fn.onUpdate = record("update");
     fn.onChange = record("change");
     fn.activateAfterLongPress = () => fn;
+    fn.activeOffsetX = () => fn;
+    fn.failOffsetY = () => fn;
     fn.minDuration = () => fn;
     fn.maxDuration = () => fn;
     fn.maxDistance = () => fn;
@@ -137,6 +155,7 @@ jest.mock("react-native-gesture-handler", () => {
     // `ReorderableList` scrolls with Gesture Handler's ScrollView, not RN's,
     // so the pan and the scroll can coordinate (`simultaneousHandlers`).
     ScrollView: RNScrollView,
+    LegacyScrollView: RNScrollView,
   };
 });
 
@@ -416,6 +435,11 @@ jest.mock("expo-camera", () => {
 
 // Mock expo-haptics (M9 — water tracker + add-confirm feedback). The native
 // taptic engine is a no-op in Jest; tests assert the calls fire via jest.fn().
+// An English phone, whatever this computer is set to.
+jest.mock("expo-localization", () => ({
+  getLocales: jest.fn(() => [{ languageTag: "en-GB" }]),
+}));
+
 jest.mock("expo-haptics", () => ({
   __esModule: true,
   selectionAsync: jest.fn(async () => undefined),
@@ -857,3 +881,6 @@ jest.mock("react-native-reanimated-carousel", () => {
   );
   return { __esModule: true, default: Carousel };
 });
+
+// The app's text, which `src/application/language.ts` brings in when it runs.
+require("@persistence/i18n/mobile");

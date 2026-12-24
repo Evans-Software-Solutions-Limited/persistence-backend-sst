@@ -19,8 +19,8 @@ import {
   targetLine,
 } from "../lib/mealPlans";
 import {
-  KCAL_MESSAGE,
-  MACRO_MESSAGE,
+  kcalMessage,
+  macroMessage,
   targetFormResolver,
   targetFormValues,
   toTargetNumbers,
@@ -241,10 +241,10 @@ describe("the targets form", () => {
       carbsG: "-1",
       fatG: "lots",
     });
-    expect(bad.errors.dailyKcal?.message).toBe(KCAL_MESSAGE);
-    expect(bad.errors.proteinG?.message).toBe(MACRO_MESSAGE);
-    expect(bad.errors.carbsG?.message).toBe(MACRO_MESSAGE);
-    expect(bad.errors.fatG?.message).toBe(MACRO_MESSAGE);
+    expect(bad.errors.dailyKcal?.message).toBe(kcalMessage());
+    expect(bad.errors.proteinG?.message).toBe(macroMessage());
+    expect(bad.errors.carbsG?.message).toBe(macroMessage());
+    expect(bad.errors.fatG?.message).toBe(macroMessage());
   });
 
   it("maps between text and numbers", () => {
@@ -259,7 +259,7 @@ describe("the targets form", () => {
     );
     expect(
       toTargetNumbers({
-        dailyKcal: " 2500 ",
+        dailyKcal: " 2,500 ",
         proteinG: "180",
         carbsG: "300",
         fatG: "70",
@@ -472,7 +472,7 @@ describe("Nutrition tab container (C3.2a)", () => {
     open(withPlans({ foodShared: false }));
     expect(
       await screen.findByText(
-        "Not shared. Only Sam can change this, from their Coach tab.",
+        "Not shared. Only Sam can change this, from Train › Plan.",
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/What Sam ate/)).toBeNull();
@@ -541,7 +541,7 @@ describe("Nutrition tab container (C3.2a)", () => {
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Save targets" }),
     );
-    expect(await within(dialog).findByText(MACRO_MESSAGE)).toBeTruthy();
+    expect(await within(dialog).findByText(macroMessage())).toBeTruthy();
     expect(api.setPlanTargets).not.toHaveBeenCalled();
 
     fireEvent.change(within(dialog).getByLabelText("Fat (g)"), {

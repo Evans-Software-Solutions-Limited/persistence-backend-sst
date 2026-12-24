@@ -1,3 +1,5 @@
+import { answerLanguageFor } from "../../../ai/answerLanguage";
+import { AiUsageMeter } from "../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../ai/aiBudget";
 import Elysia, { t } from "elysia";
 import {
@@ -60,6 +62,7 @@ export const nutritionAiEstimateHandler = new Elysia()
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
       const startedAt = Date.now();
+      const meter = new AiUsageMeter();
       const requestSizeBytes = Buffer.byteLength(JSON.stringify(ctx.body));
       let responseSizeBytes: number | null = null;
       // The usage log records ACTUAL inferences (success, 422, 503) — not
@@ -123,12 +126,16 @@ export const nutritionAiEstimateHandler = new Elysia()
           return body;
         }
 
+        const answerLanguage = await answerLanguageFor(userId);
         reachedModel = true;
-        const estimate = await estimateFromPhoto({
-          imageBase64,
-          mediaType,
-          mealType,
-        });
+        const estimate = await meter.run(() =>
+          estimateFromPhoto({
+            imageBase64,
+            mediaType,
+            mealType,
+            ...answerLanguage,
+          }),
+        );
 
         const body = { data: estimate };
         responseSizeBytes = Buffer.byteLength(JSON.stringify(body));
@@ -159,6 +166,7 @@ export const nutritionAiEstimateHandler = new Elysia()
               requestSizeBytes,
               responseSizeBytes,
               ms: Date.now() - startedAt,
+              usage: meter.total(),
             });
           }
         } catch (logError) {

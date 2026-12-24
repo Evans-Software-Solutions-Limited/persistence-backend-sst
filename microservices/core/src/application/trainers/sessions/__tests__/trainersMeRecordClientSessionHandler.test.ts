@@ -174,6 +174,7 @@ describe("trainersMeRecordClientSessionHandler", () => {
         locationName: "Victoria Park",
         exercises: [expect.objectContaining({ category: "cardio" })],
       }),
+      language: "en",
     });
   });
 
@@ -196,6 +197,7 @@ describe("trainersMeRecordClientSessionHandler", () => {
         sessionRating: 10,
         difficultyRanking: 10,
       }),
+      language: "en",
     });
   });
 

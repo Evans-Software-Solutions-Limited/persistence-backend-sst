@@ -9,9 +9,14 @@ import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconChevronD, IconChevronR, IconPlus } from "@/ui/components/icons";
 import { NoteLine } from "@/ui/presenters/coachNotifications/kit";
-import { TodayTabs } from "@/ui/presenters/coachNotifications/TodayTabs";
+import {
+  TodayDate,
+  TodayShell,
+} from "@/ui/presenters/coachNotifications/TodayTabs";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { AgendaPillView, type PillKind } from "./calendarKit";
+import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <CoachCalendarPresenter> — the coach's calendar on iPhone: canvas C4b, a
@@ -111,6 +116,7 @@ function WeekStrip(p: {
   onPrevWeek(): void;
   onNextWeek(): void;
 }) {
+  const t = useT();
   const start = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: GestureResponderEvent) => {
     start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
@@ -133,8 +139,8 @@ function WeekStrip(p: {
       accessibilityRole="tablist"
       accessibilityLabel={p.weekLabel}
       accessibilityActions={[
-        { name: "nextWeek", label: "Next week" },
-        { name: "previousWeek", label: "Previous week" },
+        { name: "nextWeek", label: t("coach:calendar.nextWeek") },
+        { name: "previousWeek", label: t("coach:calendar.previousWeek") },
       ]}
       onAccessibilityAction={(e) => {
         if (e.nativeEvent.actionName === "nextWeek") p.onNextWeek();
@@ -206,6 +212,7 @@ function SessionRow(p: {
   row: Extract<AgendaRowVM, { type: "session" }>;
   onPress(): void;
 }) {
+  const t = useT();
   const { row } = p;
   const faded = row.pill === "cancelled";
   return (
@@ -213,8 +220,8 @@ function SessionRow(p: {
       onPress={p.onPress}
       accessibilityRole="button"
       accessibilityLabel={`${row.time}, ${row.title}, ${row.subtitle}${
-        row.pill ? `, ${row.pill}` : ""
-      }${row.waiting ? ", waiting to send" : ""}`}
+        row.pill ? `, ${t(`coach:calendar.pillWord.${row.pill}`)}` : ""
+      }${row.waiting ? t("coach:calendar.rowWaiting") : ""}`}
       testID={`calendar-row-${row.key}`}
     >
       <View
@@ -252,7 +259,9 @@ function SessionRow(p: {
             color="$text3"
             numberOfLines={1}
           >
-            {row.waiting ? `${row.subtitle} · Waiting to send` : row.subtitle}
+            {row.waiting
+              ? t("coach:calendar.waitingToSend", { subtitle: row.subtitle })
+              : row.subtitle}
           </Text>
         </View>
         {row.pill ? (
@@ -270,6 +279,7 @@ function FormsRow(p: {
   onToggle(): void;
   onOpenClient(id: string): void;
 }) {
+  const t = useT();
   const { row } = p;
   return (
     <View borderBottomWidth={1} borderBottomColor="$border">
@@ -277,7 +287,10 @@ function FormsRow(p: {
         onPress={p.onToggle}
         accessibilityRole="button"
         accessibilityState={{ expanded: row.expanded }}
-        accessibilityLabel={`Due: ${row.title}, ${row.detail}`}
+        accessibilityLabel={t("coach:calendar.dueRow", {
+          title: row.title,
+          detail: row.detail,
+        })}
         testID={`calendar-forms-${row.key}`}
       >
         <View flexDirection="row" gap={12} paddingVertical={10}>
@@ -287,8 +300,9 @@ function FormsRow(p: {
             fontSize={13}
             color="$text3"
             paddingTop={1}
+            {...fitWord(t("coach:calendar.due"))}
           >
-            Due
+            {t("coach:calendar.due")}
           </Text>
           <View width={3} borderRadius={2} backgroundColor="$text3" />
           <View flex={1} minWidth={0}>
@@ -302,7 +316,12 @@ function FormsRow(p: {
               {row.title}
             </Text>
             <Text fontFamily="$body" fontSize={12} color="$text3">
-              {row.late > 0 ? `${row.detail} · ${row.late} late` : row.detail}
+              {row.late > 0
+                ? t("coach:calendar.lateCount", {
+                    detail: row.detail,
+                    number: row.late,
+                  })
+                : row.detail}
             </Text>
           </View>
           <View alignSelf="center">
@@ -317,7 +336,12 @@ function FormsRow(p: {
               key={c.id}
               onPress={() => p.onOpenClient(c.id)}
               accessibilityRole="link"
-              accessibilityLabel={`${c.name}${c.late ? ", late" : ""}: open check-ins`}
+              accessibilityLabel={t(
+                c.late
+                  ? "coach:calendar.openCheckInsLate"
+                  : "coach:calendar.openCheckIns",
+                { name: c.name },
+              )}
               testID={`calendar-forms-client-${c.id}`}
             >
               <View
@@ -331,7 +355,7 @@ function FormsRow(p: {
                 </Text>
                 {c.late ? (
                   <Text fontFamily="$body" fontSize={12} color="$ember">
-                    Late
+                    {t("coach:adherence.late")}
                   </Text>
                 ) : null}
                 <IconChevronR size={14} color="#8A8A98" />
@@ -345,6 +369,7 @@ function FormsRow(p: {
 }
 
 export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
+  const t = useT();
   let body: ReactNode;
   if (p.isLoading) {
     body = (
@@ -376,10 +401,10 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
           color="$text"
           testID="calendar-empty-title"
         >
-          Nothing booked
+          {t("coach:calendar.nothingBooked")}
         </Text>
         <Text fontFamily="$body" fontSize={12.5} color="$text3">
-          {`Tap + to schedule a session on ${p.dayLabel}.`}
+          {t("coach:calendar.tapToSchedule", { day: p.dayLabel })}
         </Text>
       </View>
     );
@@ -407,7 +432,13 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
   }
 
   return (
-    <View flex={1} testID="coach-calendar">
+    <TodayShell
+      active="calendar"
+      onSelect={(view) =>
+        view === "queue" ? p.onShowQueue() : p.onShowToday()
+      }
+      testID="coach-calendar"
+    >
       <ScrollView
         testID="calendar-scroll"
         contentContainerStyle={{
@@ -419,19 +450,13 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
       >
-        <TodayTabs
-          dateLabel={p.dayLabel}
-          active="calendar"
-          onSelect={(view) =>
-            view === "queue" ? p.onShowQueue() : p.onShowToday()
-          }
-        />
+        <TodayDate label={p.dayLabel} />
         {p.notice ? (
           <NoteLine text={p.notice} testID="calendar-notice" />
         ) : null}
         {p.conflict ? (
           <Note onDismiss={p.onDismissConflict} testID="calendar-conflict">
-            A session changed on another device. The calendar shows the latest.
+            {t("coach:calendar.conflict")}
           </Note>
         ) : null}
         {p.toast ? (
@@ -452,7 +477,7 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
         <Pressable
           onPress={p.onSchedule}
           accessibilityRole="button"
-          accessibilityLabel="Schedule"
+          accessibilityLabel={t("coach:schedule.schedule")}
           testID="calendar-schedule"
         >
           <View
@@ -467,6 +492,6 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
           </View>
         </Pressable>
       </View>
-    </View>
+    </TodayShell>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import {
@@ -14,35 +15,43 @@ import { MAX_REPS, MAX_SETS, type WorkoutValues } from "./workoutBuilder";
  * `SET_TARGET_LIMITS`). The server keeps the final say.
  */
 
-export const WORKOUT_NAME_REQUIRED = "Workout name is required";
-export const WORKOUT_EXERCISES_REQUIRED = "Please add at least one exercise";
-export const SETS_OUT_OF_RANGE = `Use 1 to ${MAX_SETS} sets.`;
-export const REPS_OUT_OF_RANGE = `Reps must be between 1 and ${MAX_REPS}.`;
-export const REP_RANGE_INVERTED =
-  "A rep range's first number can't be above its second.";
+// Called when a message is shown, so it is in the language in use then.
+export const workoutNameRequired = () =>
+  t("webCoachTools:workoutBuilder.nameRequired");
+export const workoutExercisesRequired = () =>
+  t("webCoachTools:workoutBuilder.exercisesRequired");
+export const setsOutOfRange = () =>
+  t("webCoachTools:workoutBuilder.setsRange", { max: MAX_SETS });
+export const repsOutOfRange = () =>
+  t("webCoachTools:workoutBuilder.repsRange", { max: MAX_REPS });
+export const repRangeInverted = () =>
+  t("webCoachTools:workoutBuilder.rangeInverted");
+
+export const workoutLimitMessage = () =>
+  t("webCoachTools:workoutBuilder.limit");
 
 export const workoutSchema = Type.Object({
-  name: Type.String({ minLength: 1, errorMessage: WORKOUT_NAME_REQUIRED }),
+  name: Type.String({ minLength: 1, errorMessage: workoutNameRequired }),
   exercises: Type.Array(
     Type.Object({
       sets: Type.Optional(
         Type.Integer({
           minimum: 1,
           maximum: MAX_SETS,
-          errorMessage: SETS_OUT_OF_RANGE,
+          errorMessage: setsOutOfRange,
         }),
       ),
       reps: Type.Array(
         Type.Integer({
           minimum: 1,
           maximum: MAX_REPS,
-          errorMessage: REPS_OUT_OF_RANGE,
+          errorMessage: repsOutOfRange,
         }),
       ),
       /** True when some set's range runs backwards ("10–8"). */
-      inverted: Type.Literal(false, { errorMessage: REP_RANGE_INVERTED }),
+      inverted: Type.Literal(false, { errorMessage: repRangeInverted }),
     }),
-    { minItems: 1, errorMessage: WORKOUT_EXERCISES_REQUIRED },
+    { minItems: 1, errorMessage: workoutExercisesRequired },
   ),
 });
 
@@ -93,20 +102,20 @@ export function workoutErrors(v: WorkoutValues): WorkoutErrors {
 }
 
 /** Elysia's 422 schema check → the builder's fields. */
-export const WORKOUT_SERVER_FIELDS: ServerFieldMap<WorkoutValues> = {
-  name: { field: "name", message: WORKOUT_NAME_REQUIRED },
-  exercises: { field: "exercises.{n}", message: REPS_OUT_OF_RANGE },
-};
+export const workoutServerFields = (): ServerFieldMap<WorkoutValues> => ({
+  name: { field: "name", message: workoutNameRequired() },
+  exercises: { field: "exercises.{n}", message: repsOutOfRange() },
+});
 
 /** The routes' hand-written 400s, which say it in words. */
 export function workoutServerField(
   message: string,
 ): { field: "name" | "exercises"; message: string } | null {
   if (/name/i.test(message)) {
-    return { field: "name", message: WORKOUT_NAME_REQUIRED };
+    return { field: "name", message: workoutNameRequired() };
   }
   if (/targetReps|setTargets|exercise/i.test(message)) {
-    return { field: "exercises", message: REPS_OUT_OF_RANGE };
+    return { field: "exercises", message: repsOutOfRange() };
   }
   return null;
 }

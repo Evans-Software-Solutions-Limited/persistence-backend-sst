@@ -47,7 +47,7 @@ describe("sharing helpers", () => {
     expect(sharedCount({ ...ALL_ON, habits: false })).toBe(5);
     expect(sharedCount({ ...ALL_ON, food: false, body: false })).toBe(3);
     expect(notSharedLine("Sam")).toBe(
-      "Not shared. Only Sam can change this, from their Coach tab.",
+      "Not shared. Only Sam can change this, from Train › Plan.",
     );
   });
 
@@ -102,9 +102,7 @@ describe("sectionState · notShared", () => {
       />,
     );
     expect(
-      r.getByText(
-        "Not shared. Only Sam can change this, from their Coach tab.",
-      ),
+      r.getByText("Not shared. Only Sam can change this, from Train › Plan."),
     ).toBeTruthy();
   });
 });
@@ -117,7 +115,7 @@ describe("This week band · Not shared", () => {
       {
         key: "training",
         area: "Training",
-        sub: "Set on their Coach tab",
+        sub: "Set in their Train › Plan",
         value: "–",
         status: { text: "Not shared", tone: "idle" },
       },

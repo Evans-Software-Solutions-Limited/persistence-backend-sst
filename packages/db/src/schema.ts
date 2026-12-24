@@ -224,6 +224,10 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   // from their coach (never pushed). Added in
   // 20261210120100_coach_message_notification_type.sql.
   "coach_message",
+  // One-phone partner workouts (PER-253): a workout a partner logged for you,
+  // its reminders, and the outcome of one you sent (`data.action`). Added in
+  // 20261222092000_sent_workout_notification_type.sql.
+  "sent_workout",
 ]);
 
 // M4 (06-progress-goals) — streak engine period types. cross-cuts § 3.1.
@@ -447,6 +451,15 @@ export const profiles = pgTable("profiles", {
   // M4: IANA timezone identifier for user-local streak period rollover
   // (cross-cuts § 3.4). Migration 20260607120100_m4_progress_schema.sql.
   timezone: text("timezone").notNull().default("Europe/London"),
+  // PER-246: 'en-GB' | 'de-DE' | null — the food market for search and
+  // Mealprint, NOT the app language. NULL = never set (see
+  // `resolveNutritionMarket`). CHECK-constrained in migration
+  // 20261222150000_food_markets.sql.
+  nutritionMarket: text("nutrition_market"),
+  // PER-246: 'en' | 'de' — the language the app, notifications and emails use.
+  // NULL = never set, read as English.
+  // CHECK-constrained in migration 20261223100000_profile_language.sql.
+  language: text("language"),
   isProfilePublic: boolean("is_profile_public").default(false),
   // User-facing workout-library preference. Existing and new users retain
   // the current behaviour unless they explicitly hide bundled templates.
@@ -1878,6 +1891,11 @@ export const notifications = pgTable("notifications", {
   type: notificationTypeEnum("type").notNull(),
   title: text("title").notNull(),
   message: text("message"),
+  // PER-246: which template wrote title and message, and with what values.
+  // Null for text without one, and for rows from before
+  // 20261223200000_notification_templates.sql.
+  templateKey: text("template_key"),
+  templateParams: jsonb("params").$type<Record<string, unknown>>(),
   data: jsonb("data").$type<Record<string, unknown>>(),
   isRead: boolean("is_read").default(false),
   readAt: timestamp("read_at", { withTimezone: true }),
@@ -2713,6 +2731,10 @@ export const foods = pgTable(
     allergenTags: text("allergen_tags").array(),
     categoryTags: text("category_tags").array(),
     localeTags: text("locale_tags").array(),
+    // PER-246: OFF `ingredients_analysis_tags` ('en:vegan', …). NULL = unknown,
+    // which the German market never treats as vegan or vegetarian. Added by
+    // supabase/migrations/20261222150000_food_markets.sql.
+    ingredientsAnalysisTags: text("ingredients_analysis_tags").array(),
     // External nutrition rows are fail-closed. OFF occasionally publishes kcal
     // and kJ values that contradict each other; those rows remain auditable in
     // the catalogue but cannot be searched, logged, or offered by Mealprint.
@@ -3354,7 +3376,8 @@ export const waterLog = pgTable(
   (t) => [uniqueIndex("water_log_user_date_uq").on(t.userId, t.loggedDate)],
 );
 
-// Contract stub — cross-cuts § 4.2. Table created in M9; written in M9.5.
+// One row per AI request (cross-cuts § 4.2). Daily ceilings count these rows and
+// the monthly budget sums their cost (`ai/aiBudget.ts`).
 export const aiUsageLog = pgTable(
   "ai_usage_log",
   {
@@ -3366,6 +3389,14 @@ export const aiUsageLog = pgTable(
     requestSizeBytes: integer("request_size_bytes"),
     responseSizeBytes: integer("response_size_bytes"),
     ms: integer("ms"),
+    // PER-104: what the call really cost. Null on older rows and on calls that
+    // failed before the provider reported usage. `inputTokens` counts cached
+    // prompt tokens too; `costUsd` prices them at their own rate.
+    provider: text("provider"),
+    model: text("model"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    costUsd: numeric("cost_usd", { precision: 12, scale: 8 }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   },
   (t) => [index("ai_usage_log_user_ts").on(t.userId, t.createdAt)],
@@ -4266,6 +4297,9 @@ export * from "./socialSchema";
 export * from "./coachSessionsSchema";
 
 export * from "./togetherOfflineSchema";
+export * from "./togetherSentSchema";
+export * from "./exerciseTranslationsSchema";
+export * from "./contentTranslationsSchema";
 // PER-121 (design F): progress photos and private media.
 export * from "./progressPhotosSchema";
 // PER-122 (design I): coach resources library and assignments.

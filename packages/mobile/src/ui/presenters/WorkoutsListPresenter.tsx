@@ -1,52 +1,66 @@
 import { Text, View } from "@tamagui/core";
-import React, { type RefObject } from "react";
-import { RefreshControl, ScrollView } from "react-native";
+import React, { useState, type RefObject } from "react";
+import {
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+} from "react-native";
 
 import type { Workout } from "@/domain/models/workout";
-import type { WorkoutSplit } from "@/domain/services/workoutSplit";
+import type { LibraryWorkout } from "@/domain/services/workoutLibrary.service";
 import type { ApiError } from "@/shared/errors";
 import { EmptyState } from "@/ui/components/EmptyState";
 import { ErrorState } from "@/ui/components/ErrorState";
-import { Btn } from "@/ui/components/foundation/Btn";
-import { Card } from "@/ui/components/foundation/Card";
+import {
+  FlatRow,
+  PlayButton,
+  RowIcon,
+  SectionHeading,
+  ShowAllRow,
+  type FlatTone,
+} from "@/ui/components/composite/Flat";
 import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
-import { IconPlus } from "@/ui/components/icons";
+import {
+  IconBook,
+  IconClock,
+  IconDumbbell,
+  IconPlus,
+} from "@/ui/components/icons";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
-import { Section } from "@/ui/components/composite/Section";
 import { WorkoutLimitIndicator } from "@/ui/components/workouts/WorkoutLimitIndicator";
-import { WorkoutRow } from "@/ui/components/workouts/WorkoutRow";
+import { useT } from "@/ui/hooks/useT";
 
 /**
- * Pure presenter for the Train > Workouts segment — the headerless body
- * under <TrainHubContainer> (the hub owns the eyebrow/title/search + the
- * Segmented switcher).
+ * Pure presenter for Train › Library › Workouts (PER-247, canvas T4), under
+ * the header and Library tabs that <TrainHubContainer> owns: Empty workout,
+ * then Assigned, My workouts (Create in its heading) and Templates, each
+ * shortened until "Show all".
  *
- * Layout source: ~/Downloads/handoff/design-source/prototype-hubs.jsx:44–92
- * (`TrainWorkoutsContent`):
- *  - full-width "Create Workout" CTA,
- *  - "MY WORKOUTS · N SAVED" eyebrow section (mine + assigned; Dumbbell +
- *    Play rows),
- *  - "TEMPLATES · N" eyebrow section (public defaults; Book + chevron rows).
- *
- * Edit/Delete are surfaced via the owner long-press context menu (AC 1.6),
- * handled by the container through `onLongPress`.
+ * Log past workout isn't on the canvas; it keeps a row under Empty workout.
+ * Edit and Delete open on a long press, for workouts the athlete owns
+ * (AC 1.6), through `onLongPress`.
  */
+
+/** How many rows show before "Show all" (as drawn). */
+export const SHORT_LIST = { assigned: 2, mine: 2, templates: 1 };
 
 export interface WorkoutsListPresenterProps {
   isInitialLoading: boolean;
   error: ApiError | null;
   isRefreshing: boolean;
-  /** mine + assigned, rendered under "MY WORKOUTS". */
-  saved: Workout[];
-  /** public defaults, rendered under "TEMPLATES". */
-  templates: Workout[];
-  /** Derived split per workout id (colours the tile + meta badge). */
-  splits: ReadonlyMap<string, WorkoutSplit>;
+  /** What coaches assigned, Next first. */
+  assigned: LibraryWorkout[];
+  /** "from Jordan", or null when they aren't all one coach's. */
+  assignedFrom?: string | null;
+  mine: LibraryWorkout[];
+  /** Public defaults. */
+  templates: LibraryWorkout[];
   userWorkoutLimit: number | undefined;
   isAtLimit: boolean;
   currentUserId?: string;
+  onStartEmpty: () => void;
   onCreate: () => void;
-  onLogPast?: () => void;
+  onLogPast: () => void;
   onUpgrade: () => void;
   onOpen: (workoutId: string) => void;
   onStart: (workoutId: string) => void;
@@ -55,21 +69,23 @@ export interface WorkoutsListPresenterProps {
   onRetry: () => void;
   onRefresh: () => void;
   /** Forwarded by the container for tab-press scroll-to-top. */
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 }
 
 export function WorkoutsListPresenter({
   isInitialLoading,
   error,
   isRefreshing,
-  saved,
+  assigned,
+  assignedFrom = null,
+  mine,
   templates,
-  splits,
   userWorkoutLimit,
   isAtLimit,
   currentUserId,
+  onStartEmpty,
   onCreate,
-  onLogPast = () => {},
+  onLogPast,
   onUpgrade,
   onOpen,
   onStart,
@@ -78,13 +94,15 @@ export function WorkoutsListPresenter({
   onRefresh,
   scrollRef,
 }: WorkoutsListPresenterProps) {
+  const t = useT();
   // Blocking error ONLY when the cache is empty + refresh failed. A cached
   // user offline must always see their list (matches V2 behaviour).
-  const cachedHasAnyWorkout = saved.length > 0 || templates.length > 0;
+  const cachedHasAnyWorkout =
+    assigned.length > 0 || mine.length > 0 || templates.length > 0;
   if (error && !cachedHasAnyWorkout && !isInitialLoading) {
     return (
       <ErrorState
-        title="Failed to load workouts"
+        title={t("train:workout.list.failed")}
         message={error.message}
         onRetry={onRetry}
       />
@@ -96,12 +114,13 @@ export function WorkoutsListPresenter({
       <View flex={1} alignItems="center" justifyContent="center">
         <PLogoDrawLoader />
         <Text fontFamily="$body" color="$text2" marginTop={16}>
-          Loading workouts...
+          {t("train:workout.list.loading")}
         </Text>
       </View>
     );
   }
 
+  const rows = { onOpen, onStart, onLongPress, currentUserId };
   return (
     <View flex={1}>
       <ScrollView
@@ -109,7 +128,7 @@ export function WorkoutsListPresenter({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: 16,
-          paddingTop: 8,
+          paddingTop: 4,
           paddingBottom: 140,
           gap: 14,
         }}
@@ -121,34 +140,27 @@ export function WorkoutsListPresenter({
           />
         }
       >
-        <Btn
-          full
-          variant="filled"
-          tone="primary"
-          size="lg"
-          icon={<IconPlus size={16} />}
-          onPress={onCreate}
-          // At the free-tier cap the button is disabled (greyed): the user
-          // can't create another workout, and the WorkoutLimitIndicator below
-          // carries the "Upgrade" path. `isAtLimit` is false for premium/
-          // trainer (unlimited), so they're never blocked. Container also
-          // routes onCreate to the paywall as a belt-and-braces fallback.
-          disabled={isAtLimit}
-          testID="create-workout-cta"
-        >
-          Create Workout
-        </Btn>
-
-        <Btn
-          full
-          variant="outline"
-          tone="primary"
-          size="md"
-          onPress={onLogPast}
-          testID="log-past-workout-cta"
-        >
-          Log past workout
-        </Btn>
+        <View>
+          <FlatRow
+            first
+            title={t("train:workout.list.empty")}
+            detail={t("train:workout.list.emptyDetail")}
+            leading={<RowIcon icon={IconPlus} />}
+            trailing={
+              <PlayButton
+                label={t("train:workout.list.startEmpty")}
+                onPress={onStartEmpty}
+              />
+            }
+            testID="empty-workout-row"
+          />
+          <FlatRow
+            title={t("train:workout.list.logPast")}
+            leading={<RowIcon icon={IconClock} tone="neutral" />}
+            onPress={onLogPast}
+            testID="log-past-workout-cta"
+          />
+        </View>
 
         {isAtLimit && (
           <WorkoutLimitIndicator
@@ -158,51 +170,134 @@ export function WorkoutsListPresenter({
           />
         )}
 
-        <Section eyebrow={`MY WORKOUTS · ${saved.length} SAVED`} hideHr>
-          {saved.length === 0 ? (
+        {assigned.length > 0 && (
+          <View gap={6} testID="workouts-assigned">
+            <SectionHeading
+              title={t("train:workout.list.assigned")}
+              meta={
+                assignedFrom
+                  ? `${assignedFrom} · ${assigned.length}`
+                  : assigned.length
+              }
+            />
+            <WorkoutRows
+              {...rows}
+              items={assigned}
+              short={SHORT_LIST.assigned}
+              showAll={t("train:workout.list.showAllAssigned", {
+                number: assigned.length,
+              })}
+              icon={IconDumbbell}
+              tone="trainer"
+              testID="workouts-assigned-all"
+            />
+          </View>
+        )}
+
+        <View gap={6} testID="workouts-mine">
+          <SectionHeading
+            title={t("train:workout.list.mine")}
+            meta={mine.length}
+            link={{
+              label: t("train:workout.list.create"),
+              onPress: onCreate,
+              // At the free-tier cap nobody can create another; the limit card
+              // above carries the way to upgrade.
+              disabled: isAtLimit,
+              accessibilityLabel: t("train:workout.list.createLabel"),
+              testID: "create-workout-cta",
+            }}
+          />
+          {mine.length === 0 ? (
             <EmptyState
-              title="No workouts yet"
-              description="Create your first workout template to get started."
+              title={t("train:workout.list.noneTitle")}
+              description={t("train:workout.list.noneBody")}
             />
           ) : (
-            <Card pad={0} radius={14}>
-              {saved.map((w, i) => {
-                const isOwner =
-                  currentUserId != null && w.createdBy === currentUserId;
-                return (
-                  <WorkoutRow
-                    key={w.id}
-                    workout={w}
-                    variant="saved"
-                    split={splits.get(w.id) ?? null}
-                    isLast={i === saved.length - 1}
-                    onPress={() => onOpen(w.id)}
-                    onStart={() => onStart(w.id)}
-                    onLongPress={isOwner ? () => onLongPress(w) : undefined}
-                  />
-                );
+            <WorkoutRows
+              {...rows}
+              items={mine}
+              short={SHORT_LIST.mine}
+              showAll={t("train:workout.list.showAllWorkouts", {
+                number: mine.length,
               })}
-            </Card>
+              icon={IconDumbbell}
+              testID="workouts-mine-all"
+            />
           )}
-        </Section>
+        </View>
 
         {templates.length > 0 && (
-          <Section eyebrow={`TEMPLATES · ${templates.length}`} hideHr>
-            <Card pad={0} radius={14}>
-              {templates.map((w, i) => (
-                <WorkoutRow
-                  key={w.id}
-                  workout={w}
-                  variant="template"
-                  split={splits.get(w.id) ?? null}
-                  isLast={i === templates.length - 1}
-                  onPress={() => onOpen(w.id)}
-                />
-              ))}
-            </Card>
-          </Section>
+          <View gap={6} testID="workouts-templates">
+            <SectionHeading
+              title={t("train:workout.list.templates")}
+              meta={templates.length}
+            />
+            <WorkoutRows
+              {...rows}
+              items={templates}
+              short={SHORT_LIST.templates}
+              showAll={t("train:workout.list.showAllTemplates", {
+                number: templates.length,
+              })}
+              icon={IconBook}
+              testID="workouts-templates-all"
+            />
+          </View>
         )}
       </ScrollView>
+    </View>
+  );
+}
+
+/** One section's rows: the first few, then all of them once asked for. */
+function WorkoutRows(p: {
+  items: LibraryWorkout[];
+  short: number;
+  showAll: string;
+  icon: typeof IconDumbbell;
+  /** Violet for a coach's work; without one the icon is grey, play is cyan. */
+  tone?: FlatTone;
+  currentUserId?: string;
+  onOpen: (workoutId: string) => void;
+  onStart: (workoutId: string) => void;
+  onLongPress: (workout: Workout) => void;
+  testID: string;
+}) {
+  const t = useT();
+  const [all, setAll] = useState(false);
+  const shown = all ? p.items : p.items.slice(0, p.short);
+  return (
+    <View>
+      {shown.map(({ workout, detail }, i) => (
+        <FlatRow
+          key={workout.id}
+          first={i === 0}
+          title={workout.name}
+          detail={detail}
+          leading={<RowIcon icon={p.icon} tone={p.tone ?? "neutral"} />}
+          trailing={
+            <PlayButton
+              label={t("train:workout.start", { name: workout.name })}
+              tone={p.tone}
+              onPress={() => p.onStart(workout.id)}
+            />
+          }
+          onPress={() => p.onOpen(workout.id)}
+          onLongPress={
+            p.currentUserId !== undefined &&
+            workout.createdBy === p.currentUserId
+              ? () => p.onLongPress(workout)
+              : undefined
+          }
+          testID={`workout-row-${workout.id}`}
+        />
+      ))}
+      {shown.length < p.items.length ? (
+        <ShowAllRow onPress={() => setAll(true)} testID={p.testID}>
+          {p.showAll}
+        </ShowAllRow>
+      ) : null}
     </View>
   );
 }

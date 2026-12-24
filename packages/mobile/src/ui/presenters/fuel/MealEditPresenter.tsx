@@ -1,10 +1,11 @@
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { Btn, HeaderBar } from "@/ui/components/foundation";
-import { IconBack, IconX } from "@/ui/components/icons";
+import { IconX } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealEditPresenter> — Edit meal: the saved meal's name and its foods and
@@ -87,61 +88,51 @@ export function MealEditPresenter({
   onBack: () => void;
   testID?: string;
 }) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <HeaderBar
-        title="Edit meal"
-        eyebrow="SAVED MEAL"
-        leading={
-          <Pressable
-            onPress={onBack}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            testID="meal-edit-back"
-            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          >
-            <IconBack size={18} color="#B8B8C4" />
-          </Pressable>
-        }
-        trailing={
-          <Btn
-            variant="filled"
-            tone="primary"
-            size="sm"
-            onPress={onSave}
-            disabled={!canSave || isSaving}
-            testID="meal-edit-save"
-          >
-            {isSaving ? "Saving…" : "Save"}
-          </Btn>
-        }
-        testID="meal-edit-header"
-      />
+    <ScreenShell
+      template="pushed"
+      title={t("fuel:mealsEdit.title")}
+      onBack={onBack}
+      backTestID="meal-edit-back"
+      action={
+        <HeaderTextButton
+          label={
+            isSaving ? t("fuel:mealsEdit.saving") : t("fuel:mealsEdit.save")
+          }
+          onPress={onSave}
+          disabled={!canSave || isSaving}
+          testID="meal-edit-save"
+        />
+      }
+      testID={testID}
+      headerTestID="meal-edit-header"
+    >
       <KeyboardAwareScroll
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: 16,
+          paddingTop: 12,
           paddingBottom: 140,
           gap: 14,
         }}
       >
         <View gap={6}>
-          <Text {...LABEL}>Name</Text>
+          <Text {...LABEL}>{t("fuel:mealsEdit.name")}</Text>
           <TextInput
             value={name}
             onChangeText={onNameChange}
-            placeholder="e.g. Lunch prep — Mon batch"
+            placeholder={t("fuel:mealsEdit.namePlaceholder")}
             placeholderTextColor="#8A8A98"
             editable={!isSaving}
-            accessibilityLabel="Meal name"
+            accessibilityLabel={t("fuel:mealsEdit.nameLabel")}
             testID="meal-edit-name-input"
             style={FIELD}
           />
         </View>
 
         <View gap={8}>
-          <Text {...LABEL}>Foods</Text>
+          <Text {...LABEL}>{t("fuel:mealsEdit.foods")}</Text>
           <View
             borderWidth={1}
             borderColor="$border"
@@ -157,7 +148,7 @@ export function MealEditPresenter({
                 color="$text2"
                 testID="meal-edit-empty"
               >
-                Add a food or one of your recipes.
+                {t("fuel:mealsEdit.empty")}
               </Text>
             ) : (
               rows.map((row) => (
@@ -183,10 +174,12 @@ export function MealEditPresenter({
                   </View>
                   <TextInput
                     value={row.servingsText}
-                    onChangeText={(t) => onServingsChange(row.key, t)}
+                    onChangeText={(text) => onServingsChange(row.key, text)}
                     keyboardType="decimal-pad"
                     editable={!isSaving}
-                    accessibilityLabel={`Servings of ${row.name}`}
+                    accessibilityLabel={t("fuel:mealsEdit.servingsOf", {
+                      name: row.name,
+                    })}
                     testID={`meal-edit-servings-${row.key}`}
                     style={{ ...FIELD, height: 36, width: 64 }}
                   />
@@ -194,7 +187,9 @@ export function MealEditPresenter({
                     onPress={() => onRemove(row.key)}
                     disabled={isSaving}
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove ${row.name}`}
+                    accessibilityLabel={t("fuel:mealsEdit.remove", {
+                      name: row.name,
+                    })}
                     testID={`meal-edit-remove-${row.key}`}
                     hitSlop={6}
                     style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
@@ -210,26 +205,26 @@ export function MealEditPresenter({
               color="$text2"
               testID="meal-edit-total"
             >
-              {`Total · ${total}`}
+              {t("fuel:mealsEdit.totalLine", { total })}
             </Text>
           </View>
         </View>
 
         <View gap={8}>
-          <Text {...LABEL}>Add</Text>
+          <Text {...LABEL}>{t("fuel:mealsEdit.add")}</Text>
           <TextInput
             value={query}
             onChangeText={onQueryChange}
-            placeholder="Search foods and your recipes"
+            placeholder={t("fuel:mealsEdit.search")}
             placeholderTextColor="#8A8A98"
             editable={!isSaving}
-            accessibilityLabel="Search foods and your recipes"
+            accessibilityLabel={t("fuel:mealsEdit.search")}
             testID="meal-edit-search"
             style={FIELD}
           />
           {isSearching ? (
             <Text fontFamily="$body" fontSize={12.5} color="$text3">
-              Searching…
+              {t("fuel:mealsEdit.searching")}
             </Text>
           ) : null}
           {results.map((r) => (
@@ -238,7 +233,9 @@ export function MealEditPresenter({
               onPress={() => onAdd(r.key)}
               disabled={isSaving}
               accessibilityRole="button"
-              accessibilityLabel={`Add ${r.name}`}
+              accessibilityLabel={t("fuel:mealsEdit.addNamed", {
+                name: r.name,
+              })}
               testID={`meal-edit-add-${r.key}`}
               style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
             >
@@ -261,6 +258,6 @@ export function MealEditPresenter({
           ))}
         </View>
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }

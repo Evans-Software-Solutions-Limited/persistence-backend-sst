@@ -35,6 +35,9 @@
  * package is a refactor across the nutrition surface and is not this phase's job.
  */
 
+import type { Language } from "@persistence/i18n";
+import { answerIn } from "../../ai/answerLanguage";
+import { resolveModelId } from "../../ai/provider/aiProvider";
 import {
   createSingleAttempt,
   findToolUse,
@@ -196,9 +199,11 @@ export const DEFAULT_REMAP_MODEL_ID =
 
 export function remapModelId(): string {
   const configured = process.env.AI_LOADOUT_REMAP_MODEL_ID;
-  return configured && configured.trim().length > 0
-    ? configured
-    : DEFAULT_REMAP_MODEL_ID;
+  return resolveModelId(
+    configured && configured.trim().length > 0
+      ? configured
+      : DEFAULT_REMAP_MODEL_ID,
+  );
 }
 
 /**
@@ -281,6 +286,7 @@ export function buildRemapPrompt(input: {
   candidates: readonly AdaptationCandidate[];
   equipmentTypeIds: readonly string[];
   lookups: RemapNameLookups;
+  language?: Language;
 }): string {
   const { lookups } = input;
 
@@ -302,7 +308,7 @@ export function buildRemapPrompt(input: {
     .filter((row) => row.needsSwap)
     .map((row) => row.rowKey);
 
-  return [
+  const prompt = [
     "You are adapting a strength-training workout to the equipment a user has available today.",
     "",
     `WORKOUT: ${input.workoutName}`,
@@ -335,6 +341,13 @@ export function buildRemapPrompt(input: {
     "",
     "Sets, reps, rest and superset grouping are fixed by the server — do not return them.",
   ].join("\n");
+  return answerIn(
+    input.language,
+    prompt,
+    "`reason`",
+    // The screen shows the library's own translated names beside the reason.
+    'Do not name the exercises in `reason`: say "this exercise" or "the original" in that language.',
+  );
 }
 
 const TOOL_SCHEMA = {
@@ -428,6 +441,7 @@ export async function selectSubstitutes(
     candidates: readonly AdaptationCandidate[];
     equipmentTypeIds: readonly string[];
     lookups: RemapNameLookups;
+    language?: Language;
   },
   deps: {
     client?: MinimalBedrockClient;
@@ -502,6 +516,7 @@ export async function selectSubstitutes(
       },
     ],
     tool_choice: { type: "tool", name: TOOL_NAME },
+    effort: "low",
   };
 
   const startedAt = Date.now();
@@ -538,11 +553,7 @@ export async function selectSubstitutes(
 
   // `usage` is on the real Bedrock response but not on the minimal response type
   // (which models only what the shipped handlers read). Absent in unit fakes.
-  const usage = (
-    response as unknown as {
-      usage?: { input_tokens?: number; output_tokens?: number };
-    }
-  ).usage;
+  const { usage } = response;
 
   return {
     selections: new Map(

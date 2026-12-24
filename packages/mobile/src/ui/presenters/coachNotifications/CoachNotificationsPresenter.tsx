@@ -1,3 +1,7 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
+import type { CoachTextTranslation } from "@/domain/models/coachText";
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
 import type { ReactNode } from "react";
 import { Modal, Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,7 +18,8 @@ import type {
   FeedTone,
   FeedTypeId,
 } from "@/domain/services/coachNotifications.service";
-import { BackButton, Chip, HeaderIcon, Initials, NoteLine, Title } from "./kit";
+import { Chip, Initials, NoteLine } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <CoachNotificationsPresenter> — the coach's Notifications on iPhone
@@ -33,6 +38,10 @@ export type NoteRowVM = {
   id: string;
   title: string;
   detail: string;
+  /** `detail` with the client's note translated (PER-246). */
+  detailTranslation?: CoachTextTranslation;
+  /** Who wrote the note, when they have a name. */
+  clientName: string | null;
   tone: FeedTone;
   pill: string | null;
   unread: boolean;
@@ -83,7 +92,13 @@ const PILL: Record<FeedTone, { color: string; bg: string }> = {
 };
 
 function EventRow(p: { row: NoteRowVM; onAction(): void }) {
+  const t = useT();
   const { row } = p;
+  const text = useCoachText();
+  const detail = text({
+    original: row.detail,
+    translation: row.detailTranslation,
+  });
   const pill = PILL[row.tone];
   return (
     <View
@@ -101,19 +116,25 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
           fontSize={14}
           color="$text"
           numberOfLines={1}
-          accessibilityLabel={`${row.title}${row.unread ? ", new" : ""}`}
+          accessibilityLabel={
+            row.unread
+              ? t("coach:notices.titleNew", { title: row.title })
+              : row.title
+          }
         >
           {row.title}
         </Text>
         {row.detail ? (
-          <Text
-            fontFamily="$body"
-            fontSize={12}
-            color="$text3"
-            numberOfLines={2}
-          >
-            {row.detail}
-          </Text>
+          <CoachText shown={detail} authorName={row.clientName}>
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              color="$text3"
+              numberOfLines={2}
+            >
+              {detail.texts[0]}
+            </Text>
+          </CoachText>
         ) : null}
       </View>
       {row.actionLabel ? (
@@ -161,6 +182,7 @@ function Group(p: {
   onMark(): void;
   onAction(id: string): void;
 }) {
+  const t = useT();
   const { group } = p;
   const head = (
     <View flexDirection="row" alignItems="center" gap={10}>
@@ -196,7 +218,10 @@ function Group(p: {
         <Pressable
           onPress={p.onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${group.name}, ${group.summary}`}
+          accessibilityLabel={t("coach:notices.openGroup", {
+            name: group.name,
+            summary: group.summary,
+          })}
           testID={`coach-note-open-${group.key}`}
         >
           {head}
@@ -211,7 +236,9 @@ function Group(p: {
         <Pressable
           onPress={p.onMark}
           accessibilityRole="button"
-          accessibilityLabel={`Mark ${group.name} read`}
+          accessibilityLabel={t("coach:notices.markNamed", {
+            name: group.name,
+          })}
           testID={`coach-note-mark-${group.key}`}
         >
           <Text
@@ -222,7 +249,7 @@ function Group(p: {
             paddingLeft={44}
             paddingTop={4}
           >
-            Mark read
+            {t("coach:notices.mark")}
           </Text>
         </Pressable>
       ) : null}
@@ -233,7 +260,7 @@ function Group(p: {
 export function CoachNotificationsPresenter(
   p: CoachNotificationsPresenterProps,
 ) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   let body: ReactNode;
   if (p.isLoading) {
     body = (
@@ -275,7 +302,9 @@ export function CoachNotificationsPresenter(
         <Pressable
           onPress={p.onOpenFilter}
           accessibilityRole="button"
-          accessibilityLabel={`Clients: ${p.clientLabel}`}
+          accessibilityLabel={t("coach:notices.clients", {
+            name: p.clientLabel,
+          })}
           testID="coach-notes-clients"
         >
           <View
@@ -318,7 +347,7 @@ export function CoachNotificationsPresenter(
                 fontSize={13}
                 color="$accentTrainerBright"
               >
-                Mark all read
+                {t("coach:notices.markAll")}
               </Text>
             </Pressable>
           </View>
@@ -333,7 +362,7 @@ export function CoachNotificationsPresenter(
             testID="coach-notes-empty"
           >
             <Text fontFamily="$body" fontSize={13} color="$text3">
-              Nothing here yet.
+              {t("coach:notices.none")}
             </Text>
           </View>
         ) : null}
@@ -361,7 +390,7 @@ export function CoachNotificationsPresenter(
                 paddingVertical={14}
                 textAlign="center"
               >
-                {`Show ${p.quiet.length} ${p.quiet.length === 1 ? "client" : "clients"} with nothing new`}
+                {t("coach:notices.showQuiet", { count: p.quiet.length })}
               </Text>
             </Pressable>
           ) : null}
@@ -382,44 +411,38 @@ export function CoachNotificationsPresenter(
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-notes">
+    <ScreenShell
+      template="pushed"
+      title={t("notifications")}
+      onBack={p.onBack}
+      backLabel={t("coach:notices.back")}
+      backTestID="coach-notes-back"
+      action={
+        <HeaderIconButton
+          icon={IconSearch}
+          label={t("coach:notices.filter")}
+          onPress={p.onOpenFilter}
+          testID="coach-notes-filter"
+        />
+      }
+      testID="coach-notes"
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 60,
+        }}
         refreshControl={
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
       >
-        {/* C10k nav row: back to Today, then the round header buttons. */}
-        <View
-          flexDirection="row"
-          alignItems="center"
-          height={52}
-          marginHorizontal={-10}
-          paddingHorizontal={10}
-          gap={6}
-        >
-          <View flex={1}>
-            <BackButton
-              label="Today"
-              onPress={p.onBack}
-              testID="coach-notes-back"
-            />
-          </View>
-          <HeaderIcon
-            label="Filter notifications"
-            onPress={p.onOpenFilter}
-            testID="coach-notes-filter"
-          >
-            <IconSearch size={16} color="#F4F4F8" />
-          </HeaderIcon>
-        </View>
-        <Title size="lg">Notifications</Title>
         {p.notice ? (
           <NoteLine text={p.notice} testID="coach-notes-notice" />
         ) : null}
         {body}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 
@@ -522,6 +545,7 @@ function SheetLabel(p: { children: string; first?: boolean }) {
 export function CoachNotificationsFilterPresenter(
   p: CoachNotificationsFilterPresenterProps,
 ) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -541,7 +565,7 @@ export function CoachNotificationsFilterPresenter(
           style={{ flex: 1 }}
           onPress={p.onClose}
           accessibilityRole="button"
-          accessibilityLabel="Close filter"
+          accessibilityLabel={t("coach:notices.closeFilter")}
           testID="coach-filter-close"
         />
         <View
@@ -575,7 +599,7 @@ export function CoachNotificationsFilterPresenter(
               color="$text"
               accessibilityRole="header"
             >
-              Show
+              {t("coach:notices.show")}
             </Text>
             <Pressable
               onPress={p.onReset}
@@ -589,12 +613,12 @@ export function CoachNotificationsFilterPresenter(
                 fontSize={13}
                 color="$accentTrainer"
               >
-                Reset
+                {t("coach:notices.reset")}
               </Text>
             </Pressable>
           </View>
           <ScrollView style={{ flexGrow: 0 }}>
-            <SheetLabel first>Types</SheetLabel>
+            <SheetLabel first>{t("coach:notices.types")}</SheetLabel>
             {p.types.map((t) => (
               <CheckRow
                 key={t.id}
@@ -604,9 +628,9 @@ export function CoachNotificationsFilterPresenter(
                 testID={`coach-filter-type-${t.id}`}
               />
             ))}
-            <SheetLabel>Clients</SheetLabel>
+            <SheetLabel>{t("coach:words.clientsLabel")}</SheetLabel>
             <CheckRow
-              label="All clients"
+              label={t("coach:notices.allClients")}
               on={p.allClients}
               onPress={p.onAllClients}
               testID="coach-filter-all-clients"
@@ -635,7 +659,7 @@ export function CoachNotificationsFilterPresenter(
                   color="$accentTrainer"
                   paddingTop={12}
                 >
-                  {`+${p.hiddenPeople} more ${p.hiddenPeople === 1 ? "client" : "clients"}`}
+                  {t("coach:notices.moreClients", { count: p.hiddenPeople })}
                 </Text>
               </Pressable>
             ) : null}
@@ -659,7 +683,7 @@ export function CoachNotificationsFilterPresenter(
                 fontSize={15}
                 color="$accentTrainerInk"
               >
-                {`Show ${p.matches} ${p.matches === 1 ? "notification" : "notifications"}`}
+                {t("coach:notices.showCount", { count: p.matches })}
               </Text>
             </View>
           </Pressable>

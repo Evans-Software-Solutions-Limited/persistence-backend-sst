@@ -1,3 +1,7 @@
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
+import { IconEdit } from "@/ui/components/icons";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { color } from "@/ui/theme/tokens";
 import type {
@@ -17,6 +21,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
+import { t as translate } from "@persistence/i18n";
 import {
   ScrollView,
   StyleSheet,
@@ -24,10 +29,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { LoadoutEntryCard } from "@/ui/presenters/loadout/LoadoutEntryCard";
 import { SavedSetupsSection } from "@/ui/presenters/loadout/SavedSetupsSection";
@@ -35,6 +37,8 @@ import {
   setCountLabel,
   setTargetLabels,
 } from "@/domain/services/setTargets.service";
+import { useT } from "@/ui/hooks/useT";
+import { referenceName } from "@/shared/utils";
 
 /**
  * Pure presenter for the workout-detail SCREEN, ported 1:1 from the v3
@@ -158,14 +162,18 @@ function repsLabel(ex: WorkoutExercise): string {
   // "3 sets · 8–10, 10–12, 12 reps". Without them the
   // original "3 sets × 8–10 reps" line is unchanged.
   const perSet = setTargetLabels(ex);
-  if (perSet)
-    return `${setCountLabel(perSet.length)} · ${perSet.join(", ")} reps`;
+  if (perSet) {
+    return translate("train:workout.detail.perSetReps", {
+      sets: setCountLabel(perSet.length),
+      reps: perSet.join(", "),
+    });
+  }
   const sets = ex.targetSets ?? 0;
   const reps =
     ex.targetRepsMin === ex.targetRepsMax
       ? `${ex.targetRepsMin}`
       : `${ex.targetRepsMin}–${ex.targetRepsMax}`;
-  return `${sets} sets × ${reps} reps`;
+  return translate("train:workout.detail.setsByReps", { count: sets, reps });
 }
 
 export function WorkoutDetailPresenter({
@@ -195,44 +203,33 @@ export function WorkoutDetailPresenter({
 }: WorkoutDetailPresenterProps) {
   // The Start footer's bottom padding, clear of the home indicator (safe-area
   // audit, Brad 15 Dec); the scroll grows by the same amount to clear it.
+  const t = useT();
   const insets = useSafeAreaInsets();
   const footerPad = clearHomeIndicator(FOOTER_BOTTOM, insets.bottom);
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={onClose}
-          style={styles.iconButton}
-          testID="workout-detail-back"
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          hitSlop={8}
-        >
-          <Ionicons name="arrow-back" size={24} color={color.$text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {workout?.name ?? "Workout"}
-        </Text>
-        {workout && isOwner ? (
-          <TouchableOpacity
+    <ScreenShell
+      template="pushed"
+      title={workout?.name ?? t("train:workout.fallbackName")}
+      onBack={onClose}
+      backLabel={t("close")}
+      backTestID="workout-detail-back"
+      action={
+        workout && isOwner ? (
+          <HeaderIconButton
+            icon={IconEdit}
+            label={t("train:workout.editWorkout")}
             onPress={onEdit}
-            style={styles.iconButton}
             testID="workout-detail-edit"
-            accessibilityRole="button"
-            accessibilityLabel="Edit workout"
-            hitSlop={8}
-          >
-            <Ionicons name="create-outline" size={22} color={color.$primary} />
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.headerSpacer} />
-        )}
-      </View>
-
+          />
+        ) : undefined
+      }
+    >
       {isLoading && !workout ? (
         <View style={styles.loadingContainer} testID="workout-detail-loading">
           <PLogoDrawLoader />
-          <Text style={styles.loadingText}>Loading workout details...</Text>
+          <Text style={styles.loadingText}>
+            {t("train:workout.detail.loading")}
+          </Text>
         </View>
       ) : error && !workout ? (
         <View style={styles.errorContainer} testID="workout-detail-error">
@@ -241,7 +238,9 @@ export function WorkoutDetailPresenter({
             size={48}
             color={color.$error}
           />
-          <Text style={styles.errorTitle}>Failed to load workout</Text>
+          <Text style={styles.errorTitle}>
+            {t("train:workout.failedToLoadOne")}
+          </Text>
           <Text style={styles.errorMessage}>{error.message}</Text>
         </View>
       ) : workout ? (
@@ -297,8 +296,7 @@ export function WorkoutDetailPresenter({
                   color={color.$text3}
                 />
                 <Text style={styles.ownerNoteText}>
-                  You created this workout · tap edit to change sets, supersets
-                  or order.
+                  {t("train:workout.detail.ownerNote")}
                 </Text>
               </View>
             )}
@@ -322,13 +320,15 @@ export function WorkoutDetailPresenter({
                 testID="workout-detail-start"
               >
                 <Ionicons name="play" size={18} color={color.$text} />
-                <Text style={styles.startButtonText}>Start workout</Text>
+                <Text style={styles.startButtonText}>
+                  {t("train:workout.startWorkout")}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
         </>
       ) : null}
-    </SafeAreaView>
+    </ScreenShell>
   );
 }
 
@@ -341,19 +341,30 @@ function HeroCard({
   muscles: readonly string[];
   equipmentLabel: string | null;
 }) {
+  const t = useT();
+  const description = useCoachText()({
+    original: workout.description ?? "",
+    translation: workout.translations?.description,
+  });
   const exerciseCount = workout.exercises.length;
   const totalSets = workout.exercises.reduce(
     (sum, we) => sum + (we.targetSets ?? 0),
     0,
   );
   const eyebrow = equipmentLabel
-    ? `${equipmentLabel.toUpperCase()} · WORKOUT`
-    : "WORKOUT";
+    ? t("train:workout.detail.equipmentEyebrow", {
+        equipment: referenceName("equipment", equipmentLabel).toUpperCase(),
+      })
+    : t("train:workout.detail.eyebrow");
   const shownMuscles = muscles.slice(0, MAX_MUSCLE_PILLS);
   const stats: readonly { value: number; unit?: string; label: string }[] = [
-    { value: workout.estimatedDurationMinutes, unit: "min", label: "DURATION" },
-    { value: exerciseCount, label: "EXERCISES" },
-    { value: totalSets, label: "TOTAL SETS" },
+    {
+      value: workout.estimatedDurationMinutes,
+      unit: t("train:workout.detail.minUnit"),
+      label: t("train:workout.detail.duration"),
+    },
+    { value: exerciseCount, label: t("train:workout.detail.exercises") },
+    { value: totalSets, label: t("train:workout.detail.totalSets") },
   ];
 
   return (
@@ -377,7 +388,9 @@ function HeroCard({
       </View>
 
       {workout.description ? (
-        <Text style={styles.heroDescription}>{workout.description}</Text>
+        <CoachText shown={description} authorName={null}>
+          <Text style={styles.heroDescription}>{description.texts[0]}</Text>
+        </CoachText>
       ) : null}
 
       <View style={styles.statRow}>
@@ -411,7 +424,7 @@ function HeroCard({
                   i === 0 ? styles.pillTextPrimary : styles.pillTextNeutral,
                 ]}
               >
-                {m}
+                {referenceName("muscleGroup", m)}
               </Text>
             </View>
           ))}
@@ -430,6 +443,7 @@ function HistoryBlock({
   isLoading: boolean;
   weightUnit: WeightUnit;
 }) {
+  const t = useT();
   // While the (online-direct) history fetch is in flight, render nothing so
   // the "Not done yet" line doesn't flash before real stats arrive.
   if (isLoading) return null;
@@ -438,7 +452,9 @@ function HistoryBlock({
     return (
       <View style={styles.notDoneRow} testID="workout-detail-history-empty">
         <Ionicons name="time-outline" size={13} color={color.$text3} />
-        <Text style={styles.notDoneText}>Not done yet</Text>
+        <Text style={styles.notDoneText}>
+          {t("train:workout.detail.notDone")}
+        </Text>
       </View>
     );
   }
@@ -459,16 +475,20 @@ function HistoryBlock({
   }[] = [
     {
       value: lastDone,
-      label: "LAST DONE",
+      label: t("train:workout.detail.lastDone"),
       icon: "calendar-outline",
       primary: true,
     },
     {
       value: `${history.completedCount}×`,
-      label: "COMPLETED",
+      label: t("train:workout.detail.completed"),
       icon: "checkmark",
     },
-    { value: avgTime, label: "AVG TIME", icon: "timer-outline" },
+    {
+      value: avgTime,
+      label: t("train:workout.detail.avgTime"),
+      icon: "timer-outline",
+    },
   ];
 
   return (
@@ -497,13 +517,15 @@ function HistoryBlock({
         <View style={styles.historyFooter}>
           <Ionicons name="trending-up" size={12} color={color.$success} />
           <Text style={styles.historyFooterText}>
-            Last session
+            {t("train:workout.detail.lastSession")}
             {lastDate ? ` · ${lastDate}` : ""}
             {` · `}
             <Text style={styles.historyFooterVolume}>
               {formatVolumeKg(last.totalVolumeKg, weightUnit)}
             </Text>
-            {lastMinutes ? ` · ${lastMinutes} min` : ""}
+            {lastMinutes
+              ? ` · ${t("train:workout.detail.footerMinutes", { time: lastMinutes })}`
+              : ""}
           </Text>
         </View>
       )}
@@ -518,12 +540,15 @@ function PlanSection({
   exercises: readonly WorkoutExercise[];
   onExercisePress: (exerciseId: string) => void;
 }) {
+  const t = useT();
   const blocks = buildPlan(exercises);
   return (
     <View style={styles.planSection}>
       <View style={styles.planHeader}>
-        <Text style={styles.planEyebrow}>THE PLAN</Text>
-        <Text style={styles.planCount}>{blocks.length} blocks</Text>
+        <Text style={styles.planEyebrow}>{t("train:workout.detail.plan")}</Text>
+        <Text style={styles.planCount}>
+          {t("train:workout.detail.blocks", { count: blocks.length })}
+        </Text>
       </View>
       <View style={styles.planList}>
         {blocks.map((block, idx) =>
@@ -558,6 +583,7 @@ function SingleExerciseRow({
   number: number;
   onPress: () => void;
 }) {
+  const t = useT();
   return (
     <TouchableOpacity
       style={styles.exerciseCard}
@@ -570,7 +596,7 @@ function SingleExerciseRow({
       </View>
       <View style={styles.exerciseInfo}>
         <Text style={styles.exerciseName}>
-          {exercise.exercise?.name ?? "Exercise"}
+          {exercise.exercise?.name ?? t("train:workout.exerciseFallback")}
         </Text>
         <Text style={styles.exerciseDetails}>{repsLabel(exercise)}</Text>
       </View>
@@ -590,6 +616,7 @@ function SupersetBlockRow({
   restSeconds: number | null;
   onExercisePress: (exerciseId: string) => void;
 }) {
+  const t = useT();
   return (
     <View testID={`workout-detail-superset-${letter}`}>
       {/* Top connector with centred letter pill */}
@@ -597,7 +624,9 @@ function SupersetBlockRow({
         <View style={styles.supersetLine} />
         <View style={styles.supersetPill}>
           <Ionicons name="layers-outline" size={10} color={color.$bg} />
-          <Text style={styles.supersetPillText}>SUPERSET {letter}</Text>
+          <Text style={styles.supersetPillText}>
+            {t("train:workout.detail.superset", { letter })}
+          </Text>
         </View>
         <View style={styles.supersetLine} />
       </View>
@@ -619,7 +648,7 @@ function SupersetBlockRow({
             </View>
             <View style={styles.exerciseInfo}>
               <Text style={styles.exerciseName}>
-                {ex.exercise?.name ?? "Exercise"}
+                {ex.exercise?.name ?? t("train:workout.exerciseFallback")}
               </Text>
               <Text style={styles.exerciseDetails}>{repsLabel(ex)}</Text>
             </View>
@@ -633,8 +662,10 @@ function SupersetBlockRow({
         <View style={styles.supersetLine} />
         <Text style={styles.supersetFooterText}>
           {restSeconds != null
-            ? `back-to-back · ${restSeconds}s rest after`
-            : "back-to-back"}
+            ? t("train:workout.detail.backToBackRest", {
+                seconds: restSeconds,
+              })
+            : t("train:workout.detail.backToBack")}
         </Text>
       </View>
     </View>
@@ -647,34 +678,6 @@ const FOOTER_BOTTOM = 18;
 const SCROLL_BOTTOM = 104;
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: color.$surface3,
-  },
-  iconButton: {
-    padding: 8,
-    minWidth: 40,
-  },
-  headerTitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: color.$text,
-    fontWeight: "600",
-    flex: 1,
-    textAlign: "center",
-  },
-  headerSpacer: {
-    width: 40,
-  },
   scrollContent: {
     padding: 16,
     paddingBottom: SCROLL_BOTTOM,

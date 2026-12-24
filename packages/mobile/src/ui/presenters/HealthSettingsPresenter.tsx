@@ -1,12 +1,11 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import type { ReactNode } from "react";
 import { ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Btn, Card, HeaderBar, IconBtn } from "@/ui/components/foundation";
+import { Btn, Card } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import {
-  IconBack,
   IconBolt,
   IconHealth,
   IconHeart,
@@ -16,6 +15,8 @@ import {
   iconDefaults,
 } from "@/ui/components/icons";
 import type { HealthPermissionStatus } from "@/domain/ports/health.port";
+import { useT } from "@/ui/hooks/useT";
+import { currentLanguage, formatNumber, t } from "@persistence/i18n";
 
 /**
  * <HealthSettingsPresenter> — Apple Health connect / status screen reached
@@ -61,44 +62,54 @@ type MetricRow = {
 const METRICS: readonly MetricRow[] = [
   {
     key: "steps",
-    label: "Steps & activity",
+    get label() {
+      return t("account:health.steps");
+    },
     icon: <IconTrending {...iconDefaults({ size: 16 })} />,
   },
   {
     key: "calories",
-    label: "Active energy",
+    get label() {
+      return t("account:health.energy");
+    },
     icon: <IconBolt {...iconDefaults({ size: 16 })} />,
   },
   {
     key: "bodyWeight",
-    label: "Body weight",
+    get label() {
+      return t("account:health.weight");
+    },
     icon: <IconUser {...iconDefaults({ size: 16 })} />,
   },
   {
     key: "heartRate",
-    label: "Heart rate",
+    get label() {
+      return t("account:health.heartRate");
+    },
     icon: <IconHeart {...iconDefaults({ size: 16 })} />,
   },
   {
     key: "sleep",
-    label: "Sleep",
+    get label() {
+      return t("account:health.sleep");
+    },
     icon: <IconMoon {...iconDefaults({ size: 16 })} />,
   },
 ];
 
-const APPLE_TROUBLESHOOTING: readonly string[] = [
-  "Open the Health app and tap your profile icon (top right).",
-  "Scroll to Privacy and select Apps.",
-  "Choose Persistence from the list.",
-  "Turn on the data categories you want to share.",
-];
+const APPLE_TROUBLESHOOTING = [
+  "account:health.appleStep.open",
+  "account:health.appleStep.apps",
+  "account:health.appleStep.choose",
+  "account:health.turnOn",
+] as const;
 
-const HEALTH_CONNECT_TROUBLESHOOTING: readonly string[] = [
-  "Open Android Settings and select Health Connect.",
-  "Tap App permissions, then choose Persistence.",
-  "Turn on the data categories you want to share.",
-  "Return to Persistence and refresh this screen.",
-];
+const HEALTH_CONNECT_TROUBLESHOOTING = [
+  "account:health.androidStep.open",
+  "account:health.androidStep.permissions",
+  "account:health.turnOn",
+  "account:health.androidStep.refresh",
+] as const;
 
 function StatusDot({
   status,
@@ -127,7 +138,7 @@ export function HealthSettingsPresenter({
   onInstallProvider,
   testID = "health-settings",
 }: HealthSettingsPresenterProps) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   const connected = isAvailable && permissionStatus.steps === "granted";
   const isHealthConnect = provider === "health_connect";
   const providerName = isHealthConnect ? "Health Connect" : "Apple Health";
@@ -136,20 +147,14 @@ export function HealthSettingsPresenter({
     : APPLE_TROUBLESHOOTING;
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <HeaderBar
-        title="Health & integrations"
-        leading={
-          <IconBtn
-            icon={<IconBack {...iconDefaults({ size: 20 })} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Go back"
-            testID="health-settings-back"
-          />
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      title={t("account:menu.health")}
+      onBack={onBack}
+      backLabel={t("account:goBack")}
+      backTestID="health-settings-back"
+      testID={testID}
+    >
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 16 }}
         testID="health-settings-scroll"
@@ -183,8 +188,8 @@ export function HealthSettingsPresenter({
               textAlign="center"
             >
               {connected
-                ? `${providerName} connected`
-                : `Connect ${providerName}`}
+                ? t("account:health.connected", { provider: providerName })
+                : t("account:health.connect", { provider: providerName })}
             </Text>
             <Text
               fontFamily="$body"
@@ -194,8 +199,8 @@ export function HealthSettingsPresenter({
               textAlign="center"
             >
               {connected
-                ? "Your steps and activity sync automatically to keep your rings and progress up to date."
-                : "Sync your steps, workouts, and activity to keep your activity rings and progress up to date."}
+                ? t("account:health.syncing")
+                : t("account:health.syncIntro")}
             </Text>
 
             {!isAvailable ? (
@@ -208,8 +213,8 @@ export function HealthSettingsPresenter({
                   testID="health-unavailable"
                 >
                   {isHealthConnect
-                    ? "Health Connect isn’t available on this device. Install or update it to sync your health data."
-                    : "Apple Health isn’t available on this device. Try again on an iPhone with the Health app installed."}
+                    ? t("account:health.androidUnavailable")
+                    : t("account:health.appleUnavailable")}
                 </Text>
                 {isHealthConnect ? (
                   <Btn
@@ -221,7 +226,7 @@ export function HealthSettingsPresenter({
                     icon={<IconHealth {...iconDefaults({ size: 18 })} />}
                     testID="health-install-provider-btn"
                   >
-                    Install or update Health Connect
+                    {t("account:health.install")}
                   </Btn>
                 ) : null}
               </View>
@@ -237,7 +242,9 @@ export function HealthSettingsPresenter({
                   icon={<IconHealth {...iconDefaults({ size: 18 })} />}
                   testID="health-connect-btn"
                 >
-                  {isRequesting ? "Requesting…" : `Connect ${providerName}`}
+                  {isRequesting
+                    ? t("account:health.requesting")
+                    : t("account:health.connect", { provider: providerName })}
                 </Btn>
                 <Text
                   fontFamily="$body"
@@ -245,8 +252,7 @@ export function HealthSettingsPresenter({
                   color="$text3"
                   textAlign="center"
                 >
-                  We’ll ask permission to read your health data. You can change
-                  individual data types anytime in {providerName}.
+                  {t("account:health.permission", { provider: providerName })}
                 </Text>
               </View>
             ) : (
@@ -258,10 +264,13 @@ export function HealthSettingsPresenter({
               >
                 <Text fontFamily="$body" fontSize={12} color="$text3">
                   {stepsToday != null
-                    ? `${stepsToday.toLocaleString("en-US")} steps today`
+                    ? t("account:health.stepsToday", {
+                        count: stepsToday,
+                        number: formatNumber(stepsToday, currentLanguage()),
+                      })
                     : isReading
-                      ? "Reading today’s activity…"
-                      : "No steps recorded yet today"}
+                      ? t("account:health.reading")
+                      : t("account:health.noSteps")}
                 </Text>
                 {heartRateLatest != null ? (
                   <Text
@@ -270,7 +279,9 @@ export function HealthSettingsPresenter({
                     color="$text3"
                     testID="health-heart-rate-latest"
                   >
-                    Latest heart rate: {Math.round(heartRateLatest)} bpm
+                    {t("account:health.latestHeartRate", {
+                      rate: Math.round(heartRateLatest),
+                    })}
                   </Text>
                 ) : null}
               </View>
@@ -288,7 +299,7 @@ export function HealthSettingsPresenter({
               letterSpacing={1}
               color="$text3"
             >
-              DATA WE SYNC
+              {t("account:health.dataWeSync")}
             </Text>
           </View>
           {METRICS.map((m, i) => (
@@ -322,7 +333,7 @@ export function HealthSettingsPresenter({
               color="$text"
               marginBottom={10}
             >
-              If your data doesn’t show up
+              {t("account:health.missing")}
             </Text>
             <View gap={8}>
               {troubleshooting.map((step, i) => (
@@ -343,7 +354,7 @@ export function HealthSettingsPresenter({
                     lineHeight={19}
                     color="$text2"
                   >
-                    {step}
+                    {t(step)}
                   </Text>
                 </View>
               ))}
@@ -351,6 +362,6 @@ export function HealthSettingsPresenter({
           </Card>
         ) : null}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

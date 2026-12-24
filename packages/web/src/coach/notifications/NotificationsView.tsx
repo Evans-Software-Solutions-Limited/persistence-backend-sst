@@ -1,4 +1,6 @@
+import { useTranslatedText } from "../ui/useTranslatedText";
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import { Avatar, Notice, OfflineBanner } from "../ui/parts";
 import { Dropdown } from "./Dropdown";
 import { PillIcon, RowIcon, UsersIcon } from "./icons";
@@ -63,6 +65,13 @@ const PILL: Record<FeedTone, string> = {
 
 /** A row shows its action while there is one, else its status pill (C10e). */
 function EventRow({ row, name }: { row: NoteRow; name?: string }) {
+  const t = useT();
+  const {
+    texts: [detail],
+    line,
+  } = useTranslatedText([
+    { original: row.detail, translation: row.detailTranslation },
+  ]);
   return (
     <li className={`nt-erow${row.unread ? " unread" : ""}`}>
       <RowIcon icon={row.icon} />
@@ -70,9 +79,12 @@ function EventRow({ row, name }: { row: NoteRow; name?: string }) {
         <span className="nt-qtop">
           {name && <b className="nt-name">{name}</b>}
           <span className="nt-etitle">{row.title}</span>
-          {row.unread && <span className="sr-only">(new)</span>}
+          {row.unread && (
+            <span className="sr-only">{t("webCoach:notifications.isNew")}</span>
+          )}
         </span>
-        {row.detail && <span className="nt-facts">{row.detail}</span>}
+        {detail && <span className="nt-facts">{detail}</span>}
+        {line}
       </span>
       {row.action ? (
         <Link to={row.action.href} className="act nt-act">
@@ -99,6 +111,7 @@ function Group({
   disabled: boolean;
   onMark?: () => void;
 }) {
+  const t = useT();
   return (
     <section className="nt-group" aria-label={g.name}>
       <div className="nt-ghead">
@@ -109,7 +122,7 @@ function Group({
         </span>
         {g.href && (
           <Link to={g.href} className="lk">
-            Open client
+            {t("webCoach:notifications.openClient")}
           </Link>
         )}
         {g.unread > 0 && onMark && (
@@ -118,9 +131,11 @@ function Group({
             className="lk quiet nt-mark"
             disabled={disabled}
             onClick={onMark}
-            aria-label={`Mark ${g.name} read`}
+            aria-label={t("webCoach:notifications.markNameRead", {
+              name: g.name,
+            })}
           >
-            Mark read
+            {t("webCoach:notifications.markRead")}
           </button>
         )}
       </div>
@@ -134,6 +149,7 @@ function Group({
 }
 
 export function NotificationsView(p: NotificationsViewProps) {
+  const t = useT();
   const offline = p.offlineAsOf !== null;
   const nothing =
     p.mode === "client"
@@ -143,10 +159,8 @@ export function NotificationsView(p: NotificationsViewProps) {
     <>
       <header className="nt-head">
         <div style={{ flex: 1 }}>
-          <h1 className="h1">Notifications</h1>
-          <span className="sub">
-            What your clients finished or still owe you, one client at a time.
-          </span>
+          <h1 className="h1">{t("webCoach:notifications.title")}</h1>
+          <span className="sub">{t("webCoach:notifications.intro")}</span>
         </div>
         <button
           type="button"
@@ -154,64 +168,73 @@ export function NotificationsView(p: NotificationsViewProps) {
           disabled={offline || p.unreadTotal === 0 || p.busy !== null}
           onClick={p.onMarkAll}
         >
-          Mark all read
+          {t("webCoach:notifications.markAllRead")}
         </button>
       </header>
       {offline && (
-        <OfflineBanner subject="notifications" asOf={p.offlineAsOf} />
+        <OfflineBanner
+          subject={t("webCoach:notifications.subject")}
+          asOf={p.offlineAsOf}
+        />
       )}
       {p.error && <Notice tone="error">{p.error}</Notice>}
 
       <div className="nt-filters">
-        <div className="nt-chips" role="group" aria-label="Type">
-          {p.types.map((t) => (
+        <div
+          className="nt-chips"
+          role="group"
+          aria-label={t("webCoach:notifications.type")}
+        >
+          {p.types.map((f) => (
             <button
-              key={t.id}
+              key={f.id}
               type="button"
-              className={`chip${p.type === t.id ? " on" : ""}`}
-              aria-pressed={p.type === t.id}
-              onClick={() => p.onType(t.id)}
+              className={`chip${p.type === f.id ? " on" : ""}`}
+              aria-pressed={p.type === f.id}
+              onClick={() => p.onType(f.id)}
             >
-              {t.label} <b className="mono">{t.count}</b>
+              {f.label} <b className="mono">{f.count}</b>
             </button>
           ))}
         </div>
         <Dropdown
           id="nt-who"
-          label="Client"
+          label={t("webCoach:say.client")}
           className="nt-dd-filter"
           leading={<UsersIcon />}
           value={p.who ?? ""}
           options={[
-            { value: "", label: "All clients" },
+            { value: "", label: t("webCoach:notifications.allClients") },
             ...p.people.map((w) => ({ value: w.key, label: w.name })),
           ]}
           onChange={(v) => p.onWho(v || null)}
         />
-        <div className="seg" role="group" aria-label="Order">
+        <div
+          className="seg"
+          role="group"
+          aria-label={t("webCoach:notifications.order")}
+        >
           <button
             type="button"
             aria-pressed={p.mode === "client"}
             onClick={() => p.onMode("client")}
           >
-            By client
+            {t("webCoach:notifications.byClient")}
           </button>
           <button
             type="button"
             aria-pressed={p.mode === "latest"}
             onClick={() => p.onMode("latest")}
           >
-            Latest
+            {t("webCoach:notifications.latest")}
           </button>
         </div>
       </div>
 
       {nothing && (
         <div className="nt-empty" role="status">
-          <b>No notifications</b>
-          <span>
-            When clients finish workouts, check-ins and forms, they show here.
-          </span>
+          <b>{t("webCoach:notifications.none")}</b>
+          <span>{t("webCoach:notifications.noneHint")}</span>
         </div>
       )}
 
@@ -230,8 +253,9 @@ export function NotificationsView(p: NotificationsViewProps) {
               p.quiet.map((g) => <Group key={g.key} g={g} disabled />)
             ) : (
               <button type="button" className="more" onClick={p.onShowQuiet}>
-                Show {p.quiet.length}{" "}
-                {p.quiet.length === 1 ? "client" : "clients"} with nothing new
+                {t("webCoach:notifications.showQuiet", {
+                  count: p.quiet.length,
+                })}
               </button>
             ))}
         </>

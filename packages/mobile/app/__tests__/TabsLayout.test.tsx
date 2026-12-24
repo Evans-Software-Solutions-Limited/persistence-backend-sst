@@ -6,7 +6,7 @@
  *     <Tabs.Screen>; the active mode decides which are VISIBLE via
  *     `options.href` (null hides while keeping the route navigable).
  *  2. The visible tab spec: athlete → Home/Train/Fuel/You,
- *     coach → Today/Clients/Library/Messages/You (PER-129 K shell) — driven
+ *     coach → Today/Clients/Library/You (PER-242) — driven
  *     by useUserMode().mode.
  *
  * Spec: specs/14-navigation/design.md § <TabsLayout> + § Route registration
@@ -30,6 +30,10 @@ const capturedNavigatorConfigs: {
   tabBar: unknown;
 }[] = [];
 
+// PER-242: P reads the phone's running workout; `QuickActionsBar` tests that.
+jest.mock("@/ui/hooks/useRunningWorkout", () => ({
+  useRunningWorkout: () => null,
+}));
 jest.mock("expo-router", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require("react");
@@ -45,22 +49,27 @@ jest.mock("expo-router", () => {
     // Render the custom tabBar with a minimal navigation state so the
     // visible-tab assertions can exercise it. The route names mirror the
     // registered screens; index 0 is active.
+    const names = [
+      "index",
+      "you",
+      "train",
+      "fuel",
+      "clients",
+      "programs",
+      "library",
+      "messages",
+    ];
+    const navigation = { navigate: jest.fn() };
     const tabBarNode = props.tabBar
       ? props.tabBar({
           state: {
             index: 0,
-            routeNames: [
-              "index",
-              "you",
-              "train",
-              "fuel",
-              "clients",
-              "programs",
-              "library",
-              "messages",
-            ],
+            routes: names.map((name) => ({ name, key: name })),
           },
-          navigation: { navigate: jest.fn() },
+          descriptors: Object.fromEntries(
+            names.map((name) => [name, { navigation }]),
+          ),
+          emitter: { emit: jest.fn() },
         })
       : null;
     return React.createElement(
@@ -83,7 +92,7 @@ jest.mock("expo-router", () => {
     return null;
   }
   Tabs.Screen = TabsScreen;
-  return { Tabs };
+  return { Tabs, useSegments: () => ["(app)", "(tabs)"] };
 });
 
 // Drive the mode by hand.
@@ -99,8 +108,17 @@ jest.mock("../../src/state/user-mode", () => ({
     selector({ mode: mockMode(), isTrainerEligible: mockMode() === "coach" }),
 }));
 
-// PER-126: the athlete's coaches decide whether the Coach tab shows.
-type MockCoach = { relationshipId: string; due: { forms: number } };
+// PER-242: the header's own data (name, unread counts) has its own test.
+jest.mock("../../src/ui/navigation/TabChrome", () => ({
+  TabChromeProvider: ({ children }: { children: unknown }) => children,
+}));
+
+// The athlete's coaches: whose messages count on Train.
+type MockCoach = {
+  relationshipId: string;
+  trainerId: string;
+  features?: { messages: boolean };
+};
 const mockCoaches: { list: MockCoach[] } = { list: [] };
 const mockUseMyCoaches = jest.fn((_opts?: { enabled?: boolean }) => ({
   coaches: mockCoaches.list,
@@ -109,27 +127,10 @@ jest.mock("../../src/ui/hooks/useMyCoaches", () => ({
   useMyCoaches: (opts?: { enabled?: boolean }) => mockUseMyCoaches(opts),
 }));
 
-// PER-130: the athlete's due forms (null until read → the server's count).
-type MockForms = {
-  data: object | null;
-  requests: { id: string }[];
-  locals: {
-    requestId: string;
-    closed: boolean;
-    submittedAt: string | null;
-    rejected: unknown;
-  }[];
-};
-const mockForms: { value: MockForms } = {
-  value: { data: null, requests: [], locals: [] },
-};
-jest.mock("../../src/ui/hooks/useAthleteForms", () => ({
-  useAthleteForms: () => mockForms.value,
-}));
-
-// PER-136: the chat session and the cached threads (Messages badge).
+// PER-136: the chat session and the cached threads (Train's badge).
 const mockChatSession = jest.fn();
-const mockChat: { threads: { unread: number }[] } = { threads: [] };
+type MockThread = { unread: number; otherParty: { id: string } };
+const mockChat: { threads: MockThread[] } = { threads: [] };
 jest.mock("../../src/ui/hooks/useChatSession", () => ({
   useChatSession: (opts: unknown) => mockChatSession(opts),
 }));
@@ -137,8 +138,29 @@ jest.mock("../../src/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: mockChat.threads }),
 }));
 
+// PER-130: the forms a coach has sent (counted on Train).
+const mockForms: { requests: { id: string; coach: { id: string } }[] | null } =
+  { requests: null };
+const mockUseAthleteForms = jest.fn((_opts?: { enabled?: boolean }) => ({
+  data: mockForms.requests ? {} : null,
+  requests: mockForms.requests ?? [],
+  locals: [],
+}));
+jest.mock("../../src/ui/hooks/useAthleteForms", () => ({
+  useAthleteForms: (opts?: { enabled?: boolean }) => mockUseAthleteForms(opts),
+}));
+
+// PER-254: workouts a partner logged, waiting to be saved.
+const mockWaiting = { count: 0 };
+jest.mock("../../src/ui/hooks/useOnePhoneWaiting", () => ({
+  useOnePhoneWaitingCount: () => mockWaiting.count,
+}));
+
 // eslint-disable-next-line import/first
-import { fireEvent, render, within } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
+// eslint-disable-next-line import/first
+import { StyleSheet } from "react-native";
 // eslint-disable-next-line import/first
 import { SafeAreaProvider } from "react-native-safe-area-context";
 // eslint-disable-next-line import/first
@@ -147,15 +169,10 @@ import { TamaguiProvider } from "@tamagui/core";
 import config from "../../tamagui.config";
 // eslint-disable-next-line import/first
 import TabsLayout, {
-  ACTIVE_WORKOUT_BAR_GAP,
   ATHLETE_TABS,
   COACH_TABS,
   NavTabBar,
-  athleteTabsWithCoach,
-  coachTabsWithUnread,
-  TAB_BAR_BOTTOM_GAP,
-  TAB_BAR_CONTENT_HEIGHT,
-  tabBarHeight,
+  athleteTabsWithCount,
 } from "../(app)/(tabs)/_layout";
 
 const safeAreaMetrics = {
@@ -180,6 +197,32 @@ beforeEach(() => {
   mockMode.mockReturnValue("athlete");
   mockCoaches.list = [];
   mockUseMyCoaches.mockClear();
+});
+
+describe("the tabs' language (PER-246, canvas L5)", () => {
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  it.each([
+    [
+      "athlete",
+      ["Home", "Train", "Fuel", "You"],
+      ["Start", "Training", "Ernährung", "Du"],
+    ],
+    [
+      "coach",
+      ["Today", "Clients", "Library", "You"],
+      ["Heute", "Kunden", "Bibliothek", "Du"],
+    ],
+  ] as const)("switches the open %s tabs at once", (mode, english, german) => {
+    mockMode.mockReturnValue(mode);
+    const view = renderLayout();
+    for (const label of english) expect(view.getByText(label)).toBeTruthy();
+    act(() => setCurrentLanguage("de"));
+    for (const label of german) expect(view.getByText(label)).toBeTruthy();
+    expect(view.queryByText(english[1])).toBeNull();
+    // The navigator's own titles, which screen readers use.
+    expect(capturedScreens.at(-9)?.title).toBe("Start");
+  });
 });
 
 describe("TabsLayout — route registration", () => {
@@ -256,7 +299,7 @@ describe("TabsLayout — route registration", () => {
     // PER-129: the K shell's Library and Messages are coach-only.
     expect(byName.library).toBeNull();
     expect(byName.messages).toBeNull();
-    // Not coached: no Coach tab (PER-126).
+    // PER-242: the old Coach tab only redirects.
     expect(byName.coach).toBeNull();
   });
 
@@ -266,104 +309,117 @@ describe("TabsLayout — route registration", () => {
     const byName = Object.fromEntries(
       capturedScreens.map((s) => [s.name, s.href]),
     );
-    // Visible (PER-129 K shell).
+    // Visible (PER-242).
     expect(byName.index).toBeUndefined();
     expect(byName.clients).toBeUndefined();
     expect(byName.library).toBeUndefined();
-    expect(byName.messages).toBeUndefined();
     expect(byName.you).toBeUndefined();
-    // Hidden: the old Programs tab redirects to Library → Programmes.
+    // Hidden: the old Programs and Messages tabs go to their new places.
+    expect(byName.messages).toBeNull();
     expect(byName.programs).toBeNull();
     expect(byName.train).toBeNull();
     expect(byName.fuel).toBeNull();
     expect(byName.coach).toBeNull();
   });
 
-  it("coach mode hides the athlete Coach tab even when coached, and doesn't fetch coaches", () => {
+  it("coach mode doesn't fetch the athlete's coaches", () => {
     mockMode.mockReturnValue("coach");
-    mockCoaches.list = [{ relationshipId: "r1", due: { forms: 0 } }];
     renderLayout();
-    const coach = capturedScreens.find((s) => s.name === "coach");
-    expect(coach?.href).toBeNull();
     expect(mockUseMyCoaches).toHaveBeenCalledWith({ enabled: false });
   });
 });
 
-describe("TabsLayout — Coach tab (PER-126, C2e)", () => {
-  it("appears while coached: Home · Train · Fuel · Coach · You", () => {
-    mockCoaches.list = [{ relationshipId: "r1", due: { forms: 0 } }];
-    const { getByTestId } = renderLayout();
-    const coach = capturedScreens.find((s) => s.name === "coach");
-    expect(coach?.href).toBeUndefined();
-    const bar = within(getByTestId("nav-tab-bar"));
-    for (const label of ["Home", "Train", "Fuel", "Coach", "You"]) {
-      expect(bar.getByText(label)).toBeTruthy();
+describe("TabsLayout — a coached athlete (PER-242, D1–D8)", () => {
+  const coach = (id: string, messages = true): MockCoach => ({
+    relationshipId: `rel-${id}`,
+    trainerId: id,
+    features: { messages },
+  });
+  const thread = (id: string, unread: number): MockThread => ({
+    unread,
+    otherParty: { id },
+  });
+  afterEach(() => {
+    mockChat.threads = [];
+    mockForms.requests = null;
+    mockWaiting.count = 0;
+  });
+
+  it("has the same four tabs, with no Coach tab", () => {
+    mockCoaches.list = [coach("ellie")];
+    const { getByTestId, queryByTestId } = renderLayout();
+    for (const id of ["index", "train", "fuel", "you"]) {
+      expect(getByTestId(`tabbar-tab-${id}`)).toBeTruthy();
     }
-    expect(mockUseMyCoaches).toHaveBeenCalledWith({ enabled: true });
+    expect(queryByTestId("tabbar-tab-coach")).toBeNull();
   });
 
-  it("goes when the last coach ends coaching", () => {
-    mockCoaches.list = [{ relationshipId: "r1", due: { forms: 0 } }];
-    const view = renderLayout();
-    expect(
-      within(view.getByTestId("nav-tab-bar")).getByText("Coach"),
-    ).toBeTruthy();
-    mockCoaches.list = [];
-    view.rerender(
-      <SafeAreaProvider initialMetrics={safeAreaMetrics}>
-        <TamaguiProvider config={config} defaultTheme="dark">
-          <TabsLayout />
-        </TamaguiProvider>
-      </SafeAreaProvider>,
-    );
-    expect(
-      within(view.getByTestId("nav-tab-bar")).queryByText("Coach"),
-    ).toBeNull();
-    expect(
-      capturedScreens.filter((s) => s.name === "coach").at(-1)?.href,
-    ).toBeNull();
-  });
-
-  it("badges the forms due across every coach (C11k), none at zero", () => {
-    expect(athleteTabsWithCoach(0).map((t) => t.id)).toEqual([
-      "index",
-      "train",
-      "fuel",
-      "coach",
-      "you",
-    ]);
-    expect(athleteTabsWithCoach(0)[3]!.badge).toBeUndefined();
-    expect(athleteTabsWithCoach(3)[3]!.badge).toBe("3");
-
-    mockCoaches.list = [
-      { relationshipId: "r1", due: { forms: 2 } },
-      { relationshipId: "r2", due: { forms: 1 } },
+  it("Train counts unread messages from every coach they have now", () => {
+    mockCoaches.list = [coach("ellie"), coach("marcus"), coach("jo", false)];
+    mockChat.threads = [
+      thread("ellie", 2),
+      thread("marcus", 1),
+      // Messages off, and a coach who has gone: neither can be opened.
+      thread("jo", 4),
+      thread("old", 8),
     ];
     const { getByTestId } = renderLayout();
-    expect(within(getByTestId("nav-tab-bar")).getByText("3")).toBeTruthy();
+    expect(
+      within(getByTestId("tabbar-tab-train-badge")).getByText("3"),
+    ).toBeTruthy();
   });
 
-  it("once the forms are read, the badge counts those still to fill in on this phone (PER-130)", () => {
-    mockCoaches.list = [{ relationshipId: "r1", due: { forms: 0 } }];
-    mockForms.value = {
-      data: {},
-      requests: [{ id: "a" }, { id: "b" }, { id: "c" }],
-      // "c" was sent offline: it no longer counts.
-      locals: [
-        {
-          requestId: "c",
-          closed: false,
-          submittedAt: "2026-11-26T08:00:00Z",
-          rejected: null,
-        },
-      ],
-    };
-    try {
-      const { getByTestId } = renderLayout();
-      expect(within(getByTestId("nav-tab-bar")).getByText("2")).toBeTruthy();
-    } finally {
-      mockForms.value = { data: null, requests: [], locals: [] };
-    }
+  it("Train adds the workouts waiting on Together to the unread messages", () => {
+    mockCoaches.list = [coach("ellie")];
+    mockChat.threads = [thread("ellie", 2)];
+    mockWaiting.count = 3;
+    const { getByTestId } = renderLayout();
+    expect(
+      within(getByTestId("tabbar-tab-train-badge")).getByText("5"),
+    ).toBeTruthy();
+  });
+
+  it("an athlete with no coach still gets the count of workouts waiting", () => {
+    mockCoaches.list = [];
+    mockWaiting.count = 1;
+    const { getByTestId } = renderLayout();
+    expect(
+      within(getByTestId("tabbar-tab-train-badge")).getByText("1"),
+    ).toBeTruthy();
+  });
+
+  it("Train adds forms to fill in, and says what the number is made of", () => {
+    mockCoaches.list = [coach("ellie")];
+    mockChat.threads = [thread("ellie", 2)];
+    mockForms.requests = [{ id: "a", coach: { id: "ellie" } }];
+    mockWaiting.count = 3;
+    const { getByTestId, getByLabelText } = renderLayout();
+    expect(
+      within(getByTestId("tabbar-tab-train-badge")).getByText("6"),
+    ).toBeTruthy();
+    expect(
+      getByLabelText("Train, 2 unread, 1 form to fill in, 3 workouts waiting"),
+    ).toBeTruthy();
+    expect(mockUseAthleteForms).toHaveBeenLastCalledWith({ enabled: true });
+  });
+
+  it("no coach: no forms are read or counted, and Train is just Train", () => {
+    mockCoaches.list = [];
+    mockForms.requests = [{ id: "a", coach: { id: "ellie" } }];
+    const { queryByTestId, getByLabelText } = renderLayout();
+    expect(queryByTestId("tabbar-tab-train-badge")).toBeNull();
+    expect(getByLabelText("Train")).toBeTruthy();
+    expect(mockUseAthleteForms).toHaveBeenLastCalledWith({ enabled: false });
+  });
+
+  it("no badge at zero, capped at 99+", () => {
+    expect(athleteTabsWithCount(0)).toBe(ATHLETE_TABS);
+    expect(athleteTabsWithCount(120).map((t) => [t.id, t.badge])).toEqual([
+      ["index", undefined],
+      ["train", "99+"],
+      ["fuel", undefined],
+      ["you", undefined],
+    ]);
   });
 });
 
@@ -380,20 +436,20 @@ describe("TabsLayout — visible tab spec (STORY-009 AC 9.3)", () => {
     expect(bar.queryByText("Programs")).toBeNull();
   });
 
-  it("renders the five K-shell coach tabs with their labels (PER-129)", () => {
+  it("renders the four coach tabs with their labels (PER-242)", () => {
     mockMode.mockReturnValue("coach");
     const { getByTestId } = renderLayout();
     const bar = within(getByTestId("nav-tab-bar"));
-    for (const label of ["Today", "Clients", "Library", "Messages", "You"]) {
+    for (const label of ["Today", "Clients", "Library", "You"]) {
       expect(bar.getByText(label)).toBeTruthy();
     }
     expect(COACH_TABS.map((t) => t.label)).toEqual([
       "Today",
       "Clients",
       "Library",
-      "Messages",
       "You",
     ]);
+    expect(bar.queryByText("Messages")).toBeNull();
     expect(bar.queryByText("Home")).toBeNull();
     expect(bar.queryByText("Programs")).toBeNull();
     expect(bar.queryByText("Train")).toBeNull();
@@ -415,36 +471,26 @@ describe("TabsLayout — visible tab spec (STORY-009 AC 9.3)", () => {
     }
   });
 
-  it("shows the COACH chrome dot only in coach mode", () => {
+  it("names the mode on the tab bar", () => {
     mockMode.mockReturnValue("coach");
     const coach = renderLayout();
-    expect(coach.getByTestId("tabbar-coach-dot")).toBeTruthy();
+    expect(coach.getByText("COACH")).toBeTruthy();
+    expect(coach.queryByText("ATHLETE")).toBeNull();
 
     capturedScreens.length = 0;
     mockMode.mockReturnValue("athlete");
     const athlete = renderLayout();
-    expect(athlete.queryByTestId("tabbar-coach-dot")).toBeNull();
+    expect(athlete.getByText("ATHLETE")).toBeTruthy();
+    expect(athlete.queryByText("COACH")).toBeNull();
   });
 });
 
 describe("tab-bar safe-area contract (Phase 14.8)", () => {
-  it("tabBarHeight = content (60) + inset + gap (8)", () => {
-    expect(tabBarHeight(0)).toBe(TAB_BAR_CONTENT_HEIGHT + TAB_BAR_BOTTOM_GAP);
-    expect(tabBarHeight(34)).toBe(
-      TAB_BAR_CONTENT_HEIGHT + 34 + TAB_BAR_BOTTOM_GAP,
-    );
-  });
-
-  it("exposes the documented contract constants for 05-active-session", () => {
-    expect(TAB_BAR_CONTENT_HEIGHT).toBe(60);
-    expect(TAB_BAR_BOTTOM_GAP).toBe(8);
-    expect(ACTIVE_WORKOUT_BAR_GAP).toBe(12);
-  });
-
   function renderNavTabBar(insetBottom: number) {
     const props = {
-      state: { index: 0, routeNames: ["index", "you", "train", "fuel"] },
-      navigation: { navigate: jest.fn() },
+      state: { index: 0, routes: [{ name: "index", key: "index-key" }] },
+      descriptors: { "index-key": { navigation: { navigate: jest.fn() } } },
+      emitter: { emit: jest.fn() },
     } as never;
     return render(
       <SafeAreaProvider
@@ -460,18 +506,17 @@ describe("tab-bar safe-area contract (Phase 14.8)", () => {
     );
   }
 
-  it("pads the tab bar by insets.bottom + 8 on a home-indicator device", () => {
-    const { getByTestId } = renderNavTabBar(34);
-    const safeArea = getByTestId("nav-tab-bar-safe-area");
-    expect(safeArea.props.style.paddingBottom).toBe(34 + TAB_BAR_BOTTOM_GAP);
+  it.each([
+    ["a home indicator", 34, 28],
+    ["no home indicator", 0, 16],
+    ["an iPad's home indicator", 20, 32],
+  ])("floats the bar clear of the edge with %s", (_name, inset, gap) => {
+    const { getByTestId } = renderNavTabBar(inset);
+    expect(
+      StyleSheet.flatten(getByTestId("nav-tab-bar-safe-area").props.style)
+        .paddingBottom,
+    ).toBe(gap);
     expect(getByTestId("nav-tab-bar")).toBeTruthy();
-  });
-
-  it("pads naturally (no artificial inflation) on a no-home-indicator device", () => {
-    const { getByTestId } = renderNavTabBar(0);
-    const safeArea = getByTestId("nav-tab-bar-safe-area");
-    // bottom inset 0 → just the float gap, no inflation.
-    expect(safeArea.props.style.paddingBottom).toBe(TAB_BAR_BOTTOM_GAP);
   });
 });
 
@@ -501,10 +546,14 @@ describe("NavTabBar — tabPress contract + stranded-route guard (review #87)", 
     const props = {
       state: {
         index: activeIndex,
-        routeNames,
         routes: routeNames.map((name) => ({ name, key: `${name}-key` })),
       },
-      navigation,
+      descriptors: {
+        [`${routeNames[activeIndex]}-key`]: {
+          navigation: { navigate: navigation.navigate },
+        },
+      },
+      emitter: { emit: navigation.emit },
     } as never;
     const utils = render(
       <SafeAreaProvider initialMetrics={safeAreaMetrics}>
@@ -588,15 +637,22 @@ describe("NavTabBar — tabPress contract + stranded-route guard (review #87)", 
     expect(navigation.navigate).not.toHaveBeenCalledWith("index");
   });
 
-  it("leaves the old Programs route to its own Library redirect in coach mode (PER-129)", () => {
-    const { navigation } = renderNavTabBar({
-      activeIndex: 5, // programs
-      routeNames: ATHLETE_ROUTES,
-      tabs: COACH_TABS,
-      mode: "coach",
-    });
-    expect(navigation.navigate).not.toHaveBeenCalledWith("index");
-  });
+  it.each([
+    ["programs", "coach", COACH_TABS],
+    ["messages", "coach", COACH_TABS],
+    ["coach", "athlete", ATHLETE_TABS],
+  ] as const)(
+    "leaves the old %s route (%s) to its own redirect",
+    (route, mode, tabs) => {
+      const { navigation } = renderNavTabBar({
+        activeIndex: 0,
+        routeNames: [route, "index"],
+        tabs,
+        mode,
+      });
+      expect(navigation.navigate).not.toHaveBeenCalled();
+    },
+  );
 
   it("still sends an athlete parked on the old Programs route Home", () => {
     const { navigation } = renderNavTabBar({
@@ -609,30 +665,20 @@ describe("NavTabBar — tabPress contract + stranded-route guard (review #87)", 
   });
 });
 
-describe("PER-136 Messages badge and chat session", () => {
+describe("PER-136 chat session", () => {
   afterEach(() => {
     mockChat.threads = [];
   });
 
-  it("the badge counts threads with unread messages, hidden at zero", () => {
-    expect(coachTabsWithUnread(0)).toBe(COACH_TABS);
-    expect(coachTabsWithUnread(3).find((t) => t.id === "messages")?.badge).toBe(
-      "3",
-    );
-    expect(
-      coachTabsWithUnread(3).find((t) => t.id === "today")?.badge,
-    ).toBeUndefined();
-  });
-
-  it("coach: one chat session, no Stream push, badge on Messages", () => {
+  it("coach: one chat session, no Stream push, and no count on the bar", () => {
     mockMode.mockReturnValue("coach");
-    mockChat.threads = [{ unread: 2 }, { unread: 0 }, { unread: 1 }];
+    mockChat.threads = [{ unread: 2, otherParty: { id: "client" } }];
     const { getByTestId } = renderLayout();
     expect(mockChatSession).toHaveBeenLastCalledWith({
       enabled: true,
       registerPush: false,
     });
-    expect(within(getByTestId("nav-tab-bar")).getByText("2")).toBeTruthy();
+    expect(within(getByTestId("nav-tab-bar")).queryByText("2")).toBeNull();
   });
 
   it("athlete with no coach: no session; coached athlete registers push", () => {
@@ -643,7 +689,7 @@ describe("PER-136 Messages badge and chat session", () => {
       enabled: false,
       registerPush: true,
     });
-    mockCoaches.list = [{ relationshipId: "r", due: { forms: 0 } }];
+    mockCoaches.list = [{ relationshipId: "r", trainerId: "t" }];
     renderLayout();
     expect(mockChatSession).toHaveBeenLastCalledWith({
       enabled: true,

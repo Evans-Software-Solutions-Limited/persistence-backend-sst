@@ -1,9 +1,9 @@
 import { renderWithTheme, fireEvent } from "../../../../__tests__/test-utils";
 import { TodayHeroPresenter } from "../TodayHeroPresenter";
-import { WeeklyVolumePresenter } from "../WeeklyVolumePresenter";
 import { PRCarouselPresenter, relativeDate } from "../PRCarouselPresenter";
-import { HabitsGridPresenter } from "../HabitsGridPresenter";
-import type { WeeklyVolume } from "@/domain/models/progress";
+import { StyleSheet } from "react-native";
+import { addDaysISO, localDayISO } from "@/shared/utils";
+import { HabitsGridPresenter, type HabitLoggers } from "../HabitsGridPresenter";
 
 describe("relativeDate", () => {
   const now = new Date("2026-06-10T12:00:00.000Z").getTime();
@@ -20,68 +20,37 @@ describe("relativeDate", () => {
 
 describe("TodayHeroPresenter", () => {
   it("renders a non-gated fuel ring with real values", () => {
-    const { getByTestId } = renderWithTheme(
+    const { getByTestId, getByLabelText, getByText } = renderWithTheme(
       <TodayHeroPresenter
         rings={{
           move: { current: 7420, target: 10000, pct: 0.74, unit: "steps" },
           train: { current: 8400, target: 20000, pct: 0.42, unit: "kg" },
           fuel: { current: 1840, target: 2100, pct: 0.88, unit: "kcal" },
         }}
-        micro={{ streak: 23, water: "6/8", strain: 32, sleep: "7h" }}
       />,
     );
     expect(getByTestId("today-hero")).toBeTruthy();
+    // The average of all three: (74 + 42 + 88) / 3.
+    expect(getByLabelText("68% of goals")).toBeTruthy();
+    expect(getByText("OF GOALS")).toBeTruthy();
+    expect(getByLabelText("MOVE 7,420 / 10,000 steps, 74%")).toBeTruthy();
   });
 
   it("renders a gated fuel ring", () => {
-    const { getByTestId } = renderWithTheme(
+    const { getByTestId, getByLabelText, getByText } = renderWithTheme(
       <TodayHeroPresenter
         rings={{
-          move: { current: 0, target: 10000, pct: 0, unit: "steps" },
-          train: { current: 0, target: 20000, pct: 0, unit: "kg" },
+          move: { current: 6000, target: 10000, pct: 0.6, unit: "steps" },
+          train: { current: 200, target: 500, pct: 0.4, unit: "kcal" },
           fuel: "gated",
         }}
-        micro={{ streak: 0, water: null, strain: null, sleep: null }}
       />,
     );
     expect(getByTestId("today-hero")).toBeTruthy();
-  });
-});
-
-describe("WeeklyVolumePresenter", () => {
-  const base: WeeklyVolume = {
-    days: [
-      { date: "2026-06-08", volumeKg: 600, isToday: false, isRest: false },
-      { date: "2026-06-09", volumeKg: 0, isToday: false, isRest: true },
-      { date: "2026-06-10", volumeKg: 900, isToday: true, isRest: false },
-    ],
-    totalKg: 14820,
-    deltaPct: 12,
-    workouts: { completed: 4, target: 5 },
-  };
-  it("renders with a positive delta", () => {
-    const { getByTestId } = renderWithTheme(
-      <WeeklyVolumePresenter weeklyVolume={base} />,
-    );
-    expect(getByTestId("weekly-volume")).toBeTruthy();
-  });
-  it("renders with a negative delta and null delta", () => {
-    renderWithTheme(
-      <WeeklyVolumePresenter weeklyVolume={{ ...base, deltaPct: -8 }} />,
-    );
-    const { getByTestId } = renderWithTheme(
-      <WeeklyVolumePresenter weeklyVolume={{ ...base, deltaPct: null }} />,
-    );
-    expect(getByTestId("weekly-volume")).toBeTruthy();
-  });
-  it("shows logged workouts without inventing a target when Gym is not configured", () => {
-    const { getByText, queryByText } = renderWithTheme(
-      <WeeklyVolumePresenter
-        weeklyVolume={{ ...base, workouts: { completed: 4, target: null } }}
-      />,
-    );
-    expect(getByText("WORKOUTS LOGGED")).toBeTruthy();
-    expect(queryByText("/5")).toBeNull();
+    // Fuel stays out of the average while it's off, and shows no target.
+    expect(getByLabelText("50% of goals")).toBeTruthy();
+    expect(getByText("--")).toBeTruthy();
+    expect(getByLabelText("FUEL -- kcal, 0%")).toBeTruthy();
   });
 });
 
@@ -113,12 +82,129 @@ describe("HabitsGridPresenter", () => {
     expect(getByTestId("habits-grid")).toBeTruthy();
   });
 
-  it("shows an empty grid (locked cells + setup hint) when there are no habits", () => {
+  it("shows only the setup hint when there are no habits", () => {
     const { getByTestId, getByText } = renderWithTheme(
       <HabitsGridPresenter habits={[]} weekDates={WEEK} />,
     );
     expect(getByTestId("habits-grid-empty")).toBeTruthy();
     expect(getByText("Get started by setting your habits")).toBeTruthy();
+  });
+
+  it("gym days with two or more sessions show how many (PER-247)", () => {
+    const gym = {
+      id: "g-gym",
+      label: "Gym",
+      tone: "ember" as const,
+      days: [true, true, false, true, false, false, false],
+    };
+    const v = renderWithTheme(
+      <HabitsGridPresenter
+        habits={[{ ...gym, sessions: [2, 1, 0, 11, 0, 0, 0] }]}
+        weekDates={WEEK}
+      />,
+    );
+    expect(v.getByText("2")).toBeTruthy();
+    expect(v.getByText("11")).toBeTruthy();
+    expect(v.queryByText("1")).toBeNull();
+    expect(v.queryByText("0")).toBeNull();
+    // 4 June 2026 is a Thursday.
+    expect(v.getByLabelText("Gym Thursday, 2 sessions")).toBeTruthy();
+    expect(v.getByLabelText("Gym Sunday, 11 sessions")).toBeTruthy();
+    expect(v.getByLabelText("Gym 2026-06-05 done")).toBeTruthy();
+    expect(v.getByLabelText("Gym 2026-06-06 not done")).toBeTruthy();
+    v.unmount();
+
+    // An older server: ticks, and no numbers.
+    const old = renderWithTheme(
+      <HabitsGridPresenter
+        habits={[{ ...gym, sessions: null }]}
+        weekDates={WEEK}
+      />,
+    );
+    expect(old.getByLabelText("Gym 2026-06-04 done")).toBeTruthy();
+    expect(old.queryByText(/^\d+$/)).toBeNull();
+  });
+
+  it("today is open until it's hit; later days are locked, earlier ones missed", () => {
+    jest.useFakeTimers({ now: new Date(2026, 5, 7, 12) });
+    try {
+      const row = (days: boolean[], sessions: number[]) =>
+        renderWithTheme(
+          <HabitsGridPresenter
+            habits={[{ id: "g", label: "Gym", tone: "ember", days, sessions }]}
+            weekDates={WEEK}
+          />,
+        );
+      const none = [0, 0, 0, 0, 0, 0, 0];
+      const v = row(
+        none.map(() => false),
+        none,
+      );
+      const disabled = (iso: string) =>
+        v.getByLabelText(`Gym ${iso} not done`).props.accessibilityState
+          .disabled;
+      expect(disabled("2026-06-06")).toBe(false);
+      expect(disabled("2026-06-07")).toBe(false);
+      expect(disabled("2026-06-08")).toBe(true);
+      v.unmount();
+      // Trained twice today: the number, on today's cell.
+      const twice = row(
+        none.map((_, i) => i === 3),
+        none.map((_, i) => (i === 3 ? 2 : 0)),
+      );
+      expect(twice.getByText("2")).toBeTruthy();
+      expect(twice.getByLabelText("Gym Sunday, 2 sessions")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("today: water keeps its plus beside gym's number, and each reads its own", () => {
+    jest.useFakeTimers({ now: new Date(2026, 5, 7, 12) });
+    try {
+      const days = WEEK.map((d) => d === "2026-06-07");
+      const onWater = jest.fn();
+      const v = renderWithTheme(
+        <HabitsGridPresenter
+          habits={[
+            {
+              id: "w",
+              category: "water",
+              label: "Water",
+              tone: "primary",
+              days,
+            },
+            {
+              id: "s",
+              category: "sleep",
+              label: "Sleep",
+              tone: "success",
+              days,
+            },
+            {
+              id: "g",
+              category: "gym",
+              label: "Gym",
+              tone: "ember",
+              days,
+              sessions: days.map((d) => (d ? 2 : 0)),
+            },
+          ]}
+          weekDates={WEEK}
+          onLog={{ water: onWater, sleep: jest.fn() }}
+        />,
+      );
+      expect(v.getByTestId("habits-grid-log-water-plus")).toBeTruthy();
+      expect(v.queryByTestId("habits-grid-log-sleep-plus")).toBeNull();
+      expect(v.getAllByText("2")).toHaveLength(1);
+      expect(v.getByLabelText("Gym Sunday, 2 sessions")).toBeTruthy();
+      // Gym's row opens nothing; water's still logs.
+      expect(v.queryByTestId("habits-grid-row-gym")).toBeNull();
+      fireEvent.press(v.getByLabelText("Log water"));
+      expect(onWater).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("empty-state CTA navigates to setup when onManageHabits is wired (STORY-007 7.1)", () => {
@@ -130,27 +216,7 @@ describe("HabitsGridPresenter", () => {
         onManageHabits={onManageHabits}
       />,
     );
-    fireEvent.press(getByTestId("habits-grid-pressable"));
-    expect(onManageHabits).toHaveBeenCalled();
-  });
-
-  it("shows a persistent Manage affordance once habits exist (STORY-007 7.2)", () => {
-    const onManageHabits = jest.fn();
-    const { getByTestId } = renderWithTheme(
-      <HabitsGridPresenter
-        habits={[
-          {
-            id: "g1",
-            label: "Water",
-            tone: "primary",
-            days: [false, false, false, false, false, false, false],
-          },
-        ]}
-        weekDates={WEEK}
-        onManageHabits={onManageHabits}
-      />,
-    );
-    fireEvent.press(getByTestId("habits-grid-pressable"));
+    fireEvent.press(getByTestId("habits-grid-empty"));
     expect(onManageHabits).toHaveBeenCalled();
   });
 
@@ -173,6 +239,72 @@ describe("HabitsGridPresenter", () => {
     // The last day (today) is done → labelled, but not a button.
     expect(getByLabelText("Water 2026-06-10 done")).toBeTruthy();
     expect(queryByRole("button")).toBeNull();
+  });
+});
+
+describe("HabitsGridPresenter logging", () => {
+  const today = localDayISO();
+  const week = [-3, -2, -1, 0, 1, 2, 3].map((d) => addDaysISO(today, d));
+  const habit = (category: string, doneToday: boolean) => ({
+    id: `g-${category}`,
+    category,
+    label: category,
+    tone: "primary" as const,
+    days: week.map((d) => d === today && doneToday),
+  });
+  const grid = (doneToday: boolean, onLog?: HabitLoggers) =>
+    renderWithTheme(
+      <HabitsGridPresenter
+        habits={["water", "sleep", "gym", "steps", "calories"].map((c) =>
+          habit(c, doneToday),
+        )}
+        weekDates={week}
+        onLog={onLog}
+      />,
+    );
+
+  it("today's water and sleep squares, and their whole rows, open the sheets", () => {
+    const water = jest.fn();
+    const sleep = jest.fn();
+    const v = grid(false, { water, sleep });
+    // Only those two: no other row or day is a button.
+    expect(
+      v.getAllByRole("button").map((b) => b.props.accessibilityLabel),
+    ).toEqual(["Log water", "Log sleep"]);
+    fireEvent.press(v.getByLabelText("Log water"));
+    expect(water).toHaveBeenCalledTimes(1);
+    fireEvent.press(v.getByText("water"));
+    expect(water).toHaveBeenCalledTimes(2);
+    fireEvent.press(v.getByLabelText(`sleep ${week[0]} not done`));
+    expect(sleep).toHaveBeenCalledTimes(1);
+    fireEvent.press(v.getByText("gym"));
+    expect(water).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledTimes(1);
+    expect(
+      StyleSheet.flatten(v.getByTestId("habits-grid-row-water").props.style)
+        .minHeight,
+    ).toBeGreaterThanOrEqual(44);
+  });
+
+  it("both show a plus until they're hit; then water keeps it and sleep ticks", () => {
+    const onLog = { water: jest.fn(), sleep: jest.fn() };
+    const open = grid(false, onLog);
+    expect(open.getByTestId("habits-grid-log-water-plus")).toBeTruthy();
+    expect(open.getByTestId("habits-grid-log-sleep-plus")).toBeTruthy();
+    open.unmount();
+    const hit = grid(true, onLog);
+    expect(hit.getByTestId("habits-grid-log-water-plus")).toBeTruthy();
+    expect(hit.queryByTestId("habits-grid-log-sleep-plus")).toBeNull();
+    // Done is still said, and sleep can still be corrected.
+    expect(
+      hit.getByLabelText("Log water").props.accessibilityState.selected,
+    ).toBe(true);
+    fireEvent.press(hit.getByLabelText("Log sleep"));
+    expect(onLog.sleep).toHaveBeenCalledTimes(1);
+  });
+
+  it("nothing is tappable where no logging is passed in", () => {
+    expect(grid(true).queryByRole("button")).toBeNull();
   });
 });
 

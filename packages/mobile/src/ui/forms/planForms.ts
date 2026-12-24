@@ -1,6 +1,8 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaAccepts, schemaResolver, trimmed } from "@/shared/form";
 import { PLAN_NAME_MAX } from "@/domain/models/nutritionPlans";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * Meal plan forms on react-hook-form (PER-147): New plan (N5), the plan
@@ -47,10 +49,11 @@ export function prepareNewPlan(
 export function newPlanGaps(p: NewPlanPrepared): Record<string, string> {
   if (p.from === "mealprint") return {};
   const out: Record<string, string> = {};
-  if (!p.name) out.name = "Name the plan.";
-  if (p.meals < 1) out.meals = "Tick at least one meal.";
-  if (p.from === "day" && !p.dayReady) out.dayReady = "Pick a day.";
-  if (p.from === "plan" && !p.planReady) out.planReady = "Pick a plan.";
+  if (!p.name) out.name = t("train:plans.form.name");
+  if (p.meals < 1) out.meals = t("train:plans.form.meals");
+  if (p.from === "day" && !p.dayReady) out.dayReady = t("train:plans.form.day");
+  if (p.from === "plan" && !p.planReady)
+    out.planReady = t("train:plans.form.plan");
   return out;
 }
 
@@ -79,7 +82,7 @@ export const planSaveSchema = Type.Object({
 /** A new plan needs something in it; an edit can save as it is. */
 export function planSaveGaps(c: PlanSaveContext): Record<string, string> {
   return c.mode === "new" && c.items < 1
-    ? { items: "Add something to save" }
+    ? { items: t("train:plans.builder.addSomething") }
     : {};
 }
 
@@ -106,17 +109,15 @@ export interface AmountContext {
 export const amountSchema = Type.Object({
   amount: Type.Number({
     exclusiveMinimum: 0,
-    errorMessage: "Enter an amount.",
+    errorMessage: () => t("train:plans.form.amount"),
   }),
   blocked: Type.Literal(false),
 });
 
 /** "1,5" or "1.5" → 1.5; blank or not a number → null (refused). */
 export function prepareAmount(v: AmountValues, context?: unknown) {
-  const t = v.amount.trim().replace(",", ".");
-  const n = t === "" ? NaN : Number(t);
   return {
-    amount: Number.isFinite(n) ? n : null,
+    amount: parseTypedNumber(v.amount),
     blocked: (context as AmountContext | undefined)?.blocked ?? false,
   };
 }
@@ -139,7 +140,7 @@ export const planNameSchema = Type.Object({
   name: Type.String({
     minLength: 1,
     maxLength: PLAN_NAME_MAX,
-    errorMessage: "Name the plan.",
+    errorMessage: () => t("train:plans.form.name"),
   }),
 });
 

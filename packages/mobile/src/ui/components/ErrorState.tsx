@@ -2,6 +2,7 @@ import { View } from "@tamagui/core";
 
 import { Button } from "./Button";
 import { Text } from "./Text";
+import { useT } from "@/ui/hooks/useT";
 
 type ErrorStateProps = {
   title?: string;
@@ -19,13 +20,14 @@ type ErrorStateProps = {
 };
 
 export function ErrorState({
-  title = "Something went wrong",
+  title,
   message,
   onRetry,
   secondaryLabel,
   onSecondary,
   testID,
 }: ErrorStateProps) {
+  const t = useT();
   return (
     <View
       flex={1}
@@ -36,14 +38,14 @@ export function ErrorState({
       testID={testID}
     >
       <Text variant="h3" align="center">
-        {title}
+        {title ?? t("somethingWentWrong")}
       </Text>
       <Text variant="body" secondary align="center">
         {message}
       </Text>
       {onRetry && (
         <View marginTop="$sm">
-          <Button label="Retry" onPress={onRetry} variant="secondary" />
+          <Button label={t("retry")} onPress={onRetry} variant="secondary" />
         </View>
       )}
       {secondaryLabel && onSecondary && (

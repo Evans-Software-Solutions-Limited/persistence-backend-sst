@@ -1,13 +1,13 @@
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorState, PLogoDrawLoader, EmptyState } from "@/ui/components";
-import { IconBook } from "@/ui/components/icons";
+import { IconBook, IconEdit } from "@/ui/components/icons";
 import type { ApiError } from "@/shared/errors";
 import {
-  DetailBackButton,
-  DetailEditButton,
   DetailHero,
   IngredientRow,
   KcalTotal,
@@ -16,6 +16,7 @@ import {
   PinnedActionBar,
   SectionEyebrow,
 } from "./fuel/FoodDetailParts";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipeDetailPresenter> — the recipe page, same pattern as the saved-meal
@@ -87,20 +88,18 @@ export function RecipeDetailPresenter({
   onAddToPlan,
   testID = "recipe-detail-screen",
 }: RecipeDetailPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
-  const back = (
-    <DetailBackButton
-      onPress={onBack}
-      top={insets.top + 4}
-      testID="recipe-detail-back"
-    />
-  );
-
   const state = (body: ReactNode) => (
-    <View flex={1} paddingTop={insets.top + 56} testID={testID}>
-      {back}
+    <ScreenShell
+      template="pushed"
+      title={t("fuel:recipe.detail.title")}
+      onBack={onBack}
+      backTestID="recipe-detail-back"
+      testID={testID}
+    >
       {body}
-    </View>
+    </ScreenShell>
   );
 
   if (isLoading && !found) {
@@ -114,7 +113,7 @@ export function RecipeDetailPresenter({
   if (error && !found) {
     return state(
       <ErrorState
-        message="Couldn't load this recipe. Pull to retry."
+        message={t("fuel:recipe.detail.loadFailed")}
         onRetry={onRetry}
         testID="recipe-detail-error"
       />,
@@ -125,15 +124,31 @@ export function RecipeDetailPresenter({
     return state(
       <EmptyState
         icon={<IconBook size={28} color="#8A8A98" />}
-        title="Recipe not found"
-        description="It may have been removed."
+        title={t("fuel:recipe.detail.notFound")}
+        description={t("fuel:recipe.detail.removed")}
         testID="recipe-detail-not-found"
       />,
     );
   }
 
   return (
-    <View flex={1} testID={testID}>
+    <ScreenShell
+      template="pushed"
+      title={t("fuel:recipe.detail.title")}
+      onBack={onBack}
+      backTestID="recipe-detail-back"
+      action={
+        onEdit ? (
+          <HeaderIconButton
+            icon={IconEdit}
+            label={t("fuel:recipe.form.edit")}
+            onPress={onEdit}
+            testID="recipe-detail-edit"
+          />
+        ) : undefined
+      }
+      testID={testID}
+    >
       <ScrollView
         contentContainerStyle={{
           paddingBottom: PINNED_BAR_SPACE + insets.bottom,
@@ -141,14 +156,18 @@ export function RecipeDetailPresenter({
       >
         <DetailHero
           photoUrl={photoUrl}
-          eyebrow={secondaryLine ? `Recipe · ${secondaryLine}` : "Recipe"}
+          eyebrow={
+            secondaryLine
+              ? t("fuel:recipe.detail.eyebrow", { details: secondaryLine })
+              : t("fuel:recipe.detail.title")
+          }
           title={name}
           testID="recipe-detail"
         />
         <View paddingHorizontal={20} paddingTop={6}>
           <KcalTotal
             kcal={kcal}
-            unitLabel="kcal per serving"
+            unitLabel={t("fuel:recipe.detail.kcalPerServing")}
             testID="recipe-detail"
           />
           <MacroStrip
@@ -158,7 +177,7 @@ export function RecipeDetailPresenter({
             testID="recipe-detail"
           />
 
-          <SectionEyebrow>Ingredients</SectionEyebrow>
+          <SectionEyebrow>{t("fuel:recipe.detail.ingredients")}</SectionEyebrow>
           {ingredients.length === 0 ? (
             <Text
               fontFamily="$body"
@@ -166,7 +185,7 @@ export function RecipeDetailPresenter({
               color="$text3"
               marginTop={12}
             >
-              No ingredients listed.
+              {t("fuel:recipe.detail.noIngredients")}
             </Text>
           ) : (
             ingredients.map((ing) => (
@@ -183,7 +202,9 @@ export function RecipeDetailPresenter({
 
           {instructions ? (
             <>
-              <SectionEyebrow>Instructions</SectionEyebrow>
+              <SectionEyebrow>
+                {t("fuel:recipe.detail.instructions")}
+              </SectionEyebrow>
               <Text
                 fontFamily="$body"
                 fontSize={15}
@@ -198,21 +219,12 @@ export function RecipeDetailPresenter({
           ) : null}
         </View>
       </ScrollView>
-      {back}
-      {onEdit ? (
-        <DetailEditButton
-          onPress={onEdit}
-          top={insets.top + 4}
-          label="Edit recipe"
-          testID="recipe-detail-edit"
-        />
-      ) : null}
       <PinnedActionBar
         onAddToPlan={onAddToPlan}
         onLog={onLog}
         bottomInset={insets.bottom}
         testID="recipe-detail"
       />
-    </View>
+    </ScreenShell>
   );
 }

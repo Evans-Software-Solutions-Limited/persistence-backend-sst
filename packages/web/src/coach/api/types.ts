@@ -19,6 +19,8 @@ export interface CoachProfile {
   fullName: string | null;
   avatarUrl: string | null;
   role: ProfileRole;
+  /** PER-246: null until it is known. */
+  language?: "en" | "de" | null;
 }
 
 /** Same set as `TRAINER_ROLES` in coaching/clientProfileRepository.ts. */
@@ -346,6 +348,15 @@ export interface FormResponse {
   reviewedAt: string | null;
   replyText: string | null;
   version: { id: string; version: number; questions: FormQuestion[] };
+  /** PER-246: of what the client typed, by question id. */
+  translations?: { answers?: Record<string, TextTranslation> };
+}
+
+/** A translation the server sends beside what a client wrote (PER-246). */
+export interface TextTranslation {
+  id: string;
+  text: string;
+  sourceLanguage: string | null;
 }
 
 // ─── Meal plans (nutrition/mealPlans/mealPlansHandlers.ts) ──────────────────
@@ -836,6 +847,18 @@ export interface ChatToken {
   userId: string;
   token: string;
   expiresAt: string;
+  /**
+   * PER-246: the public key that proves a message's translation is ours
+   * (Ed25519, base64url). Missing or null: translation is off.
+   */
+  translationKey?: string | null;
+}
+
+/** `POST /chat/channels/:channelId/messages/:messageId/translation`. */
+export interface ChatTranslationAnswer {
+  status: "translated" | "not_needed" | "too_long";
+  /** Unchecked: `ChatTransport.checkTranslation` says whether it is ours. */
+  translation: unknown;
 }
 
 /** One coaching conversation (`GET /chat/channels`). */

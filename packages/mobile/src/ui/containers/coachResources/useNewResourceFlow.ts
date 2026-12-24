@@ -1,3 +1,4 @@
+import type { Translate } from "@persistence/i18n";
 import { useCallback, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { CoachResource } from "@/domain/models/coachResources";
@@ -17,6 +18,8 @@ import {
   useResourceImagePicker,
   type PickedResourceImage,
 } from "@/ui/hooks/useResourceImagePicker";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
+import { useT } from "@/ui/hooks/useT";
 
 function newRequestKey(): string {
   return `res-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -37,6 +40,7 @@ export function useNewResourceFlow(opts: {
   actions: Actions;
   onCreated: (resource: CoachResource, queued: boolean) => void;
 }) {
+  const t = useT();
   const { online, actions, onCreated } = opts;
   const picker = useResourceImagePicker();
   const linkForm = useForm<LinkResourceValues>({
@@ -52,7 +56,10 @@ export function useNewResourceFlow(opts: {
   const [sheet, setSheet] = useState<"link" | "name" | null>(null);
   const [picked, setPicked] = useState<PickedResourceImage | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Worked out when shown, so it follows the language.
+  const [error, setError] = useState<{ text: (t: Translate) => string } | null>(
+    null,
+  );
   // Keys for the picked photo's upload and resource, kept until it saves or
   // another photo is picked, so Upload again replays the same requests.
   const keys = useRef<{ upload: string; create: string } | null>(null);
@@ -79,13 +86,15 @@ export function useNewResourceFlow(opts: {
     setError(null);
   }, []);
 
+  const startSave = useCloseAfterSave(sheet !== null, () => setSheet(null));
   const saveLink = linkForm.handleSubmit(async (values) => {
+    const save = startSave();
     setBusy(true);
     setError(null);
     try {
       const result = await actions.addLink(values);
       if (result.ok) {
-        setSheet(null);
+        save.close();
         onCreated(result.resource, result.queued);
         return;
       }
@@ -98,7 +107,10 @@ export function useNewResourceFlow(opts: {
       ) {
         return;
       }
-      setError(result.error.message || "We couldn't add that link.");
+      const { message } = result.error;
+      setError({
+        text: (t) => message || t("coachTools:resources.linkFailed"),
+      });
     } finally {
       setBusy(false);
     }
@@ -106,6 +118,7 @@ export function useNewResourceFlow(opts: {
 
   const saveName = nameForm.handleSubmit(async ({ title }) => {
     if (!picked) return;
+    const save = startSave();
     setBusy(true);
     setError(null);
     try {
@@ -116,9 +129,12 @@ export function useNewResourceFlow(opts: {
         ...(keys.current ? { keys: keys.current } : {}),
       });
       if (result.ok) {
-        setSheet(null);
-        setPicked(null);
-        keys.current = null;
+        // Closed and reopened since: the photo picked now is another one.
+        if (save.isOpen()) {
+          setPicked(null);
+          keys.current = null;
+        }
+        save.close();
         onCreated(result.resource, false);
         return;
       }
@@ -132,11 +148,16 @@ export function useNewResourceFlow(opts: {
         return;
       }
       const e = result.error;
-      setError(
-        "code" in e && (e.code === "network" || e.code === "timeout")
-          ? "Uploading needs a connection. Try again when you're back online."
-          : e.message || "We couldn't upload that photo.",
-      );
+      const offline =
+        "code" in e && (e.code === "network" || e.code === "timeout");
+      setError({
+        text: (t) =>
+          offline
+            ? t("coachTools:resources.uploadNeedsConnection")
+            : "kind" in e && e.kind === "file"
+              ? t("coachTools:resources.photoUnreadable")
+              : e.message || t("coachTools:resources.uploadFailed"),
+      });
     } finally {
       setBusy(false);
     }
@@ -156,7 +177,7 @@ export function useNewResourceFlow(opts: {
       onSave: () => void saveLink(),
       busy,
       offline: !online,
-      error,
+      error: error?.text(t) ?? null,
     },
     nameSheet: {
       visible: sheet === "name",
@@ -166,7 +187,7 @@ export function useNewResourceFlow(opts: {
       onChange: (v: ResourceNameValues) => applyValues(nameForm, v),
       onSave: () => void saveName(),
       busy,
-      error,
+      error: error?.text(t) ?? null,
     },
   };
 }

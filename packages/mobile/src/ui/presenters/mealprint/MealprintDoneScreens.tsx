@@ -3,7 +3,6 @@ import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { IconBasket, IconCalendar, IconCheck } from "@/ui/components/icons";
 import { PLAN_NAME_MAX } from "@/domain/models/nutritionPlans";
-import { CloseBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import {
   BigIcon,
   MACRO_COLOURS,
@@ -12,6 +11,7 @@ import {
   StatStrip,
   fmtKcal,
 } from "./MealprintChrome";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The two ways out of a Mealprint day (PER-134), both pure:
@@ -43,13 +43,14 @@ export type MealprintSavedProps = {
 };
 
 export function MealprintSavedPresenter(p: MealprintSavedProps) {
+  const t = useT();
   const testID = p.testID ?? "mealprint-saved";
   return (
     <MealprintPage
       testID={testID}
-      left={null}
-      eyebrow="Mealprint"
-      right={<CloseBtn onPress={p.onClose} testID={`${testID}-close`} />}
+      title={t("fuel:mealprint.name")}
+      onClose={p.onClose}
+      closeTestID={`${testID}-close`}
       footer={
         <>
           <Btn
@@ -60,7 +61,7 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
             onPress={p.onViewInPlan}
             testID={`${testID}-view`}
           >
-            View in Plan
+            {t("fuel:mealprintDone.viewInPlan")}
           </Btn>
           <Btn
             variant="outline"
@@ -72,7 +73,9 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
             onPress={p.onShoppingList}
             testID={`${testID}-shopping`}
           >
-            {p.inShoppingList ? "View shopping list" : "Add to shopping list"}
+            {p.inShoppingList
+              ? t("fuel:mealprintDone.viewShopping")
+              : t("fuel:mealprintDay.addToShopping")}
           </Btn>
         </>
       }
@@ -81,7 +84,7 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
         <IconCalendar size={38} color="#22D3EE" />
       </BigIcon>
       <MealprintTitle center marginTop={24}>
-        Saved to your plans
+        {t("fuel:mealprintDone.savedTitle")}
       </MealprintTitle>
       <Text
         marginTop={8}
@@ -91,7 +94,7 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
         lineHeight={20}
         color="$text2"
       >
-        Under Mine in Plan. Add its meals to today from Plan whenever you like.
+        {t("fuel:mealprintDone.savedBody")}
       </Text>
       <View
         marginTop={22}
@@ -103,7 +106,7 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
         borderColor="$border"
       >
         <Text fontFamily="$body" fontSize={15} fontWeight="500" color="$text">
-          Name
+          {t("fuel:mealprintDone.name")}
         </Text>
         <TextInput
           value={p.name}
@@ -112,7 +115,7 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
           onBlur={p.onNameDone}
           maxLength={PLAN_NAME_MAX}
           returnKeyType="done"
-          accessibilityLabel="Name"
+          accessibilityLabel={t("fuel:mealprintDone.name")}
           testID={`${testID}-name`}
           style={{
             height: 40,
@@ -144,11 +147,11 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
       <StatStrip
         marginTop={20}
         cells={[
-          { value: String(p.mealCount), label: "Meals" },
-          { value: fmtKcal(p.kcal), label: "kcal" },
+          { value: String(p.mealCount), label: t("fuel:mealprintDone.meals") },
+          { value: fmtKcal(p.kcal), label: t("fuel:mealprint.kcal") },
           {
-            value: `${Math.round(p.proteinG)}g`,
-            label: "Protein",
+            value: t("fuel:unit.grams", { number: Math.round(p.proteinG) }),
+            label: t("fuel:macro.protein"),
             colour: MACRO_COLOURS.protein,
           },
         ]}
@@ -170,6 +173,8 @@ export type MealprintLoggedProps = {
   loggedCount: number;
   /** "Breakfast and Snacks", or null when nothing was skipped. */
   skippedNames: string | null;
+  /** How many meals `skippedNames` names; read from the names when absent. */
+  skippedCount?: number;
   rows: readonly LoggedRowVM[];
   eatenKcal: number;
   targetKcal: number | null;
@@ -183,22 +188,30 @@ export type MealprintLoggedProps = {
 };
 
 export function MealprintLoggedPresenter(p: MealprintLoggedProps) {
+  const t = useT();
   const testID = p.testID ?? "mealprint-logged";
   const title = p.undone
-    ? "Undone"
-    : `${p.loggedCount} ${p.loggedCount === 1 ? "meal" : "meals"} logged`;
+    ? t("fuel:mealprintDone.undone")
+    : t("fuel:mealprintDone.logged", { count: p.loggedCount });
   const body = p.undone
-    ? "Those meals are off today's Log."
+    ? t("fuel:mealprintDone.undoneBody")
     : p.skippedNames
-      ? `Added to today's Log. ${p.skippedNames} already had food, so we left ${p.skippedNames.includes(" and ") ? "them" : "it"} alone.`
-      : "Added to today's Log.";
+      ? t("fuel:mealprintDone.addedSkipped", {
+          names: p.skippedNames,
+          count:
+            p.skippedCount ??
+            (p.skippedNames.includes(` ${t("fuel:mealprint.list.andWord")} `)
+              ? 2
+              : 1),
+        })
+      : t("fuel:mealprintDone.added");
   const left = p.targetKcal === null ? null : p.targetKcal - p.eatenKcal;
   return (
     <MealprintPage
       testID={testID}
-      left={null}
-      eyebrow="Mealprint"
-      right={<CloseBtn onPress={p.onClose} testID={`${testID}-close`} />}
+      title={t("fuel:mealprint.name")}
+      onClose={p.onClose}
+      closeTestID={`${testID}-close`}
       footer={
         <>
           <Btn
@@ -209,7 +222,7 @@ export function MealprintLoggedPresenter(p: MealprintLoggedProps) {
             onPress={p.onViewInLog}
             testID={`${testID}-view`}
           >
-            View in Log
+            {t("fuel:mealprintDone.viewInLog")}
           </Btn>
           {p.undone ? null : (
             <Btn
@@ -221,7 +234,7 @@ export function MealprintLoggedPresenter(p: MealprintLoggedProps) {
               onPress={p.onUndo}
               testID={`${testID}-undo`}
             >
-              Undo
+              {t("fuel:mealprintDone.undo")}
             </Btn>
           )}
         </>
@@ -293,15 +306,18 @@ export function MealprintLoggedPresenter(p: MealprintLoggedProps) {
       <StatStrip
         marginTop={18}
         cells={[
-          { value: fmtKcal(p.eatenKcal), label: "Eaten" },
+          { value: fmtKcal(p.eatenKcal), label: t("fuel:mealprintDone.eaten") },
           {
             value: p.targetKcal === null ? "—" : fmtKcal(p.targetKcal),
-            label: "Target",
+            label: t("fuel:mealprintDone.target"),
             colour: "$text2",
           },
           {
             value: left === null ? "—" : fmtKcal(Math.abs(left)),
-            label: left !== null && left < 0 ? "Over" : "Left",
+            label:
+              left !== null && left < 0
+                ? t("fuel:mealprintDone.over")
+                : t("fuel:mealprintDone.left"),
             colour: left !== null && left < 0 ? "$error" : "$primary",
           },
         ]}

@@ -11,8 +11,6 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  ADAPTIVE_SUITE_LABEL,
-  ADAPTIVE_SUITE_PLAIN,
   annualSaving,
   ctaFor,
   monthlyEquivalent,
@@ -32,6 +30,11 @@ import type { PayUpFrontIntroOffer } from "@/domain/ports/purchases.port";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { SubscriptionLegalFooter } from "@/ui/components/subscription/SubscriptionLegalFooter";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
+import { planLines, planName } from "@/ui/components/subscription/planText";
+import { fitWord } from "@/shared/utils/fitWord";
 
 type Role = "user" | "trainer";
 export type SubscriptionRailScreen = "persona" | "plans" | "manage";
@@ -106,6 +109,7 @@ export function Price({
   compact?: boolean;
   monthlyEquivalentOnly?: boolean;
 }) {
+  const t = useT();
   // The free tier is already named "Free" and has no StoreKit product.
   // Omitting an amount avoids implying a storefront currency with `£0`.
   if (tier.id === "free") return null;
@@ -139,7 +143,9 @@ export function Price({
           monthlyEquivalentOnly && styles.equivalentPrice,
           provisional && styles.priceProvisional,
         ]}
-        accessibilityHint={provisional ? "Provisional price" : undefined}
+        accessibilityHint={
+          provisional ? t("account:plan.flow.provisional") : undefined
+        }
       >
         {label}
         {provisional ? "*" : ""}
@@ -150,7 +156,11 @@ export function Price({
           monthlyEquivalentOnly && styles.equivalentUnit,
         ]}
       >
-        {annual && !monthlyEquivalentOnly ? "/yr" : "/mo"}
+        {t(
+          annual && !monthlyEquivalentOnly
+            ? "account:plan.flow.perYear"
+            : "account:plan.flow.perMonth",
+        )}
       </Text>
     </View>
   );
@@ -165,6 +175,7 @@ function Header({
   onBack: () => void;
   onSkip?: () => void;
 }) {
+  const t = useT();
   return (
     <View style={styles.headerContainer}>
       <TouchableOpacity
@@ -172,7 +183,7 @@ function Header({
         onPress={onBack}
         testID="ios-purchase-back"
         accessibilityRole="button"
-        accessibilityLabel="Go back"
+        accessibilityLabel={t("account:goBack")}
       >
         <Ionicons name="arrow-back" size={22} color={color.$text} />
       </TouchableOpacity>
@@ -183,9 +194,11 @@ function Header({
           onPress={onSkip}
           testID="onboarding-recommendation-skip"
           accessibilityRole="button"
-          accessibilityLabel="Skip recommendation"
+          accessibilityLabel={t("account:plan.flow.skipLabel")}
         >
-          <Text style={styles.headerSkipText}>Skip</Text>
+          <Text style={styles.headerSkipText}>
+            {t("account:onboarding.skip")}
+          </Text>
         </TouchableOpacity>
       ) : (
         <View style={styles.headerSpacer} />
@@ -207,25 +220,26 @@ function PersonaChooser({
   restoreDisabled: boolean;
   isRestoring: boolean;
 }) {
+  const t = useT();
   const choices = [
     {
       id: "self",
-      title: "I train myself",
-      description: "Personal training, nutrition and progress tracking.",
+      title: t("account:plan.persona.self"),
+      description: t("account:plan.persona.selfBody"),
       icon: "person-outline" as const,
       role: "user" as const,
     },
     {
       id: "coach",
-      title: "I coach others",
-      description: "Manage clients and build programmes for them.",
+      title: t("account:plan.persona.coach"),
+      description: t("account:plan.persona.coachBody"),
       icon: "people-outline" as const,
       role: "trainer" as const,
     },
     {
       id: "both",
-      title: "Both",
-      description: "Coach clients and train yourself on one coach plan.",
+      title: t("account:plan.persona.both"),
+      description: t("account:plan.persona.bothBody"),
       icon: "sparkles-outline" as const,
       role: "trainer" as const,
     },
@@ -233,14 +247,15 @@ function PersonaChooser({
 
   return (
     <SafeAreaView style={styles.safeArea} testID="subscription-persona-chooser">
-      <StatusBar barStyle="light-content" backgroundColor={color.$bg} />
-      <Header title="Welcome" onBack={onBack} />
+      <StatusBar barStyle="light-content" />
+      <Header title={t("account:plan.persona.welcome")} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.personaContent}>
-        <Text style={styles.eyebrow}>WELCOME TO PERSISTENCE</Text>
-        <Text style={styles.personaTitle}>How will you use Persistence?</Text>
+        <Text style={styles.eyebrow}>{t("account:plan.persona.eyebrow")}</Text>
+        <Text style={styles.personaTitle}>
+          {t("account:onboarding.role.title")}
+        </Text>
         <Text style={styles.personaSubtitle}>
-          Your account carries one subscription. This sets your starting point,
-          and you can switch later.
+          {t("account:plan.persona.body")}
         </Text>
 
         <View style={styles.personaChoices}>
@@ -288,9 +303,7 @@ function PersonaChooser({
             color={color.$text3}
           />
           <Text style={styles.infoText}>
-            Coaching tools live on coach plans. Choosing Both is not a second
-            subscription: it is one coach plan that also gives your own training{" "}
-            {`${SUITE_INCLUDED}.`}
+            {t("account:plan.persona.oneSubscription")}
           </Text>
         </View>
 
@@ -301,7 +314,9 @@ function PersonaChooser({
           testID="ios-purchase-restore"
         >
           <Text style={styles.restoreButtonText}>
-            {isRestoring ? "Restoring..." : "Restore Purchases"}
+            {isRestoring
+              ? t("account:plan.flow.restoring")
+              : t("account:plan.flow.restore")}
           </Text>
         </TouchableOpacity>
         <SubscriptionLegalFooter />
@@ -317,6 +332,7 @@ function CadenceToggle({
   value: BillingCycle;
   onChange: (value: BillingCycle) => void;
 }) {
+  const t = useT();
   return (
     <View style={styles.cadenceToggle} accessibilityRole="tablist">
       {(["monthly", "yearly"] as const).map((cadence) => (
@@ -337,9 +353,13 @@ function CadenceToggle({
               value === cadence && styles.cadenceTextActive,
             ]}
           >
-            {cadence === "monthly" ? "Monthly" : "Annual"}
+            {cadence === "monthly"
+              ? t("account:plan.cycle.monthly")
+              : t("account:plan.cycle.annual")}
           </Text>
-          {cadence === "yearly" && <Text style={styles.saveText}>save</Text>}
+          {cadence === "yearly" && (
+            <Text style={styles.saveText}>{t("account:plan.cycle.save")}</Text>
+          )}
         </TouchableOpacity>
       ))}
     </View>
@@ -347,9 +367,6 @@ function CadenceToggle({
 }
 
 /** The plan cards' suite line, in plain words with the product names. */
-export const SUITE_INCLUDED = `${ADAPTIVE_SUITE_PLAIN} (${ADAPTIVE_SUITE_LABEL})`;
-export const SUITE_EXCLUDED = "No AI meal plans or gym-ready workouts";
-
 function SuiteLine({ included }: { included: boolean }) {
   return (
     <View style={styles.suiteLine}>
@@ -359,7 +376,11 @@ function SuiteLine({ included }: { included: boolean }) {
         color={included ? color.$gold : color.$text4}
       />
       <Text style={included ? styles.suiteIncluded : styles.suiteExcluded}>
-        {included ? SUITE_INCLUDED : SUITE_EXCLUDED}
+        {t(
+          included
+            ? "account:plan.flow.suiteIncluded"
+            : "account:plan.flow.suiteExcluded",
+        )}
       </Text>
     </View>
   );
@@ -378,15 +399,20 @@ function PaidCta({
   isCurrentPlan: boolean;
   onPress: () => void;
 }) {
+  const t = useT();
   if (isCurrentPlan) {
     return (
       <View
         style={[styles.comingSoon, styles.currentPlanCta]}
         accessibilityRole="text"
-        accessibilityLabel={`${tier.name}: current plan`}
+        accessibilityLabel={t("account:plan.flow.currentPlanLabel", {
+          plan: planName(tier.id as SubscriptionTierName),
+        })}
       >
         <Ionicons name="checkmark-circle" size={17} color={color.$success} />
-        <Text style={styles.currentPlanCtaText}>Current plan</Text>
+        <Text style={styles.currentPlanCtaText}>
+          {t("account:plan.flow.currentPlan")}
+        </Text>
       </View>
     );
   }
@@ -401,7 +427,11 @@ function PaidCta({
         accessibilityRole="button"
         testID={`subscription-card-${tier.id}-subscribe`}
       >
-        <Text style={styles.purchaseCtaText}>{cta.label}</Text>
+        <Text style={styles.purchaseCtaText}>
+          {t("account:plan.flow.choose", {
+            plan: planName(tier.id as SubscriptionTierName),
+          })}
+        </Text>
       </TouchableOpacity>
     );
   }
@@ -409,11 +439,13 @@ function PaidCta({
     <View
       style={styles.comingSoon}
       accessibilityRole="text"
-      accessibilityLabel={`${tier.name}: ${cta.label}`}
+      accessibilityLabel={t("account:plan.flow.soonLabel", {
+        plan: planName(tier.id as SubscriptionTierName),
+      })}
       testID={`subscription-card-${tier.id}-coming-soon`}
     >
       <Ionicons name="time-outline" size={16} color={color.$text4} />
-      <Text style={styles.comingSoonText}>{cta.label}</Text>
+      <Text style={styles.comingSoonText}>{t("account:plan.flow.soon")}</Text>
     </View>
   );
 }
@@ -423,10 +455,11 @@ function PaidCta({
  * nothing on its own, so it is left out unless it is all the plan lists.
  */
 export function compactFeatureLine(tier: CatalogTier): string {
-  const own = tier.features.filter(
-    (feature) => !feature.startsWith("Everything in"),
+  const { features } = planLines(tier);
+  const own = features.filter(
+    (_, i) => !tier.features[i]?.startsWith("Everything in"),
   );
-  return (own.length > 0 ? own : tier.features).join(" · ");
+  return (own.length > 0 ? own : features).join(" · ");
 }
 
 /**
@@ -483,9 +516,11 @@ function TierCard({
    */
   compact?: boolean;
 }) {
+  const t = useT();
   const saving = annualSaving(pricing);
   const equivalent = monthlyEquivalent(pricing);
   const annual = cadence === "annual" && pricing.annual !== null;
+  const lines = planLines(tier);
 
   return (
     <View
@@ -506,30 +541,40 @@ function TierCard({
       {tier.highlight && !isOnboardingRecommendation && !compact && (
         <View style={styles.recommendedPill}>
           <Ionicons name="sparkles" size={10} color={color.$goldInk} />
-          <Text style={styles.recommendedText}>LOADOUT + MEALPRINT</Text>
+          <Text style={styles.recommendedText}>
+            {t("account:plan.flow.suite")}
+          </Text>
         </View>
       )}
       {isOnboardingRecommendation && (
         <View style={styles.recommendedPill}>
           <Ionicons name="sparkles" size={10} color={color.$goldInk} />
-          <Text style={styles.recommendedText}>RECOMMENDED FOR YOU</Text>
+          <Text style={styles.recommendedText}>
+            {t("account:plan.recommended")}
+          </Text>
         </View>
       )}
       {isCurrent && (
         <View
           style={styles.currentPlanPill}
           accessibilityRole="text"
-          accessibilityLabel={`${tier.name}: current tier`}
+          accessibilityLabel={t("account:plan.flow.currentTierLabel", {
+            plan: planName(tier.id as SubscriptionTierName),
+          })}
           testID={`subscription-card-${tier.id}-current`}
         >
           <Ionicons name="checkmark-circle" size={14} color={color.$success} />
-          <Text style={styles.currentPlanPillText}>CURRENT TIER</Text>
+          <Text style={styles.currentPlanPillText}>
+            {t("account:plan.flow.currentTier")}
+          </Text>
         </View>
       )}
       <View style={styles.tierHeader}>
         <View style={styles.tierTitleWrap}>
-          <Text style={styles.tierName}>{tier.name}</Text>
-          <Text style={styles.tierTagline}>{tier.tagline}</Text>
+          <Text style={styles.tierName}>
+            {planName(tier.id as SubscriptionTierName)}
+          </Text>
+          <Text style={styles.tierTagline}>{lines.tagline}</Text>
         </View>
         <View style={styles.tierPriceWrap}>
           <Price tier={tier} pricing={pricing} cadence={cadence} compact />
@@ -545,7 +590,9 @@ function TierCard({
                   monthlyEquivalentOnly
                 />
                 {saving ? (
-                  <Text style={styles.equivalentText}>· save {saving}%</Text>
+                  <Text style={styles.equivalentText}>
+                    {t("account:plan.flow.saving", { percent: saving })}
+                  </Text>
                 ) : null}
               </View>
             )}
@@ -568,7 +615,9 @@ function TierCard({
               ]}
             />
           </View>
-          <Text style={styles.clientText}>{tier.clients} clients</Text>
+          <Text style={styles.clientText}>
+            {t("account:plan.flow.clients", { count: Number(tier.clients) })}
+          </Text>
         </View>
       )}
 
@@ -583,7 +632,7 @@ function TierCard({
         <>
           <SuiteLine included={tier.suite} />
           <View style={styles.features}>
-            {tier.features.map((feature) => (
+            {lines.features.map((feature) => (
               <View key={feature} style={styles.featureRow}>
                 <Ionicons
                   name="checkmark"
@@ -605,10 +654,13 @@ function TierCard({
           <Ionicons name="pricetag-outline" size={15} color={color.$primary} />
           <View style={styles.introOfferTextWrap}>
             <Text style={styles.introOfferPriceText}>
-              {payUpFrontOffer.priceString} for {payUpFrontOffer.periodLabel}
+              {t("account:plan.flow.intro", {
+                price: payUpFrontOffer.priceString,
+                period: payUpFrontOffer.periodLabel,
+              })}
             </Text>
             <Text style={styles.introOfferRenewalText}>
-              Renews at the standard price after that.
+              {t("account:plan.flow.introRenewal")}
             </Text>
           </View>
         </View>
@@ -618,7 +670,7 @@ function TierCard({
           <View style={styles.trialBanner} testID={`trial-banner-${tier.id}`}>
             <Ionicons name="gift-outline" size={15} color={color.$primary} />
             <Text style={styles.trialBannerText}>
-              {trialDays}-day free trial
+              {t("account:plan.flow.trialDays", { count: trialDays })}
             </Text>
           </View>
         )
@@ -632,8 +684,8 @@ function TierCard({
         >
           <Text style={styles.continueFreeText}>
             {isOnboardingRecommendation
-              ? "Continue with Free"
-              : "Continue free"}
+              ? t("account:plan.flow.continueWithFree")
+              : t("account:plan.flow.continueFree")}
           </Text>
         </TouchableOpacity>
       ) : (
@@ -650,6 +702,7 @@ function TierCard({
 }
 
 function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
+  const t = useT();
   const trainer = props.selectedRole === "trainer";
   const cadence: BillingCadence =
     props.billingCycle === "yearly" ? "annual" : "monthly";
@@ -676,9 +729,13 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
         : "monthly";
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={color.$bg} />
+      <StatusBar barStyle="light-content" />
       <Header
-        title={trainer ? "Coach plans" : "Choose your plan"}
+        title={
+          trainer
+            ? t("account:plan.flow.coachTitle")
+            : t("account:plan.flow.title")
+        }
         onBack={props.onBack}
         onSkip={recommendation?.onSkip}
       />
@@ -690,7 +747,7 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
         {props.isUnavailable && (
           <View style={styles.noticeCard} testID="ios-purchase-unavailable">
             <Text style={styles.noticeText}>
-              In-app purchases are coming soon. You can compare plans now.
+              {t("account:plan.flow.comingSoon")}
             </Text>
           </View>
         )}
@@ -699,18 +756,18 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
           <View style={styles.onboardingRecommendationIntro}>
             <Text style={styles.eyebrow}>
               {recommendation.fromAnswers
-                ? "BASED ON YOUR ANSWERS"
-                : "OUR MOST COMPLETE PLAN"}
+                ? t("account:plan.flow.basedOnAnswers")
+                : t("account:plan.flow.mostComplete")}
             </Text>
             <Text style={styles.onboardingRecommendationTitle}>
               {recommendation.fromAnswers
-                ? "Your recommended plan"
-                : "Start with everything"}
+                ? t("account:plan.flow.yourPlan")
+                : t("account:plan.flow.everything")}
             </Text>
             <Text style={styles.onboardingRecommendationBody}>
               {recommendation.fromAnswers
-                ? "Here is what it gives you. Every other plan is below it."
-                : "You skipped the questions, so this is the plan with every feature. Every other plan is below it."}
+                ? t("account:plan.flow.basedBody")
+                : t("account:plan.flow.skippedBody")}
             </Text>
             {recommendation.reasons.slice(0, 3).map((reason) => (
               <Text key={reason} style={styles.onboardingRecommendationReason}>
@@ -736,7 +793,7 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
                   !trainer && styles.roleToggleTextActive,
                 ]}
               >
-                Individuals
+                {t("account:plan.flow.individuals")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -753,7 +810,7 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
                   trainer && styles.roleToggleTextActive,
                 ]}
               >
-                Coaches
+                {t("account:plan.flow.coaches")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -774,14 +831,18 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
                 size={17}
                 color={color.$accentTrainer}
               />
-              <Text style={styles.coachExplainerTitle}>CLIENT CAPACITY</Text>
+              <Text style={styles.coachExplainerTitle}>
+                {t("account:plan.flow.capacity")}
+              </Text>
               <Text style={styles.coachExplainerText}>5 → 15 → 30</Text>
             </View>
             <View style={styles.coachExplainerColumn}>
               <Ionicons name="sparkles-outline" size={17} color={color.$gold} />
-              <Text style={styles.coachExplainerTitle}>ADAPTIVE SUITE</Text>
+              <Text style={styles.coachExplainerTitle}>
+                {t("account:plan.flow.adaptive")}
+              </Text>
               <Text style={styles.coachExplainerText}>
-                Optional only at entry
+                {t("account:plan.flow.optional")}
               </Text>
             </View>
           </View>
@@ -847,12 +908,16 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
             testID="onboarding-continue-free"
             accessibilityRole="button"
           >
-            <Text style={styles.continueFreeText}>Continue with Free</Text>
+            <Text style={styles.continueFreeText}>
+              {t("account:plan.flow.continueWithFree")}
+            </Text>
           </TouchableOpacity>
         )}
 
         {hasProvisional && (
-          <Text style={styles.provisionalFootnote}>* provisional pricing</Text>
+          <Text style={styles.provisionalFootnote}>
+            {t("account:plan.flow.provisionalNote")}
+          </Text>
         )}
         <TouchableOpacity
           style={styles.restoreButton}
@@ -861,7 +926,9 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
           testID="ios-purchase-restore"
         >
           <Text style={styles.restoreButtonText}>
-            {props.isRestoring ? "Restoring..." : "Restore Purchases"}
+            {props.isRestoring
+              ? t("account:plan.flow.restoring")
+              : t("account:plan.flow.restore")}
           </Text>
         </TouchableOpacity>
         <SubscriptionLegalFooter />
@@ -871,6 +938,7 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
 }
 
 function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
+  const t = useT();
   const tier = SUBSCRIPTION_CATALOG.find(
     (candidate) => candidate.id === (props.currentTier as CatalogTierId),
   );
@@ -881,25 +949,30 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
         ? "annual"
         : "monthly";
   const renewal = props.subscriptionEndsAt
-    ? new Date(props.subscriptionEndsAt).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
+    ? new Date(props.subscriptionEndsAt).toLocaleDateString(
+        displayLocale("en-GB"),
+        {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        },
+      )
     : null;
 
   return (
     <SafeAreaView style={styles.safeArea} testID="subscription-manage-screen">
-      <StatusBar barStyle="light-content" backgroundColor={color.$bg} />
-      <Header title="Subscription" onBack={props.onBack} />
+      <StatusBar barStyle="light-content" />
+      <Header title={t("account:menu.subscription")} onBack={props.onBack} />
       <ScrollView contentContainerStyle={styles.manageContent}>
         <View style={styles.manageHero}>
           <View style={styles.manageHeroTop}>
-            <Text style={styles.eyebrow}>YOUR PLAN</Text>
+            <Text style={styles.eyebrow}>
+              {t("account:plan.manage.eyebrow")}
+            </Text>
             <Text style={styles.activePill}>
               {props.isCancelledButActive && !props.isFoundingAccess
-                ? "CANCELLED"
-                : "ACTIVE"}
+                ? t("account:plan.manage.cancelled")
+                : t("account:plan.manage.active")}
             </Text>
           </View>
           <View
@@ -908,7 +981,9 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
           >
             <View style={styles.managePlanDetails}>
               <Text style={styles.managePlanName}>
-                {tier?.name ?? props.currentTierDisplayName}
+                {tier
+                  ? planName(props.currentTier)
+                  : props.currentTierDisplayName}
               </Text>
               {tier && <SuiteLine included={tier.suite} />}
             </View>
@@ -919,21 +994,23 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
               >
                 <Text style={styles.manageCadence}>
                   {props.isFoundingAccess
-                    ? "Granted access"
+                    ? t("account:plan.manage.granted")
                     : cadence === null
-                      ? "Current billing period"
+                      ? t("account:plan.manage.currentPeriod")
                       : cadence === "annual"
-                        ? "Annual"
-                        : "Monthly"}
+                        ? t("account:plan.cycle.annual")
+                        : t("account:plan.cycle.monthly")}
                 </Text>
                 {renewal && (
                   <Text style={styles.equivalentText}>
-                    {props.isFoundingAccess
-                      ? "active until"
-                      : props.isCancelledButActive
-                        ? "ends"
-                        : "renews"}{" "}
-                    {renewal}
+                    {t(
+                      props.isFoundingAccess
+                        ? "account:plan.manage.until"
+                        : props.isCancelledButActive
+                          ? "account:plan.manage.ends"
+                          : "account:plan.manage.renews",
+                      { date: renewal },
+                    )}
                   </Text>
                 )}
               </View>
@@ -952,7 +1029,9 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
               size={19}
               color={color.$text3}
             />
-            <Text style={styles.manageRowLabel}>Change plan</Text>
+            <Text style={styles.manageRowLabel}>
+              {t("account:plan.manage.change")}
+            </Text>
             <Ionicons name="chevron-forward" size={17} color={color.$text4} />
           </TouchableOpacity>
           {props.isFoundingAccess ? (
@@ -962,8 +1041,15 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
                 size={19}
                 color={color.$text3}
               />
-              <Text style={styles.manageRowLabel}>Fixed-term access</Text>
-              <Text style={styles.manageRowDetail}>No automatic renewal</Text>
+              <Text
+                style={styles.manageRowLabel}
+                {...fitWord(t("account:plan.manage.fixedTerm"))}
+              >
+                {t("account:plan.manage.fixedTerm")}
+              </Text>
+              <Text style={styles.manageRowDetail}>
+                {t("account:plan.manage.noRenewal")}
+              </Text>
             </View>
           ) : (
             <>
@@ -982,10 +1068,14 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
                   color={color.$text3}
                 />
                 <Text style={styles.manageRowLabel}>
-                  Payment, receipts and cancellation
+                  {t("account:plan.manage.payment")}
                 </Text>
                 <Text style={styles.manageRowDetail}>
-                  {Platform.OS === "android" ? "Google Play" : "App Store"}
+                  {t(
+                    Platform.OS === "android"
+                      ? "account:plan.manage.googlePlay"
+                      : "account:plan.manage.appStore",
+                  )}
                 </Text>
               </TouchableOpacity>
               <View style={styles.manageRow}>
@@ -994,13 +1084,15 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
                   size={19}
                   color={color.$text3}
                 />
-                <Text style={styles.manageRowLabel}>Billing period</Text>
+                <Text style={styles.manageRowLabel}>
+                  {t("account:plan.manage.period")}
+                </Text>
                 <Text style={styles.manageRowDetail}>
                   {cadence === null
-                    ? "Not available"
+                    ? t("account:plan.buy.unavailable")
                     : cadence === "annual"
-                      ? "Annual"
-                      : "Monthly"}
+                      ? t("account:plan.cycle.annual")
+                      : t("account:plan.cycle.monthly")}
                 </Text>
               </View>
             </>
@@ -1017,7 +1109,9 @@ export function IOSPurchaseFlowPresenter(props: IOSPurchaseFlowPresenterProps) {
       <SafeAreaView style={styles.safeArea} testID="ios-purchase-loading">
         <View style={styles.centeredContainer}>
           <PLogoDrawLoader />
-          <Text style={styles.loadingText}>Loading plans...</Text>
+          <Text style={styles.loadingText}>
+            {t("account:plan.flow.loading")}
+          </Text>
         </View>
       </SafeAreaView>
     );
@@ -1028,14 +1122,16 @@ export function IOSPurchaseFlowPresenter(props: IOSPurchaseFlowPresenterProps) {
       <SafeAreaView style={styles.safeArea} testID="ios-purchase-error">
         <View style={styles.centeredContainer}>
           <Ionicons name="warning" size={48} color={color.$error} />
-          <Text style={styles.errorTitle}>Couldn&apos;t load plans</Text>
+          <Text style={styles.errorTitle}>
+            {t("account:plan.flow.loadFailed")}
+          </Text>
           <Text style={styles.errorMessage}>{props.errorMessage}</Text>
           <TouchableOpacity
             style={styles.continueFree}
             onPress={props.onRetry}
             testID="ios-purchase-retry"
           >
-            <Text style={styles.continueFreeText}>Retry</Text>
+            <Text style={styles.continueFreeText}>{t("retry")}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -1070,8 +1166,8 @@ export function IOSPurchaseFlowPresenter(props: IOSPurchaseFlowPresenterProps) {
           accessibilityLiveRegion="polite"
           accessibilityLabel={
             props.processingPhase === "activating"
-              ? "Activating your plan"
-              : "Completing your purchase"
+              ? t("account:plan.flow.activatingLabel")
+              : t("account:plan.flow.completingLabel")
           }
           testID="ios-purchase-processing"
         >
@@ -1079,11 +1175,11 @@ export function IOSPurchaseFlowPresenter(props: IOSPurchaseFlowPresenterProps) {
             <PLogoDrawLoader accessible={false} />
             <Text style={styles.processingTitle}>
               {props.processingPhase === "activating"
-                ? "Activating your plan…"
-                : "Completing your purchase…"}
+                ? t("account:plan.flow.activating")
+                : t("account:plan.flow.completing")}
             </Text>
             <Text style={styles.processingBody}>
-              Keep Persistence open while we confirm your access.
+              {t("account:plan.flow.keepOpen")}
             </Text>
           </View>
         </View>
@@ -1495,7 +1591,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   processingOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 100,
     alignItems: "center",
     justifyContent: "center",

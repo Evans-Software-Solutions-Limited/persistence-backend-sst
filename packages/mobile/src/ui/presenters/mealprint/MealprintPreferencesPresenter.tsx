@@ -47,7 +47,9 @@
  *       specs/26-mealprint-meal-planning/design.md § 4
  */
 
-import { Pressable, ScrollView } from "react-native";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { Pressable } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
@@ -57,7 +59,7 @@ import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
-import { Btn, HeaderBar } from "@/ui/components/foundation";
+import { Btn } from "@/ui/components/foundation";
 import { EffortRadio } from "./MealprintHomePresenter";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconAlert, IconCheck, IconX } from "@/ui/components/icons";
@@ -68,15 +70,14 @@ import {
   DIETARY_PATTERNS,
   DIETARY_PATTERN_LABELS,
   EFFORT_LEVELS,
-  LABEL_CHECK_COPY,
   MAX_FREE_TEXT_ITEMS,
   MAX_FREE_TEXT_LENGTH,
-  MEDICAL_SCOPE_COPY,
   partialEnforcementCopy,
   type AllergenKey,
   type DietaryPattern,
   type EffortLevel,
 } from "@/domain/models/mealprint";
+import { useT } from "@/ui/hooks/useT";
 
 const AMBER = toneHex("gold");
 const PRIMARY = toneHex("primary");
@@ -203,6 +204,7 @@ export function MealprintPreferencesPresenter({
   dismissLabel,
   testID = "mealprint-preferences-screen",
 }: MealprintPreferencesProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const isWizard = mode === "wizard";
   const dismissText = dismissLabel;
@@ -210,15 +212,22 @@ export function MealprintPreferencesPresenter({
 
   if (isLoadingInitial) {
     return (
-      <View
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
-        paddingTop={insets.top}
+      <ScreenShell
+        template="pushed"
+        title={
+          isWizard
+            ? t("fuel:mealprintEntry.setUp")
+            : t("fuel:mealprintHome.foodPreferences")
+        }
+        onBack={onCancel}
+        backLabel={t("fuel:mealprintPrefs.goBack")}
+        backTestID="mealprint-preferences-dismiss"
         testID={testID}
       >
-        <PLogoDrawLoader />
-      </View>
+        <View flex={1} alignItems="center" justifyContent="center">
+          <PLogoDrawLoader />
+        </View>
+      </ScreenShell>
     );
   }
 
@@ -226,22 +235,18 @@ export function MealprintPreferencesPresenter({
   // is a delete button for the user's allergen list.
   if (loadFailed) {
     return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        <HeaderBar
-          title={isWizard ? "Set up Mealprint" : "Food preferences"}
-          leading={
-            <Pressable
-              onPress={onCancel}
-              testID="mealprint-preferences-dismiss"
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Text fontFamily="$body" fontSize={14} color="$text3">
-                Back
-              </Text>
-            </Pressable>
-          }
-        />
+      <ScreenShell
+        template="pushed"
+        title={
+          isWizard
+            ? t("fuel:mealprintEntry.setUp")
+            : t("fuel:mealprintHome.foodPreferences")
+        }
+        onBack={onCancel}
+        backLabel={t("fuel:mealprintPrefs.goBack")}
+        backTestID="mealprint-preferences-dismiss"
+        testID={testID}
+      >
         <View
           flex={1}
           alignItems="center"
@@ -258,7 +263,7 @@ export function MealprintPreferencesPresenter({
             color="$text"
             textAlign="center"
           >
-            Couldn&apos;t load your preferences
+            {t("fuel:safety.loadFailedTitle")}
           </Text>
           <Text
             fontFamily="$body"
@@ -267,8 +272,7 @@ export function MealprintPreferencesPresenter({
             color="$text3"
             textAlign="center"
           >
-            We won&apos;t show the form until we can read what you already have
-            — saving over it would clear your allergens.
+            {t("fuel:safety.loadFailedBody")}
           </Text>
           <Btn
             variant="filled"
@@ -278,53 +282,44 @@ export function MealprintPreferencesPresenter({
             onPress={onRetryLoad}
             testID="mealprint-preferences-retry-load"
           >
-            Try again
+            {t("tryAgain")}
           </Btn>
         </View>
-      </View>
+      </ScreenShell>
     );
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <HeaderBar
-        title={isWizard ? "Set up Mealprint" : "Food preferences"}
-        leading={
-          <Pressable
-            onPress={onCancel}
-            disabled={isSaving}
-            testID="mealprint-preferences-dismiss"
-            accessibilityRole="button"
-            accessibilityLabel={
-              isWizard ? "Cancel setup" : "Cancel editing food preferences"
-            }
-          >
-            <Text fontFamily="$body" fontSize={14} color="$text3">
-              Cancel
-            </Text>
-          </Pressable>
-        }
-        trailing={
-          <Pressable
-            onPress={onSave}
-            disabled={isSaving}
-            testID="mealprint-preferences-save"
-            accessibilityRole="button"
-            accessibilityLabel="Save food preferences"
-            accessibilityState={{ disabled: isSaving }}
-          >
-            <Text
-              fontFamily="$display"
-              fontWeight="700"
-              fontSize={14}
-              color={isSaving ? "$text4" : "$primary"}
-            >
-              {isSaving ? "Saving…" : "Save"}
-            </Text>
-          </Pressable>
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      title={
+        isWizard
+          ? t("fuel:mealprintEntry.setUp")
+          : t("fuel:mealprintHome.foodPreferences")
+      }
+      onBack={onCancel}
+      backLabel={
+        isWizard
+          ? t("fuel:mealprintPrefs.cancelSetup")
+          : t("fuel:mealprintPrefs.cancelEditing")
+      }
+      backDisabled={isSaving}
+      backTestID="mealprint-preferences-dismiss"
+      action={
+        <HeaderTextButton
+          label={
+            isSaving
+              ? t("fuel:mealprintPrefs.saving")
+              : t("fuel:mealprintPrefs.save")
+          }
+          accessibilityLabel={t("fuel:mealprintPrefs.saveSpoken")}
+          onPress={onSave}
+          disabled={isSaving}
+          testID="mealprint-preferences-save"
+        />
+      }
+      testID={testID}
+    >
       {/* ⚠ The KeyboardAvoidingView must WRAP both the scroll view and the
           pinned footer, and the footer must be INSIDE it.
           `CreateExercisePresenter` documents the same requirement verbatim: iOS
@@ -384,21 +379,19 @@ export function MealprintPreferencesPresenter({
               color="$text2"
               testID="mealprint-preferences-intro"
             >
-              Tell Mealprint how you eat and it will only ever suggest food you
-              actually want. You can change any of this later
               {/* ⚠ Follows the dismiss action. Offering to "skip it entirely"
                   while the button says Cancel promises to discard answers that
                   are in fact kept — see `dismissLabel`. */}
               {dismissText === "Skip"
-                ? ", or skip it entirely."
-                : ". Your saved choices are already filled in below."}
+                ? t("fuel:mealprintPrefs.introSkip")
+                : t("fuel:mealprintPrefs.introSaved")}
             </Text>
           ) : null}
 
           {/* ── Dietary pattern ─────────────────────────────────────────── */}
           <Section
-            title="How you eat"
-            sub="Pick any that apply"
+            title={t("fuel:mealprintPrefs.howYouEat")}
+            sub={t("fuel:mealprintPrefs.pickAny")}
             testID="mealprint-preferences-patterns"
           >
             <View flexDirection="row" flexWrap="wrap" gap={8}>
@@ -422,8 +415,8 @@ export function MealprintPreferencesPresenter({
 
           {/* ── Allergens ───────────────────────────────────────────────── */}
           <Section
-            title="Allergens to avoid"
-            sub="Hard-filtered by ingredient data"
+            title={t("fuel:safety.allergensTitle")}
+            sub={t("fuel:safety.allergensSub")}
             safety
             testID="mealprint-preferences-allergens"
           >
@@ -448,9 +441,9 @@ export function MealprintPreferencesPresenter({
 
           {/* ── Dislikes ────────────────────────────────────────────────── */}
           <FreeTextSection
-            title="Foods you'd rather not eat"
-            sub="Mushrooms, olives, anything you just don't like"
-            placeholder="Add a food you dislike"
+            title={t("fuel:mealprintPrefs.dislikesTitle")}
+            sub={t("fuel:mealprintPrefs.dislikesSub")}
+            placeholder={t("fuel:mealprintPrefs.dislikesPlaceholder")}
             values={avoidFoods}
             draft={avoidFoodDraft}
             onDraftChange={onAvoidFoodDraftChange}
@@ -460,14 +453,14 @@ export function MealprintPreferencesPresenter({
             /* ⚠ The one place the UI states the guarantee gap outright. Without it
              a user types "peanuts" here and reasonably believes they have
              declared an allergy — this list is name-matched only. */
-            footnote="These are matched by name only. For an allergy, use the allergen chips above."
+            footnote={t("fuel:safety.nameMatchOnly")}
           />
 
           {/* ── Likes ───────────────────────────────────────────────────── */}
           <FreeTextSection
-            title="Foods you want more of"
-            sub="Mealprint will lean towards these"
-            placeholder="Add a food you like"
+            title={t("fuel:mealprintPrefs.likesTitle")}
+            sub={t("fuel:mealprintPrefs.likesSub")}
+            placeholder={t("fuel:mealprintPrefs.likesPlaceholder")}
             values={likedFoods}
             draft={likedFoodDraft}
             onDraftChange={onLikedFoodDraftChange}
@@ -477,11 +470,17 @@ export function MealprintPreferencesPresenter({
           />
 
           {/* ── Meals (PER-134, canvas N25): Your meals ─────────────────── */}
-          <Section title="Meals" testID="mealprint-preferences-meals">
+          <Section
+            title={t("fuel:mealprintPrefs.meals")}
+            testID="mealprint-preferences-meals"
+          >
             <Pressable
               onPress={onEditMeals}
               accessibilityRole="button"
-              accessibilityLabel={`Uses your ${mealCount} meals: ${mealsText}. Edit`}
+              accessibilityLabel={t("fuel:mealprintPrefs.usesMealsSpoken", {
+                count: mealCount,
+                meals: mealsText,
+              })}
               testID="mealprint-meals-edit"
             >
               <View
@@ -499,7 +498,9 @@ export function MealprintPreferencesPresenter({
                     fontWeight="500"
                     color="$text"
                   >
-                    {`Uses your ${mealCount} ${mealCount === 1 ? "meal" : "meals"}`}
+                    {t("fuel:mealprintPrefs.usesMeals", {
+                      count: mealCount,
+                    })}
                   </Text>
                   <Text fontFamily="$body" fontSize={12} color="$text3">
                     {mealsText}
@@ -511,7 +512,7 @@ export function MealprintPreferencesPresenter({
                   fontWeight="600"
                   color="$primary"
                 >
-                  Edit
+                  {t("fuel:mealprintHome.edit")}
                 </Text>
               </View>
             </Pressable>
@@ -519,13 +520,13 @@ export function MealprintPreferencesPresenter({
 
           {/* ── Effort ──────────────────────────────────────────────────── */}
           <Section
-            title="How much cooking"
+            title={t("fuel:mealprintHome.cooking")}
             testID="mealprint-preferences-effort"
           >
             {/* PER-134 (canvas N25): a radio list with each level's line. */}
             <View
               accessibilityRole="radiogroup"
-              accessibilityLabel="How much cooking"
+              accessibilityLabel={t("fuel:mealprintHome.cooking")}
               testID="mealprint-effort"
             >
               {EFFORT_LEVELS.map((level) => (
@@ -568,7 +569,9 @@ export function MealprintPreferencesPresenter({
                 disabled={isSaving}
                 testID="mealprint-preferences-wizard-cta"
               >
-                {isSaving ? "Saving…" : "Save and continue"}
+                {isSaving
+                  ? t("fuel:mealprintPrefs.saving")
+                  : t("fuel:mealprintPrefs.saveContinue")}
               </Btn>
               {dismissText === "Skip" ? (
                 <Btn
@@ -580,14 +583,14 @@ export function MealprintPreferencesPresenter({
                   disabled={isSaving}
                   testID="mealprint-preferences-skip"
                 >
-                  Skip for now
+                  {t("fuel:mealprintPrefs.skipForNow")}
                 </Btn>
               ) : null}
             </View>
           </View>
         ) : null}
       </KeyboardAvoider>
-    </View>
+    </ScreenShell>
   );
 }
 
@@ -724,6 +727,7 @@ function AllergenChip({
   onPress: () => void;
   testID: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
@@ -731,7 +735,9 @@ function AllergenChip({
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={
-        selected ? `${label}, avoiding` : `${label}, not avoiding`
+        selected
+          ? t("fuel:safety.avoiding", { label })
+          : t("fuel:safety.notAvoiding", { label })
       }
     >
       <View
@@ -801,10 +807,11 @@ function Caveat({ text, testID }: { text: string; testID: string }) {
  * wording, and why that gating is untouched everywhere else (suggest/plan/
  * draft still key off `labelCheckRequired`).
  *
- * ⚠ Both lines stay the reviewed CONSTANTS verbatim — this only changes WHEN
+ * ⚠ Both lines stay the reviewed catalogue messages verbatim — this only changes WHEN
  * they render, never what they say.
  */
 function PersistentDisclaimer() {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -822,7 +829,7 @@ function PersistentDisclaimer() {
       </View>
       <View flex={1} gap={4}>
         <Text fontFamily="$body" fontSize={12} lineHeight={17.5} color="$text2">
-          {LABEL_CHECK_COPY}
+          {t("fuel:safety.labelCheck")}
         </Text>
         <Text
           fontFamily="$body"
@@ -831,7 +838,7 @@ function PersistentDisclaimer() {
           color="$text4"
           testID="mealprint-medical-scope"
         >
-          {MEDICAL_SCOPE_COPY}
+          {t("fuel:safety.medicalScope")}
         </Text>
       </View>
     </View>
@@ -870,6 +877,7 @@ function FreeTextSection({
   idPrefix: string;
   footnote?: string;
 }) {
+  const t = useT();
   const full = values.length >= MAX_FREE_TEXT_ITEMS;
   const canAdd = !full && draft.trim().length > 0;
   return (
@@ -892,7 +900,7 @@ function FreeTextSection({
               if (canAdd) onAdd();
             }}
             editable={!full}
-            placeholder={full ? "That's the maximum" : placeholder}
+            placeholder={full ? t("fuel:mealprintPrefs.maximum") : placeholder}
             placeholderTextColor="#8A8A98"
             maxLength={MAX_FREE_TEXT_LENGTH}
             returnKeyType="done"
@@ -916,7 +924,7 @@ function FreeTextSection({
           disabled={!canAdd}
           testID={`${idPrefix}-add`}
         >
-          Add
+          {t("fuel:mealprintPrefs.add")}
         </Btn>
       </View>
 
@@ -928,7 +936,9 @@ function FreeTextSection({
               onPress={() => onRemove(value)}
               testID={`${idPrefix}-chip-${value}`}
               accessibilityRole="button"
-              accessibilityLabel={`Remove ${value}`}
+              accessibilityLabel={t("fuel:mealprintPrefs.removeValue", {
+                value,
+              })}
             >
               <View
                 flexDirection="row"

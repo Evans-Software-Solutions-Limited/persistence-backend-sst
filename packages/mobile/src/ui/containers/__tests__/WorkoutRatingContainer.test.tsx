@@ -1,4 +1,5 @@
 import { fireEvent, waitFor } from "@testing-library/react-native";
+import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import React from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -17,6 +18,7 @@ import {
   rememberNearbyRoster,
 } from "@/ui/state/togetherRosterSeen";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { settle } from "../../../../__tests__/settle";
 
 function makeAdapters(storage: InMemoryStorageAdapter): Adapters {
   const session: AuthSession = {
@@ -350,7 +352,7 @@ describe("WorkoutRatingContainer", () => {
     expect(mockRouterBack).toHaveBeenCalledTimes(1);
   });
 
-  it("renders nothing when no active session exists (race guard)", () => {
+  it("renders nothing when no active session exists (race guard)", async () => {
     const storage = new InMemoryStorageAdapter();
     const { queryByTestId } = renderWithTheme(
       <AdapterProvider adapters={makeAdapters(storage)}>
@@ -358,6 +360,7 @@ describe("WorkoutRatingContainer", () => {
       </AdapterProvider>,
     );
     expect(queryByTestId("workout-rating-screen")).toBeNull();
+    await settle();
   });
 });
 
@@ -507,6 +510,80 @@ it.each(["lan", "cloud"])(
     expect(r.getByText("Rates on their phone")).toBeTruthy();
     expect(r.getAllByTestId("workout-rating-submit")).toHaveLength(1);
     expect(storage.getPendingMutations()).toHaveLength(0);
+    mockParams = {};
+  },
+);
+
+it.each(["lan", "cloud"])(
+  "draws the athlete's own %s seat from their profile, still reading You (PER-256)",
+  async (transport) => {
+    mockParams = { localSessionId: "local-1", mode: "finish_all" };
+    const show = async (profile?: {
+      fullName: string | null;
+      avatarUrl: string | null;
+    }) => {
+      const storage = new InMemoryStorageAdapter();
+      seed(storage);
+      if (profile)
+        storage.cacheProfilePage("user-1", {
+          ...PROFILE_PAGE_FIXTURE,
+          profile: {
+            ...PROFILE_PAGE_FIXTURE.profile,
+            username: null,
+            ...profile,
+          },
+        });
+      storage.cacheActiveSession("user-1", {
+        ...storage.getActiveSession("user-1")!,
+        together: {
+          sessionId: "shared",
+          executionId: "own",
+          ...(transport === "cloud" ? { transport: "cloud" as const } : {}),
+        },
+      });
+      const adapters = makeAdapters(storage);
+      adapters.togetherLobby = {
+        getSnapshot: () => ({
+          members: [{ userId: "user-1", host: true }, { userId: "sam" }],
+        }),
+        shared: { getSnapshot: () => ({ profiles: { sam: "Sam Lee" } }) },
+      } as unknown as Adapters["togetherLobby"];
+      adapters.togetherCloud = {
+        subscribe: () => () => {},
+        getSnapshot: () => ({
+          snapshot: {
+            sessionId: "shared",
+            participants: [
+              { userId: "user-1", displayName: null },
+              { userId: "sam", displayName: "Sam Lee" },
+            ],
+          },
+        }),
+      } as unknown as Adapters["togetherCloud"];
+      const r = renderWithTheme(
+        <AdapterProvider adapters={adapters}>
+          <WorkoutRatingContainer />
+        </AdapterProvider>,
+      );
+      expect(await r.findByText("Finishing together")).toBeTruthy();
+      expect(r.getByText("You")).toBeTruthy();
+      expect(r.getByText("SL")).toBeTruthy();
+      return r;
+    };
+    const named = await show({ fullName: "Mia Osei", avatarUrl: null });
+    expect(named.getByText("MO")).toBeTruthy();
+    named.unmount();
+    const photo = await show({
+      fullName: "Mia Osei",
+      avatarUrl: "https://x.test/m.jpg",
+    });
+    expect(photo.queryByText("MO")).toBeNull();
+    fireEvent(photo.getByTestId("image"), "error");
+    expect(photo.getByText("MO")).toBeTruthy();
+    photo.unmount();
+    const neither = await show();
+    expect(neither.getByTestId("together-avatar-icon")).toBeTruthy();
+    expect(neither.queryByText("Y")).toBeNull();
     mockParams = {};
   },
 );
@@ -670,7 +747,7 @@ describe("togetherRoster", () => {
         undefined,
       ),
     ).toEqual({
-      self: "Me",
+      self: "",
       names: ["Athlete 1", "Athlete 3"],
       connection: "Nearby",
     });
@@ -713,7 +790,7 @@ describe("togetherRoster", () => {
     expect(
       togetherRoster("user-1", false, cancelled, undefined, "nearby-4"),
     ).toEqual({
-      self: "Me",
+      self: "",
       names: ["Athlete 1", "Athlete 2"],
       connection: "Nearby",
     });

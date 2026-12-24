@@ -1,9 +1,11 @@
+import { t } from "@persistence/i18n";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { IconChevronR } from "@/ui/components/icons";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { CoachPhotoTile, PhotosEyebrow, type CoachPhotoView } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C3.4b on iPhone: the latest set, then all sets; Compare opens C3.4c.
@@ -11,7 +13,15 @@ import { CoachPhotoTile, PhotosEyebrow, type CoachPhotoView } from "./kit";
  * coaching ended, offline (images already viewed only), and a failed read.
  */
 
+/** Which photo: compared and passed between screens, never shown (PER-246). */
 export type PhotosPose = "Front" | "Side" | "Back";
+
+/** "Front", as shown. */
+export const POSE_NAME = {
+  Front: "coach:photos.pose.front",
+  Side: "coach:photos.pose.side",
+  Back: "coach:photos.pose.back",
+} as const satisfies Record<PhotosPose, string>;
 
 export type PhotoSetRowView = {
   id: string;
@@ -50,36 +60,36 @@ export const PHOTOS_STATE_COPY: Record<
   (first: string) => { title: string; body: string }
 > = {
   empty: (first) => ({
-    title: "No photos yet",
-    body: `${first}'s front, side and back photos show here by date once they add some.`,
+    title: t("coach:photos.none"),
+    body: t("coach:photos.noneBody", { name: first }),
   }),
   not_shared: (first) => ({
-    title: `${first} hasn't shared photos with you`,
-    body: `${first} chooses whether their coaches see their progress photos. They show here once ${first} shares them.`,
+    title: t("coach:photos.notShared", { name: first }),
+    body: t("coach:photos.notSharedBody", { name: first }),
   }),
   photos_off: (first) => ({
-    title: `Photos are off for ${first}`,
-    body: `Turn on Photos in ${first}'s settings to see their progress photos.`,
+    title: t("coach:photos.off", { name: first }),
+    body: t("coach:photos.offBody", { name: first }),
   }),
   ended: (first) => ({
-    title: "Coaching has ended",
-    body: `You can no longer see ${first}'s photos.`,
+    title: t("coach:photos.ended"),
+    body: t("coach:photos.endedBody", { name: first }),
   }),
   offline_empty: (first) => ({
-    title: "You're offline",
-    body: `${first}'s photos load when you're back online.`,
+    title: t("coach:photos.offline"),
+    body: t("coach:photos.offlineBody", { name: first }),
   }),
   error: (first) => ({
-    title: `We couldn't load ${first}'s photos`,
-    body: "Check your connection and try again.",
+    title: t("coach:photos.failed", { name: first }),
+    body: t("coach:photos.failedBody"),
   }),
 };
 
 /** ⚠ Not on the canvas. */
-export const PHOTOS_OFFLINE_NOTE =
-  "You're offline. Photos you've already viewed still show.";
+export const photosOfflineNote = () => t("coach:photos.offlineNote");
 
 export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
+  const t = useT();
   if (p.state === "loading") {
     return (
       <View paddingTop={24} alignItems="center" testID="client-photos-loading">
@@ -117,7 +127,7 @@ export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
               fontSize={13}
               color="$accentTrainer"
             >
-              Try again
+              {t("tryAgain")}
             </Text>
           </Pressable>
         ) : null}
@@ -128,17 +138,17 @@ export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
   return (
     <View paddingHorizontal={20} paddingTop={12} testID="client-photos">
       {p.offline ? (
-        <Note testID="client-photos-offline">{PHOTOS_OFFLINE_NOTE}</Note>
+        <Note testID="client-photos-offline">{photosOfflineNote()}</Note>
       ) : null}
       <PhotosEyebrow
-        title={`Latest · ${latest.dateLabel}`}
+        title={t("coach:photos.latest", { date: latest.dateLabel })}
         marginTop={p.offline ? 12 : 0}
       >
         {p.rows.length > 0 ? (
           <Pressable
             onPress={p.onCompare}
             accessibilityRole="button"
-            accessibilityLabel="Compare photos"
+            accessibilityLabel={t("coach:photos.compareTitle")}
             hitSlop={10}
             testID="client-photos-compare"
           >
@@ -148,7 +158,7 @@ export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
               fontSize={12.5}
               color="$accentTrainer"
             >
-              Compare
+              {t("coach:photos.compare")}
             </Text>
           </Pressable>
         ) : null}
@@ -161,12 +171,12 @@ export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
             onPress={() => p.onOpenLatest(ph.pose)}
             disabled={p.rows.length === 0}
             accessibilityRole="button"
-            accessibilityLabel={`${ph.pose}, ${latest.dateLabel}`}
+            accessibilityLabel={`${t(POSE_NAME[ph.pose])}, ${latest.dateLabel}`}
             testID={`client-photos-latest-${ph.pose}`}
           >
             <CoachPhotoTile
               photo={ph.photo}
-              label={ph.pose}
+              label={t(POSE_NAME[ph.pose])}
               height={150}
               radius={12}
             />
@@ -176,7 +186,7 @@ export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
       {p.rows.length > 0 ? (
         <>
           <PhotosEyebrow
-            title={`All sets · ${p.rows.length}`}
+            title={t("coach:photos.allSets", { number: p.rows.length })}
             marginTop={14}
             testID="client-photos-all"
           />
@@ -185,7 +195,9 @@ export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
               key={row.id}
               onPress={() => p.onOpenSet(row.id)}
               accessibilityRole="button"
-              accessibilityLabel={`${row.dateLabel}: compare with the latest`}
+              accessibilityLabel={t("coach:photos.compareWith", {
+                date: row.dateLabel,
+              })}
               testID={`client-photos-set-${row.id}`}
             >
               <View
@@ -209,7 +221,7 @@ export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
                     <CoachPhotoTile
                       key={ph.pose}
                       photo={ph.photo}
-                      label={`${ph.pose}, ${row.dateLabel}`}
+                      label={`${t(POSE_NAME[ph.pose])}, ${row.dateLabel}`}
                       width={34}
                       height={44}
                       radius={6}

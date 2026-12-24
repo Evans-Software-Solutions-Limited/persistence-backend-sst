@@ -30,7 +30,7 @@ import {
   useResolveIngredient,
   useSearchFoods,
   useSetTargets,
-  useSetWater,
+  useAddWater,
 } from "@/ui/hooks";
 import { useNutritionAiGate } from "@/ui/hooks/useNutritionAiGate";
 
@@ -371,9 +371,9 @@ describe("mutation hooks (optimistic cache + queue drain)", () => {
     expect(storage.getCachedFuelToday(USER, DATE)?.consumed.kcal).toBe(0);
   });
 
-  it("useSetWater sets cups optimistically", async () => {
+  it("useAddWater adds cups at once", async () => {
     const { storage, wrapper } = setup();
-    const { result } = renderHook(() => useSetWater(), { wrapper });
+    const { result } = renderHook(() => useAddWater(), { wrapper });
     await act(async () => {
       await result.current.mutate({ date: DATE, cups: 5 });
     });
@@ -515,6 +515,25 @@ describe("useSearchFoods", () => {
     api.foods = [food];
     const { result } = renderHook(() => useSearchFoods("oat"), { wrapper });
     await waitFor(() => expect(result.current.isSearching).toBe(false));
+    expect(result.current.results).toEqual([]);
+  });
+
+  it("drops a result that arrives after the search is cleared", async () => {
+    const { api, wrapper } = setup();
+    let arrive!: () => void;
+    const search = jest.spyOn(api, "searchFoods").mockReturnValue(
+      new Promise((resolve) => {
+        arrive = () => resolve(ok([food]));
+      }),
+    );
+    const { result, rerender } = renderHook(
+      ({ query }: { query: string }) => useSearchFoods(query),
+      { wrapper, initialProps: { query: "oat" } },
+    );
+    await waitFor(() => expect(search).toHaveBeenCalledTimes(1));
+    rerender({ query: "" });
+    await waitFor(() => expect(result.current.isSearching).toBe(false));
+    await act(async () => arrive());
     expect(result.current.results).toEqual([]);
   });
 
@@ -793,11 +812,11 @@ describe("mutation hooks are no-ops when signed out", () => {
     expect(storage.getCachedFuelToday(USER, DATE)).toBeNull();
   });
 
-  it("useEditEntry / useDeleteEntry / useSetWater / create hooks no-op", async () => {
+  it("useEditEntry / useDeleteEntry / useAddWater / create hooks no-op", async () => {
     const { storage, wrapper } = noUserWrapper();
     const edit = renderHook(() => useEditEntry(), { wrapper });
     const del = renderHook(() => useDeleteEntry(), { wrapper });
-    const water = renderHook(() => useSetWater(), { wrapper });
+    const water = renderHook(() => useAddWater(), { wrapper });
     const recipe = renderHook(() => useCreateRecipe(), { wrapper });
     const meal = renderHook(() => useCreateMeal(), { wrapper });
     await act(async () => {

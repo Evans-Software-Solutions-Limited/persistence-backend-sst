@@ -1,8 +1,8 @@
+import { within } from "@testing-library/react-native";
 import {
   fireEvent,
   renderWithTheme,
 } from "../../../../../__tests__/test-utils";
-import { StyleSheet } from "react-native";
 import type { ApiError } from "@/shared/errors";
 import {
   ClientsListPresenter,
@@ -36,19 +36,14 @@ function baseProps(
 
 describe("ClientsListPresenter", () => {
   it("renders C8c: eyebrow, title, search before one row of pills, flat rows", () => {
-    const {
-      getByText,
-      getByTestId,
-      getAllByTestId,
-      queryByTestId,
-      queryByText,
-    } = renderWithTheme(<ClientsListPresenter {...baseProps()} />);
-    expect(StyleSheet.flatten(getByText("Clients").props.style)).toEqual(
-      expect.objectContaining({
-        fontSize: 34,
-        fontFamily: "Geist_800ExtraBold",
+    const { getByTestId, getAllByTestId, queryByTestId, queryByText } =
+      renderWithTheme(<ClientsListPresenter {...baseProps()} />);
+    // PER-242 (FC): the title is the shared header's.
+    expect(
+      within(getByTestId("tab-header")).getByRole("header", {
+        name: "Clients",
       }),
-    );
+    ).toBeTruthy();
     // Uncapped: the active count; the old COACHING eyebrow and slots line go.
     expect(getByTestId("clients-eyebrow").props.children).toBe("5 ACTIVE");
     expect(queryByText(/COACHING/)).toBeNull();
@@ -70,20 +65,6 @@ describe("ClientsListPresenter", () => {
     // "All" shows pending clients too.
     expect(getByTestId("client-row-c-priya")).toBeTruthy();
     expect(getByTestId("client-row-c-noah")).toBeTruthy();
-  });
-
-  it("the + is a 44px round violet button", () => {
-    const { getByTestId } = renderWithTheme(
-      <ClientsListPresenter {...baseProps()} />,
-    );
-    expect(getByTestId("clients-invite-circle").props.style).toEqual(
-      expect.objectContaining({
-        width: 44,
-        height: 44,
-        borderTopLeftRadius: 9999,
-        backgroundColor: "rgba(167,139,250,0.14)",
-      }),
-    );
   });
 
   it("shows 'N OF M SEATS' for a finite cap", () => {

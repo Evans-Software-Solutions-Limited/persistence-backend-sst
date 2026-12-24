@@ -4,6 +4,7 @@ import { compressImageForUpload } from "@/shared/utils/uploadImage";
 import { pickImage, type ImageSource } from "./imagePicker";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { t } from "@persistence/i18n";
 
 /**
  * M6 PR-3: avatar selection + upload + remove flow.
@@ -79,9 +80,8 @@ export function useAvatarUpload(
 
       if (!result.ok) {
         Alert.alert(
-          "Upload failed",
-          result.error.message ||
-            "Couldn't upload your photo. Check your connection and try again.",
+          t("account:avatar.uploadFailed"),
+          result.error.message || t("account:avatar.uploadFailedBody"),
         );
         return;
       }
@@ -99,10 +99,10 @@ export function useAvatarUpload(
 
       if (picked.status === "denied") {
         Alert.alert(
-          "Permission required",
+          t("photo.permissionRequired"),
           source === "camera"
-            ? "We need camera access to take a profile picture."
-            : "We need photo-library access to choose a profile picture.",
+            ? t("account:avatar.cameraAccess")
+            : t("account:avatar.libraryAccess"),
         );
         return;
       }
@@ -117,9 +117,8 @@ export function useAvatarUpload(
     const result = await api.deleteAvatar();
     if (!result.ok) {
       Alert.alert(
-        "Remove failed",
-        result.error.message ||
-          "Couldn't remove your photo. Check your connection and try again.",
+        t("account:avatar.removeFailed"),
+        result.error.message || t("account:avatar.removeFailedBody"),
       );
       return;
     }
@@ -152,10 +151,7 @@ export function useAvatarUpload(
         "[useAvatarUpload] action threw:",
         err instanceof Error ? err.message : err,
       );
-      Alert.alert(
-        "Something went wrong",
-        "We couldn't update your profile picture. Please try again.",
-      );
+      Alert.alert(t("somethingWentWrong"), t("account:avatar.updateFailed"));
     } finally {
       setIsWorking(false);
       isWorkingRef.current = false;
@@ -167,13 +163,13 @@ export function useAvatarUpload(
 
     const buttons: Parameters<typeof Alert.alert>[2] = [
       {
-        text: "Camera",
+        text: t("photo.camera"),
         onPress: () => {
           void run(() => handlePickerSource("camera"));
         },
       },
       {
-        text: "Photo Library",
+        text: t("photo.library"),
         onPress: () => {
           void run(() => handlePickerSource("library"));
         },
@@ -182,7 +178,7 @@ export function useAvatarUpload(
 
     if (currentAvatarUrl) {
       buttons.push({
-        text: "Remove Profile Picture",
+        text: t("account:avatar.remove"),
         style: "destructive",
         onPress: () => {
           void run(handleRemove);
@@ -190,9 +186,9 @@ export function useAvatarUpload(
       });
     }
 
-    buttons.push({ text: "Cancel", style: "cancel" });
+    buttons.push({ text: t("cancel"), style: "cancel" });
 
-    Alert.alert("Profile Picture", "Choose an option", buttons);
+    Alert.alert(t("account:avatar.title"), t("photo.chooseOption"), buttons);
   }, [currentAvatarUrl, handlePickerSource, handleRemove, run]);
 
   return { cacheKey, isWorking, showAvatarSheet };

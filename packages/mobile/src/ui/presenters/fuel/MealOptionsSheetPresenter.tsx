@@ -1,6 +1,8 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
+import { useT } from "@/ui/hooks/useT";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 
 /**
  * <MealOptionsSheetPresenter> — a meal's ⋯ menu (canvas N1, PER-132): Copy
@@ -78,38 +80,40 @@ export function MealOptionsSheetPresenter({
   onClear,
   testID = "meal-options-sheet",
 }: MealOptionsSheetProps) {
+  const t = useT();
+  const shownName = displayDefaultName(mealName);
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={mealName}
+      title={shownName}
       height="content"
       testID={testID}
     >
       <View>
         <Option
-          title="Copy from earlier days"
-          sub="Recent meals, saved meals, recipes"
+          title={t("fuel:mealsOptions.copy")}
+          sub={t("fuel:mealsOptions.copySub")}
           onPress={onCopy}
           testID={`${testID}-copy`}
         />
         {canSaveAsMeal ? (
           <Option
-            title="Save as a meal"
-            sub="Log it again in one tap"
+            title={t("fuel:mealsOptions.save")}
+            sub={t("fuel:mealsOptions.saveSub")}
             onPress={onSaveAsMeal}
             testID={`${testID}-save`}
           />
         ) : null}
         <Option
-          title="Edit your meals"
-          sub="Rename, add or reorder meals"
+          title={t("fuel:mealsOptions.edit")}
+          sub={t("fuel:mealsOptions.editSub")}
           onPress={onEditMeals}
           testID={`${testID}-edit`}
         />
         {hasEntries ? (
           <Option
-            title={`Clear ${mealName}`}
+            title={t("fuel:mealsOptions.clear", { name: shownName })}
             onPress={onClear}
             destructive
             testID={`${testID}-clear`}
@@ -124,7 +128,7 @@ export function MealOptionsSheetPresenter({
             onPress={onClose}
             testID={`${testID}-cancel`}
           >
-            Cancel
+            {t("cancel")}
           </Btn>
         </View>
       </View>

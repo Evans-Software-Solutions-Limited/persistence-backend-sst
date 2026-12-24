@@ -6,7 +6,6 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChatChannel } from "../api/types";
 import {
   ChatProvider,
   ChatTransportContext,
@@ -19,17 +18,8 @@ import {
   SharedPanel,
 } from "../chat/MessagesPage";
 import { ThreadView } from "../chat/ThreadView";
-import {
-  composerNotice,
-  LEAVE_DRAFT,
-  linkHref,
-  type ChatMessage,
-  type ThreadSummary,
-} from "../chat/chatModel";
-import type { ChatLiveEvent, ChatTransport } from "../chat/streamTransport";
+import { composerNotice, leaveDraft, linkHref } from "../chat/chatModel";
 import { CoachShell } from "../shell/CoachShell";
-import { ClientPage } from "../clients/ClientPage";
-import { fakeCalendarApi, withCalendar } from "./calendarFixtures";
 import {
   CLIENT_ID,
   ROSTER,
@@ -39,158 +29,7 @@ import {
   renderCoach,
   setOnline,
 } from "./helpers";
-
-const ME = "coach-1";
-
-const channel = (over: Partial<ChatChannel> = {}): ChatChannel => ({
-  relationshipId: "rel-1",
-  channelId: "coach-rel-1",
-  otherParty: { id: CLIENT_ID, name: "Sam Patel", avatarUrl: null },
-  state: "active",
-  ...over,
-});
-
-const msg = (
-  id: string,
-  userId: string,
-  minute: number,
-  over: Partial<ChatMessage> = {},
-): ChatMessage => ({
-  id,
-  userId,
-  text: `text ${id}`,
-  createdAt: new Date(Date.UTC(2026, 10, 29, 9, minute)).toISOString(),
-  attachments: [],
-  ...over,
-});
-
-class FakeTransport implements ChatTransport {
-  connected: string | null = null;
-  connectError: unknown = null;
-  summaries: ThreadSummary[] = [];
-  server = new Map<string, ChatMessage[]>();
-  sendErrors: unknown[] = [];
-  sends: {
-    channelId: string;
-    id: string;
-    text: string;
-    attachments: Record<string, string>[];
-  }[] = [];
-  uploads: string[] = [];
-  reads: string[] = [];
-  tokenFn: (() => Promise<string>) | null = null;
-  listeners = new Set<(e: ChatLiveEvent) => void>();
-  async connect(_k: string, userId: string, token: () => Promise<string>) {
-    if (this.connectError) throw this.connectError;
-    this.tokenFn = token;
-    await token();
-    this.connected = userId;
-  }
-  isConnectedAs(u: string) {
-    return this.connected === u;
-  }
-  async disconnect() {
-    this.connected = null;
-  }
-  async queryThreads() {
-    return this.summaries;
-  }
-  async watch(channelId: string) {
-    const messages = this.server.get(channelId) ?? [];
-    return {
-      messages,
-      summary: {
-        channelId,
-        lastMessage: messages.at(-1) ?? null,
-        unread: 0,
-        otherLastReadAt: new Date(Date.UTC(2026, 10, 29, 9, 2)).toISOString(),
-      },
-    };
-  }
-  async send(
-    channelId: string,
-    input: { id: string; text: string; attachments: Record<string, string>[] },
-  ) {
-    this.sends.push({ channelId, ...input });
-    const err = this.sendErrors.shift();
-    if (err) throw err;
-    return msg(input.id, ME, 30, { text: input.text });
-  }
-  async uploadImage(_c: string, file: File) {
-    this.uploads.push(file.name);
-    return `https://cdn/${file.name}`;
-  }
-  async markRead(channelId: string) {
-    this.reads.push(channelId);
-  }
-  subscribe(l: (e: ChatLiveEvent) => void) {
-    this.listeners.add(l);
-    return () => {
-      this.listeners.delete(l);
-    };
-  }
-  emit(e: ChatLiveEvent) {
-    for (const l of this.listeners) l(e);
-  }
-}
-
-function setup(
-  opts: {
-    channels?: ChatChannel[];
-    route?: string;
-    path?: string;
-    ui?: "page" | "tab" | "client";
-  } = {},
-) {
-  const t = new FakeTransport();
-  t.server.set("coach-rel-1", [
-    msg("m1", CLIENT_ID, 1, { text: "Can we swap Thursday?" }),
-    msg("m2", ME, 2, { text: "Of course." }),
-  ]);
-  t.summaries = [
-    {
-      channelId: "coach-rel-1",
-      lastMessage: msg("m1", CLIENT_ID, 1, { text: "Can we swap Thursday?" }),
-      unread: 2,
-      otherLastReadAt: null,
-    },
-  ];
-  const api = fakeApi({
-    chatChannels: vi.fn().mockResolvedValue(opts.channels ?? [channel()]),
-  });
-  const ui =
-    opts.ui === "tab" ? (
-      <ClientMessagesTab client={ROSTER.data[0]!} />
-    ) : opts.ui === "client" ? (
-      <ClientPage />
-    ) : (
-      <MessagesPage />
-    );
-  // PER-224: the week panel reads the calendar; a quiet fake by default.
-  const calendar = fakeCalendarApi({
-    range: vi.fn().mockResolvedValue({
-      from: "",
-      to: "",
-      asOf: "",
-      sessions: [],
-      formsDue: [],
-    }),
-  });
-  const view = renderCoach(
-    withCalendar(
-      <ChatTransportContext.Provider value={() => t}>
-        <ChatProvider>{ui}</ChatProvider>
-      </ChatTransportContext.Provider>,
-      calendar,
-    ),
-    {
-      route: opts.route ?? "/coach/messages/coach-rel-1",
-      path: opts.path ?? "/coach/messages/:channelId?",
-      api,
-    },
-  );
-  return { t, api, view };
-}
+import { channel, FakeTransport, ME, msg, setup } from "./chatTestKit";
 
 beforeEach(() => setOnline(true));
 afterEach(() => setOnline(true));
@@ -401,7 +240,7 @@ describe("Messages (C6a)", () => {
       fireEvent.change(box, { target: { value: "Here's the drill" } });
       confirm.mockReturnValueOnce(false);
       expect(fireEvent.click(resource())).toBe(false); // default prevented
-      expect(confirm).toHaveBeenLastCalledWith(LEAVE_DRAFT);
+      expect(confirm).toHaveBeenLastCalledWith(leaveDraft());
       expect(box.value).toBe("Here's the drill");
       // Round 3: Cmd-, Ctrl-, Shift-, Alt- and non-left clicks open a new
       // tab (nothing is lost): no prompt, and the default is not prevented.
@@ -420,7 +259,7 @@ describe("Messages (C6a)", () => {
       // A plain left click with the draft still asks.
       confirm.mockReturnValueOnce(false);
       expect(fireEvent.click(resource(), { button: 0 })).toBe(false);
-      expect(confirm).toHaveBeenCalledWith(LEAVE_DRAFT);
+      expect(confirm).toHaveBeenCalledWith(leaveDraft());
       confirm.mockClear();
       // A photo alone is a draft too.
       fireEvent.change(box, { target: { value: "" } });

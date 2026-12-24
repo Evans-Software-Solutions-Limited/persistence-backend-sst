@@ -25,7 +25,6 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -64,6 +63,8 @@ import type { WeightUnit } from "@/shared/utils";
 import { localDayISO } from "@/shared/utils/date";
 import { DatePickerField } from "@/ui/components/DatePickerField";
 import { format, isValid, parseISO } from "date-fns";
+import { useT } from "@/ui/hooks/useT";
+import { parseTypedInteger } from "@/shared/utils/typed-number";
 
 /**
  * Per-exercise template metadata threaded from the container's
@@ -98,6 +99,8 @@ export type ActiveSessionPresenterProps = {
    * stay where they are, so your own avatar is the way back.
    */
   partnerView?: ReactNode;
+  /** One phone (PER-254, canvas A8): Finish stays under a partner's sets too. */
+  finishWithPartner?: boolean;
   sessionName: string;
   startedAt: string;
   exercises: SessionExercise[];
@@ -203,7 +206,7 @@ export type ActiveSessionPresenterProps = {
   onLocationNameChange?: (value: string) => void;
   onRetrospectiveDateChange?: (value: string) => void;
   onRetrospectiveDurationChange?: (seconds: number) => void;
-  /** Collapse the session to the floating bar (header chevron-down). */
+  /** Leave the session running and go back to the app (header chevron-down). */
   onMinimize: () => void;
   /**
    * End the session WITHOUT completing it (header "End" pill → end-confirm).
@@ -276,6 +279,7 @@ function buildDisplayItems(exercises: SessionExercise[]): DisplayItem[] {
 }
 
 export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const weightUnit = props.weightUnit ?? "kg";
   const orderedExercises = useMemo(
@@ -346,10 +350,16 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
     props.onReorderExercise?.(lead.id, toIndex);
     const label =
       moved.exercises.length > 1
-        ? `Superset starting with ${lead.exerciseName}`
+        ? t("train:session.list.supersetStarting", {
+            name: lead.exerciseName,
+          })
         : lead.exerciseName;
     void AccessibilityInfo.announceForAccessibility(
-      `${label} moved to position ${toIndex + 1} of ${rows.length}`,
+      t("train:session.list.moved", {
+        label,
+        position: toIndex + 1,
+        total: rows.length,
+      }),
     );
   };
 
@@ -453,6 +463,15 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
       style={[styles.container, { paddingTop: insets.top }]}
       testID="active-session-screen"
     >
+      {/* Reordering has its own bar with Done. */}
+      {showReorder && !props.partnerView ? null : (
+        <SessionHeader
+          startedAt={props.startedAt}
+          sessionName={props.sessionName}
+          onMinimize={props.onMinimize}
+          onEnd={props.onDiscard}
+        />
+      )}
       {/* SetLogger TextInputs sit inside the ScrollView; without an
           explicit KeyboardAvoidingView wrapper the keyboard slides over
           the active weight/reps field and the user can't see what they're
@@ -462,17 +481,19 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           <KeyboardAwareScroll
             testID="active-session-partner-list"
             style={styles.scroll}
-            contentContainerStyle={styles.partnerContent}
+            contentContainerStyle={[
+              styles.partnerContent,
+              props.finishWithPartner && {
+                paddingBottom:
+                  styles.scrollContent.paddingBottom +
+                  clearHomeIndicator(FINISH_BOTTOM, insets.bottom) -
+                  FINISH_BOTTOM,
+              },
+            ]}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             bottomOffset={keyboardToolbarBottomOffset()}
           >
-            <SessionHeader
-              startedAt={props.startedAt}
-              sessionName={props.sessionName}
-              onMinimize={props.onMinimize}
-              onEnd={props.onDiscard}
-            />
             {props.togetherRow}
             {props.partnerView}
           </KeyboardAwareScroll>
@@ -527,12 +548,6 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             bottomOffset={keyboardToolbarBottomOffset()}
           >
             <>
-              <SessionHeader
-                startedAt={props.startedAt}
-                sessionName={props.sessionName}
-                onMinimize={props.onMinimize}
-                onEnd={props.onDiscard}
-              />
               {props.togetherRow}
               {props.withClient && (
                 <TrainerBannerPresenter
@@ -550,7 +565,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   props.onRetrospectiveDateChange ? (
                     <>
                       <DatePickerField
-                        label="Workout date"
+                        label={t("train:session.list.date")}
                         value={retrospectiveDayValue(
                           props.retrospectiveCompletedAt,
                         )}
@@ -560,7 +575,9 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                         testID="retrospective-workout-date"
                       />
                       <View style={styles.metaField}>
-                        <Text style={styles.metaLabel}>DURATION (MIN)</Text>
+                        <Text style={styles.metaLabel}>
+                          {t("train:session.list.duration")}
+                        </Text>
                         <TextInput
                           style={styles.metaInput}
                           value={String(
@@ -578,7 +595,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                           blurOnSubmit={false}
                           onSubmitEditing={focusNextInput}
                           onChangeText={(value) => {
-                            const minutes = Number.parseInt(value, 10);
+                            const minutes = parseTypedInteger(value) ?? 0;
                             if (minutes > 0 && minutes <= 24 * 60)
                               props.onRetrospectiveDurationChange?.(
                                 minutes * 60,
@@ -592,7 +609,9 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   ) : null}
                   {hasCardio ? (
                     <>
-                      <Text style={styles.metaLabel}>ENVIRONMENT</Text>
+                      <Text style={styles.metaLabel}>
+                        {t("train:session.list.environment")}
+                      </Text>
                       <View style={styles.environmentRow}>
                         {(["indoor", "outdoor"] as const).map((value) => (
                           <TouchableOpacity
@@ -608,20 +627,24 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                             testID={`session-environment-${value}`}
                           >
                             <Text style={styles.environmentText}>
-                              {value.toUpperCase()}
+                              {value === "indoor"
+                                ? t("train:session.list.indoor")
+                                : t("train:session.list.outdoor")}
                             </Text>
                           </TouchableOpacity>
                         ))}
                       </View>
                       <View style={styles.metaField}>
                         <Text style={styles.metaLabel}>
-                          LOCATION (OPTIONAL)
+                          {t("train:session.list.location")}
                         </Text>
                         <TextInput
                           style={styles.metaInput}
                           value={props.locationName ?? ""}
                           onChangeText={props.onLocationNameChange}
-                          placeholder="Park, route or gym"
+                          placeholder={t(
+                            "train:session.list.locationPlaceholder",
+                          )}
                           placeholderTextColor={color.$text4}
                           maxLength={120}
                           testID="session-location"
@@ -656,30 +679,36 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   onPress={props.onAddExercise}
                   style={styles.addExerciseLink}
                   testID="active-session-add-exercise"
-                  accessibilityLabel="Add exercise"
+                  accessibilityLabel={t("train:session.list.addExerciseSpoken")}
                 >
                   <Ionicons
                     name="add-circle-outline"
                     size={20}
                     color={color.$primary}
                   />
-                  <Text style={styles.addExerciseText}>Add Exercise</Text>
+                  <Text style={styles.addExerciseText}>
+                    {t("train:session.list.addExercise")}
+                  </Text>
                 </TouchableOpacity>
               </View>
             ) : (
               <View style={styles.emptyWrap} testID="active-session-empty">
-                <Text style={styles.emptyTitle}>No exercises yet</Text>
+                <Text style={styles.emptyTitle}>
+                  {t("train:session.list.emptyTitle")}
+                </Text>
                 <Text style={styles.emptyBody}>
-                  Add exercises from the library to start logging sets.
+                  {t("train:session.list.emptyBody")}
                 </Text>
                 <TouchableOpacity
                   onPress={props.onAddExercise}
                   style={styles.emptyAddButton}
                   testID="active-session-empty-add"
-                  accessibilityLabel="Add exercise"
+                  accessibilityLabel={t("train:session.list.addExerciseSpoken")}
                 >
                   <Ionicons name="add" size={18} color={color.$text} />
-                  <Text style={styles.emptyAddLabel}>Add exercise</Text>
+                  <Text style={styles.emptyAddLabel}>
+                    {t("train:session.list.addExerciseEmpty")}
+                  </Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -690,7 +719,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
       {/* Sticky Finish CTA — floats above the content per the prototype
           (`active-workout.jsx:110–112`). Discard moved to the header "End"
           pill (STORY-002). */}
-      {!props.partnerView && (
+      {(!props.partnerView || props.finishWithPartner) && (
         <View
           style={[
             styles.finishContainer,
@@ -708,9 +737,9 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             icon={<IconCheck size={16} color={color.$primaryInk} />}
             onPress={props.onFinish}
             testID="active-session-finish"
-            accessibilityLabel="Finish workout"
+            accessibilityLabel={t("train:session.list.finishSpoken")}
           >
-            Finish Workout
+            {t("train:session.list.finish")}
           </Btn>
         </View>
       )}

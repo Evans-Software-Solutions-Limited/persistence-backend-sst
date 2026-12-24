@@ -3,7 +3,6 @@ import { useForm } from "react-hook-form";
 import { Link, useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ADAPTIVE_SUITE_PLAIN,
   COACH_CLIENT_BANDS,
   catalogTier,
   recommendCoachTier,
@@ -11,7 +10,10 @@ import {
   type CoachTierId,
   type TierPricing,
 } from "@persistence/subscription-catalog";
+import { t as translate } from "@persistence/i18n";
 import { messageAt } from "@/lib/form";
+import { planText } from "@/lib/planText";
+import { useT } from "@/lib/useT";
 import { fetchLiveTierPricing } from "@/lib/tierPricing";
 import "../coach.css";
 import {
@@ -51,11 +53,11 @@ import {
  * `/coach/join/done`, which waits for the plan and opens `/coach/you/setup`.
  */
 
-const BAND_LABEL: Record<CoachClientBand, string> = {
-  "1_5": "1–5 clients",
-  "6_15": "6–15 clients",
-  "16_30": "16–30 clients",
-};
+const BAND_LABEL = {
+  "1_5": "webCoachTools:join.band.1_5",
+  "6_15": "webCoachTools:join.band.6_15",
+  "16_30": "webCoachTools:join.band.16_30",
+} as const satisfies Record<CoachClientBand, string>;
 
 // ─── Step 1: account ─────────────────────────────────────────────────────────
 
@@ -76,6 +78,7 @@ export function JoinAccountView({
   errors,
   error,
 }: JoinAccountViewProps) {
+  const t = useT();
   const field = (
     name: keyof JoinAccountValues,
     label: string,
@@ -109,22 +112,31 @@ export function JoinAccountView({
       }}
     >
       <AuthBrand />
-      <h1 className="h1">Get a coach plan</h1>
-      <p className="sub">
-        Create your account, tell us how you coach, and pay by card. You'll be
-        in your coach workspace in a few minutes.
-      </p>
-      {field("email", "Email", "email", "email")}
-      {field("password", "Password", "password", "new-password")}
-      {field("confirmPassword", "Confirm password", "password", "new-password")}
+      <h1 className="h1">{t("webCoachTools:join.title")}</h1>
+      <p className="sub">{t("webCoachTools:join.intro")}</p>
+      {field("email", t("webCoachTools:join.email"), "email", "email")}
+      {field(
+        "password",
+        t("webCoachTools:join.password"),
+        "password",
+        "new-password",
+      )}
+      {field(
+        "confirmPassword",
+        t("webCoachTools:join.confirmPassword"),
+        "password",
+        "new-password",
+      )}
       {error && <Notice tone="error">{error}</Notice>}
       <button className="btn v sm" type="submit" disabled={busy}>
-        {busy ? "Creating account…" : "Create account"}
+        {busy
+          ? t("webCoachTools:join.creating")
+          : t("webCoachTools:join.createAccount")}
       </button>
       <p className="sub">
-        Already have a Persistence account?{" "}
+        {t("webCoachTools:join.haveAccount")}{" "}
         <Link className="lk" to="/coach/login?next=join">
-          Sign in
+          {t("webCoachTools:join.signIn")}
         </Link>
       </p>
     </AuthPage>
@@ -138,19 +150,21 @@ export function JoinCheckEmailView({
   email: string;
   mayAlreadyExist: boolean;
 }) {
+  const t = useT();
   return (
     <AuthPage onSubmit={(e) => e.preventDefault()}>
       <AuthBrand />
-      <h1 className="h1">Check your email</h1>
+      <h1 className="h1">{t("webCoachTools:join.checkEmailTitle")}</h1>
       <p className="sub">
-        We sent a link to <b style={{ color: "var(--ink)" }}>{email}</b>. Open
-        it in this browser to confirm your email and choose your plan.
+        {t("webCoachTools:join.sentBefore")}{" "}
+        <b style={{ color: "var(--ink)" }}>{email}</b>
+        {t("webCoachTools:join.sentAfter")}
       </p>
       {mayAlreadyExist && (
         <Notice tone="info">
-          If you already have an account with this email, no link was sent.{" "}
+          {t("webCoachTools:join.noLinkSent")}{" "}
           <Link className="lk" to="/coach/login?next=join">
-            Sign in instead
+            {t("webCoachTools:join.signInInstead")}
           </Link>
           .
         </Notice>
@@ -209,12 +223,14 @@ function SignedInAs({
   email: string | null;
   onSignOut: () => void;
 }) {
+  const t = useT();
   if (!email) return null;
   return (
     <p className="sub">
-      Signed in as <b style={{ color: "var(--ink)" }}>{email}</b> ·{" "}
+      {t("webCoachTools:join.signedInAs")}{" "}
+      <b style={{ color: "var(--ink)" }}>{email}</b> ·{" "}
       <button type="button" className="lk" onClick={onSignOut}>
-        Not you?
+        {t("webCoachTools:join.notYou")}
       </button>
     </p>
   );
@@ -229,6 +245,7 @@ export function JoinQuestionsView({
   onSignOut,
   notice,
 }: JoinQuestionsViewProps) {
+  const t = useT();
   return (
     <AuthPage
       onSubmit={(e: FormEvent) => {
@@ -237,14 +254,14 @@ export function JoinQuestionsView({
       }}
     >
       <AuthBrand />
-      <h1 className="h1">How do you coach?</h1>
+      <h1 className="h1">{t("webCoachTools:join.howTitle")}</h1>
       <SignedInAs email={email} onSignOut={onSignOut} />
       {notice && <Notice tone="info">{notice}</Notice>}
       <fieldset
         style={{ border: 0, padding: 0, margin: 0 }}
         aria-describedby={errors.band ? "join-band-err" : undefined}
       >
-        <legend className="fl">How many clients do you coach?</legend>
+        <legend className="fl">{t("webCoachTools:join.howMany")}</legend>
         <div className="chips">
           {COACH_CLIENT_BANDS.map((band) => (
             <Choice
@@ -252,7 +269,7 @@ export function JoinQuestionsView({
               name="band"
               value={band}
               checked={values.band === band}
-              label={BAND_LABEL[band]}
+              label={t(BAND_LABEL[band])}
               onSelect={() => onChange("band", band)}
             />
           ))}
@@ -265,20 +282,20 @@ export function JoinQuestionsView({
         style={{ border: 0, padding: 0, margin: 0 }}
         aria-describedby={errors.trainsSelf ? "join-trains-err" : undefined}
       >
-        <legend className="fl">Will you train with the app yourself?</legend>
+        <legend className="fl">{t("webCoachTools:join.trainSelf")}</legend>
         <div className="chips">
           <Choice
             name="trainsSelf"
             value="yes"
             checked={values.trainsSelf === "yes"}
-            label="Yes"
+            label={t("webCoachTools:join.yes")}
             onSelect={() => onChange("trainsSelf", "yes")}
           />
           <Choice
             name="trainsSelf"
             value="no"
             checked={values.trainsSelf === "no"}
-            label="No"
+            label={t("webCoachTools:join.no")}
             onSelect={() => onChange("trainsSelf", "no")}
           />
         </div>
@@ -287,7 +304,7 @@ export function JoinQuestionsView({
         )}
       </fieldset>
       <button className="btn v sm" type="submit">
-        See my plan
+        {t("webCoachTools:join.seePlan")}
       </button>
     </AuthPage>
   );
@@ -328,6 +345,7 @@ export function JoinPlansView({
   email,
   onSignOut,
 }: JoinPlansViewProps) {
+  const t = useT();
   const order = [
     recommended,
     ...COACH_TIER_ORDER.filter((tier) => tier !== recommended),
@@ -341,9 +359,13 @@ export function JoinPlansView({
       }}
     >
       <AuthBrand />
-      <h1 className="h1">Choose your coach plan</h1>
+      <h1 className="h1">{t("webCoachTools:join.choosePlan")}</h1>
       <SignedInAs email={email} onSignOut={onSignOut} />
-      <div className="seg" role="radiogroup" aria-label="Billing">
+      <div
+        className="seg"
+        role="radiogroup"
+        aria-label={t("webCoachTools:join.billing")}
+      >
         {(["monthly", "annual"] as const).map((cadence) => (
           <button
             key={cadence}
@@ -353,18 +375,18 @@ export function JoinPlansView({
             className={values.cadence === cadence ? "on" : undefined}
             onClick={() => onChange("cadence", cadence)}
           >
-            {cadence === "annual" ? "Yearly" : "Monthly"}
+            {cadence === "annual"
+              ? t("webCoachTools:join.yearly")
+              : t("webCoachTools:join.monthly")}
           </button>
         ))}
       </div>
       {pricingFailed && (
-        <Notice tone="error">
-          We couldn't load prices. You'll see the price before you pay.
-        </Notice>
+        <Notice tone="error">{t("webCoachTools:join.priceFailed")}</Notice>
       )}
       <div
         role="radiogroup"
-        aria-label="Coach plans"
+        aria-label={t("webCoachTools:join.coachPlans")}
         style={{ display: "flex", flexDirection: "column", gap: 10 }}
       >
         {order.map((id) => {
@@ -392,7 +414,7 @@ export function JoinPlansView({
             >
               {id === recommended && (
                 <span className="pl plV" style={{ fontSize: 10 }}>
-                  RECOMMENDED FOR YOU
+                  {t("webCoachTools:join.recommended")}
                 </span>
               )}
               <div
@@ -407,15 +429,15 @@ export function JoinPlansView({
                 <span>{price ?? "—"}</span>
               </div>
               <span className="sub" style={{ display: "block" }}>
-                Up to {tier.clients} clients
-                {tier.suite ? ` · ${ADAPTIVE_SUITE_PLAIN}` : ""}
+                {t("webCoachTools:join.upTo", { count: tier.clients })}
+                {tier.suite ? ` · ${t("webCoachTools:join.suite")}` : ""}
               </span>
               {id === recommended && (
                 <ul
                   className="sub"
                   style={{ margin: "6px 0 0", paddingLeft: 18 }}
                 >
-                  {tier.features.map((feature) => (
+                  {planText(tier, t).features.map((feature) => (
                     <li key={feature}>{feature}</li>
                   ))}
                 </ul>
@@ -431,7 +453,7 @@ export function JoinPlansView({
             <>
               {" "}
               <Link className="lk" to="/coach/today">
-                Open your workspace
+                {t("webCoachTools:join.openWorkspace")}
               </Link>
             </>
           )}
@@ -439,14 +461,12 @@ export function JoinPlansView({
       )}
       <button className="btn v sm" type="submit" disabled={busy}>
         {busy
-          ? "Opening secure payment…"
-          : `Continue to payment${selectedPrice ? ` · ${selectedPrice}` : ""}`}
+          ? t("webCoachTools:join.openingPayment")
+          : `${t("webCoachTools:join.continue")}${selectedPrice ? ` · ${selectedPrice}` : ""}`}
       </button>
-      <p className="sub">
-        Paid by card through Stripe. Renews until you cancel. No trial.
-      </p>
+      <p className="sub">{t("webCoachTools:join.terms")}</p>
       <button type="button" className="btn ghost sm" onClick={onBack}>
-        Back
+        {t("webCoachTools:join.back")}
       </button>
     </AuthPage>
   );
@@ -462,6 +482,7 @@ type Stage =
   | { kind: "plans"; recommended: CoachTierId };
 
 export function CoachJoin() {
+  const t = useT();
   const location = useLocation();
   const cancelled = new URLSearchParams(location.search).has("cancelled");
   const [stage, setStage] = useState<Stage>({ kind: "checking" });
@@ -535,7 +556,11 @@ export function CoachJoin() {
       if (e instanceof CoachAuthError && e.field) {
         account.setError(e.field, { type: "server", message: e.message });
       } else {
-        setError(e instanceof Error ? e.message : "Sign up failed");
+        setError(
+          e instanceof Error
+            ? e.message
+            : translate("webCoachTools:join.signUpFailed"),
+        );
       }
     } finally {
       setBusy(false);
@@ -592,7 +617,7 @@ export function CoachJoin() {
       return (
         <div className="persistence-coach">
           <div className="center-page">
-            <Loading label="Checking your session…" />
+            <Loading label={t("webCoachTools:join.checking")} />
           </div>
         </div>
       );
@@ -639,9 +664,7 @@ export function CoachJoin() {
           }}
           email={email}
           onSignOut={() => void leave()}
-          notice={
-            cancelled ? "Payment cancelled. You haven't been charged." : null
-          }
+          notice={cancelled ? t("webCoachTools:join.cancelled") : null}
         />
       );
     }

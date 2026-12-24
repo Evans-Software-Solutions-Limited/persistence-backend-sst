@@ -132,6 +132,143 @@ describe("WaterLogSheetContainer", () => {
     );
   });
 
+  it("reopened after the target is hit, another cup adds to today's total", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFuelToday(USER, localDayISO(), makeFuel(4));
+    render(
+      <Wrapper adapters={adapters}>
+        <WaterLogSheetContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.cups).toBe(4));
+    await act(async () => mockProbe.last!.onSetCups(10));
+    act(() => mockProbe.last!.onClose());
+    await act(async () => useHomeSheets.getState().openWater());
+    expect(mockProbe.last?.cups).toBe(10);
+    await act(async () => mockProbe.last!.onSetCups(mockProbe.last!.cups + 1));
+    expect(
+      storage.getCachedFuelToday(USER, localDayISO())?.consumed.waterCups,
+    ).toBe(11);
+  });
+
+  it("left open past midnight, it starts the new day from nothing", async () => {
+    const { adapters, storage } = makeAdapters();
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 22, 23, 59, 0),
+      doNotFake: ["queueMicrotask", "nextTick", "setImmediate"],
+    });
+    try {
+      storage.cacheFuelToday(USER, "2026-12-22", makeFuel(4));
+      render(
+        <Wrapper adapters={adapters}>
+          <WaterLogSheetContainer />
+        </Wrapper>,
+      );
+      await act(async () => {});
+      await act(async () => mockProbe.last!.onSetCups(6));
+      await act(async () => jest.advanceTimersByTime(61_000));
+      expect(mockProbe.last?.cups).toBe(0);
+      await act(async () => mockProbe.last!.onSetCups(1));
+      const cups = (day: string) =>
+        storage.getCachedFuelToday(USER, day)?.consumed.waterCups;
+      expect(cups("2026-12-22")).toBe(6);
+      expect(cups("2026-12-23")).toBe(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  describe("with no copy of today", () => {
+    const open = (adapters: Adapters) =>
+      render(
+        <Wrapper adapters={adapters}>
+          <WaterLogSheetContainer />
+        </Wrapper>,
+      );
+
+    it("waits for the first read, then shows what's there", async () => {
+      const { adapters } = makeAdapters();
+      const api = adapters.api as InMemoryApiAdapter;
+      let answer: () => void = () => {};
+      jest.spyOn(api, "getFuelToday").mockReturnValue(
+        new Promise((resolve) => {
+          answer = () => resolve(ok(makeFuel(6)));
+        }),
+      );
+      open(adapters);
+      await act(async () => {});
+      expect(mockProbe.last?.loading).toBe(true);
+      await act(async () => answer());
+      expect(mockProbe.last?.loading).toBe(false);
+      expect(mockProbe.last?.cups).toBe(6);
+    });
+
+    it("lets water be logged when the read fails", async () => {
+      const { adapters, storage } = makeAdapters();
+      (adapters.api as InMemoryApiAdapter).shouldFail = true;
+      open(adapters);
+      await waitFor(() => expect(mockProbe.last?.loading).toBe(false));
+      await act(async () => mockProbe.last!.onSetCups(1));
+      expect(mockProbe.last?.cups).toBe(1);
+      expect(
+        storage.getCachedFuelToday(USER, localDayISO())?.consumed.waterCups,
+      ).toBe(1);
+    });
+
+    it("or takes too long", async () => {
+      jest.useFakeTimers();
+      try {
+        const { adapters } = makeAdapters();
+        jest
+          .spyOn(adapters.api, "getFuelToday")
+          .mockReturnValue(new Promise(() => {}));
+        open(adapters);
+        await act(async () => jest.advanceTimersByTime(3_900));
+        expect(mockProbe.last?.loading).toBe(true);
+        await act(async () => jest.advanceTimersByTime(200));
+        expect(mockProbe.last?.loading).toBe(false);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
+  it("takes on water logged on another phone, and sends every quick tap", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFuelToday(USER, localDayISO(), makeFuel(4));
+    let server = 7;
+    const real = globalThis.fetch;
+    globalThis.fetch = jest.fn(async (_url: string, init: RequestInit) => {
+      if (init.method === "PATCH")
+        server = (JSON.parse(init.body as string) as { cups: number }).cups;
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        json: async () => ({ data: { cups: server } }),
+      };
+    }) as unknown as typeof fetch;
+    try {
+      render(
+        <Wrapper adapters={adapters}>
+          <WaterLogSheetContainer />
+        </Wrapper>,
+      );
+      await waitFor(() => expect(mockProbe.last?.cups).toBe(4));
+      await act(async () => {
+        mockProbe.last!.onSetCups(5);
+        await Promise.resolve();
+        // Before the sheet has drawn the first tap.
+        mockProbe.last!.onSetCups(5);
+      });
+      await waitFor(() => expect(server).toBe(9));
+      await waitFor(() => expect(mockProbe.last?.cups).toBe(9));
+      expect(storage.getPendingMutations()).toEqual([]);
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
+
   // Launch fan-out reduction: this sheet is root-mounted always (feedback_
   // sheets_mount_at_root), so its fuel-today (via useGetWaterToday) and
   // dashboard reads must wait for `visible` rather than firing on every cold

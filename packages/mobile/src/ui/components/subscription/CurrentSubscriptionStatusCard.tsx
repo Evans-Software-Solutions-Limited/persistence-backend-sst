@@ -2,6 +2,8 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color } from "@/ui/theme/tokens";
+import { displayLocale } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Current-plan status header. Ported 1:1 from legacy
@@ -34,9 +36,8 @@ export interface CurrentSubscriptionStatusCardProps {
   } | null;
 }
 
-function formatDate(dateString: string | null | undefined): string | null {
-  if (!dateString) return null;
-  return new Date(dateString).toLocaleDateString("en-GB", {
+function longDate(dateString: string): string {
+  return new Date(dateString).toLocaleDateString(displayLocale("en-GB"), {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -50,6 +51,7 @@ export function CurrentSubscriptionStatusCard({
   subscriptionEndsAt,
   scheduledChange,
 }: CurrentSubscriptionStatusCardProps) {
+  const t = useT();
   return (
     <View
       style={styles.currentSubscriptionCard}
@@ -71,24 +73,27 @@ export function CurrentSubscriptionStatusCard({
         />
         <View style={styles.currentSubscriptionContent}>
           <Text style={styles.currentSubscriptionText}>
-            {isFoundingAccess
-              ? "Access active"
-              : isCancelledButActive
-                ? "Cancelled"
-                : "Current"}
-            : {currentTierDisplayName}
+            {t(
+              isFoundingAccess
+                ? "account:plan.status.granted"
+                : isCancelledButActive
+                  ? "account:plan.status.cancelled"
+                  : "account:plan.status.current",
+              { plan: currentTierDisplayName },
+            )}
           </Text>
           {isFoundingAccess && subscriptionEndsAt && (
             <Text style={styles.currentSubscriptionSubtext}>
-              Your granted access is active until{" "}
-              {formatDate(subscriptionEndsAt)} and will not renew automatically.
+              {t("account:plan.status.grantedUntil", {
+                date: longDate(subscriptionEndsAt),
+              })}
             </Text>
           )}
           {isCancelledButActive && !isFoundingAccess && subscriptionEndsAt && (
             <Text style={styles.currentSubscriptionSubtext}>
-              Your subscription will remain active until{" "}
-              {formatDate(subscriptionEndsAt)}. Click your plan card to
-              reinstate.
+              {t("account:plan.status.reinstate", {
+                date: longDate(subscriptionEndsAt),
+              })}
             </Text>
           )}
           {scheduledChange && (
@@ -96,13 +101,17 @@ export function CurrentSubscriptionStatusCard({
               <Ionicons name="time-outline" size={16} color={color.$primary} />
               <View style={styles.scheduledChangeContent}>
                 <Text style={styles.scheduledChangeText}>
-                  Scheduled: {scheduledChange.nextTierDisplayName} (effective{" "}
-                  {formatDate(scheduledChange.effectiveAt)})
+                  {t("account:plan.status.scheduled", {
+                    plan: scheduledChange.nextTierDisplayName,
+                    date: longDate(scheduledChange.effectiveAt),
+                  })}
                 </Text>
                 {scheduledChange.currentTierActiveUntil && (
                   <Text style={styles.scheduledChangeSubtext}>
-                    {scheduledChange.currentTierDisplayName} active until{" "}
-                    {formatDate(scheduledChange.currentTierActiveUntil)}
+                    {t("account:plan.status.activeUntil", {
+                      plan: scheduledChange.currentTierDisplayName,
+                      date: longDate(scheduledChange.currentTierActiveUntil),
+                    })}
                   </Text>
                 )}
               </View>

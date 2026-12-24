@@ -1,3 +1,4 @@
+import { holdBackground } from "@/adapters/together/promptLifecycle";
 import React from "react";
 import {
   Alert,
@@ -6,10 +7,10 @@ import {
   View,
   type AppStateStatus,
 } from "react-native";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import {
-  ONLINE_START_FAILED_COPY,
+  onlineStartFailedCopy,
   TogetherLobbyContainer,
   liveStatus,
   startRowDetail,
@@ -20,6 +21,7 @@ import type {
 } from "@/domain/ports/togetherLobby.port";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
+import { TogetherLeaveSheet } from "@/ui/presenters/TogetherLeaveSheet";
 import { TogetherSharingPresenter } from "@/ui/presenters/TogetherSharingPresenter";
 import { TogetherPartnerPresenter } from "@/ui/presenters/TogetherPartnerPresenter";
 import { TogetherWorkoutRow } from "@/ui/presenters/TogetherWorkoutRow";
@@ -32,8 +34,8 @@ import type { TogetherCloudPort } from "@/domain/ports/togetherCloud.port";
 import type { WorkoutSession } from "@/domain/models/session";
 import { useTogetherSettings } from "@/state/together-settings";
 import { forgetRoster, rosterSeen } from "@/ui/state/togetherRosterSeen";
-// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
-// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
+// fallback, so the Online-only flow stays covered: those tests set
 // mockNearby.enabled = false.
 const mockNearby = { enabled: true };
 jest.mock("@/domain/models/togetherNearby", () => ({
@@ -111,13 +113,17 @@ function harness() {
     dispose: jest.fn(async () => {}),
     invalidateAuthorization: jest.fn(),
   };
+  const emit = (change: Partial<TogetherLobbySnapshot>) => {
+    snapshot = { ...snapshot, ...change };
+    listeners.forEach((l) => l());
+  };
   return {
     lobby,
+    // For port mocks: the container calls them from inside `act` already, and a
+    // nested `act` during its mount effects makes React warn about the rest.
+    emit,
     publish: (change: Partial<TogetherLobbySnapshot>) =>
-      act(() => {
-        snapshot = { ...snapshot, ...change };
-        listeners.forEach((l) => l());
-      }),
+      act(() => emit(change)),
   };
 }
 beforeEach(() => {
@@ -150,9 +156,9 @@ it("hosts current workout, approves real peer IDs, copies invite and cleans up",
   await act(async () => {});
   const share = jest
     .spyOn(Share, "share")
-    .mockResolvedValue({ action: "sharedAction" });
+    .mockResolvedValue({ action: "sharedAction", activityType: undefined });
   jest.mocked(h.lobby.host).mockImplementation(async () => {
-    h.publish({
+    h.emit({
       phase: "hosting",
       role: "host",
       audience: "friends",
@@ -163,18 +169,17 @@ it("hosts current workout, approves real peer IDs, copies invite and cleans up",
   fireEvent.press(r.getByText("Start"));
   await act(async () => fireEvent.press(r.getByText("Start the session")));
   // The invite sheet opens once after start, with the mode on it.
-  await waitFor(() => expect(r.getByText("Invite people")).toBeTruthy());
-  // Canvas row 1b: a 200 pt code in its 14 pt white box, and a sheet sized to
-  // that content. The width-based 304 pt code in a 55 % sheet scrolled
-  // (TestFlight 31 Oct).
+  await waitFor(() => expect(r.getByText("Invite partners")).toBeTruthy());
+  // The shipped Online sheet (#682): the same 200 pt code, at the same height.
   expect(r.UNSAFE_getByType("QRCode" as never).props).toEqual(
     expect.objectContaining({ size: 200, quietZone: 0 }),
   );
-  expect(mockSheet.mock.calls.at(-1)![0].height).toBe("content");
-  expect(
-    r.getByText(/Nearby · no internet needed · training partners join/),
-  ).toBeTruthy();
-  fireEvent.press(r.getByText("Share code"));
+  expect(mockSheet.mock.calls.at(-1)![0]).toMatchObject({
+    title: "Squats",
+    eyebrow: "TRAIN TOGETHER",
+    height: "tall",
+  });
+  fireEvent.press(r.getByText("Share"));
   await waitFor(() =>
     expect(share).toHaveBeenCalledWith({
       url: "persistencemobile://together/join?connection=local&invitation=signed&transport=lan",
@@ -182,9 +187,11 @@ it("hosts current workout, approves real peer IDs, copies invite and cleans up",
   );
   // A non-partner's request is a Let in / No bar under the strip.
   h.publish({ pending: [{ userId: "g", peerId: "p" }] });
-  fireEvent.press(r.getByText("Let in"));
+  // As Online: the same request is on the open sheet too.
+  expect(r.getAllByText("Let in")).toHaveLength(2);
+  fireEvent.press(r.getAllByText("Let in")[1]);
   expect(h.lobby.approve).toHaveBeenCalledWith("p");
-  fireEvent.press(r.getByText("No"));
+  fireEvent.press(r.getAllByText("No")[1]);
   expect(h.lobby.decline).toHaveBeenCalledWith("p");
   share.mockRestore();
   r.unmount();
@@ -224,7 +231,7 @@ it("account replacement clears input; late failures cannot reappear", async () =
   expect(r.queryByTestId("together-workout-row")).toBeNull();
 });
 
-it("dismissing the root sheet preserves admission; explicit Leave terminates it", () => {
+it("dismissing the root sheet preserves admission; explicit Leave terminates it", async () => {
   const h = harness();
   const r = renderWithTheme(
     <TogetherLobbyContainer lobby={h.lobby} workoutName="Squats" accountId="a">
@@ -245,8 +252,9 @@ it("dismissing the root sheet preserves admission; explicit Leave terminates it"
   expect(h.lobby.cancel).toHaveBeenCalledTimes(1);
   h.publish({ phase: "disabled" });
   expect(r.getByTestId("workout-header")).toBeTruthy();
+  await settle();
 });
-it("passes explicit audience and resets private on account change", () => {
+it("passes explicit audience and resets private on account change", async () => {
   const h = harness();
   const r = renderWithTheme(
     <TogetherLobbyContainer
@@ -269,6 +277,7 @@ it("passes explicit audience and resets private on account change", () => {
   fireEvent.press(r.getByText("Start"));
   fireEvent.press(r.getByText("Start the session"));
   expect(h.lobby.host).toHaveBeenLastCalledWith("Squats", "friends");
+  await settle();
 });
 function workoutHarness() {
   const h = harness();
@@ -523,11 +532,13 @@ function shareProps(r: ReturnType<typeof renderWithTheme>) {
 /** Joining grants nothing by default here, so only the sheet's changes are counted. */
 async function shareNothingByDefault() {
   await act(async () => {});
-  useTogetherSettings.setState({
-    userId: "a",
-    hydrated: true,
-    sharing: { numbers: false, previous: false, logging: false },
-  });
+  act(() =>
+    useTogetherSettings.setState({
+      userId: "a",
+      hydrated: true,
+      sharing: { numbers: false, previous: false, logging: false },
+    }),
+  );
 }
 /** The engine records each grant as it is set, bumping its version. */
 function recordGrants(h: ReturnType<typeof sharingHarness>) {
@@ -606,7 +617,7 @@ it("late cancellation cannot switch another account to the remote flow", async (
   expect(mockCloud).not.toHaveBeenCalled();
   expect(r.getByText("Start")).toBeTruthy();
 });
-it("restores a cloud-owned workout directly and forwards personal restoration", () => {
+it("restores a cloud-owned workout directly and forwards personal restoration", async () => {
   const h = sharingHarness(),
     cloud = {} as TogetherCloudPort,
     onRestorePersonal = jest.fn(),
@@ -623,6 +634,7 @@ it("restores a cloud-owned workout directly and forwards personal restoration", 
     expect.objectContaining({ cloud, onRestorePersonal }),
   );
   expect(h.lobby.host).not.toHaveBeenCalled();
+  await settle();
 });
 it("scopes PREV publication to explicit recipient, current owner and workout start", async () => {
   const h = sharingHarness(),
@@ -682,7 +694,9 @@ it("does not publish PREV after a delayed grant crosses accounts", async () => {
   const getPrevious = jest.fn(() => []);
   // Account b's stored defaults are not under test here.
   const rehydrate = useTogetherSettings.getState().rehydrate;
-  useTogetherSettings.setState({ rehydrate: jest.fn(async () => {}) });
+  act(() =>
+    useTogetherSettings.setState({ rehydrate: jest.fn(async () => {}) }),
+  );
   const r = mountShared(h, { getPrevious });
   await shareNothingByDefault();
   h.publish({
@@ -707,7 +721,7 @@ it("does not publish PREV after a delayed grant crosses accounts", async () => {
   await act(async () => finish());
   expect(getPrevious).not.toHaveBeenCalled();
   expect(h.shared.publishPrevious).not.toHaveBeenCalled();
-  useTogetherSettings.setState({ rehydrate });
+  act(() => useTogetherSettings.setState({ rehydrate }));
 });
 it("never reads PREV from a draft belonging to another account", async () => {
   const h = sharingHarness(),
@@ -1335,7 +1349,7 @@ it("consumes a detail host intent once and does not restart after an error or ca
 
 it.each(["ready", "cancel", "account"])(
   "defers detail hosting while preparing and handles %s",
-  (outcome) => {
+  async (outcome) => {
     const h = harness();
     h.publish({ phase: "preparing" });
     const consume = jest.fn();
@@ -1358,12 +1372,13 @@ it.each(["ready", "cancel", "account"])(
     }
     h.publish({ phase: "idle" });
     expect(h.lobby.host).toHaveBeenCalledTimes(outcome === "ready" ? 1 : 0);
+    await settle();
   },
 );
 
 it.each(["cloud", "local"] as const)(
   "does not auto-host over an existing %s workout checkpoint",
-  (transport) => {
+  async (transport) => {
     const h = harness();
     const consume = jest.fn();
     const session: WorkoutSession = {
@@ -1389,6 +1404,7 @@ it.each(["cloud", "local"] as const)(
     expect(consume).toHaveBeenCalledTimes(1);
     expect(session.together?.sessionId).toBe("owned");
     if (transport === "cloud") expect(mockCloud).toHaveBeenCalled();
+    await settle();
   },
 );
 
@@ -1496,8 +1512,9 @@ it("hosts partners locally by default without contacting cloud", async () => {
     plan: [{ name: "Squat", sets: 1, reps: null }],
   });
   expect(mockCloud).not.toHaveBeenCalled();
+  await settle();
 });
-it("waits for credentials then hosts local partner detail intent", () => {
+it("waits for credentials then hosts local partner detail intent", async () => {
   const h = sharingHarness();
   h.publish({ phase: "preparing" });
   const consume = jest.fn();
@@ -1514,13 +1531,14 @@ it("waits for credentials then hosts local partner detail intent", () => {
   );
   expect(consume).toHaveBeenCalledTimes(1);
   expect(mockCloud).not.toHaveBeenCalled();
+  await settle();
 });
 
 it("starts and promotes the detail workout before showing the actual invitation, and Back preserves it", async () => {
   const h = sharingHarness();
   jest.mocked(h.workout.getPlan).mockReturnValue(plan);
   jest.mocked(h.lobby.host).mockImplementation(async () => {
-    h.publish({
+    h.emit({
       phase: "hosting",
       role: "host",
       audience: "invite-only",
@@ -1529,25 +1547,22 @@ it("starts and promotes the detail workout before showing the actual invitation,
   });
   const share = jest
     .spyOn(Share, "share")
-    .mockResolvedValue({ action: "sharedAction" });
+    .mockResolvedValue({ action: "sharedAction", activityType: undefined });
   const r = mountShared(h, { initialHostAudience: "invite-only" });
-  await waitFor(() => expect(r.getByText("Invite people")).toBeTruthy());
+  await waitFor(() => expect(r.getByText("Invite partners")).toBeTruthy());
   expect(h.workout.promote).toHaveBeenCalledWith(
     expect.objectContaining({ id: "local", userId: "a" }),
   );
   expect(h.shared.publishPlan).toHaveBeenCalledWith(plan);
-  expect(mockSheet.mock.calls.at(-1)![0].title).toBeUndefined();
+  expect(mockSheet.mock.calls.at(-1)![0].title).toBe("Mine");
   expect(r.UNSAFE_getByType("QRCode" as never).props.value).toBe(
     "persistencemobile://together/join?connection=local&invitation=signed-real-payload&transport=lan",
   );
-  expect(
-    r.getByText("Nearby · no internet needed · only people with this QR"),
-  ).toBeTruthy();
-  fireEvent.press(r.getByText("Share code"));
+  fireEvent.press(r.getByText("Share"));
   expect(share).toHaveBeenCalledWith({
     url: "persistencemobile://together/join?connection=local&invitation=signed-real-payload&transport=lan",
   });
-  fireEvent.press(r.getByLabelText("Close"));
+  void act(() => mockSheet.mock.calls.at(-1)![0].onClose());
   expect(mockSheet.mock.calls.at(-1)![0].visible).toBe(false);
   expect(h.lobby.cancel).not.toHaveBeenCalled();
   // The strip: Invite reopens the invitation, the cog opens settings.
@@ -1556,7 +1571,7 @@ it("starts and promotes the detail workout before showing the actual invitation,
   const row = () => r.UNSAFE_getByType(TogetherWorkoutRow).props;
   expect(row().status).toBe("Waiting for people · 1 of 4");
   void act(() => row().onInvite());
-  expect(r.getByText("Invite people")).toBeTruthy();
+  expect(r.getByText("Invite partners")).toBeTruthy();
   void act(() => row().onSettings());
   expect(shareProps(r).visible).toBe(true);
   expect(
@@ -1577,7 +1592,7 @@ it.each(["hosting-fails", "promotion-fails", "cancelled"])(
         await new Promise<void>((resolve) => {
           release = resolve;
         });
-      h.publish({
+      h.emit({
         phase: outcome === "hosting-fails" ? "unavailable" : "hosting",
         role: "host",
         invitation: "signed",
@@ -1593,7 +1608,7 @@ it.each(["hosting-fails", "promotion-fails", "cancelled"])(
       void act(() => mockSheet.mock.calls.at(-1)![0].onClose());
       await act(async () => release());
     } else await act(async () => {});
-    expect(r.queryByText("Invite people")).toBeNull();
+    expect(r.queryByText("Invite partners")).toBeNull();
     if (outcome === "cancelled")
       expect(mockSheet.mock.calls.at(-1)![0].visible).toBe(false);
     else expect(mockSheet.mock.calls.at(-1)![0].title).toBe("Train together");
@@ -1606,7 +1621,7 @@ it("retries failed host plan publication after promotion without hosting or prom
   const h = sharingHarness();
   jest.mocked(h.workout.getPlan).mockReturnValue(plan);
   jest.mocked(h.lobby.host).mockImplementation(async () => {
-    h.publish({ phase: "hosting", role: "host", invitation: "signed" });
+    h.emit({ phase: "hosting", role: "host", invitation: "signed" });
   });
   jest.mocked(h.workout.promote).mockImplementation(async () => {
     h.update("active");
@@ -1616,9 +1631,9 @@ it("retries failed host plan publication after promotion without hosting or prom
   await waitFor(() =>
     expect(r.getByText("Retry sharing my workout")).toBeTruthy(),
   );
-  expect(r.queryByText("Invite people")).toBeNull();
+  expect(r.queryByText("Invite partners")).toBeNull();
   fireEvent.press(r.getByText("Retry sharing my workout"));
-  await waitFor(() => expect(r.getByText("Invite people")).toBeTruthy());
+  await waitFor(() => expect(r.getByText("Invite partners")).toBeTruthy());
   expect(h.lobby.host).toHaveBeenCalledTimes(1);
   expect(h.workout.promote).toHaveBeenCalledTimes(1);
   expect(h.shared.publishPlan).toHaveBeenCalledTimes(2);
@@ -1641,7 +1656,7 @@ it.each(["existing-authority", "wrong-account"])(
   },
 );
 
-it("does not expose new sharing or consume a host action when entry access is denied", () => {
+it("does not expose new sharing or consume a host action when entry access is denied", async () => {
   const h = harness();
   const r = renderWithTheme(
     <TogetherLobbyContainer
@@ -1659,6 +1674,7 @@ it("does not expose new sharing or consume a host action when entry access is de
   expect(r.queryByText("Start the session")).toBeNull();
   expect(h.lobby.host).not.toHaveBeenCalled();
   expect(h.lobby.browse).not.toHaveBeenCalled();
+  await settle();
 });
 
 it("keeps one startup screen across host cleanup, credentials and workout promotion", async () => {
@@ -1677,18 +1693,18 @@ it("keeps one startup screen across host cleanup, credentials and workout promot
   );
   jest.mocked(h.workout.getPlan).mockReturnValue(plan);
   const r = mountShared(h, { initialHostAudience: "invite-only" });
-  expect(r.getByTestId("together-starting")).toBeTruthy();
+  expect(r.getByTestId("together-sheet-starting")).toBeTruthy();
   expect(r.queryByText("Start the session")).toBeNull();
   h.publish({ phase: "preparing" });
-  expect(mockSheet.mock.calls.at(-1)![0].title).toBe("Starting Together");
+  expect(mockSheet.mock.calls.at(-1)![0].title).toBe("Train together");
   h.publish({ phase: "hosting", role: "host", invitation: "signed" });
   await act(async () => finishHost());
   await waitFor(() => expect(h.workout.promote).toHaveBeenCalledTimes(1));
-  expect(mockSheet.mock.calls.at(-1)![0].title).toBe("Starting Together");
+  expect(mockSheet.mock.calls.at(-1)![0].title).toBe("Train together");
   expect(r.queryByText("Use my workout in Together")).toBeNull();
-  expect(r.queryByText("Invite people")).toBeNull();
+  expect(r.queryByText("Invite partners")).toBeNull();
   await act(async () => finishPromotion());
-  await waitFor(() => expect(r.getByText("Invite people")).toBeTruthy());
+  await waitFor(() => expect(r.getByText("Invite partners")).toBeTruthy());
   expect(h.lobby.host).toHaveBeenCalledTimes(1);
 });
 
@@ -1720,13 +1736,135 @@ it.each(["button", "swipe"])(
   },
 );
 
+it("a Nearby host gets the Online sheet: code to copy, who is in, and End through the leave sheet (PER-249)", async () => {
+  const h = sharingHarness();
+  jest.mocked(h.workout.getPlan).mockReturnValue(plan);
+  jest.mocked(h.lobby.host).mockImplementation(async () => {
+    h.emit({
+      phase: "hosting",
+      role: "host",
+      invitation: "signed",
+      invitationCode: "4KQ928",
+      members: [{ userId: "b" }, { userId: "a", host: true }] as never,
+    });
+  });
+  jest.mocked(h.workout.promote).mockImplementation(async () => {
+    h.update("active");
+  });
+  const r = mountShared(h, { initialHostAudience: "friends" });
+  await waitFor(() => expect(r.getByText("Invite partners")).toBeTruthy());
+  expect(r.getByText("4KQ-928")).toBeTruthy();
+  expect(r.getByText("Who’s in · 2 of 4")).toBeTruthy();
+  expect(r.getByText("You")).toBeTruthy();
+  await act(async () => fireEvent.press(r.getByText("Copy code")));
+  expect(mockCopy).toHaveBeenCalledWith("4KQ928");
+  expect(r.getByText("Code copied")).toBeTruthy();
+  // An action that fails is still said: the sheet has no notice line.
+  jest.spyOn(Share, "share").mockRejectedValueOnce(new Error("no share"));
+  await act(async () => fireEvent.press(r.getByText("Share")));
+  expect(r.getByText(/Could not complete this action/)).toBeTruthy();
+  // Staging and development builds keep the log a device test sends back.
+  expect(r.getByText("Share Together log")).toBeTruthy();
+  // The connection drops: the sheet stays and says so, as Online.
+  h.publish({ phase: "reconnecting" });
+  expect(r.getByTestId("together-reconnecting")).toBeTruthy();
+  h.publish({ phase: "hosting" });
+  fireEvent.press(r.getByText("End shared session"));
+  expect(r.queryByText("Invite partners")).toBeNull();
+  expect(r.UNSAFE_getByType(TogetherLeaveSheet).props).toMatchObject({
+    visible: true,
+    role: "host",
+  });
+  expect(h.lobby.cancel).not.toHaveBeenCalled();
+});
+
+it("a Nearby host sheet without a code yet copies nothing, and End with no workout behind it ends at once (PER-249)", async () => {
+  const h = harness();
+  const r = renderWithTheme(
+    <TogetherLobbyContainer
+      lobby={h.lobby}
+      workoutName="Squats"
+      accountId="a"
+    />,
+  );
+  mockCopy.mockClear();
+  jest.mocked(h.lobby.host).mockImplementation(async () => {
+    h.emit({
+      phase: "hosting",
+      role: "host",
+      invitation: "signed",
+      members: [{ userId: "a", host: true }] as never,
+    });
+  });
+  fireEvent.press(r.getByText("Start"));
+  await act(async () => fireEvent.press(r.getByText("Start the session")));
+  await waitFor(() => expect(r.getByText("Invite partners")).toBeTruthy());
+  if (r.queryByText("Copy code")) fireEvent.press(r.getByText("Copy code"));
+  expect(mockCopy).not.toHaveBeenCalled();
+  expect(r.queryByText("Code copied")).toBeNull();
+  jest.mocked(h.lobby.cancel).mockClear();
+  await act(async () => fireEvent.press(r.getByText("End shared session")));
+  expect(h.lobby.cancel).toHaveBeenCalledTimes(1);
+  expect(mockSheet.mock.calls.at(-1)![0].visible).toBe(false);
+});
+
+it("opening Start and picking Nearby or Online starts no radio; only Start the session does (PER-249)", async () => {
+  const h = sharingHarness();
+  const r = mountShared(h, { cloud: {} as never });
+  fireEvent.press(r.getByText("Start"));
+  fireEvent.press(r.getByRole("radio", { name: /^Online/ }));
+  fireEvent.press(r.getByRole("radio", { name: /^Nearby/ }));
+  expect(h.lobby.host).not.toHaveBeenCalled();
+  expect(h.lobby.browse).not.toHaveBeenCalled();
+  await act(async () => fireEvent.press(r.getByText("Start the session")));
+  expect(h.lobby.host).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["paid-required", /needs a qualifying paid subscription to train together/],
+  ["offline-unprepared", /Connect to the internet once to prepare Together/],
+  ["device-revoked", /access for this device was revoked/],
+])(
+  "%s has its own line on the Start sheet and on a start from a workout's page, where Try again starts once more (PER-249)",
+  async (error, line) => {
+    const h = sharingHarness();
+    jest.mocked(h.lobby.cancel).mockImplementation(async () => {
+      h.emit({ phase: "idle", error: undefined });
+    });
+    jest.mocked(h.lobby.host).mockImplementation(async () => {
+      h.emit({ phase: "unavailable", error });
+    });
+    const r = mountShared(h, {});
+    fireEvent.press(r.getByText("Start"));
+    await act(async () => fireEvent.press(r.getByText("Start the session")));
+    expect(r.getByText(line)).toBeTruthy();
+    expect(r.queryByText(/Wi-Fi is off/)).toBeNull();
+    r.unmount();
+    h.publish({ phase: "idle", error: undefined });
+    const detail = mountShared(h, { initialHostAudience: "friends" });
+    await waitFor(() =>
+      expect(detail.getByTestId("together-sheet-start-failed")).toBeTruthy(),
+    );
+    expect(detail.getByText(line)).toBeTruthy();
+    await act(async () => fireEvent.press(detail.getByText("Try again")));
+    expect(h.lobby.host).toHaveBeenCalledTimes(3);
+    expect(jest.mocked(h.lobby.host).mock.calls[2][1]).toBe("friends");
+    // Giving up returns the strip to Start.
+    await act(async () =>
+      fireEvent.press(detail.getByText("Cancel · keep my workout")),
+    );
+    expect(mockSheet.mock.calls.at(-1)![0].visible).toBe(false);
+    expect(detail.getByText("Start")).toBeTruthy();
+  },
+);
+
 it("leaves startup honestly when credential preparation becomes unavailable", () => {
   const h = sharingHarness();
   h.publish({ phase: "preparing" });
   const r = mountShared(h, { initialHostAudience: "invite-only" });
-  expect(r.getByTestId("together-starting")).toBeTruthy();
+  expect(r.getByTestId("together-sheet-starting")).toBeTruthy();
   h.publish({ phase: "unavailable", error: "expired" });
-  expect(r.queryByTestId("together-starting")).toBeNull();
+  expect(r.queryByTestId("together-sheet-starting")).toBeNull();
   expect(mockSheet.mock.calls.at(-1)![0].title).toBe("Train together");
   expect(h.lobby.host).not.toHaveBeenCalled();
 });
@@ -1754,7 +1892,34 @@ it("preserves permission interruption during hosting until the workout and plan 
   await act(async () => finishHost());
   await waitFor(() => expect(h.workout.promote).toHaveBeenCalledTimes(1));
   expect(h.shared.publishPlan).toHaveBeenCalledWith(plan);
-  expect(r.getByText("Invite people")).toBeTruthy();
+  expect(r.getByText("Invite partners")).toBeTruthy();
+});
+
+it("Android's permission prompt does not end the host start that opened it (PER-249)", async () => {
+  let lifecycle!: (state: AppStateStatus) => void;
+  jest.spyOn(AppState, "addEventListener").mockImplementation((_, callback) => {
+    lifecycle = callback;
+    return { remove: jest.fn() };
+  });
+  const h = sharingHarness();
+  let finishHost!: () => void;
+  jest
+    .mocked(h.lobby.host)
+    .mockImplementation(
+      () => new Promise<void>((resolve) => (finishHost = resolve)),
+    );
+  jest.mocked(h.workout.getPlan).mockReturnValue(plan);
+  const r = mountShared(h, { initialHostAudience: "invite-only" });
+  h.publish({ phase: "preparing" });
+  const release = holdBackground();
+  act(() => lifecycle("background"));
+  act(() => lifecycle("active"));
+  release();
+  h.publish({ phase: "hosting", role: "host", invitation: "signed" });
+  await act(async () => finishHost());
+  await waitFor(() => expect(h.workout.promote).toHaveBeenCalledTimes(1));
+  expect(h.shared.publishPlan).toHaveBeenCalledWith(plan);
+  expect(r.getByText("Invite partners")).toBeTruthy();
 });
 
 it("applies the stored sharing defaults once to each person who joins a local session (PER-60)", async () => {
@@ -1762,11 +1927,13 @@ it("applies the stored sharing defaults once to each person who joins a local se
   const r = mountShared(h);
   // Mounting rehydrates the store for the account; the defaults under test go in after.
   await act(async () => {});
-  useTogetherSettings.setState({
-    userId: "a",
-    hydrated: true,
-    sharing: { numbers: false, previous: true, logging: true },
-  });
+  act(() =>
+    useTogetherSettings.setState({
+      userId: "a",
+      hydrated: true,
+      sharing: { numbers: false, previous: true, logging: true },
+    }),
+  );
   h.publish({
     phase: "hosting",
     role: "host",
@@ -1815,17 +1982,19 @@ it("applies the stored sharing defaults once to each person who joins a local se
   await act(async () => {});
   expect(h.shared.setConsent).toHaveBeenCalledTimes(1);
   r.unmount();
-  useTogetherSettings.getState().reset();
+  act(() => useTogetherSettings.getState().reset());
 });
 it("sharing defaults that share nothing grant nothing (PER-60)", async () => {
   const h = sharingHarness();
   const r = mountShared(h);
   await act(async () => {});
-  useTogetherSettings.setState({
-    userId: "a",
-    hydrated: true,
-    sharing: { numbers: false, previous: false, logging: false },
-  });
+  act(() =>
+    useTogetherSettings.setState({
+      userId: "a",
+      hydrated: true,
+      sharing: { numbers: false, previous: false, logging: false },
+    }),
+  );
   h.publish({
     phase: "joined",
     role: "guest",
@@ -1837,14 +2006,16 @@ it("sharing defaults that share nothing grant nothing (PER-60)", async () => {
   await act(async () => {});
   expect(h.shared.setConsent).not.toHaveBeenCalled();
   r.unmount();
-  useTogetherSettings.getState().reset();
+  act(() => useTogetherSettings.getState().reset());
 });
 
 it("a guest landing already joined grants nothing until the settings are read (inspector lead 2)", async () => {
   // A previous test's still-mounted container may have started a real
   // rehydrate for "a"; its completion is ignored once the account is cleared.
-  useTogetherSettings.getState().reset();
-  useTogetherSettings.setState({ rehydrate: jest.fn(async () => {}) });
+  act(() => useTogetherSettings.getState().reset());
+  act(() =>
+    useTogetherSettings.setState({ rehydrate: jest.fn(async () => {}) }),
+  );
   const h = sharingHarness();
   h.publish({
     phase: "joined",
@@ -1871,7 +2042,7 @@ it("a guest landing already joined grants nothing until the settings are read (i
     prev: true,
     logging: false,
   });
-  useTogetherSettings.getState().reset();
+  act(() => useTogetherSettings.getState().reset());
 });
 
 it("the solo strip counts completed sets, not the empty planned rows (inspector lead)", () => {
@@ -2238,6 +2409,11 @@ describe("leaving and ending (canvas row 3)", () => {
   });
 
   it("warns about sets still on their way to a partner", async () => {
+    // The native mock returns no id, which leaves the empty rows without keys.
+    let rows = 0;
+    const uuid = jest
+      .spyOn(Crypto, "randomUUID")
+      .mockImplementation(() => `row-${++rows}`);
     const h = sharingHarness();
     h.setShared({
       athletePlans: {
@@ -2312,6 +2488,7 @@ describe("leaving and ending (canvas row 3)", () => {
         "1 set hasn’t reached Mia yet. If you leave now, it won’t be sent.",
       ),
     ).toBeTruthy();
+    uuid.mockRestore();
   });
 });
 
@@ -2400,7 +2577,7 @@ describe("Nearby off: Start is one tap to an Online session (Brad, 13 Dec)", () 
     const r = mountShared(h, { cloud: {} as TogetherCloudPort });
     fireEvent.press(r.getByText("Start"));
     await waitFor(() =>
-      expect(r.getByText(ONLINE_START_FAILED_COPY)).toBeTruthy(),
+      expect(r.getByText(onlineStartFailedCopy())).toBeTruthy(),
     );
     expect(mockCloud).not.toHaveBeenCalled();
     expect(r.getByText("Start")).toBeTruthy();
@@ -2460,5 +2637,42 @@ describe("Nearby off: Start is one tap to an Online session (Brad, 13 Dec)", () 
       ),
     );
     expect(h.lobby.host).not.toHaveBeenCalled();
+  });
+});
+
+it("your own Nearby seat is your initials or photo, or a person icon with no name, on the strip and the sheet (PER-256)", async () => {
+  const h = sharingHarness();
+  const members = [
+    { userId: "a", host: true },
+    { userId: "other", host: false },
+  ];
+  const live = (props: Parameters<typeof mountShared>[1]) => {
+    const r = mountShared(h, props);
+    h.publish({
+      phase: "hosting",
+      role: "host",
+      invitation: "signed",
+      members,
+    });
+    h.update("active");
+    return r;
+  };
+  const strip = (r: ReturnType<typeof live>) =>
+    within(r.getByTestId("together-workout-row"));
+  const nameless = live({});
+  expect(strip(nameless).getByTestId("together-avatar-icon")).toBeTruthy();
+  // The one M is Mia, the partner.
+  expect(strip(nameless).getAllByText("M")).toHaveLength(1);
+  nameless.unmount();
+  const r = live({
+    displayName: "Brad Evans",
+    avatarUrl: "https://x.test/b.jpg",
+  });
+  fireEvent(strip(r).getByTestId("image"), "error");
+  expect(strip(r).getByText("BE")).toBeTruthy();
+  await act(async () => fireEvent.press(r.getByText("Invite")));
+  expect(r.getByText("You")).toBeTruthy();
+  expect(r.getByTestId("image").props.source).toEqual({
+    uri: "https://x.test/b.jpg",
   });
 });

@@ -1,3 +1,5 @@
+import { setCurrentLanguage } from "@persistence/i18n";
+import { backToEnglish } from "../../../../__tests__/coachLeftInEnglish";
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import {
   CoachFormContainer,
@@ -13,6 +15,7 @@ import {
   makeSchedule,
   setupCoachForms,
 } from "./coachFormsTestKit";
+import { settle } from "../../../../__tests__/settle";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -103,7 +106,7 @@ beforeEach(() => {
 });
 
 describe("CoachFormContainer (form page + C10h send sheet)", () => {
-  it("shows the form, its rule and who still owes it this round", () => {
+  it("shows the form, its rule and who still owes it this round", async () => {
     const h = setupCoachForms({ online: false });
     seed(h);
     const view = h.render(<CoachFormContainer />);
@@ -122,6 +125,7 @@ describe("CoachFormContainer (form page + C10h send sheet)", () => {
     });
     fireEvent.press(view.getByTestId("form-page-back"));
     expect(mockRouter.back).toHaveBeenCalled();
+    await settle();
   });
 
   it("sends to chosen clients offline: one keyed POST queued, Send to N clients", async () => {
@@ -316,12 +320,13 @@ describe("CoachFormContainer (form page + C10h send sheet)", () => {
     );
   });
 
-  it("says when the form isn't in the library", () => {
+  it("says when the form isn't in the library", async () => {
     const h = setupCoachForms();
     h.storage.cacheCoachForms(COACH, { forms: [], templates: [], asOf: "a" });
     mockParams = { id: "nope" };
     const view = h.render(<CoachFormContainer />);
     expect(view.getByTestId("form-page-missing")).toBeTruthy();
+    await settle();
   });
 });
 
@@ -406,5 +411,33 @@ describe("send sheet rules", () => {
       pill: { text: "Missed" },
     });
     expect(outstandingRow({ ...c, status: "done" }).detail).toBe("Done");
+  });
+});
+
+describe("who has answered, in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("on time and late", () => {
+    setCurrentLanguage("de");
+    const done = {
+      clientId: "c",
+      name: "Sam",
+      requestId: "r",
+      status: "done" as const,
+      late: false,
+      sentAt: "x",
+      dueAt: null,
+      completedAt: "2026-10-20T10:00:00",
+      remindersSent: 0,
+      lastReminderAt: null,
+    };
+    const now = new Date("2026-10-27T10:00:00");
+    const onTime = outstandingRow(done, now);
+    const late = outstandingRow({ ...done, late: true }, now);
+    expect(onTime.pill.text).toBe("Erledigt");
+    // The date itself comes from the coach forms' own service (#742).
+    expect(onTime.detail).toMatch(/^Erledigt: .*20/);
+    expect(late.detail).toMatch(/20/);
+    expect(late.detail).not.toBe(onTime.detail);
   });
 });

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { DEFAULT_LANGUAGE, translator } from "@persistence/i18n";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 
 import type {
   AnswerValue,
@@ -19,6 +22,7 @@ import {
   isWaiting,
   nextJoiningForm,
 } from "@/domain/services/athleteForms.service";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { applyServerErrors, messageAt } from "@/shared/form";
 import {
   answerDefaults,
@@ -28,6 +32,7 @@ import {
   fieldOf,
   firstErrorIndex,
   hasPhotoAnswer,
+  numbersInCurrentLanguage,
   photosToUpload,
   progressPhotoSets,
   type AnswerValues,
@@ -43,13 +48,23 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { FormFillPresenter } from "@/ui/presenters/athleteForms/FormFillPresenter";
 
-/** Copy for a form with photos that can't send right now (new, PER-130). */
-export const PHOTOS_NEED_CONNECTION =
-  "Photos need a connection to send. Your answers are saved on this phone.";
-export const SEND_FAILED =
-  "Couldn’t send it. Your answers are saved on this phone. Try again.";
-export const PHOTO_UNREADABLE = "That photo can’t be read. Take it again.";
-export const CHECK_ANSWERS = "Some answers need changing.";
+const BANNERS = {
+  photosNeedConnection: "train:forms.fill.photosNeedConnection",
+  sendFailed: "train:forms.fill.sendFailed",
+  photoUnreadable: "train:forms.fill.photoUnreadable",
+  checkAnswers: "train:forms.fill.checkAnswers",
+} as const;
+
+const english = translator("en");
+
+/**
+ * The banners' English; the screen gets its own language. Copy for a form
+ * with photos that can't send right now is new (PER-130).
+ */
+export const PHOTOS_NEED_CONNECTION = english(BANNERS.photosNeedConnection);
+export const SEND_FAILED = english(BANNERS.sendFailed);
+export const PHOTO_UNREADABLE = english(BANNERS.photoUnreadable);
+export const CHECK_ANSWERS = english(BANNERS.checkAnswers);
 
 const SAVE_DELAY_MS = 400;
 
@@ -62,6 +77,8 @@ const SAVE_DELAY_MS = 400;
  * `?then=joining` carries on to the coach's next joining form (C10q).
  */
 export function FormFillContainer() {
+  // Re-renders the form's text when the language changes.
+  useT();
   const router = useRouter();
   const { id, then } = useLocalSearchParams<{ id: string; then?: string }>();
   const forms = useAthleteForms();
@@ -79,7 +96,7 @@ export function FormFillContainer() {
 
   const close = useCallback(() => {
     if (router.canGoBack()) router.back();
-    else router.replace("/(app)/(tabs)/coach");
+    else router.replace(trainPlanRoute() as never);
   }, [router]);
 
   // Sent from this phone and still able to send: read-only, so it can't be
@@ -143,6 +160,7 @@ function FormFill(p: {
   openNext(next: AthleteFormRequest): void;
   nextJoining(afterId: string): AthleteFormRequest | null;
 }) {
+  const t = useT();
   const { request } = p;
   const questions = request.version.questions;
   const actions = useAthleteFormActions();
@@ -160,7 +178,11 @@ function FormFill(p: {
   const rhf = useForm<AnswerValues>({
     resolver: form.resolver,
     defaultValues: applyPrefill(
-      answerDefaults(questions, p.local?.answers),
+      numbersInCurrentLanguage(
+        questions,
+        answerDefaults(questions, p.local?.answers),
+        p.local?.language ?? DEFAULT_LANGUAGE,
+      ),
       p.local?.answers,
       prefill,
     ),
@@ -170,7 +192,7 @@ function FormFill(p: {
     !!p.local && Object.keys(p.local.answers).length > 0,
   );
   const [busy, setBusy] = useState(false);
-  const [banner, setBanner] = useState<string | null>(null);
+  const [banner, setBanner] = useState<keyof typeof BANNERS | null>(null);
   const [closed, setClosed] = useState(false);
   // The question to scroll to (the first with an error). A new object each
   // time, so the same question can be scrolled to again.
@@ -201,7 +223,7 @@ function FormFill(p: {
       if (applyServerErrors(error, rhf.setError, form.serverMap)) {
         scrollToFirst(currentErrors());
       }
-      setBanner(CHECK_ANSWERS);
+      setBanner("checkAnswers");
     },
     [rhf, form, scrollToFirst, currentErrors],
   );
@@ -223,6 +245,18 @@ function FormFill(p: {
   const snapshot = JSON.stringify(values);
   const initial = useRef(snapshot);
   const savedOnce = useRef(false);
+  // The language changed with the form open: the numbers in it are rewritten,
+  // before anything can read them in the new one. That alone isn't an edit,
+  // so an untouched form still has no draft.
+  useRewriteNumbers((again) => {
+    const untouched = JSON.stringify(rhf.getValues()) === initial.current;
+    questions.forEach((q, i) => {
+      const text = rhf.getValues(fieldOf(i));
+      if (q.type !== "number" || typeof text !== "string") return;
+      if (again(text) !== text) rhf.setValue(fieldOf(i), again(text));
+    });
+    if (untouched) initial.current = JSON.stringify(rhf.getValues());
+  });
   useEffect(() => {
     if (sendingRef.current) return;
     if (snapshot === initial.current) return;
@@ -258,7 +292,7 @@ function FormFill(p: {
       return;
     }
     if (!online) {
-      setBanner(PHOTOS_NEED_CONNECTION);
+      setBanner("photosNeedConnection");
       return;
     }
     sendingRef.current = true;
@@ -287,14 +321,14 @@ function FormFill(p: {
     sendingRef.current = false;
     if (outcome.kind === "closed") return setClosed(true);
     if (outcome.kind === "invalid") return showErrors(outcome.error);
-    setBanner(outcome.reason === "photo" ? PHOTO_UNREADABLE : SEND_FAILED);
+    setBanner(outcome.reason === "photo" ? "photoUnreadable" : "sendFailed");
   };
 
   // Send checks every question: each one that needs changing shows its
   // error, and the page scrolls to the first.
   const onSend = async () => {
     await rhf.handleSubmit(send, (errors) => {
-      setBanner(CHECK_ANSWERS);
+      setBanner("checkAnswers");
       scrollToFirst(errors);
     })();
   };
@@ -331,6 +365,7 @@ function FormFill(p: {
     <FormFillPresenter
       state={closed ? "closed" : "form"}
       formTitle={request.title}
+      coachName={request.coach.name}
       questions={questions.map((question, i) => ({
         question,
         value: values[fieldOf(i)] ?? null,
@@ -340,7 +375,7 @@ function FormFill(p: {
       answered={answeredCount(questions, values)}
       saved={saved}
       busy={busy}
-      banner={banner}
+      banner={banner ? t(BANNERS[banner]) : null}
       filled={filledRows(questions, prefill, values)}
       scrollTo={scrollTo}
       onChange={onChange}

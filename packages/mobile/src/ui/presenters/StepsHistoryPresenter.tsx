@@ -1,28 +1,20 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ScrollView } from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { HistoryChart } from "./history/HistoryChart";
 import { HistoryList } from "./history/HistoryList";
 import { HistorySummary } from "./history/HistorySummary";
 import type { HistoryScreenView } from "./history/historyViews";
-import {
-  Btn,
-  Card,
-  HeaderBar,
-  IconBtn,
-  Segmented,
-} from "@/ui/components/foundation";
+import { Btn, Card, Segmented } from "@/ui/components/foundation";
 import { EmptyState, ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { IconBack } from "@/ui/components/icons";
 import {
   HISTORY_RANGE_OPTIONS,
   HISTORY_RANGE_LAST,
   type HistoryRange,
 } from "@/domain/services/historyChart";
 import type { StepsHistoryStatus } from "@/ui/hooks/useStepsHistory";
+import { useT } from "@/ui/hooks/useT";
 
 export type StepsHistoryPresenterProps = {
   range: HistoryRange;
@@ -43,25 +35,17 @@ export type StepsHistoryPresenterProps = {
  * on 1M and weekly averages on 3M / 12M instead of a line. Pure.
  */
 export function StepsHistoryPresenter(p: StepsHistoryPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const showRange = p.status !== "permission" && p.status !== "unavailable";
 
   return (
     <View flex={1} testID="steps-history-screen">
-      <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-        <HeaderBar
-          eyebrow="ACTIVITY"
-          title="Steps"
-          large
-          leading={
-            <IconBtn
-              icon={<IconBack size={20} />}
-              tone="ghost"
-              onPress={p.onBack}
-              accessibilityLabel="Back"
-            />
-          }
-        />
+      <ScreenShell
+        template="pushed"
+        title={t("train:history.stepsTitle")}
+        onBack={p.onBack}
+      >
         {showRange ? (
           <View paddingHorizontal={16} paddingBottom={14}>
             <Segmented
@@ -74,12 +58,13 @@ export function StepsHistoryPresenter(p: StepsHistoryPresenterProps) {
           </View>
         ) : null}
         <Body {...p} bottomInset={insets.bottom} />
-      </SafeAreaView>
+      </ScreenShell>
     </View>
   );
 }
 
 function Body(p: StepsHistoryPresenterProps & { bottomInset: number }) {
+  const t = useT();
   if (p.status === "loading") {
     return (
       <View
@@ -96,7 +81,7 @@ function Body(p: StepsHistoryPresenterProps & { bottomInset: number }) {
     return (
       <View flex={1} padding={24} testID="steps-history-unavailable">
         <Text fontSize={13} color="$text2" textAlign="center">
-          {"Health data isn't available on this device."}
+          {t("train:history.healthUnavailable")}
         </Text>
       </View>
     );
@@ -111,10 +96,10 @@ function Body(p: StepsHistoryPresenterProps & { bottomInset: number }) {
         testID="steps-history-permission"
       >
         <Text fontSize={13} color="$text2" textAlign="center">
-          Connect Health to see your steps history.
+          {t("train:history.connectToSee")}
         </Text>
         <Btn onPress={p.onConnect} testID="steps-history-connect">
-          Connect Health
+          {t("train:history.connectHealth")}
         </Btn>
       </View>
     );
@@ -123,7 +108,7 @@ function Body(p: StepsHistoryPresenterProps & { bottomInset: number }) {
     return (
       <View flex={1} testID="steps-history-error">
         <ErrorState
-          message="Couldn't load your steps history."
+          message={t("train:history.stepsLoadError")}
           onRetry={p.onRetry}
         />
       </View>
@@ -164,7 +149,9 @@ function Body(p: StepsHistoryPresenterProps & { bottomInset: number }) {
                   pointerEvents="none"
                 >
                   <Text color="$text3" fontSize={12}>
-                    No steps in the last {HISTORY_RANGE_LAST[p.range]}
+                    {t("train:history.noStepsInRange", {
+                      span: HISTORY_RANGE_LAST[p.range],
+                    })}
                   </Text>
                 </View>
               ) : null}
@@ -180,8 +167,8 @@ function Body(p: StepsHistoryPresenterProps & { bottomInset: number }) {
         </>
       ) : (
         <EmptyState
-          title="No steps yet"
-          description="Health has no steps for the last 12 months."
+          title={t("train:history.noStepsTitle")}
+          description={t("train:history.noStepsBody")}
           testID="steps-history-empty"
         />
       )}

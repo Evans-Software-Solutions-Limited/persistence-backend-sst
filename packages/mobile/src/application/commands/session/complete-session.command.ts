@@ -17,8 +17,10 @@
  *       specs/milestones/M3-active-session/EXECUTION_PLAN.md § 2 Commit 8
  */
 
+import { t } from "@persistence/i18n";
 import {
   calculateSummary,
+  hasEnteredSetData,
   markLoggedSetsCompleted,
 } from "@/domain/services/sessionService";
 import type { WorkoutSession } from "@/domain/models/session";
@@ -123,7 +125,10 @@ export function finalizeSessionCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: `No active session — cannot ${status === "completed" ? "complete" : "cancel"}.`,
+      message:
+        status === "completed"
+          ? t("train:sessionErrors.complete")
+          : t("train:sessionErrors.cancel"),
     });
   }
 
@@ -133,8 +138,7 @@ export function finalizeSessionCommand(
     return fail({
       kind: "together_completion_pending",
       code: "TOGETHER_COMPLETION_PENDING",
-      message:
-        "Your Together workout is saved on this device. Result saving is not available yet.",
+      message: t("train:sessionErrors.togetherPending"),
     });
   }
 
@@ -302,7 +306,17 @@ export function finalizeSessionCommand(
   // cached above, exactly as for a recorded session; only the flush is
   // skipped. In practice this is a discarded empty Quick Workout — Complete
   // is already gated on a logged set.
-  if (isUnrecordableSessionPayload(payload)) {
+  //
+  // PER-69: the same goes for discarding a workout that was started empty and
+  // had exercises added but nothing entered: its blank set rows are no work,
+  // and a Free account at its workout limit gets a 402 for them, stranding a
+  // blocked entry. Template and coach-run discards still record as before.
+  const discardedUntouched =
+    status === "cancelled" &&
+    finalized.workoutId === null &&
+    !onBehalfClientId &&
+    !hasEnteredSetData(finalized);
+  if (isUnrecordableSessionPayload(payload) || discardedUntouched) {
     deps.storage.invalidateDashboard(deps.userId);
     return ok({ session: finalized, totalDurationSeconds: summary.duration });
   }

@@ -54,11 +54,12 @@ import {
   cloudSharingWrites,
   sharingPeople,
 } from "@/ui/presenters/togetherSharing";
+import type { OwnPerson } from "@/ui/hooks/useOwnPerson";
 import { useTogetherToast } from "@/ui/hooks/useTogetherToast";
 import { rememberCloudRoster } from "@/ui/state/togetherRosterSeen";
 import {
-  ENDED_COPY,
-  LEAVE_FAILED_COPY,
+  endedCopy,
+  leaveFailedCopy,
   TogetherLeaveSheet,
   hostEndedCopy,
   leftCopy,
@@ -66,6 +67,8 @@ import {
   unsentFor,
 } from "@/ui/presenters/TogetherLeaveSheet";
 import { TogetherToast } from "@/ui/presenters/TogetherToast";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 export function cloudSharedView(
   state: TogetherCloudState,
   accountId: string,
@@ -136,7 +139,7 @@ export function cloudSharedView(
     profiles: Object.fromEntries(
       (s?.participants ?? []).map((p) => [
         p.userId,
-        p.displayName ?? "Training partner",
+        p.displayName ?? t("together:partner"),
       ]),
     ),
     athletePlans:
@@ -203,6 +206,8 @@ export function TogetherCloudContainer(p: {
   initialHost?: "friends" | "private";
   accountId: string;
   workoutName: string;
+  /** This athlete, for their own avatar. */
+  own?: OwnPerson;
   getWorkout: () => WorkoutSession | null;
   onLocal(): void;
   onRestorePersonal?(draft: WorkoutSession): void;
@@ -212,6 +217,7 @@ export function TogetherCloudContainer(p: {
   /** The athlete's weight-display preference for partner sets (PER-98). */
   weightUnit?: WeightUnit;
 }) {
+  const t = useT();
   const rawState = useSyncExternalStore(
     (l) => p.cloud.subscribe(l),
     () => p.cloud.getSnapshot(),
@@ -224,7 +230,7 @@ export function TogetherCloudContainer(p: {
           requests: [],
           previous: {},
           pendingCount: 0,
-          error: "Account changed. Reopen Together for your own workout.",
+          error: t("together:cloud.accountChanged"),
         }
       : rawState;
   const [visible, setVisible] = useState(false),
@@ -305,9 +311,7 @@ export function TogetherCloudContainer(p: {
   const run = (
     action: () => Promise<unknown>,
     onError: (error: unknown) => void = () =>
-      showToast(
-        "Could not complete this action. Your personal workout is kept on this device.",
-      ),
+      showToast(t("together:cloud.actionFailed")),
   ) => {
     if (!isCurrent() || locked.current) return;
     const scope = generation.current;
@@ -334,9 +338,7 @@ export function TogetherCloudContainer(p: {
     const scope = generation.current;
     void action().catch(() => {
       if (scope === generation.current)
-        showToast(
-          "Could not update sharing. The switches show your last saved choices.",
-        );
+        showToast(t("together:cloud.sharingFailed"));
     });
   };
   const invitationMembers = (snapshot: TogetherCloudState["snapshot"]) =>
@@ -592,12 +594,12 @@ export function TogetherCloudContainer(p: {
   const confirmRemoval = (id: string) => {
     const dialogGeneration = generation.current;
     Alert.alert(
-      "Remove athlete?",
-      "They keep their own workout. Other athletes can continue this session.",
+      t("together:removePerson.title"),
+      t("together:removePerson.body"),
       [
-        { text: "Keep training", style: "cancel" },
+        { text: t("together:removePerson.keep"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("together:remove"),
           style: "destructive",
           onPress: () => {
             if (dialogGeneration === generation.current)
@@ -612,7 +614,9 @@ export function TogetherCloudContainer(p: {
   const people = sharingPeople(
     state.snapshot?.participants ?? [],
     p.accountId,
-    (id, seat) => partner(id)?.displayName ?? `Athlete ${seat + 1}`,
+    (id, seat) =>
+      partner(id)?.displayName ??
+      t("together:athlete.number", { number: seat + 1 }),
   );
   const sharing = useTogetherSharing(
     state.snapshot?.sharingActive && own
@@ -738,7 +742,7 @@ export function TogetherCloudContainer(p: {
         const code = error instanceof Error ? error.message : "";
         const copy =
           code === "INVALID_SCHEMA"
-            ? "Couldn’t let them in: your workout has an exercise they can’t use yet. Your workout is unchanged."
+            ? t("together:cloud.letInFailed")
             : togetherCloudErrorCopy(code);
         if (!copy || !isCurrent()) throw error;
         showToast(copy);
@@ -764,8 +768,7 @@ export function TogetherCloudContainer(p: {
     hostParticipant?.displayName ??
     (hostNameSeen.current.session === state.snapshot?.sessionId
       ? hostNameSeen.current.name
-      : undefined) ??
-    "the host";
+      : undefined);
   // Canvas row 3: after leaving, or once the host has ended it, this is an
   // ordinary solo workout with no Together chrome.
   const soloAgain =
@@ -797,7 +800,7 @@ export function TogetherCloudContainer(p: {
       s.hostId !== p.accountId &&
       leftSession.current !== s.sessionId
     )
-      showToast(hostEndedCopy(hostName));
+      showToast(hostEndedCopy(hostName ?? t("together:leave.host")));
   });
   /** Leave (guest) or End (host): stop sharing and carry on solo. */
   const leave = () => {
@@ -813,29 +816,32 @@ export function TogetherCloudContainer(p: {
       await p.cloud.stopSharing();
       if (!isCurrent()) return;
       setViewing(null);
-      showToast(host ? ENDED_COPY : leftCopy(name, logged));
+      showToast(host ? endedCopy() : leftCopy(name, logged));
     })().catch(() => {
       leftSession.current = null;
-      if (isCurrent()) showToast(LEAVE_FAILED_COPY);
+      if (isCurrent()) showToast(leaveFailedCopy());
     });
   };
   const status =
     state.phase === "reconnecting"
       ? {
-          status: "Reconnecting · your sets are kept on this device",
+          status: t("together:status.reconnecting"),
           tone: "warn" as const,
         }
       : state.snapshot && !state.snapshot.sharingActive
         ? {
-            status: "Sharing ended · continue your workout",
+            status: t("together:status.ended"),
             tone: "muted" as const,
           }
         : // "Waiting for people" only while a seat is free: a partner who
           // finished keeps their seat on the server (#522).
           members > 1 || seats >= 4
-          ? { status: `In sync · ${members} training`, tone: "live" as const }
+          ? {
+              status: t("together:status.inSync", { number: members }),
+              tone: "live" as const,
+            }
           : {
-              status: `Waiting for people · ${seats} of 4`,
+              status: t("together:status.waiting", { number: seats }),
               tone: "muted" as const,
             };
   const requestBars =
@@ -843,7 +849,8 @@ export function TogetherCloudContainer(p: {
       ? state.requests.map((r) => (
           <TogetherJoinRequestBar
             key={r.requestId}
-            name={r.displayName ?? "Someone"}
+            name={r.displayName ?? t("together:someone")}
+            avatarUrl={r.avatarUrl}
             busy={busy || (state.snapshot?.participants.length ?? 0) >= 4}
             onAdmit={() => decide(r.requestId, "approve")}
             onDeny={() => decide(r.requestId, "reject")}
@@ -865,6 +872,14 @@ export function TogetherCloudContainer(p: {
         : startFailed || (!busy && state.phase === "unavailable")
           ? "start-failed"
           : "starting";
+  /** Your own seat's avatar: this phone's profile, else what the session has. */
+  const face = (x: (typeof present)[number]) =>
+    x.userId === p.accountId
+      ? {
+          name: p.own?.name || x.displayName || "",
+          avatarUrl: p.own?.avatarUrl ?? x.avatarUrl,
+        }
+      : { name: x.displayName ?? "", avatarUrl: x.avatarUrl };
   const sheetMembers = [...present]
     .sort(
       (a, b) =>
@@ -872,11 +887,18 @@ export function TogetherCloudContainer(p: {
     )
     .map((x) => ({
       id: x.userId,
+      avatarUrl: face(x).avatarUrl,
+      ...(x.userId === p.accountId ? { avatarName: face(x).name } : {}),
       name:
         x.userId === p.accountId
-          ? "You"
+          ? t("together:you")
           : (x.displayName ??
-            `Athlete ${(state.snapshot?.participants ?? present).findIndex((y) => y.userId === x.userId) + 1}`),
+            t("together:athlete.number", {
+              number:
+                (state.snapshot?.participants ?? present).findIndex(
+                  (y) => y.userId === x.userId,
+                ) + 1,
+            })),
     }));
   const closeSheet = () => {
     generation.current++;
@@ -923,6 +945,7 @@ export function TogetherCloudContainer(p: {
           p.accountId,
           viewing,
         )}
+        avatarUrl={partner(viewing)?.avatarUrl}
         editable={
           !!partner(viewing)?.allowPartnerLogging &&
           togetherPartnerAccess(shared, viewing, p.accountId).editable
@@ -935,11 +958,17 @@ export function TogetherCloudContainer(p: {
       <TogetherWorkoutRow
         members={present.map((x) => ({
           userId: x.userId,
+          avatarUrl: face(x).avatarUrl,
           name:
             x.userId === p.accountId
-              ? "Me"
+              ? face(x).name
               : (x.displayName ??
-                `Athlete ${(state.snapshot?.participants ?? present).findIndex((y) => y.userId === x.userId) + 1}`),
+                t("together:athlete.number", {
+                  number:
+                    (state.snapshot?.participants ?? present).findIndex(
+                      (y) => y.userId === x.userId,
+                    ) + 1,
+                })),
         }))}
         toneMembers={state.snapshot.participants}
         selectedId={viewing ?? p.accountId}
@@ -966,7 +995,7 @@ export function TogetherCloudContainer(p: {
             : undefined
         }
         onSettings={() => setSharingOpen(true)}
-        endLabel={hosting ? "End" : "Leave"}
+        endLabel={hosting ? t("together:end") : t("together:leave.action")}
         onEnd={() => setLeaveOpen(true)}
       />
       {requestBars}
@@ -979,10 +1008,10 @@ export function TogetherCloudContainer(p: {
       alignItems="center"
     >
       <Text flex={1} color="$text2">
-        Train together
+        {t("together:title")}
       </Text>
       <Btn size="sm" variant="soft" onPress={() => setVisible(true)}>
-        Open
+        {t("together:open")}
       </Btn>
     </View>
   );
@@ -1032,11 +1061,14 @@ export function TogetherCloudContainer(p: {
         hostName={hostName}
         others={present
           .filter((x) => x.userId !== p.accountId)
-          .map((x, i) => x.displayName ?? `Athlete ${i + 1}`)}
+          .map(
+            (x, i) =>
+              x.displayName ?? t("together:athlete.number", { number: i + 1 }),
+          )}
         loggedSets={loggedSets(p.getWorkout())}
         unsent={unsentFor(
           partnerOutbox.unsent(),
-          (id) => partner(id)?.displayName ?? "your partner",
+          (id) => partner(id)?.displayName ?? t("together:yourPartner"),
           present.map((x) => x.userId),
         )}
         onStay={() => setLeaveOpen(false)}
@@ -1046,11 +1078,11 @@ export function TogetherCloudContainer(p: {
       <BottomSheet
         visible={visible && sheetMode !== null}
         onClose={closeSheet}
-        eyebrow="TRAIN TOGETHER"
+        eyebrow={t("together:titleCaps")}
         title={togetherOnlineSheetTitle(
           sheetMode ?? "starting",
           state.snapshot?.plan.name ?? p.workoutName,
-          hostName === "the host" ? undefined : hostName,
+          hostName,
         )}
         height={sheetMode === "host" ? "tall" : "content"}
         contentPadding={{ top: 4, bottom: 28 }}
@@ -1058,7 +1090,7 @@ export function TogetherCloudContainer(p: {
         <TogetherOnlineSheetPresenter
           mode={sheetMode ?? "starting"}
           workoutName={state.snapshot?.plan.name ?? p.workoutName}
-          hostName={hostName === "the host" ? undefined : hostName}
+          hostName={hostName}
           members={sheetMembers}
           qr={
             invitation ? (
@@ -1095,7 +1127,7 @@ export function TogetherCloudContainer(p: {
             const code = state.snapshot?.code;
             if (!code) return;
             void Clipboard.setStringAsync(code)
-              .then(() => showToast("Code copied"))
+              .then(() => showToast(t("together:invite.copied")))
               .catch(() => {});
           }}
           onShowQr={() => run(prepareInvitation)}

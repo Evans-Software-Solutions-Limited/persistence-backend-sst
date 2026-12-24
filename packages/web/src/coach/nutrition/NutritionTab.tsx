@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import type {
   CalorieAdherence,
   ClientPlanAssignment,
@@ -96,6 +97,7 @@ function PlanGlyph() {
  * own target for days without a plan; the opened plan; what they ate.
  */
 export function NutritionTab(p: NutritionTabProps) {
+  const t = useT();
   const offline = p.offlineAsOf !== null;
   const selected =
     p.assignments?.find((a) => a.id === p.selectedId) ??
@@ -106,17 +108,23 @@ export function NutritionTab(p: NutritionTabProps) {
     <>
       {offline && (
         <OfflineBanner
-          subject={`${p.clientFirst}’s nutrition`}
+          subject={t("webCoachTools:nutritionTab.subject", {
+            name: p.clientFirst,
+          })}
           asOf={p.offlineAsOf}
         />
       )}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="nut-grid">
         <div className="nut-plans">
-          <section aria-label="Meal plans" className="nut-cards">
+          <section
+            aria-label={t("webCoachTools:say.mealPlans")}
+            className="nut-cards"
+          >
             <div className="grp">
               <span className="st">
-                Meal plans{p.assignments ? ` · ${p.assignments.length}` : ""}
+                {t("webCoachTools:say.mealPlans")}
+                {p.assignments ? ` · ${p.assignments.length}` : ""}
               </span>
               <button
                 type="button"
@@ -125,15 +133,16 @@ export function NutritionTab(p: NutritionTabProps) {
                 onClick={p.onAdd}
                 disabled={offline}
               >
-                <IconPlus size={14} /> Add
+                <IconPlus size={14} /> {t("webCoachTools:nutritionTab.add")}
               </button>
             </div>
             {p.assignments === null ? (
-              <p className="sub">Loading…</p>
+              <p className="sub">{t("common:loadingEllipsis")}</p>
             ) : p.assignments.length === 0 ? (
               <p className="hint">
-                No meal plans. Add one from your library or build one for{" "}
-                {p.clientFirst}.
+                {t("webCoachTools:nutritionTab.noPlans", {
+                  name: p.clientFirst,
+                })}
               </p>
             ) : (
               p.assignments.map((a) => {
@@ -155,7 +164,9 @@ export function NutritionTab(p: NutritionTabProps) {
                     <span className="mono nut-card-t">
                       {a.targets
                         ? targetLine(a.targets)
-                        : `No targets of its own · ${p.clientFirst}’s own`}
+                        : t("webCoachTools:nutritionTab.noOwnTargets", {
+                            name: p.clientFirst,
+                          })}
                     </span>
                     <span className="s">{plannedLine(a.plan)}</span>
                     <span className={TONE[st.tone]}>{st.text}</span>
@@ -166,11 +177,11 @@ export function NutritionTab(p: NutritionTabProps) {
           </section>
 
           <section
-            aria-label="Days without a plan"
+            aria-label={t("webCoachTools:nutritionTab.daysWithout")}
             className="nut-card nut-own"
           >
             <span className="nut-card-h">
-              <b>Days without a plan</b>
+              <b>{t("webCoachTools:nutritionTab.daysWithout")}</b>
               {p.onEditOwnTarget && (
                 <button
                   type="button"
@@ -179,7 +190,7 @@ export function NutritionTab(p: NutritionTabProps) {
                   onClick={p.onEditOwnTarget}
                   disabled={offline}
                 >
-                  Edit
+                  {t("webCoachTools:nutritionTab.edit")}
                 </button>
               )}
             </span>
@@ -197,8 +208,9 @@ export function NutritionTab(p: NutritionTabProps) {
               </>
             ) : (
               <span className="s">
-                {p.clientFirst} has no calorie target yet. Plans show what’s
-                planned until there is one.
+                {t("webCoachTools:nutritionTab.noCalorieTarget", {
+                  name: p.clientFirst,
+                })}
               </span>
             )}
           </section>
@@ -209,11 +221,16 @@ export function NutritionTab(p: NutritionTabProps) {
             onClick={p.onShareRecipe}
             disabled={offline}
           >
-            Share a recipe with {p.clientFirst}
+            {t("webCoachTools:nutritionTab.shareRecipe", {
+              name: p.clientFirst,
+            })}
           </button>
         </div>
 
-        <aside className="nut-plan" aria-label="Meal plan">
+        <aside
+          className="nut-plan"
+          aria-label={t("webCoachTools:say.mealPlan")}
+        >
           {selected ? (
             <PlanPanel
               plan={selected.plan}
@@ -230,7 +247,7 @@ export function NutritionTab(p: NutritionTabProps) {
               offline={offline}
             />
           ) : (
-            <p className="hint">Pick a plan to see its meals.</p>
+            <p className="hint">{t("webCoachTools:nutritionTab.pickPlan")}</p>
           )}
         </aside>
 
@@ -244,8 +261,13 @@ export function NutritionTab(p: NutritionTabProps) {
               planMeals={planMealsWeek(p.assignments ?? [])}
             />
           ) : p.calories ? (
-            <section aria-label="Adherence" className="sec-block">
-              <span className="st">Calories · last 7 days</span>
+            <section
+              aria-label={t("webCoachTools:nutritionTab.adherence")}
+              className="sec-block"
+            >
+              <span className="st">
+                {t("webCoachTools:nutritionTab.caloriesWeek")}
+              </span>
               <p style={{ margin: "6px 0 0" }}>{p.calories}</p>
             </section>
           ) : null}
@@ -262,9 +284,13 @@ export function NutritionTab(p: NutritionTabProps) {
               onClick={() => p.onEditPlan(p.menuFor!.plan.id)}
             >
               <span className="tx">
-                <span className="n">Edit plan</span>
+                <span className="n">
+                  {t("webCoachTools:nutritionTab.editPlan")}
+                </span>
                 <span className="s">
-                  Changes reach {p.clientFirst} automatically
+                  {t("webCoachTools:nutritionTab.changesReach", {
+                    name: p.clientFirst,
+                  })}
                 </span>
               </span>
             </button>
@@ -275,9 +301,13 @@ export function NutritionTab(p: NutritionTabProps) {
               onClick={() => p.onChangeNote(p.menuFor!.id)}
             >
               <span className="tx">
-                <span className="n">Change the note</span>
+                <span className="n">
+                  {t("webCoachTools:nutritionTab.changeNote")}
+                </span>
                 <span className="s">
-                  What {p.clientFirst} reads with the plan
+                  {t("webCoachTools:nutritionTab.whatReads", {
+                    name: p.clientFirst,
+                  })}
                 </span>
               </span>
             </button>
@@ -289,7 +319,9 @@ export function NutritionTab(p: NutritionTabProps) {
             >
               <span className="tx">
                 <span className="n" style={{ color: "#f87171" }}>
-                  Remove from {p.clientFirst}
+                  {t("webCoachTools:nutritionTab.removeFrom", {
+                    name: p.clientFirst,
+                  })}
                 </span>
               </span>
             </button>
@@ -298,7 +330,7 @@ export function NutritionTab(p: NutritionTabProps) {
               className="btn ghost sm"
               onClick={() => p.onMenu(null)}
             >
-              Cancel
+              {t("common:cancel")}
             </button>
           </div>
         </Dialog>
@@ -306,12 +338,15 @@ export function NutritionTab(p: NutritionTabProps) {
 
       {p.confirmRemove && (
         <Dialog
-          title={`Remove ${p.confirmRemove.plan.name}?`}
+          title={t("webCoachTools:nutritionTab.removeTitle", {
+            plan: p.confirmRemove.plan.name,
+          })}
           onClose={p.onCancelRemove}
         >
           <p className="sub">
-            {p.clientFirst} stops seeing it in their plans. Food they have
-            already logged stays in their diary. It stays in your library.
+            {t("webCoachTools:nutritionTab.removeBody", {
+              name: p.clientFirst,
+            })}
           </p>
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
             <button
@@ -319,7 +354,7 @@ export function NutritionTab(p: NutritionTabProps) {
               className="btn ghost sm"
               onClick={p.onCancelRemove}
             >
-              Cancel
+              {t("common:cancel")}
             </button>
             <button
               type="button"
@@ -327,7 +362,9 @@ export function NutritionTab(p: NutritionTabProps) {
               disabled={p.removing}
               onClick={p.onConfirmRemove}
             >
-              {p.removing ? "Removing…" : "Remove"}
+              {p.removing
+                ? t("webCoachTools:nutritionTab.removing")
+                : t("webCoachTools:nutritionTab.remove")}
             </button>
           </div>
         </Dialog>
@@ -361,6 +398,7 @@ export function PlanPanel({
   /** Absent with an older server, which has no per-plan targets. */
   onEditTargets?: () => void;
 }) {
+  const t = useT();
   const against = planTarget(targets, target);
   const view = planVsTarget(plan.totals, against);
   const meals = [...plan.meals].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -368,7 +406,7 @@ export function PlanPanel({
     <div style={{ display: "grid", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <span className="eb">Meal plan</span>
+          <span className="eb">{t("webCoachTools:say.mealPlan")}</span>
           <h2 className="h2" style={{ fontSize: 20 }}>
             {plan.name}
           </h2>
@@ -379,13 +417,15 @@ export function PlanPanel({
           onClick={onEdit}
           disabled={offline}
         >
-          Edit plan
+          {t("webCoachTools:nutritionTab.editPlan")}
         </button>
         {onOptions && (
           <button
             type="button"
             className="ibtn"
-            aria-label={`${plan.name} options`}
+            aria-label={t("webCoachTools:nutritionTab.options", {
+              plan: plan.name,
+            })}
             onClick={onOptions}
           >
             ⋯
@@ -395,10 +435,12 @@ export function PlanPanel({
       <div className="grp">
         <span className="st">
           {targets
-            ? "Targets for this plan"
+            ? t("webCoachTools:nutritionTab.targetsForPlan")
             : target
-              ? `Against ${clientFirst}’s own target`
-              : "Planned"}
+              ? t("webCoachTools:nutritionTab.againstOwn", {
+                  name: clientFirst,
+                })
+              : t("webCoachTools:mealPlans.plannedLabel")}
         </span>
         {onEditTargets && (
           <button
@@ -408,19 +450,24 @@ export function PlanPanel({
             onClick={onEditTargets}
             disabled={offline}
           >
-            {targets ? "Edit targets" : "Set targets"}
+            {targets
+              ? t("webCoachTools:nutritionTab.editTargets")
+              : t("webCoachTools:nutritionTab.setTargets")}
           </button>
         )}
       </div>
       <PlanWheel view={view} size={132} stacked />
-      <span className="st">Meals · {meals.length}</span>
+      <span className="st">
+        {t("webCoachTools:nutritionTab.meals", { number: meals.length })}
+      </span>
       <div className="nut-meals">
         {meals.map((m) => (
           <div key={m.id} className="nut-meal">
             <div className="tx">
               <span className="eb">{m.name}</span>
               <span className="n">
-                {m.items.map((i) => i.name).join(" · ") || "Nothing yet"}
+                {m.items.map((i) => i.name).join(" · ") ||
+                  t("webCoachTools:nutritionTab.nothingYet")}
               </span>
             </div>
             <span className="mono">{kcalText(m.totals.kcal)}</span>

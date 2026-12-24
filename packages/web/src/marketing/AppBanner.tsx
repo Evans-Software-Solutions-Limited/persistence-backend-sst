@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { downloadSectionPath } from "./campaign";
@@ -41,6 +42,7 @@ function persistDismissed(): void {
  * Dismissal persists in localStorage so closing it sticks across visits.
  */
 export function AppBanner() {
+  const t = useT();
   const { pathname } = useLocation();
   const [dismissed, setDismissed] = useState<boolean>(() => readDismissed());
 
@@ -55,7 +57,7 @@ export function AppBanner() {
     <div
       className="mkt-app-banner"
       role="region"
-      aria-label="Get the Persistence app"
+      aria-label={t("marketing:app.getPersistence")}
     >
       <img
         className="mkt-app-banner-icon"
@@ -64,18 +66,16 @@ export function AppBanner() {
         aria-hidden="true"
       />
       <div className="mkt-app-banner-text">
-        <span className="mkt-app-banner-name">Persistence</span>
-        <span className="mkt-app-banner-copy">
-          Coach &amp; Train — now on iPhone and Android
-        </span>
+        <span className="mkt-app-banner-name">{t("marketing:app.name")}</span>
+        <span className="mkt-app-banner-copy">{t("marketing:app.banner")}</span>
       </div>
       <Link to={downloadSectionPath(pathname)} className="mkt-app-banner-cta">
-        Get
+        {t("marketing:app.get")}
       </Link>
       <button
         type="button"
         className="mkt-app-banner-close"
-        aria-label="Dismiss"
+        aria-label={t("marketing:app.dismiss")}
         onClick={dismiss}
       >
         ×

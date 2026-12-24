@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { coachFetch } from "../api/coachApi";
+import { withLang } from "../lib/nameLanguage";
 import type {
   FeedPage,
   NotificationSettings,
@@ -25,7 +26,9 @@ const send = (method: string, body: unknown) => ({
 
 export const notificationsApi = {
   feed: () =>
-    coachFetch<FeedPage>(`/trainers/me/notifications?limit=${FEED_LIMIT}`),
+    coachFetch<FeedPage>(
+      withLang(`/trainers/me/notifications?limit=${FEED_LIMIT}`),
+    ),
 
   markRead: async (ids: string[] | "all") =>
     (

@@ -12,6 +12,7 @@ import {
   makeSchedule,
   setupCoachForms,
 } from "./coachFormsTestKit";
+import { settle } from "../../../../__tests__/settle";
 
 const mockPush = jest.fn();
 const mockParams: { segment?: string } = {};
@@ -70,6 +71,14 @@ beforeEach(() => {
   );
 });
 
+/** The open section's tab, in the strip under the "Library" header. */
+const selectedSection = (view: {
+  getAllByRole: (
+    role: "tab",
+    o: object,
+  ) => { props: Record<string, unknown> }[];
+}) => view.getAllByRole("tab", { selected: true })[0]!.props.accessibilityLabel;
+
 describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
   it("opens on Forms and groups the cached library offline, with N/M counts", async () => {
     const h = setupCoachForms({ online: false });
@@ -101,9 +110,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
     });
     h.api.shouldFail = true;
     const view = h.render(<CoachLibraryContainer />);
-    expect(view.getByTestId("coach-library-title").props.children).toBe(
-      "Forms",
-    );
+    expect(selectedSection(view)).toBe("Forms");
     expect(view.getByText("Starter forms · when they join")).toBeTruthy();
     expect(view.getByText("Repeating")).toBeTruthy();
     expect(view.getByText("Not sent yet")).toBeTruthy();
@@ -156,7 +163,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
     });
   });
 
-  it("Programmes and Exercises are tabs, with no embedded hub (PER-198); Meals is the meal-plan library (PER-135); Resources is live (PER-143)", () => {
+  it("Programmes and Exercises are tabs, with no embedded hub (PER-198); Meals is the meal-plan library (PER-135); Resources is live (PER-143)", async () => {
     const h = setupCoachForms();
     const view = h.render(<CoachLibraryContainer />);
     fireEvent.press(view.getByTestId("coach-library-segment-programmes"));
@@ -170,9 +177,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
 
     fireEvent.press(view.getByTestId("coach-library-segment-exercises"));
     expect(view.getByTestId("exercises-list")).toBeTruthy();
-    expect(view.getByTestId("coach-library-title").props.children).toBe(
-      "Exercises",
-    );
+    expect(selectedSection(view)).toBe("Exercises");
     fireEvent.press(view.getByTestId("coach-library-new-exercise"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/exercises/create");
 
@@ -180,6 +185,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
     expect(view.getByTestId("meal-plans-library")).toBeTruthy();
     fireEvent.press(view.getByTestId("coach-library-segment-resources"));
     expect(view.getByTestId("resources-library")).toBeTruthy();
+    await settle();
   });
 
   describe("Workouts (PER-215)", () => {
@@ -210,9 +216,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
       ]);
       h.api.shouldFail = true;
       const view = h.render(<CoachLibraryContainer />);
-      expect(view.getByTestId("coach-library-title").props.children).toBe(
-        "Workouts",
-      );
+      expect(selectedSection(view)).toBe("Workouts");
       expect(
         view.queryByTestId("coach-library-placeholder-workouts"),
       ).toBeNull();
@@ -317,14 +321,13 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
     });
   });
 
-  it("?segment= (the old Programs tab's redirect) picks the segment", () => {
+  it("?segment= (the old Programs tab's redirect) picks the segment", async () => {
     const h = setupCoachForms();
     mockParams.segment = "programmes";
     const view = h.render(<CoachLibraryContainer />);
     expect(view.getByTestId("programmes-list")).toBeTruthy();
-    expect(view.getByTestId("coach-library-title").props.children).toBe(
-      "Programmes",
-    );
+    expect(selectedSection(view)).toBe("Programmes");
+    await settle();
   });
 
   describe("library-wide search (PER-198, C5c)", () => {
@@ -455,6 +458,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
       expect(view.getByTestId("resources-library")).toBeTruthy();
       expect(view.getByText("Upper warm-up")).toBeTruthy();
       expect(view.queryByText("Shopping list")).toBeNull();
+      await settle();
     });
 
     it("says when nothing matches", async () => {
@@ -550,6 +554,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
       expect(view.getByTestId("resources-library")).toBeTruthy();
       expect(view.getByText("Upper warm-up")).toBeTruthy();
       expect(view.getByText("Shopping list")).toBeTruthy();
+      await settle();
     });
 
     it("refreshes from the server once the coach searches, and the results follow", async () => {

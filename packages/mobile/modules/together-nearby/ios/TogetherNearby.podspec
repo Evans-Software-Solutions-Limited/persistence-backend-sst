@@ -6,7 +6,7 @@ Pod::Spec.new do |s|
   s.license = { :type => 'MIT' }
   s.author = 'Evans Software Solutions Limited'
   s.homepage = 'https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst'
-  s.platforms = { :ios => '15.1' }
+  s.platforms = { :ios => '16.4' }
   s.source = { :git => s.homepage }
   s.static_framework = true
   s.dependency 'ExpoModulesCore'

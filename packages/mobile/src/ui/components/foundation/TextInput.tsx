@@ -6,6 +6,7 @@ import { forwardRef } from "react";
 import {
   TextInput as RNTextInput,
   type TextInputProps as RNTextInputProps,
+  type TextInputInstance,
 } from "react-native";
 
 /**
@@ -24,10 +25,10 @@ import {
  * to be made where the input renders, not where it is imported.
  */
 export type TextInputProps = RNTextInputProps;
-/** The ref type, so `useRef<TextInput>(null)` keeps working after the swap. */
+/** The ref type, so `useRef<TextInputInstance>(null)` keeps working after the swap. */
 export type TextInput = RNTextInput;
 
-export const TextInput = forwardRef<RNTextInput, TextInputProps>(
+export const TextInput = forwardRef<TextInputInstance, TextInputProps>(
   function TextInput(props, ref) {
     // `true` = unsafe read: null outside a sheet instead of throwing.
     const sheet = useBottomSheetInternal(true);

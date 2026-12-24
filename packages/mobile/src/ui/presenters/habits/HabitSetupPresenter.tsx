@@ -1,4 +1,4 @@
-import { ScrollView } from "react-native";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import {
   clearFooter,
   KeyboardAwareScroll,
@@ -17,6 +17,7 @@ import {
 import type { VolumeUnit } from "@/shared/utils";
 import { HabitCardPresenter } from "./HabitCardPresenter";
 import { StreakSectionPresenter } from "./StreakSectionPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <HabitSetupPresenter> — the one-page habit setup screen (18-habit-setup,
@@ -81,9 +82,6 @@ export type HabitSetupPresenterProps = {
   testID?: string;
 };
 
-const DEFAULT_INTRO =
-  "Set each target and how often you'll hit it. Your streak counts them all.";
-
 export function HabitSetupPresenter({
   configs,
   streak,
@@ -98,7 +96,7 @@ export function HabitSetupPresenter({
   saving,
   justSaved = false,
   deferredChangesPending = false,
-  title = "Your habits",
+  title: titleProp,
   intro,
   coachSubtitle,
   onBack,
@@ -112,194 +110,228 @@ export function HabitSetupPresenter({
   onSkip,
   testID = "habit-setup",
 }: HabitSetupPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
+  const title = titleProp ?? t("train:habits.setup.yours");
+
+  /* The sticky Save footer rides the keyboard with the cards (a
+        stepper's typed value must not hide behind the keyboard or Save). */
+  const body = (
+    <KeyboardAvoider style={{ flex: 1 }} testID={`${testID}-keyboard`}>
+      <KeyboardAwareScroll
+        bottomOffset={clearFooter(76 + insets.bottom + (justSaved ? 24 : 0))}
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: onboarding ? 2 : 14,
+          // Extra bottom room so the last card clears the sticky Save footer.
+          paddingBottom: 88,
+          gap: 14,
+        }}
+      >
+        {onboarding ? null : (
+          <Text
+            fontFamily="$body"
+            fontSize={13}
+            lineHeight={19}
+            color="$text3"
+            testID={`${testID}-intro`}
+          >
+            {intro ?? t("train:habits.setup.intro")}
+          </Text>
+        )}
+
+        {coachSubtitle ? (
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            color="$accentTrainer"
+            testID={`${testID}-coach-subtitle`}
+          >
+            {coachSubtitle}
+          </Text>
+        ) : null}
+
+        {deferredChangesPending ? (
+          <View
+            flexDirection="row"
+            gap={10}
+            paddingVertical={13}
+            paddingHorizontal={14}
+            backgroundColor="$surface"
+            borderWidth={1}
+            borderColor="$border"
+            borderRadius={14}
+            testID={`${testID}-deferred-banner`}
+          >
+            <View style={{ flexShrink: 0, marginTop: 1 }}>
+              <IconInfo size={15} color="#5A5A66" />
+            </View>
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              color="$text2"
+              lineHeight={17}
+              flex={1}
+            >
+              {t("train:habits.setup.takeEffect")}{" "}
+              <Text
+                fontFamily="$body"
+                fontSize={12}
+                color="$text"
+                lineHeight={17}
+              >
+                {t("train:habits.setup.nextMonday")}
+              </Text>
+              {t("train:habits.setup.deferred")}
+            </Text>
+          </View>
+        ) : null}
+
+        {onboarding ? null : (
+          <StreakSectionPresenter
+            streak={streak}
+            longest={longest}
+            freezeTokens={freezeTokens}
+            atRisk={atRisk}
+            skipped={skipped}
+            onSpendFreeze={onSpendFreeze}
+          />
+        )}
+
+        {HABIT_ORDER.map((category) => (
+          <HabitCardPresenter
+            key={category}
+            config={configs[category]}
+            onToggle={(next) => onToggle(category, next)}
+            onTargetChange={(next) => onTargetChange(category, next)}
+            onFreqChange={(next) => onFreqChange(category, next)}
+            onLeniencyChange={(next) => onLeniencyChange(category, next)}
+            onAdjustNutrition={onAdjustNutrition}
+            isCoach={isCoach}
+            volumeUnit={volumeUnit}
+            testID={`${testID}-card-${category}`}
+          />
+        ))}
+
+        {onboarding ? null : (
+          /* Footer note — holidays live on Home (locked decision 11). */
+          <View
+            flexDirection="row"
+            gap={10}
+            paddingVertical={13}
+            paddingHorizontal={14}
+            marginTop={2}
+            backgroundColor="$surface"
+            borderWidth={1}
+            borderColor="$border"
+            borderRadius={14}
+            testID={`${testID}-footer`}
+          >
+            <View style={{ flexShrink: 0, marginTop: 1 }}>
+              {/* --text-4 neutral in the prototype. */}
+              <IconInfo size={15} color="#5A5A66" />
+            </View>
+            <Text
+              fontFamily="$body"
+              fontSize={11.5}
+              color="$text3"
+              lineHeight={17}
+              flex={1}
+            >
+              {t("train:habits.setup.away")}{" "}
+              <Text fontFamily="$body" fontSize={11.5} color="$text2">
+                {t("train:habits.setup.home")}
+              </Text>{" "}
+              {t("train:habits.setup.awayRest")}
+            </Text>
+          </View>
+        )}
+      </KeyboardAwareScroll>
+
+      {/* Sticky Save footer — pinned above the bottom safe-area inset so it's
+          always visible while the cards scroll. Disabled until the draft is
+          dirty; shows "Saving…" while a commit is in flight. */}
+      <View
+        paddingHorizontal={onboarding ? 20 : 16}
+        paddingTop={12}
+        paddingBottom={insets.bottom + 12}
+        backgroundColor="$bg"
+        borderTopWidth={1}
+        borderColor="$border"
+        testID={`${testID}-save-footer`}
+      >
+        {justSaved ? (
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            color="$success"
+            textAlign="center"
+            marginBottom={8}
+            testID={`${testID}-saved`}
+          >
+            {t("train:habits.setup.saved")}
+          </Text>
+        ) : null}
+        <Btn
+          variant="filled"
+          tone={isCoach ? "trainer" : "primary"}
+          size="lg"
+          full
+          onPress={onSave}
+          disabled={!canSave}
+          testID={`${testID}-save`}
+        >
+          {saving
+            ? t("train:habits.setup.saving")
+            : onboarding
+              ? t("train:habits.setup.continue")
+              : t("train:habits.setup.save")}
+        </Btn>
+      </View>
+    </KeyboardAvoider>
+  );
+
+  if (!onboarding) {
+    return (
+      <ScreenShell
+        template="pushed"
+        title={title}
+        onBack={onBack}
+        backTestID={`${testID}-back`}
+        testID={testID}
+      >
+        {body}
+      </ScreenShell>
+    );
+  }
 
   return (
     <View flex={1} paddingTop={insets.top} testID={testID}>
       <HeaderBar
         large
-        eyebrow={onboarding ? "Step 3 of 5" : "HABIT SETUP"}
+        eyebrow={t("train:habits.setup.step")}
         title={title}
-        sub={intro ?? DEFAULT_INTRO}
+        sub={intro ?? t("train:habits.setup.intro")}
         leading={
           <IconBtn
             icon={<IconBack size={18} />}
             tone="ghost"
             onPress={onBack}
-            accessibilityLabel="Back"
+            accessibilityLabel={t("back")}
             testID={`${testID}-back`}
           />
         }
         trailing={
           onSkip ? (
             <Btn variant="ghost" tone="primary" size="md" onPress={onSkip}>
-              Skip
+              {t("train:habits.setup.skip")}
             </Btn>
           ) : undefined
         }
       />
 
-      {/* The sticky Save footer rides the keyboard with the cards (a
-          stepper's typed value must not hide behind the keyboard or Save). */}
-      <KeyboardAvoider style={{ flex: 1 }} testID={`${testID}-keyboard`}>
-        <KeyboardAwareScroll
-          bottomOffset={clearFooter(76 + insets.bottom + (justSaved ? 24 : 0))}
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            paddingHorizontal: 16,
-            paddingTop: 2,
-            // Extra bottom room so the last card clears the sticky Save footer.
-            paddingBottom: 88,
-            gap: 14,
-          }}
-        >
-          {coachSubtitle ? (
-            <Text
-              fontFamily="$body"
-              fontSize={12}
-              color="$accentTrainer"
-              testID={`${testID}-coach-subtitle`}
-            >
-              {coachSubtitle}
-            </Text>
-          ) : null}
-
-          {deferredChangesPending ? (
-            <View
-              flexDirection="row"
-              gap={10}
-              paddingVertical={13}
-              paddingHorizontal={14}
-              backgroundColor="$surface"
-              borderWidth={1}
-              borderColor="$border"
-              borderRadius={14}
-              testID={`${testID}-deferred-banner`}
-            >
-              <View style={{ flexShrink: 0, marginTop: 1 }}>
-                <IconInfo size={15} color="#5A5A66" />
-              </View>
-              <Text
-                fontFamily="$body"
-                fontSize={12}
-                color="$text2"
-                lineHeight={17}
-                flex={1}
-              >
-                Changes take effect{" "}
-                <Text
-                  fontFamily="$body"
-                  fontSize={12}
-                  color="$text"
-                  lineHeight={17}
-                >
-                  next Monday
-                </Text>
-                . Habits you&rsquo;ve turned off still count this week, then
-                drop off — this keeps your streak fair.
-              </Text>
-            </View>
-          ) : null}
-
-          {onboarding ? null : (
-            <StreakSectionPresenter
-              streak={streak}
-              longest={longest}
-              freezeTokens={freezeTokens}
-              atRisk={atRisk}
-              skipped={skipped}
-              onSpendFreeze={onSpendFreeze}
-            />
-          )}
-
-          {HABIT_ORDER.map((category) => (
-            <HabitCardPresenter
-              key={category}
-              config={configs[category]}
-              onToggle={(next) => onToggle(category, next)}
-              onTargetChange={(next) => onTargetChange(category, next)}
-              onFreqChange={(next) => onFreqChange(category, next)}
-              onLeniencyChange={(next) => onLeniencyChange(category, next)}
-              onAdjustNutrition={onAdjustNutrition}
-              isCoach={isCoach}
-              volumeUnit={volumeUnit}
-              testID={`${testID}-card-${category}`}
-            />
-          ))}
-
-          {onboarding ? null : (
-            /* Footer note — holidays live on Home (locked decision 11). */
-            <View
-              flexDirection="row"
-              gap={10}
-              paddingVertical={13}
-              paddingHorizontal={14}
-              marginTop={2}
-              backgroundColor="$surface"
-              borderWidth={1}
-              borderColor="$border"
-              borderRadius={14}
-              testID={`${testID}-footer`}
-            >
-              <View style={{ flexShrink: 0, marginTop: 1 }}>
-                {/* --text-4 neutral in the prototype. */}
-                <IconInfo size={15} color="#5A5A66" />
-              </View>
-              <Text
-                fontFamily="$body"
-                fontSize={11.5}
-                color="$text3"
-                lineHeight={17}
-                flex={1}
-              >
-                Going away? Schedule a break from{" "}
-                <Text fontFamily="$body" fontSize={11.5} color="$text2">
-                  Home
-                </Text>{" "}
-                — your streak pauses for the dates you&rsquo;re gone, pro-rated
-                around the habits due that week.
-              </Text>
-            </View>
-          )}
-        </KeyboardAwareScroll>
-
-        {/* Sticky Save footer — pinned above the bottom safe-area inset so it's
-          always visible while the cards scroll. Disabled until the draft is
-          dirty; shows "Saving…" while a commit is in flight. */}
-        <View
-          paddingHorizontal={onboarding ? 20 : 16}
-          paddingTop={12}
-          paddingBottom={insets.bottom + 12}
-          backgroundColor="$bg"
-          borderTopWidth={1}
-          borderColor="$border"
-          testID={`${testID}-save-footer`}
-        >
-          {justSaved ? (
-            <Text
-              fontFamily="$body"
-              fontSize={12}
-              color="$success"
-              textAlign="center"
-              marginBottom={8}
-              testID={`${testID}-saved`}
-            >
-              Saved
-            </Text>
-          ) : null}
-          <Btn
-            variant="filled"
-            tone={isCoach ? "trainer" : "primary"}
-            size="lg"
-            full
-            onPress={onSave}
-            disabled={!canSave}
-            testID={`${testID}-save`}
-          >
-            {saving ? "Saving…" : onboarding ? "Continue" : "Save"}
-          </Btn>
-        </View>
-      </KeyboardAvoider>
+      {body}
     </View>
   );
 }

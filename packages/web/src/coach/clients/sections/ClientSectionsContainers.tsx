@@ -1,4 +1,5 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../../api/coachApi";
 import type { RosterClient } from "../../api/types";
 import {
@@ -101,6 +102,13 @@ function useClientDetail(clientId: string) {
   });
 }
 
+/** The linked tabs' names. The tab itself is what `tabHref` is asked for. */
+const TAB_KEY = {
+  Body: "webCoach:say.body",
+  Habits: "webCoach:say.habits",
+  Notes: "webCoach:say.notes",
+} as const satisfies Partial<Record<ClientTab, string>>;
+
 /** C3 Overview with the sections this ticket fills. */
 export function ClientOverviewContainer({
   client,
@@ -119,6 +127,7 @@ export function ClientOverviewContainer({
   /** PER-203: the Programmes card's Assign (the header's flow). */
   onAssign?: () => void;
 }) {
+  const t = useT();
   const coachApi = useCoachApi();
   const api = useSectionsApi();
   const photosApi = usePhotosApi();
@@ -136,9 +145,9 @@ export function ClientOverviewContainer({
   const nutritionOff = features?.nutrition === false;
   const caloriesOff = clientSettings?.trackCalories === false;
 
-  const linkTo = (tabName: ClientTab): SectionLink | undefined => {
+  const linkTo = (tabName: keyof typeof TAB_KEY): SectionLink | undefined => {
     const to = tabHref(tabName);
-    return to ? { label: tabName, to } : undefined;
+    return to ? { label: t(TAB_KEY[tabName]), to } : undefined;
   };
   const programmes = useClientProgrammes(client.id);
 
@@ -222,7 +231,7 @@ export function ClientOverviewContainer({
           <OverviewTrainingSection
             state={stateOf(week, online)}
             clientFirst={clientFirst}
-            link={{ label: "Training", to: tab("training") }}
+            link={{ label: t("webCoach:say.training"), to: tab("training") }}
             map={slots?.muscles}
           />
         ),
@@ -261,7 +270,10 @@ export function ClientOverviewContainer({
             }
             plans={stateOf(mealPlans, online)}
             clientFirst={clientFirst}
-            link={{ label: "Nutrition", to: tab("nutrition") }}
+            link={{
+              label: t("webCoach:say.nutrition"),
+              to: tab("nutrition"),
+            }}
             settingsHref={settingsHref}
           />
         ),
@@ -289,7 +301,10 @@ export function ClientOverviewContainer({
               select: (page) => page.data,
             })}
             clientFirst={clientFirst}
-            link={{ label: "Check-ins", to: tab("check-ins") }}
+            link={{
+              label: t("webCoach:say.checkIns"),
+              to: tab("check-ins"),
+            }}
             settingsHref={settingsHref}
           />
         ),
@@ -303,7 +318,7 @@ export function ClientOverviewContainer({
               photoDenial && photoDenial !== "photos_off" ? photoDenial : null
             }
             clientFirst={clientFirst}
-            link={{ label: "Compare", to: tab("photos") }}
+            link={{ label: t("webCoach:overview.compare"), to: tab("photos") }}
             settingsHref={settingsHref}
           />
         ),

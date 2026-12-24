@@ -1,5 +1,8 @@
+import { t } from "@persistence/i18n";
 import type { Food, NutritionEntry } from "@/domain/models/nutrition";
 import { foodOwnServing, isPer100Unit } from "./nutrition.service";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { displayLocale, fixedNumber, plainNumber } from "@/shared/utils/locale";
 
 /**
  * The N3 food view (PER-173): one view for every food (Brad, 26 Oct), opened
@@ -132,6 +135,7 @@ export function entryBasis(
   >,
 ): FoodBasis {
   const n = entry.servings > 0 ? entry.servings : 1;
+  const portion = t("fuel:count.portions", { count: 1, number: "1" });
   return {
     perServing: scale(
       {
@@ -145,8 +149,8 @@ export function entryBasis(
     options: [
       {
         key: "own",
-        label: "1 portion",
-        chipLabel: "1 portion",
+        label: portion,
+        chipLabel: portion,
         servings: 1,
         grams: null,
       },
@@ -215,15 +219,13 @@ export function initialPortion(
 
 /** The typed amount as a number: "1,25" → 1.25; empty or not a number → null. */
 export function parseAmount(text: string): number | null {
-  const t = text.trim().replace(",", ".");
-  if (t === "" || !/^\d*\.?\d*$/.test(t) || t === ".") return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
+  const n = parseTypedNumber(text);
+  return n !== null && n >= 0 ? n : null;
 }
 
 /** An amount as the field shows it: 1 → "1", 1.25 → "1.25". */
 export function formatAmount(n: number): string {
-  return String(Math.round(n * 100) / 100);
+  return plainNumber(Math.round(n * 100) / 100);
 }
 
 /** The ½–2 chips (canvas N2c): multiples of the food's own serving. */
@@ -237,12 +239,14 @@ export const PORTION_CHIPS: readonly { value: number; label: string }[] = [
 
 /** Grams for the facts and macros: 46 → "46", 1.24 → "1.2". */
 export function formatGrams(n: number): string {
-  return n >= 10 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toFixed(1);
+  return n >= 10
+    ? String(Math.round(n))
+    : fixedNumber(Math.round(n * 10) / 10, 1);
 }
 
 /** "= 106 g" readout and "for 106 g" eyebrow amount. */
 export function formatWeight(n: number): string {
-  return Math.round(n).toLocaleString("en-GB");
+  return Math.round(n).toLocaleString(displayLocale("en-GB"));
 }
 
 export type FoodSourceKind =
@@ -271,19 +275,39 @@ export function foodSourceLine(args: {
       : src === "usda"
         ? "USDA"
         : src === "user"
-          ? "your foods"
-          : "the food database";
-  if (scanned) return { kind: "scanned", text: `Scanned · ${named}` };
-  if (food) {
-    if (src === "user") return { kind: "custom", text: "Added by you" };
-    return { kind: "database", text: `From ${named}` };
+          ? t("fuel:food.source.yourFoods")
+          : t("fuel:food.source.database");
+  if (scanned) {
+    return {
+      kind: "scanned",
+      text: t("fuel:food.source.scanned", { source: named }),
+    };
   }
-  if (entry?.recipeId) return { kind: "recipe", text: "Your recipe" };
-  if (entry?.mealId) return { kind: "meal", text: "Saved meal" };
-  if (entry?.aiEstimated) return { kind: "estimate", text: "AI estimate" };
-  if (entry?.foodId)
-    return { kind: "database", text: "From the food database" };
-  return { kind: "quick", text: "Quick log" };
+  const fromDatabase = () => ({
+    kind: "database" as const,
+    text: t("fuel:food.source.fromDatabase"),
+  });
+  if (food) {
+    if (src === "user") {
+      return { kind: "custom", text: t("fuel:food.source.addedByYou") };
+    }
+    if (src !== "openfoodfacts" && src !== "usda") return fromDatabase();
+    return {
+      kind: "database",
+      text: t("fuel:food.source.from", { source: named }),
+    };
+  }
+  if (entry?.recipeId) {
+    return { kind: "recipe", text: t("fuel:food.source.recipe") };
+  }
+  if (entry?.mealId) {
+    return { kind: "meal", text: t("fuel:food.source.meal") };
+  }
+  if (entry?.aiEstimated) {
+    return { kind: "estimate", text: t("fuel:food.source.estimate") };
+  }
+  if (entry?.foodId) return fromDatabase();
+  return { kind: "quick", text: t("fuel:food.source.quick") };
 }
 
 /**

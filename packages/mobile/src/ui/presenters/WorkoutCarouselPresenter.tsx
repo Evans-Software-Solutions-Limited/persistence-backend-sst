@@ -1,9 +1,10 @@
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { WorkoutCarouselCard } from "@/ui/components/composite/WorkoutCarouselCard";
+import { useT } from "@/ui/hooks/useT";
 
 /**
- * <WorkoutCarouselPresenter> — Home "TODAY" workouts carousel (home.jsx:181
+ * <WorkoutCarouselPresenter> — Home's "Workouts" carousel (home.jsx:181
  * `WorkoutCarousel`). Horizontal scroll of the signed-off
  * <WorkoutCarouselCard> (260pt tiles, first promoted). Pure; the container
  * maps `useWorkouts().mine` → items and wires navigation.
@@ -15,6 +16,7 @@ export type WorkoutCarouselItem = {
   mins: number;
   sub: string;
   chips: string[];
+  coachAssigned?: boolean;
 };
 
 export type WorkoutCarouselProps = {
@@ -30,6 +32,7 @@ export function WorkoutCarouselPresenter({
   onOpenWorkout,
   testID = "workout-carousel",
 }: WorkoutCarouselProps) {
+  const t = useT();
   // Cold-start with no cache → a single skeleton tile (the card owns its
   // skeleton variant per 04 STORY-004 AC 4.6).
   if (isLoading && workouts.length === 0) {
@@ -56,7 +59,7 @@ export function WorkoutCarouselPresenter({
     return (
       <View testID={`${testID}-empty`} paddingVertical={18} alignItems="center">
         <Text fontFamily="$body" fontSize={13} color="$text3">
-          No workouts yet — create one to get started.
+          {t("train:workout.carousel.empty")}
         </Text>
       </View>
     );
@@ -87,6 +90,7 @@ export function WorkoutCarouselPresenter({
           mins={w.mins}
           sub={w.sub}
           chips={w.chips}
+          coachAssigned={w.coachAssigned}
           primary={i === 0}
           onPress={() => onOpenWorkout(w.id)}
           testID={`${testID}-card-${i}`}

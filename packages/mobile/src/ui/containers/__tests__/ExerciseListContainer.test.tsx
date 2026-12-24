@@ -17,6 +17,7 @@ import { ExerciseListPresenter } from "@/ui/presenters/ExerciseListPresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { ExerciseFiltersProvider } from "@/ui/hooks/useExerciseFilters";
 import config from "../../../../tamagui.config";
+import { settleDelay } from "../../../../__tests__/settle";
 import { ExerciseListContainer } from "../ExerciseListContainer";
 
 jest.mock("@/ui/presenters/ExerciseListPresenter");
@@ -160,6 +161,8 @@ function TestWrapper({
     </SafeAreaProvider>
   );
 }
+
+afterEach(() => jest.useRealTimers());
 
 describe("ExerciseListContainer", () => {
   const mockPush = jest.fn();
@@ -360,6 +363,7 @@ describe("ExerciseListContainer", () => {
   });
 
   it("keeps a local-only exercise in search results that the server search can't see", async () => {
+    jest.useFakeTimers();
     const { adapters, api, storage } = createTestAdapters();
     api.exercises = [makeExercise({ id: "sys-1", name: "Barbell Squat" })];
     // A just-created custom that hasn't synced — present in the cache, but the
@@ -389,10 +393,8 @@ describe("ExerciseListContainer", () => {
       );
     });
 
-    await act(async () => {
-      fireEvent.changeText(getByTestId("stub-search"), "test exercise");
-      await new Promise((r) => setTimeout(r, 350));
-    });
+    fireEvent.changeText(getByTestId("stub-search"), "test exercise");
+    await settleDelay(300);
 
     // Despite the empty server response, the local-only match survives.
     await waitFor(() => {
@@ -1105,6 +1107,7 @@ describe("ExerciseListContainer", () => {
     });
 
     it("never calls api.searchExercises, even for a 1-char query", async () => {
+      jest.useFakeTimers();
       const { adapters, api } = createTestAdapters();
       api.exercises = [makeExercise()];
 
@@ -1120,10 +1123,8 @@ describe("ExerciseListContainer", () => {
         expect(getByTestId("presenter-stub")).toBeTruthy();
       });
 
-      await act(async () => {
-        fireEvent.changeText(getByTestId("stub-search"), "b");
-        await new Promise((r) => setTimeout(r, 350));
-      });
+      fireEvent.changeText(getByTestId("stub-search"), "b");
+      await settleDelay(300);
 
       expect(searchSpy).not.toHaveBeenCalled();
     });

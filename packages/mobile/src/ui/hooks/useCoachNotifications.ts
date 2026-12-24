@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useRef } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
 import {
@@ -57,6 +58,7 @@ export function useCoachFeed(
     pendingWrites: (s, uid) => liveEntries(s, COACH_EVENT_READ_ENTITY, uid),
     write: (s, uid, v) => s.cacheCoachNotifications(uid, v),
     tables: COACH_NOTIFICATIONS_TABLES,
+    exerciseNames: "server",
     enabled: opts.enabled,
   });
 }
@@ -196,7 +198,7 @@ export function useSaveCoachNotificationSettings() {
         return fail({
           kind: "api",
           code: "unauthorized",
-          message: "Signed out",
+          message: t("coach:words.signedOut"),
         });
       }
       const result = await api.putCoachNotificationSettings(input);

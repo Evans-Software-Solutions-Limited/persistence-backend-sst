@@ -1,4 +1,8 @@
-import { renderWithTheme, fireEvent } from "../../../../__tests__/test-utils";
+import {
+  fireEvent,
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import { AthleteProgramPresenter } from "../AthleteProgramPresenter";
 import type { AthleteProgramDetail } from "@/domain/models/program";
 import type { ApiError } from "@/shared/errors";
@@ -78,12 +82,13 @@ describe("AthleteProgramPresenter", () => {
   });
 
   it("shows a loader while the first fetch is in flight", () => {
-    const { getByTestId } = renderWithTheme(
+    const view = renderWithTheme(
       <AthleteProgramPresenter
         {...baseProps({ program: null, isLoading: true })}
       />,
     );
-    expect(getByTestId("athlete-program-loader")).toBeTruthy();
+    expect(view.getByTestId("athlete-program-loader")).toBeTruthy();
+    expect(rawTextOutsideText(view)).toEqual([]);
   });
 
   it("shows an error state with retry when the fetch fails and there is nothing cached", () => {

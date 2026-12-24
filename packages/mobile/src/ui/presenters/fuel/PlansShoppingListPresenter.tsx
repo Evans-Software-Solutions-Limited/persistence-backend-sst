@@ -1,15 +1,13 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarCheck } from "lucide-react-native";
 import { Btn } from "@/ui/components/foundation";
-import {
-  IconCheck,
-  IconChevronL,
-  IconPlus,
-  IconTrash,
-} from "@/ui/components/icons";
+import { IconCheck, IconPlus, IconTrash } from "@/ui/components/icons";
+import { shoppingAisleLabel } from "@/domain/models/shoppingList";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlansShoppingListPresenter> — canvas N23 "Shopping list · new scope"
@@ -74,40 +72,6 @@ export type PlansShoppingListProps = {
   sheet?: ReactNode;
   testID?: string;
 };
-
-function RoundBtn({
-  label,
-  onPress,
-  testID,
-  children,
-}: {
-  label: string;
-  onPress: () => void;
-  testID: string;
-  children: ReactNode;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      testID={testID}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={9999}
-        backgroundColor="rgba(255,255,255,0.06)"
-        borderWidth={1}
-        borderColor="rgba(255,255,255,0.08)"
-        alignItems="center"
-        justifyContent="center"
-      >
-        {children}
-      </View>
-    </Pressable>
-  );
-}
 
 function Row({
   row,
@@ -238,7 +202,7 @@ export function PlansShoppingListPresenter({
   sheet,
   testID = "plans-shopping",
 }: PlansShoppingListProps) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   const pct = total > 0 ? Math.min(100, (done / total) * 100) : 0;
 
   let body: ReactNode;
@@ -252,24 +216,24 @@ export function PlansShoppingListPresenter({
         textAlign="center"
         testID={`${testID}-loading`}
       >
-        Loading your shopping list…
+        {t("fuel:shopping.loading")}
       </Text>
     );
   } else if (view === "offline") {
     body = (
       <Message
-        title="You're offline"
-        body="Your shopping list will show here once you're back online."
+        title={t("fuel:shopping.offlineTitle")}
+        body={t("fuel:shopping.offlineBody")}
         testID={`${testID}-offline`}
       />
     );
   } else if (view === "error") {
     body = (
       <Message
-        title="Couldn't load your shopping list"
-        body="Check your connection and try again."
+        title={t("fuel:shopping.errorTitle")}
+        body={t("fuel:shopping.errorBody")}
         action={{
-          label: "Try again",
+          label: t("tryAgain"),
           onPress: onRetry,
           testID: `${testID}-retry`,
         }}
@@ -279,10 +243,10 @@ export function PlansShoppingListPresenter({
   } else if (view === "empty") {
     body = (
       <Message
-        title="No plans in your list yet"
-        body="Add a plan and everything it needs shows here, grouped by aisle."
+        title={t("fuel:shopping.emptyTitle")}
+        body={t("fuel:shopping.emptyBody")}
         action={{
-          label: "Add a plan",
+          label: t("fuel:shopping.addPlan"),
           onPress: onAdd,
           testID: `${testID}-empty-add`,
         }}
@@ -344,13 +308,13 @@ export function PlansShoppingListPresenter({
             color="$text3"
             marginLeft={8}
           >
-            of {total} items
+            {t("fuel:shopping.ofItems", { count: total })}
           </Text>
           <View flex={1} />
           <Pressable
             onPress={onClear}
             accessibilityRole="button"
-            accessibilityLabel="Clear shopping list"
+            accessibilityLabel={t("fuel:shopping.clearLabel")}
             testID={`${testID}-clear`}
             hitSlop={6}
           >
@@ -372,7 +336,7 @@ export function PlansShoppingListPresenter({
                 fontWeight="600"
                 color="$error"
               >
-                Clear list
+                {t("fuel:shopping.clear")}
               </Text>
             </View>
           </Pressable>
@@ -400,8 +364,7 @@ export function PlansShoppingListPresenter({
             marginTop={16}
             testID={`${testID}-nothing`}
           >
-            Nothing to buy yet. Your plans&apos; foods show here once
-            they&apos;re in.
+            {t("fuel:shopping.nothingToBuy")}
           </Text>
         ) : null}
         {aisles.map((a) => (
@@ -417,7 +380,7 @@ export function PlansShoppingListPresenter({
               marginTop={16}
               marginBottom={2}
             >
-              {a.aisle}
+              {shoppingAisleLabel(a.aisle)}
             </Text>
             {a.items.map((row) => (
               <Row key={row.id} row={row} onToggle={onToggle} />
@@ -429,33 +392,21 @@ export function PlansShoppingListPresenter({
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <View
-        height={52}
-        paddingHorizontal={16}
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-      >
-        <RoundBtn label="Back" onPress={onBack} testID={`${testID}-back`}>
-          <IconChevronL size={20} color="#F4F4F8" strokeWidth={1.75} />
-        </RoundBtn>
-        <Text
-          fontFamily="$body"
-          fontSize={11}
-          lineHeight={14}
-          fontWeight="600"
-          letterSpacing={2.6}
-          textTransform="uppercase"
-          color="$text3"
-          accessibilityRole="header"
-        >
-          Shopping list
-        </Text>
-        <RoundBtn label="Add a plan" onPress={onAdd} testID={`${testID}-add`}>
-          <IconPlus size={20} color="#F4F4F8" strokeWidth={1.75} />
-        </RoundBtn>
-      </View>
+    <ScreenShell
+      template="pushed"
+      title={t("fuel:shopping.title")}
+      onBack={onBack}
+      backTestID={`${testID}-back`}
+      action={
+        <HeaderIconButton
+          icon={IconPlus}
+          label={t("fuel:shopping.addPlan")}
+          onPress={onAdd}
+          testID={`${testID}-add`}
+        />
+      }
+      testID={testID}
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -474,6 +425,6 @@ export function PlansShoppingListPresenter({
         {body}
       </ScrollView>
       {sheet}
-    </View>
+    </ScreenShell>
   );
 }

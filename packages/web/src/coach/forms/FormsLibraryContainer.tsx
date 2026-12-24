@@ -12,16 +12,17 @@ import {
   useRoster,
 } from "../hooks/coachQueries";
 import {
-  EDITED_ELSEWHERE,
   defaultRule,
+  editedElsewhere,
   groupLibrary,
   ruleBody,
   ruleOf,
 } from "../lib/forms";
 import { applyServerErrors, firstMessage } from "@/lib/form";
 import { clockTime } from "../lib/people";
+import { useT } from "@/lib/useT";
 import {
-  SEND_SERVER_FIELDS,
+  sendServerFields,
   sendResolver,
   type SendFormValues,
 } from "../lib/ruleForm";
@@ -54,6 +55,7 @@ function errorText(e: unknown, offline: string, fallback: string): string {
  * `/coach/library/forms`, `…/:formId`, `…/:formId/send?when=weekly`.
  */
 export function FormsLibraryContainer() {
+  const t = useT();
   const api = useCoachApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -196,8 +198,8 @@ export function FormsLibraryContainer() {
       <LoadError
         message={
           online
-            ? "We couldn't load your forms."
-            : "You're offline. Your forms load when you're back online."
+            ? t("webCoachTools:forms.loadFailed")
+            : t("webCoachTools:forms.loadOffline")
         }
         onRetry={() => {
           void forms.refetch();
@@ -261,18 +263,18 @@ export function FormsLibraryContainer() {
           );
         }
         void queryClient.invalidateQueries({ queryKey: coachKeys.schedules });
-        setNotice(EDITED_ELSEWHERE);
+        setNotice(editedElsewhere());
         void close();
       } else if (
-        !applyServerErrors(e, sendForm.setError, SEND_SERVER_FIELDS, {
+        !applyServerErrors(e, sendForm.setError, sendServerFields(), {
           fieldsInMessage: SEND_FIELD_WORDS,
         })
       ) {
         setSendError(
           errorText(
             e,
-            "You're offline. Sending needs a connection.",
-            "We couldn't send that form. Try again.",
+            t("webCoachTools:forms.sendOffline"),
+            t("webCoachTools:forms.sendFailed"),
           ),
         );
       }
@@ -326,8 +328,8 @@ export function FormsLibraryContainer() {
             setError(
               errorText(
                 e,
-                "You're offline. Using a template needs a connection.",
-                "We couldn't copy that template.",
+                t("webCoachTools:forms.templateOffline"),
+                t("webCoachTools:forms.templateFailed"),
               ),
             );
           }

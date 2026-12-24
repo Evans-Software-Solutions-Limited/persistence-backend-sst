@@ -9,6 +9,8 @@ import { useFuelSheets } from "@/state/fuel-sheets";
 import { DEFAULT_MEALPRINT_PREFERENCES } from "@/domain/models/mealprint";
 import type { MealprintPreferencesProps } from "@/ui/presenters/mealprint/MealprintPreferencesPresenter";
 import { MealprintPreferencesContainer } from "../MealprintPreferencesContainer";
+import { settle } from "../../../../__tests__/test-utils";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const mockProbe: { last: MealprintPreferencesProps | null } = { last: null };
 jest.mock("@/ui/presenters/mealprint/MealprintPreferencesPresenter", () => ({
@@ -345,6 +347,17 @@ describe("MealprintPreferencesContainer", () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
+  it("left while saving: doesn't leave the page opened next", async () => {
+    const { probe, unmount } = mount();
+    await waitFor(() => expect(probe().mealsPerDay).toBe(4));
+    act(() => probe().onToggleAllergen("milk"));
+    act(() => void probe().onSave());
+    ({ unmount }).unmount();
+    await settleDelay(50);
+    expect(preferencePuts()).toHaveLength(1);
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
   it("⚠ wizard SKIP saves the defaults rather than just navigating back (AC 1.4)", async () => {
     // Skipping is a real choice. Persisting it is what stops `isDefault` staying
     // true and the wizard reappearing on every launch.
@@ -663,6 +676,7 @@ describe("MealprintPreferencesContainer — STALE CACHE wipes (Inspector 🟠, 4
     const { probe } = mountStaleCache("wizard");
     // Before server truth lands the label must not promise a write.
     expect(probe().dismissLabel).toBe("Cancel");
+    await settle();
   });
 
   it("⚠ RE-SEEDS from the network, so SAVE cannot write the stale row over the new one", async () => {

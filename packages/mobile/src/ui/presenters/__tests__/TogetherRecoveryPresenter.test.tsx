@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
+  togetherRecoveryTitle,
   TogetherRecoveryPresenter,
   type TogetherRecoveryPresenterProps,
 } from "../TogetherRecoveryPresenter";
@@ -62,7 +63,6 @@ function props(): TogetherRecoveryPresenterProps {
     exerciseNames: { sub: "Dumbbell press" },
     onReview: jest.fn(),
     onSave: jest.fn(),
-    onBack: jest.fn(),
     onDone: jest.fn(),
   };
 }
@@ -80,8 +80,6 @@ it("keeps unuploaded work local and disables unavailable or busy operations", ()
   r.rerender(<TogetherRecoveryPresenter {...p} />);
   fireEvent.press(r.getByText("Review my result"));
   expect(p.onReview).toHaveBeenCalledTimes(1);
-  fireEvent.press(r.getByText("Back"));
-  expect(p.onBack).toHaveBeenCalledTimes(1);
 });
 it("shows reviewed weights and volume in pounds for an lb athlete (PER-98)", () => {
   const p = { ...props(), review: review(), weightUnit: "lb" as const },
@@ -118,9 +116,10 @@ it.each(["saved", "finished_empty"] as const)(
         review: { ...review(status), effectsPending: status === "saved" },
       },
       r = renderWithTheme(<TogetherRecoveryPresenter {...p} />);
-    expect(
-      r.getByText(status === "saved" ? "Workout saved" : "Workout finished"),
-    ).toBeTruthy();
+    expect(togetherRecoveryTitle(p.review)).toBe(
+      status === "saved" ? "Workout saved" : "Workout finished",
+    );
+    expect(togetherRecoveryTitle(null)).toBe("Review your workout");
     expect(r.queryByText("Save reviewed result")).toBeNull();
     expect(r.queryByText("Review my result")).toBeNull();
     if (status === "saved")

@@ -1,23 +1,24 @@
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
+import type { ShownCoachText } from "@/domain/services/coachText.service";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, type ScrollView } from "react-native";
+import { Pressable, type ScrollViewInstance } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
 } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
 import { Btn } from "@/ui/components/foundation/Btn";
-import { BackLink, Note } from "@/ui/presenters/coachForms/kit";
-import {
-  NO_LONGER_NEEDED,
-  type AnswerValue,
-} from "@/domain/models/athleteForms";
+import { Note } from "@/ui/presenters/coachForms/kit";
+import { type AnswerValue } from "@/domain/models/athleteForms";
 import type { Question } from "@/domain/models/coachForms";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
 import type { FilledRow } from "@/domain/services/formPrefill.service";
 import { QuestionInput } from "./QuestionInput";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-130 — canvas C4f: filling in a form from the Coach tab. The whole
@@ -39,6 +40,8 @@ export type FormFillQuestion = {
 export type FormFillPresenterProps = {
   state: "loading" | "form" | "closed" | "waiting" | "missing";
   formTitle: string;
+  /** The coach's name, for the options of a translated question. */
+  coachName?: string | null;
   questions: readonly FormFillQuestion[];
   /** How many questions have an answer ("3 of 8 answered"). */
   answered: number;
@@ -60,32 +63,6 @@ export type FormFillPresenterProps = {
 /** Space kept above a question scrolled to. */
 const SCROLL_MARGIN = 16;
 
-function TopBar(p: { saved: boolean; onClose(): void }) {
-  return (
-    <View
-      flexDirection="row"
-      alignItems="center"
-      justifyContent="space-between"
-      paddingHorizontal={10}
-      height={52}
-    >
-      <BackLink label="Coach" onPress={p.onClose} testID="form-fill-close" />
-      {p.saved ? (
-        <Text
-          fontFamily="$body"
-          fontWeight="500"
-          fontSize={12}
-          color="$text3"
-          paddingRight={10}
-          testID="form-fill-saved"
-        >
-          Saved
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
 /**
  * C4f "Filled for you": an eyebrow, then one hairline key/value row per
  * filled-in answer, from Train or Body. The prompt sits on the left in
@@ -97,6 +74,7 @@ function FilledForYou(p: {
   rows: readonly FilledRow[];
   onOpen(index: number): void;
 }) {
+  const t = useT();
   return (
     <View marginTop={16} testID="form-fill-filled">
       <Text
@@ -109,14 +87,17 @@ function FilledForYou(p: {
         color="$text3"
         marginBottom={8}
       >
-        Filled for you
+        {t("train:forms.fill.filledForYou")}
       </Text>
       {p.rows.map((r) => (
         <Pressable
           key={r.index}
           onPress={() => p.onOpen(r.index)}
           accessibilityRole="button"
-          accessibilityLabel={`${r.prompt}, ${r.detail}. Change it`}
+          accessibilityLabel={t("train:forms.fill.filledRowLabel", {
+            prompt: r.prompt,
+            detail: r.detail,
+          })}
           testID={`form-fill-filled-${r.index}`}
         >
           <View
@@ -160,37 +141,50 @@ function FilledForYou(p: {
 function QuestionBlock(p: {
   index: number;
   item: FormFillQuestion;
+  /** Its prompt, help and options as shown, in that order. */
+  shown: ShownCoachText;
+  coachName: string | null;
   onChange(index: number, value: AnswerValue): void;
   onAddPhoto(index: number, pose?: ProgressPhotoPose): void;
   onLayout(index: number, y: number): void;
 }) {
   const { index, item } = p;
+  const [prompt = "", help = "", ...optionLabels] = p.shown.texts;
   return (
     <View
       marginTop={28}
       onLayout={(e) => p.onLayout(index, e.nativeEvent.layout.y)}
       testID={`form-fill-q${index}`}
     >
-      <Text
-        fontFamily="$display"
-        fontWeight="800"
-        fontSize={20}
-        lineHeight={26}
-        letterSpacing={-0.4}
-        color="$text"
-        marginBottom={4}
-        accessibilityRole="header"
-      >
-        {item.question.prompt}
-      </Text>
-      {item.question.help ? (
-        <Text fontFamily="$body" fontSize={13.5} lineHeight={19} color="$text2">
-          {item.question.help}
+      <CoachText shown={p.shown} authorName={p.coachName}>
+        <Text
+          fontFamily="$display"
+          fontWeight="800"
+          fontSize={20}
+          lineHeight={26}
+          letterSpacing={-0.4}
+          color="$text"
+          marginBottom={4}
+          accessibilityRole="header"
+        >
+          {prompt}
         </Text>
-      ) : null}
+        {help ? (
+          <Text
+            fontFamily="$body"
+            fontSize={13.5}
+            lineHeight={19}
+            color="$text2"
+          >
+            {help}
+          </Text>
+        ) : null}
+      </CoachText>
       <View marginTop={14}>
         <QuestionInput
-          question={item.question}
+          // Its options stay the coach's own: they are what an answer sends.
+          question={{ ...item.question, prompt }}
+          optionLabels={optionLabels}
           value={item.value}
           onChange={(v) => p.onChange(index, v)}
           onAddPhoto={(pose) => p.onAddPhoto(index, pose)}
@@ -227,6 +221,7 @@ function QuestionBlock(p: {
 }
 
 function Message(p: { title: string; onClose(): void; testID: string }) {
+  const t = useT();
   return (
     <View
       flex={1}
@@ -247,22 +242,34 @@ function Message(p: { title: string; onClose(): void; testID: string }) {
         {p.title}
       </Text>
       <Btn variant="filled" tone="trainer" size="lg" full onPress={p.onClose}>
-        Back to Coach
+        {t("train:forms.fill.backToCoach")}
       </Btn>
     </View>
   );
 }
 
 function FormPage(p: FormFillPresenterProps) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
+  const read = useCoachText();
+  const shown = p.questions.map(({ question: q }) =>
+    read(
+      { original: q.prompt, translation: q.translations?.prompt },
+      { original: q.help ?? "", translation: q.translations?.help },
+      ...(q.options ?? []).map((original, i) => ({
+        original,
+        translation: q.translations?.options?.[i],
+      })),
+    ),
+  );
   const total = p.questions.length;
   const progress = total > 0 ? p.answered / total : 0;
+  const insets = useSafeAreaInsets();
   const footerPad = Math.max(insets.bottom, 12) + 22;
   const [footerHeight, setFooterHeight] = useState(8 + 52 + footerPad);
 
   // Scrolling to a question: its top in the scroll's content, once laid
   // out. A scroll asked for before then waits for that question's layout.
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const tops = useRef(new Map<number, number>());
   const pending = useRef<number | null>(null);
   const scrollToQuestion = useCallback((index: number) => {
@@ -293,7 +300,11 @@ function FormPage(p: FormFillPresenterProps) {
       <KeyboardAwareScroll
         ref={scrollRef}
         bottomOffset={clearFooter(footerHeight)}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 24,
+        }}
         keyboardShouldPersistTaps="handled"
         testID="form-fill"
       >
@@ -323,16 +334,28 @@ function FormPage(p: FormFillPresenterProps) {
           color="$accentTrainer"
           testID="form-fill-eyebrow"
         >
-          {`${p.formTitle} · ${p.answered} of ${total} answered`}
+          {t("train:forms.fill.progress", {
+            title: p.formTitle,
+            answered: p.answered,
+            total,
+          })}
         </Text>
         {p.filled.length > 0 ? (
-          <FilledForYou rows={p.filled} onOpen={scrollToQuestion} />
+          <FilledForYou
+            rows={p.filled.map((r) => ({
+              ...r,
+              prompt: shown[r.index]?.texts[0] ?? r.prompt,
+            }))}
+            onOpen={scrollToQuestion}
+          />
         ) : null}
         {p.questions.map((item, index) => (
           <QuestionBlock
             key={item.question.id}
             index={index}
             item={item}
+            shown={shown[index]!}
+            coachName={p.coachName ?? null}
             onChange={p.onChange}
             onAddPhoto={p.onAddPhoto}
             onLayout={onQuestionLayout}
@@ -360,7 +383,7 @@ function FormPage(p: FormFillPresenterProps) {
           accessibilityState={{ disabled: p.busy, busy: p.busy }}
           testID="form-fill-send"
         >
-          {p.busy ? "Sending…" : "Send"}
+          {p.busy ? t("train:forms.fill.sending") : t("train:forms.fill.send")}
         </Btn>
       </View>
     </KeyboardAvoider>
@@ -368,33 +391,52 @@ function FormPage(p: FormFillPresenterProps) {
 }
 
 export function FormFillPresenter(p: FormFillPresenterProps) {
-  const insets = useSafeAreaInsets();
+  const t = useT();
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <TopBar saved={p.state === "form" && p.saved} onClose={p.onClose} />
+    <ScreenShell
+      template="pushed"
+      title={t("train:forms.fill.title")}
+      onBack={p.onClose}
+      backLabel={t("train:forms.fill.backToCoach")}
+      backTestID="form-fill-close"
+      action={
+        p.state === "form" && p.saved ? (
+          <Text
+            fontFamily="$body"
+            fontWeight="500"
+            fontSize={12}
+            color="$text3"
+            paddingRight={10}
+            testID="form-fill-saved"
+          >
+            {t("train:forms.fill.saved")}
+          </Text>
+        ) : undefined
+      }
+    >
       {p.state === "loading" ? (
         <View flex={1} testID="form-fill-loading" />
       ) : p.state === "waiting" ? (
         <Message
-          title="Waiting to send"
+          title={t("train:forms.fill.waiting")}
           onClose={p.onClose}
           testID="form-fill-waiting"
         />
       ) : p.state === "closed" ? (
         <Message
-          title={NO_LONGER_NEEDED}
+          title={t("train:forms.noLongerNeeded")}
           onClose={p.onClose}
           testID="form-fill-closed"
         />
       ) : p.state === "missing" || p.questions.length === 0 ? (
         <Message
-          title={NO_LONGER_NEEDED}
+          title={t("train:forms.noLongerNeeded")}
           onClose={p.onClose}
           testID="form-fill-missing"
         />
       ) : (
         <FormPage {...p} />
       )}
-    </View>
+    </ScreenShell>
   );
 }

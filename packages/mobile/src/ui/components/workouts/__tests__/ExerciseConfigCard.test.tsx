@@ -103,6 +103,9 @@ describe("ExerciseConfigCard", () => {
     fireEvent.changeText(getByTestId("set-0-max"), "12");
     expect(onSetRange).toHaveBeenLastCalledWith(0, { max: 12 });
 
+    fireEvent.changeText(getByTestId("set-0-max"), "1,000");
+    expect(onSetRange).toHaveBeenLastCalledWith(0, { max: 1000 });
+
     // Clearing a field while typing commits nothing yet…
     onSetRange.mockClear();
     fireEvent.changeText(getByTestId("set-1-max"), "");

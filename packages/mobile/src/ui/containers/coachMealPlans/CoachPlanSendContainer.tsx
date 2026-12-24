@@ -1,3 +1,4 @@
+import { type Translate, translator } from "@persistence/i18n";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -8,19 +9,22 @@ import type { TrainerClient } from "@/domain/models/trainerClient";
 import { firstName, kcalText } from "@/domain/services/coachMealPlans.service";
 import { messageAt } from "@/shared/form";
 import {
-  NOTE_MESSAGE,
+  noteMessage,
   coachNoteResolver,
   type CoachNoteValues,
 } from "@/ui/forms/coachPlanForms";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   PickerSheetPresenter,
   SendPlanSheetPresenter,
 } from "@/ui/presenters/coachMealPlans/CoachPlanSheets";
+import { useT } from "@/ui/hooks/useT";
 
-export const SEND_FAILED = "We couldn’t send that. Try again.";
-export const GONE = "This plan or client isn’t available any more.";
+/** The English, as the tests read it. */
+export const SEND_FAILED = translator("en")("coach:plans.sendFailed");
+export const GONE = translator("en")("coach:plans.gone");
 
 /**
  * C5 Send (a note, no days) and C1b Change the note, on the phone. The note
@@ -36,17 +40,22 @@ export function CoachPlanSendContainer(p: {
   target?: CoachClientTarget | null;
   assignmentId?: string;
   initialNote?: string | null;
-  onDone: (message: string) => void;
+  /** Says it, in the language on screen. */
+  onDone: (text: (t: Translate) => string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const { api } = useAdapters();
   const online = useOnlineStatus();
   const [picked, setPicked] = useState<{ id: string; name: string } | null>(
     null,
   );
+  const closeAfterSave = useLeaveAfterSave();
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<
+    "sendNoConnection" | "gone" | "sendFailed" | null
+  >(null);
   const key = useRef(`plan-send-${localIdFactory()}`);
   const client = p.client ?? picked;
   const form = useForm<CoachNoteValues>({
@@ -68,22 +77,25 @@ export function CoachPlanSendContainer(p: {
         : await api.updateCoachPlanNote(client.id, p.assignmentId!, text);
     setBusy(false);
     if (result.ok) {
-      const first = firstName(client.name);
-      p.onDone(
-        p.mode === "send" ? `Sent to ${first}` : `Note updated for ${first}`,
+      const { mode } = p;
+      closeAfterSave(p.onClose);
+      p.onDone((t) =>
+        t(mode === "send" ? "coach:plans.sentTo" : "coach:plans.noteUpdated", {
+          name: firstName(client.name),
+        }),
       );
       return;
     }
     if (result.error.status === 422) {
-      form.setError("note", { type: "server", message: NOTE_MESSAGE });
+      form.setError("note", { type: "server", message: noteMessage() });
       return;
     }
     setError(
       result.error.code === "network" || result.error.code === "timeout"
-        ? "You’re offline. Try again when you’re back online."
+        ? "sendNoConnection"
         : result.error.status === 404
-          ? GONE
-          : SEND_FAILED,
+          ? "gone"
+          : "sendFailed",
     );
   }
 
@@ -101,14 +113,14 @@ export function CoachPlanSendContainer(p: {
         }
         clientFirst={client ? firstName(client.name) : null}
         chooseClientLabel={
-          p.client ? null : (picked?.name ?? "Choose a client")
+          p.client ? null : (picked?.name ?? t("coach:plans.chooseClient"))
         }
         onChooseClient={p.client ? undefined : () => setPicking(true)}
         note={note}
         noteError={noteError}
         busy={busy}
         online={online}
-        error={error}
+        error={error ? t(`coach:plans.${error}`) : null}
         canSubmit={!!client && !noteError}
         onNote={(text) =>
           form.setValue("note", text, {
@@ -121,9 +133,9 @@ export function CoachPlanSendContainer(p: {
       />
       <PickerSheetPresenter
         visible={picking}
-        title="Send to"
+        title={t("coach:plans.sendToLabel")}
         options={active.map((c) => ({ id: c.id, title: c.name }))}
-        empty="No active clients yet."
+        empty={t("coach:schedule.noClients")}
         selectedId={picked?.id ?? null}
         onPick={(id) => {
           const c = active.find((x) => x.id === id);

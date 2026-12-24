@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -8,7 +8,10 @@ import { StubHealthAdapter } from "@/adapters/health";
 import { StubNotificationsAdapter } from "@/adapters/notifications";
 import { MockPurchasesAdapter } from "@/adapters/purchases/__tests__/mock.adapter";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
-import type { PurchasesPort } from "@/domain/ports/purchases.port";
+import type {
+  ActiveEntitlement,
+  PurchasesPort,
+} from "@/domain/ports/purchases.port";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { usePurchasePackage } from "@/ui/hooks/usePurchasePackage";
@@ -61,7 +64,10 @@ describe("usePurchasePackage", () => {
       wrapper: wrap(makeAdapters(purchases), client),
     });
 
-    const entitlements = await result.current.mutateAsync("$rc_monthly");
+    let entitlements: ActiveEntitlement[] = [];
+    await act(async () => {
+      entitlements = await result.current.mutateAsync("$rc_monthly");
+    });
     expect(entitlements[0].tier).toBe("premium");
     expect(purchases.purchaseCalls).toEqual(["$rc_monthly"]);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -79,17 +85,23 @@ describe("usePurchasePackage", () => {
     const { result } = renderHook(() => usePurchasePackage(), {
       wrapper: wrap(makeAdapters(purchases), qc()),
     });
-    await expect(
-      result.current.mutateAsync("$rc_monthly"),
-    ).rejects.toMatchObject({ kind: "cancelled" });
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync("$rc_monthly"),
+      ).rejects.toMatchObject({ kind: "cancelled" });
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 
   it("throws not_configured when no purchases adapter is present", async () => {
     const { result } = renderHook(() => usePurchasePackage(), {
       wrapper: wrap(makeAdapters(undefined), qc()),
     });
-    await expect(
-      result.current.mutateAsync("$rc_monthly"),
-    ).rejects.toMatchObject({ kind: "not_configured" });
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync("$rc_monthly"),
+      ).rejects.toMatchObject({ kind: "not_configured" });
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

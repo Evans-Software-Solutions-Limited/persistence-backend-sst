@@ -146,6 +146,176 @@ describe("useNutritionPlans", () => {
     );
   });
 
+  it("reads in full again while translations are saved, so ones no longer offered go (PER-246)", async () => {
+    const { api, wrapper } = setup();
+    const sent = fromCoach(plan("c1", "coach-1"));
+    const note = { id: "t1", text: "Eat first.", sourceLanguage: "de" };
+    api.nutritionPlans = {
+      mine: [],
+      fromCoaches: [{ ...sent, note: "Iss zuerst.", translations: { note } }],
+      deletedIds: [],
+      asOf: "t1",
+    };
+    const hook = renderHook(() => useNutritionPlans(false), { wrapper });
+    const refresh = () =>
+      act(async () => void (await hook.result.current.refresh()));
+    await refresh();
+    const saved = () => hook.result.current.cache.fromCoaches[0]!;
+    expect(saved().translations?.note).toEqual(note);
+
+    // Offline: what is saved stays.
+    api.shouldFail = true;
+    await refresh();
+    expect(saved().translations?.note).toEqual(note);
+    api.shouldFail = false;
+
+    // Switched off, or coaching ended. The plan itself hasn't changed.
+    api.nutritionPlans = {
+      mine: [],
+      fromCoaches: [{ ...sent, note: "Iss zuerst." }],
+      deletedIds: [],
+      asOf: "t2",
+    };
+    await refresh();
+    expect(saved().translations).toBeUndefined();
+    expect(saved().note).toBe("Iss zuerst.");
+    await refresh();
+    expect(api.nutritionPlansCalls.at(-1)).toBe("t2");
+    expect(api.nutritionPlansCalls.slice(0, -1).every((c) => !c)).toBe(true);
+  });
+
+  it("gets a translation made after the read that asked for it (PER-246)", async () => {
+    const { api, storage, wrapper } = setup();
+    const sent = { ...fromCoach(plan("c1", "coach-1")), note: "Iss zuerst." };
+    const note = { id: "t1", text: "Eat first.", sourceLanguage: "de" };
+    const answer = (asOf: string, fromCoaches: PlanFromCoach[]) => {
+      api.nutritionPlans = {
+        mine: [],
+        fromCoaches,
+        deletedIds: [],
+        asOf,
+        translatedInto: "en",
+      };
+    };
+    const hook = renderHook(() => useNutritionPlans(false), { wrapper });
+    const refresh = async () => {
+      api.nutritionPlansCalls = [];
+      await act(async () => void (await hook.result.current.refresh()));
+      return api.nutritionPlansCalls;
+    };
+    const saved = () => storage.getCachedNutritionPlans(USER)!.fromCoaches;
+
+    // The full read has the server translate it, and shows the original.
+    answer("t1", [sent]);
+    expect(await refresh()).toEqual([null]);
+    expect(saved()).toEqual([sent]);
+
+    // Not ready: only changes are read, there are none, and the plan stays.
+    answer("t2", []);
+    expect(await refresh()).toEqual(["t1"]);
+    expect(saved()).toEqual([sent]);
+
+    // Ready: the server sends the plan again, with its translation.
+    answer("t3", [{ ...sent, translations: { note } }]);
+    expect(await refresh()).toEqual(["t2"]);
+    expect(saved()).toHaveLength(1);
+    expect(saved()[0]!.note).toBe("Iss zuerst.");
+    expect(saved()[0]!.translations?.note).toEqual(note);
+  });
+
+  it("asks in full once a day for a translation that never came (PER-246)", async () => {
+    const { api, wrapper } = setup();
+    const hour = 60 * 60 * 1000;
+    let now = Date.parse("2026-12-24T08:00:00Z");
+    const clock = jest.spyOn(Date, "now").mockImplementation(() => now);
+    const sent = { ...fromCoach(plan("c1", "coach-1")), note: "Iss zuerst." };
+    let ready = false;
+    // As the server does: only a read that includes the plan can say so.
+    jest.spyOn(api, "getNutritionPlans").mockImplementation(async (since) => {
+      api.nutritionPlansCalls.push(since ?? null);
+      return ok({
+        mine: [],
+        fromCoaches: since ? [] : [sent],
+        deletedIds: [],
+        asOf: "t",
+        translatedInto: "en",
+        ...(!since && !ready ? { translationsPending: true } : {}),
+      });
+    });
+    const hook = renderHook(() => useNutritionPlans(false), { wrapper });
+    const after = async (hours: number) => {
+      now += hours * hour;
+      api.nutritionPlansCalls = [];
+      await act(async () => void (await hook.result.current.refresh()));
+      return api.nutritionPlansCalls;
+    };
+    expect(await after(0)).toEqual([null]);
+    expect(await after(1)).toEqual(["t"]);
+    expect(await after(22)).toEqual(["t"]);
+    // A day on: once, then only changes again for another day.
+    expect(await after(1)).toEqual([null]);
+    expect(await after(0)).toEqual(["t"]);
+    expect(await after(23)).toEqual(["t"]);
+    // Nothing is missing any more, so it stops.
+    ready = true;
+    expect(await after(1)).toEqual([null]);
+    expect(await after(48)).toEqual(["t"]);
+    clock.mockRestore();
+  });
+
+  it("reads in full once when translation comes on, goes off or changes language (PER-246)", async () => {
+    const { api, wrapper } = setup();
+    const answer = (asOf: string, translatedInto?: string) => {
+      api.nutritionPlans = {
+        mine: [],
+        fromCoaches: [fromCoach(plan("c1", "coach-1"))],
+        deletedIds: [],
+        asOf,
+        ...(translatedInto ? { translatedInto } : {}),
+      };
+    };
+    const hook = renderHook(() => useNutritionPlans(false), { wrapper });
+    const calls = async () => {
+      api.nutritionPlansCalls = [];
+      await act(async () => void (await hook.result.current.refresh()));
+      return api.nutritionPlansCalls;
+    };
+    // Cached before translation came on.
+    answer("t1");
+    expect(await calls()).toEqual([null]);
+    answer("t2");
+    expect(await calls()).toEqual(["t1"]);
+    // On: the full read is what has the server translate an unchanged plan.
+    answer("t3", "en");
+    expect(await calls()).toEqual(["t2", null]);
+    answer("t4", "en");
+    expect(await calls()).toEqual(["t3"]);
+    // The app's language changes.
+    answer("t5", "de");
+    expect(await calls()).toEqual(["t4", null]);
+    // Off.
+    answer("t6");
+    expect(await calls()).toEqual(["t5", null]);
+    answer("t7");
+    expect(await calls()).toEqual(["t6"]);
+
+    // The full read fails: what was saved stays, and it is tried again.
+    answer("t8", "en");
+    const real = api.getNutritionPlans.bind(api);
+    const read = jest
+      .spyOn(api, "getNutritionPlans")
+      .mockImplementation(async (since) => {
+        api.shouldFail = since === null;
+        return real(since);
+      });
+    expect(await calls()).toEqual(["t7", null]);
+    expect(hook.result.current.cache.asOf).toBe("t7");
+    read.mockRestore();
+    api.shouldFail = false;
+    expect(await calls()).toEqual(["t7", null]);
+    expect(hook.result.current.cache.translatedInto).toBe("en");
+  });
+
   it("a plan created offline survives a read that doesn't have it yet", async () => {
     const { wrapper } = setup();
     const hook = renderHook(() => useNutritionPlans(false), { wrapper });

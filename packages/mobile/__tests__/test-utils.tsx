@@ -38,6 +38,8 @@ export function renderWithTheme(
   return render(ui, { wrapper: ThemeWrapper, ...options });
 }
 
+export { settle, settleDelay } from "./settle";
+
 /**
  * The keyboard-aware scroll (foundation `KeyboardAwareScroll`) under `root`:
  * the host scroll view carrying the `bottomOffset` the library mock passes
@@ -103,6 +105,27 @@ export function expectOneVisibleGlow(view: RenderResult, tone: ScreenGlowTone) {
   expect(opaqueScreenFills(view).map((n) => n.props.testID ?? n.type)).toEqual(
     [],
   );
+}
+
+/**
+ * Strings drawn outside a <Text>. A device throws on these ("Text strings must
+ * be rendered within a <Text> component"); Jest's host views accept them, so a
+ * plain render passes. Each entry names the parent and the string.
+ */
+export function rawTextOutsideText(view: RenderResult): string[] {
+  const found: string[] = [];
+  const visit = (node: unknown, parent: string) => {
+    if (typeof node === "string") {
+      if (parent !== "Text") found.push(`<${parent}>${JSON.stringify(node)}`);
+    } else if (Array.isArray(node)) {
+      node.forEach((child) => visit(child, parent));
+    } else if (node && typeof node === "object") {
+      const { type, children } = node as { type: string; children: unknown };
+      visit(children, type);
+    }
+  };
+  visit(view.toJSON(), "root");
+  return found;
 }
 
 export {

@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouter } from "expo-router";
 import { useGetHome } from "@/ui/hooks/useGetHome";
 import { useGetHabitConfig } from "@/ui/hooks/useGetHabitConfig";
+import { useGetHabits } from "@/ui/hooks/useGetHabits";
+import type { HabitConfig } from "@/domain/models/habit-config";
+import { RELATIONSHIP_UPCOMING_WORKOUTS_CAP } from "@/domain/models/clientRelationship";
 import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
 import { TrainOverviewPresenter } from "@/ui/presenters/TrainOverviewPresenter";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
@@ -9,19 +19,27 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
+import { homeWorkFromCoach } from "@/domain/services/homeCoach.service";
 import {
   homeReadSentAt,
   isUnsettledRead,
+  programmeAllDone,
   programmeOrder,
   readSentAt,
   withSyncTimes,
 } from "@/domain/services/programmeOrder.service";
 
+/** A coach, as Train › Plan knows them. */
+type PlanCoachRef = { trainerId: string; name: string };
+const NO_COACHES: readonly PlanCoachRef[] = [];
+
 /** How far back the training log is read for workouts done offline. */
 const RECENT_DAYS = 14;
 
 /**
- * <TrainOverviewContainer> — the Train hub's "Training" segment (M16). Wires the
+ * <TrainOverviewContainer> — the training part of Train › Plan (M16, PER-242):
+ * inside the coach's page while coached (`coach`), and the whole of Plan for a
+ * programme the athlete set themselves. Wires the
  * cache-first Home payload (active programme + today's training) into
  * <TrainOverviewPresenter>.
  *
@@ -39,7 +57,21 @@ const RECENT_DAYS = 14;
  * log; the sync layer notes when each reached the server). The server wins
  * on refresh.
  */
-export function TrainOverviewContainer() {
+export function TrainOverviewContainer({
+  coach,
+  otherCoaches = NO_COACHES,
+  pulls = 0,
+  mealPlan = null,
+}: {
+  /** Shows this coach's work, inside a page that scrolls and refreshes. */
+  coach?: PlanCoachRef;
+  /** The athlete's other coaches, to tell two with the same name apart. */
+  otherCoaches?: readonly PlanCoachRef[];
+  /** Goes up each time the page around it is pulled to refresh. */
+  pulls?: number;
+  /** The coach's meal plan, which sits among these sections. */
+  mealPlan?: ReactNode;
+} = {}) {
   const router = useRouter();
   const { api, storage } = useAdapters();
   const { session } = useAuth();
@@ -48,24 +80,66 @@ export function TrainOverviewContainer() {
 
   const home = useGetHome();
   const refreshHome = home.refresh;
-  const activeProgramme = home.data?.activeProgramme ?? null;
 
   const habitConfig = useGetHabitConfig();
   const relationships = useClientRelationships("active");
-  const activeRelationship = relationships.data[0] ?? null;
+  const activeRelationship =
+    (coach
+      ? relationships.data.find((r) => r.trainerId === coach.trainerId)
+      : relationships.data[0]) ?? null;
   const assignment = activeRelationship?.assignment ?? null;
+  // The relationship read is network-only; until it's here the cached Home
+  // payload stands in: on a coach's page, only for what that coach set.
+  const homeData = home.data;
+  const fromHome = useMemo(
+    () =>
+      coach
+        ? homeWorkFromCoach(homeData, coach, otherCoaches)
+        : {
+            programme: homeData?.activeProgramme ?? null,
+            rows: homeData?.todaysTraining ?? [],
+          },
+    [homeData, coach, otherCoaches],
+  );
   const resolvedActiveProgramme = assignment
     ? assignment.activeProgramme
-    : activeProgramme;
+    : fromHome.programme;
   const refreshRelationships = relationships.refresh;
   const enabledHabits = useMemo(
     () => (assignment?.habits ?? habitConfig.configs).filter((c) => c.enabled),
     [assignment?.habits, habitConfig.configs],
   );
 
+  // This week's hits, from the same grid as Home. The server works out Gym
+  // sessions and Calories days; until it has, those bars stay out rather than
+  // say 0. Gym counts sessions, as its target and the streak do.
+  const habitWeek = useGetHabits();
+  const refreshHabits = habitWeek.refresh;
+  const { habits: grid, derivedKnown } = habitWeek;
+  const habitHits = useCallback(
+    (h: HabitConfig) => {
+      const derived = h.category === "gym" || h.category === "calories";
+      if (!h.goalId || (derived && !derivedKnown)) return null;
+      const row = grid.find((g) => g.id === h.goalId);
+      if (!row) return 0;
+      return h.category === "gym"
+        ? (row.sessions?.reduce((sum, n) => sum + n, 0) ?? null)
+        : row.days.filter(Boolean).length;
+    },
+    [grid, derivedKnown],
+  );
+
   const onRefresh = useCallback(() => {
-    void Promise.all([refreshHome(), refreshRelationships()]);
-  }, [refreshHome, refreshRelationships]);
+    void Promise.all([refreshHome(), refreshRelationships(), refreshHabits()]);
+  }, [refreshHome, refreshRelationships, refreshHabits]);
+
+  // The page around it was pulled to refresh.
+  const seenPulls = useRef(pulls);
+  useEffect(() => {
+    if (seenPulls.current === pulls) return;
+    seenPulls.current = pulls;
+    onRefresh();
+  }, [pulls, onRefresh]);
 
   // Kept-alive tab — refresh the active programme / today's training on
   // re-entry (skips the mount focus). Silent → no spinner flash.
@@ -73,8 +147,9 @@ export function TrainOverviewContainer() {
     void Promise.all([
       refreshHome({ silent: true }),
       refreshRelationships({ silent: true }),
+      refreshHabits({ silent: true }),
     ]);
-  }, [refreshHome, refreshRelationships]);
+  }, [refreshHome, refreshRelationships, refreshHabits]);
   useRefreshOnFocus(onFocusRefresh);
 
   useEffect(() => {
@@ -91,8 +166,8 @@ export function TrainOverviewContainer() {
   }, []);
   const log = useTrainingLog(userId, recent);
   const rows = useMemo(
-    () => assignment?.upcomingWorkouts ?? home.data?.todaysTraining ?? [],
-    [assignment?.upcomingWorkouts, home.data?.todaysTraining],
+    () => assignment?.upcomingWorkouts ?? fromHome.rows,
+    [assignment?.upcomingWorkouts, fromHome.rows],
   );
   // When the shown read was requested, not when it arrived (#598).
   const readAt = useMemo(
@@ -195,12 +270,34 @@ export function TrainOverviewContainer() {
     router.push(`/(app)/programs/view/${programId}` as never);
   }, [router, programId]);
 
+  const onManageHabits = useCallback(
+    () => router.push("/(app)/habits-setup" as never),
+    [router],
+  );
+  const onOpenNutrition = useCallback(
+    () => router.push("/(app)/(tabs)/fuel" as never),
+    [router],
+  );
+
   return (
     <TrainOverviewPresenter
+      embedded={coach !== undefined}
       activeProgramme={resolvedActiveProgramme}
       todaysTraining={order.others}
       inOrder={order.inOrder}
+      allDone={programmeAllDone(
+        resolvedActiveProgramme,
+        order.inOrder,
+        // Under the server's cap the rows are every open workout.
+        assignment !== null &&
+          assignment.upcomingWorkouts.length <
+            RELATIONSHIP_UPCOMING_WORKOUTS_CAP,
+      )}
       onStartWorkout={onStartWorkout}
+      habitHits={habitHits}
+      onManageHabits={onManageHabits}
+      onOpenNutrition={onOpenNutrition}
+      mealPlan={mealPlan}
       habits={enabledHabits}
       coaching={
         activeRelationship

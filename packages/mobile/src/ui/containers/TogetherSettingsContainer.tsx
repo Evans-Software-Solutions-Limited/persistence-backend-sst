@@ -7,9 +7,11 @@ import { useTogetherSettings } from "@/state/together-settings";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
 import { TogetherSettingsPresenter } from "@/ui/presenters/TogetherSettingsPresenter";
+import { OnePhoneSettings } from "./onePhone/OnePhoneSections";
 import { loadPartners } from "./TogetherHubContainer";
 import { useLiveTogetherSharing } from "@/ui/hooks/useLiveTogetherSharing";
 import type { TogetherSocialApi } from "@/domain/ports/togetherSocial.port";
+import { t } from "@persistence/i18n";
 
 /** Bounded page walk of the blocked list. */
 export async function loadBlocked(social: TogetherSocialApi) {
@@ -21,7 +23,7 @@ export async function loadBlocked(social: TogetherSocialApi) {
     for (const p of result.value.data)
       people.push({
         userId: p.userId,
-        name: p.displayName?.trim() || "Blocked person",
+        name: p.displayName?.trim() || t("together:blocked.person"),
       });
     if (!result.value.nextCursor) break;
     cursor = result.value.nextCursor;
@@ -91,9 +93,7 @@ export function TogetherSettingsContainer() {
         if (version !== generation.current) return;
         if (!result.ok) {
           setDiscoverable(!value);
-          setNotice(
-            "Could not change that. Check your connection and try again.",
-          );
+          setNotice(t("together:error.change"));
         } else setDiscoverable(result.value.discoverable);
       })
       .finally(() => {
@@ -114,6 +114,7 @@ export function TogetherSettingsContainer() {
       onSharing={(key, value) =>
         void settings.setDefaults({ sharing: { [key]: value } })
       }
+      onePhone={<OnePhoneSettings />}
       discoverable={discoverable}
       onDiscoverable={onDiscoverable}
       partnersCount={partnersCount}

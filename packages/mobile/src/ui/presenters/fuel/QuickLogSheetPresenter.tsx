@@ -5,6 +5,7 @@ import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCamera, IconCheck } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 import { GEIST_MONO_FAMILY } from "@/ui/theme/fonts";
 import type { FoodMacros } from "@/domain/services/foodView.service";
 import { QUICK_LOG_NAME_MAX } from "@/domain/services/userMeals.service";
@@ -69,13 +70,13 @@ export type QuickLogSheetProps = {
 };
 
 /** Under the Meal field: Calories first, then the optional rest. */
-const ROWS: { field: QuickLogField; label: string; unit: string }[] = [
-  { field: "kcal", label: "Calories", unit: "kcal" },
-  { field: "name", label: "Name", unit: "" },
-  { field: "protein", label: "Protein", unit: "g" },
-  { field: "carbs", label: "Carbs", unit: "g" },
-  { field: "fat", label: "Fat", unit: "g" },
-];
+const ROWS = [
+  { field: "kcal", textKey: "fuel:macro.calories", unit: "kcal" },
+  { field: "name", textKey: "fuel:quickLog.name", unit: "" },
+  { field: "protein", textKey: "fuel:macro.protein", unit: "g" },
+  { field: "carbs", textKey: "fuel:macro.carbs", unit: "g" },
+  { field: "fat", textKey: "fuel:macro.fat", unit: "g" },
+] as const;
 
 const CYAN = MACRO_HEX.carbs;
 const FIELD_BORDER = "rgba(255,255,255,0.08)";
@@ -179,6 +180,7 @@ export function QuickLogSheetPresenter({
   reading = false,
   testID = "quick-log-sheet",
 }: QuickLogSheetProps) {
+  const t = useT();
   const logDisabled = !canLog || reading;
   return (
     <BottomSheet
@@ -199,8 +201,8 @@ export function QuickLogSheetPresenter({
           testID={`${testID}-log`}
         >
           {kcalLabel
-            ? `Log ${kcalLabel} kcal to ${mealLabel}`
-            : `Log to ${mealLabel}`}
+            ? t("fuel:quickLog.logKcal", { kcal: kcalLabel, meal: mealLabel })
+            : t("fuel:quickLog.logTo", { meal: mealLabel })}
         </Btn>
       }
     >
@@ -220,7 +222,7 @@ export function QuickLogSheetPresenter({
               color="$text"
               accessibilityRole="header"
             >
-              Quick log
+              {t("fuel:quickLog.title")}
             </Text>
             <View flexDirection="row" alignItems="center" gap={6} marginTop={6}>
               <IconCamera size={14} color={LINE_ICON[labelLine.tone]} />
@@ -240,7 +242,7 @@ export function QuickLogSheetPresenter({
           </View>
           <View flexDirection="row" gap={8}>
             <RoundButton
-              label="Fill from a photo of the nutrition label"
+              label={t("fuel:quickLog.fromPhoto")}
               disabled={cameraDisabled}
               onPress={onCamera}
               testID={`${testID}-camera`}
@@ -248,7 +250,7 @@ export function QuickLogSheetPresenter({
               <IconCamera size={20} color={CYAN} />
             </RoundButton>
             <RoundButton
-              label="Log it"
+              label={t("fuel:food.logIt")}
               disabled={logDisabled}
               onPress={onLog}
               testID={`${testID}-confirm`}
@@ -267,8 +269,9 @@ export function QuickLogSheetPresenter({
               testID={`${testID}-meal`}
             />
           </View>
-          {ROWS.map(({ field, label, unit }) => {
+          {ROWS.map(({ field, textKey, unit }) => {
             const isName = field === "name";
+            const label = t(textKey);
             return (
               <View key={field}>
                 <FieldRow label={label}>
@@ -291,10 +294,14 @@ export function QuickLogSheetPresenter({
                       onChangeText={(v) => onChange(field, v)}
                       editable={!reading}
                       keyboardType={isName ? "default" : "decimal-pad"}
-                      placeholder={isName ? "Optional" : "0"}
+                      placeholder={isName ? t("fuel:quickLog.optional") : "0"}
                       placeholderTextColor="#8A8A98"
                       maxLength={isName ? QUICK_LOG_NAME_MAX : 7}
-                      accessibilityLabel={unit ? `${label} in ${unit}` : label}
+                      accessibilityLabel={
+                        unit
+                          ? t("fuel:quickLog.fieldLabel", { label, unit })
+                          : label
+                      }
                       testID={`${testID}-${field}`}
                       style={{
                         flex: isName ? 1 : undefined,
@@ -320,7 +327,7 @@ export function QuickLogSheetPresenter({
                   </View>
                 </FieldRow>
                 {isName && amountLabel ? (
-                  <FieldRow label="Amount">
+                  <FieldRow label={t("fuel:quickLog.amount")}>
                     <View
                       height={40}
                       minWidth={120}
@@ -386,7 +393,7 @@ export function QuickLogSheetPresenter({
                 fontSize={12}
                 color="$text3"
               >
-                This can take a few seconds
+                {t("fuel:quickLog.wait")}
               </Text>
             </View>
           ) : null}

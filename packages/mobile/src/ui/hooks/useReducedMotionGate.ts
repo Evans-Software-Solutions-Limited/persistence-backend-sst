@@ -4,7 +4,7 @@ import { useReducedMotion } from "react-native-reanimated";
  * Single source of truth for the reduce-motion contract (spec-12.2, STORY-003).
  *
  * Every animated foundation primitive (`Ring`/`MultiRing`, `Bar`, `TabBar`,
- * `BottomSheet`, `ActiveWorkoutBar`) reads its animation budget from this hook
+ * `BottomSheet`) reads its animation budget from this hook
  * instead of calling `useReducedMotion()` + hardcoding durations locally — so
  * the OS "Reduce Motion" setting is honoured consistently and there's one place
  * to audit (design.md § Reduced-motion contract; T-12.2.1).

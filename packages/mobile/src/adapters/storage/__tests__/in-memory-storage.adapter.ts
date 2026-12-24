@@ -437,6 +437,11 @@ export class InMemoryStorageAdapter implements StoragePort {
     entry.payload = JSON.stringify(payload);
   }
 
+  updateClaimedMutationPayload(id: number, payload: unknown): void {
+    const entry = this.queue.find((e) => e.id === id);
+    if (entry?.status === "in_flight") entry.payload = JSON.stringify(payload);
+  }
+
   replaceInactiveMutationPayload(id: number, payload: unknown): void {
     const entry = this.queue.find((e) => e.id === id);
     if (!entry) return;

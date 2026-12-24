@@ -1,5 +1,5 @@
 import { createRef } from "react";
-import { TextInput as RNTextInput } from "react-native";
+import { TextInput as RNTextInput, type TextInputInstance } from "react-native";
 import * as Gorhom from "@gorhom/bottom-sheet";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
@@ -14,7 +14,7 @@ describe("TextInput (sheet-aware)", () => {
   afterEach(() => jest.restoreAllMocks());
 
   it("is React Native's input outside a sheet, props and ref passed through", () => {
-    const ref = createRef<RNTextInput>();
+    const ref = createRef<TextInputInstance>();
     const onChangeText = jest.fn();
     const v = renderWithTheme(
       <TextInput
@@ -36,7 +36,7 @@ describe("TextInput (sheet-aware)", () => {
     jest
       .spyOn(Gorhom, "useBottomSheetInternal")
       .mockReturnValue({} as ReturnType<typeof Gorhom.useBottomSheetInternal>);
-    const ref = createRef<RNTextInput>();
+    const ref = createRef<TextInputInstance>();
     const v = renderWithTheme(
       <TextInput ref={ref} testID="grams" placeholder="g" />,
     );

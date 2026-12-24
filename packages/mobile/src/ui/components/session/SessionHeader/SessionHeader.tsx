@@ -1,23 +1,30 @@
 /**
  * SessionHeader — active-session header.
  *
- * 05.3 re-skin to the prototype (`active-workout.jsx:16–42`): a chevron-down
- * minimise button (left), a centred workout name with a live mono elapsed
- * timer beneath it, and an "End" pill (right). Elapsed time is wall-clock
+ * The app's header row (PER-242) with a chevron-down minimise button, the
+ * workout name over a live mono elapsed timer, and "End". Elapsed time is wall-clock
  * derived from `startedAt` (survives backgrounding) — the 1s interval only
  * drives re-render.
  *
- * The minimise button collapses the session to the floating
- * `<ActiveWorkoutBar>` (STORY-002 AC 2.4); the End pill opens the end-confirm
+ * The minimise button leaves the session running, carried
+ * by the P in the tab bar (STORY-002 AC 2.4); the End pill opens the end-confirm
  * flow (STORY-002 AC 2.5 → STORY-005).
  *
  * Spec: specs/05-active-session/requirements.md STORY-002
  *       ~/Downloads/handoff/design-source/screens/active-workout.jsx:16–42
  */
 import React, { useEffect, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Text, View } from "react-native";
+import {
+  HEADER_MAX_FONT_SCALE,
+  HeaderBackButton,
+  HeaderBar,
+  HeaderTextButton,
+} from "@/ui/components/foundation/HeaderBar";
 import { styles } from "./styles";
-import { IconChevronD, IconTimer } from "@/ui/components/icons";
+import { IconTimer } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
+import { sessionDisplayName } from "@/domain/services/sessionService";
 import { color } from "@/ui/theme/tokens";
 
 export type SessionHeaderProps = {
@@ -25,7 +32,7 @@ export type SessionHeaderProps = {
   startedAt: string;
   /** Display name shown centred. */
   sessionName: string;
-  /** Collapse the session to the floating bar. */
+  /** Leave the session running and go back to the app. */
   onMinimize: () => void;
   /** Open the end-confirm flow. */
   onEnd: () => void;
@@ -44,6 +51,7 @@ const formatDuration = (seconds: number): string => {
 };
 
 export function SessionHeader(props: SessionHeaderProps) {
+  const t = useT();
   const clock = props.clock ?? (() => Date.now());
   const startedAtMs = Date.parse(props.startedAt);
   const computeElapsed = () =>
@@ -60,36 +68,46 @@ export function SessionHeader(props: SessionHeaderProps) {
   }, [props.startedAt]);
 
   return (
-    <View style={styles.container} testID="session-header">
-      <TouchableOpacity
-        onPress={props.onMinimize}
-        style={styles.minimizeButton}
-        testID="session-minimize"
-        accessibilityLabel="Minimise workout"
-      >
-        <IconChevronD size={16} color={color.$text2} />
-      </TouchableOpacity>
-
-      <View style={styles.centerSection}>
-        <Text style={styles.workoutName} numberOfLines={1}>
-          {props.sessionName}
-        </Text>
-        <View style={styles.timerSection}>
-          <IconTimer size={11} color={color.$primary} />
-          <Text style={styles.timer} testID="session-header-elapsed">
-            {formatDuration(elapsed)}
+    <HeaderBar
+      testID="session-header"
+      leading={
+        <HeaderBackButton
+          kind="minimise"
+          onPress={props.onMinimize}
+          label={t("train:session.header.minimise")}
+          testID="session-minimize"
+        />
+      }
+      title={
+        <View style={styles.centerSection}>
+          <Text
+            style={styles.workoutName}
+            numberOfLines={1}
+            maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
+          >
+            {sessionDisplayName(props.sessionName)}
           </Text>
+          <View style={styles.timerSection}>
+            <IconTimer size={11} color={color.$primary} />
+            <Text
+              style={styles.timer}
+              maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
+              testID="session-header-elapsed"
+            >
+              {formatDuration(elapsed)}
+            </Text>
+          </View>
         </View>
-      </View>
-
-      <TouchableOpacity
-        onPress={props.onEnd}
-        style={styles.endButton}
-        testID="session-end"
-        accessibilityLabel="End workout"
-      >
-        <Text style={styles.endButtonText}>End</Text>
-      </TouchableOpacity>
-    </View>
+      }
+      trailing={
+        <HeaderTextButton
+          label={t("train:session.header.end")}
+          tone="quiet"
+          onPress={props.onEnd}
+          accessibilityLabel={t("train:session.header.endWorkout")}
+          testID="session-end"
+        />
+      }
+    />
   );
 }

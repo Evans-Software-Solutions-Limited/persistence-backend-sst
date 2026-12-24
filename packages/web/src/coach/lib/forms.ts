@@ -1,4 +1,6 @@
 import { COACH_FORM_LIMITS } from "@persistence/form-limits";
+import { currentLanguage, t } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
 import type {
   ClientFormRule,
   CoachForm,
@@ -9,10 +11,10 @@ import type {
   PrefillSource,
   QuestionType,
   RuleOverride,
+  TextTranslation,
 } from "../api/types";
 import {
-  WEEKDAY_ABBR,
-  WEEKDAY_LONG,
+  weekdayName,
   dueLabel,
   effectiveRule,
   pointAfter,
@@ -27,20 +29,60 @@ import {
  */
 
 /** 409 on a form or a send rule (ticket copy). */
-export const EDITED_ELSEWHERE =
-  "Edited on another device. You're seeing the latest.";
+export const editedElsewhere = () =>
+  t("webCoachTools:formRules.editedElsewhere");
 
 // ─── Questions (C10b) ────────────────────────────────────────────────────────
 
 export const QUESTION_TYPES: { type: QuestionType; label: string }[] = [
-  { type: "short_text", label: "Short text" },
-  { type: "long_text", label: "Long text" },
-  { type: "number", label: "Number" },
-  { type: "scale", label: "Scale 1–5" },
-  { type: "single_choice", label: "Single choice" },
-  { type: "multiple_choice", label: "Multiple choice" },
-  { type: "photo", label: "Photo" },
-  { type: "yes_no", label: "Yes / no" },
+  {
+    type: "short_text",
+    get label() {
+      return t("webCoachTools:formRules.types.short_text");
+    },
+  },
+  {
+    type: "long_text",
+    get label() {
+      return t("webCoachTools:formRules.types.long_text");
+    },
+  },
+  {
+    type: "number",
+    get label() {
+      return t("webCoachTools:formRules.types.number");
+    },
+  },
+  {
+    type: "scale",
+    get label() {
+      return t("webCoachTools:formRules.types.scale");
+    },
+  },
+  {
+    type: "single_choice",
+    get label() {
+      return t("webCoachTools:formRules.types.single_choice");
+    },
+  },
+  {
+    type: "multiple_choice",
+    get label() {
+      return t("webCoachTools:formRules.types.multiple_choice");
+    },
+  },
+  {
+    type: "photo",
+    get label() {
+      return t("webCoachTools:formRules.types.photo");
+    },
+  },
+  {
+    type: "yes_no",
+    get label() {
+      return t("webCoachTools:formRules.types.yes_no");
+    },
+  },
 ];
 
 export const MAX_QUESTIONS = COACH_FORM_LIMITS.maxQuestions;
@@ -53,19 +95,56 @@ export const PREFILL: Record<
   PrefillSource,
   { label: string; from: string; type: QuestionType; saves?: string }
 > = {
-  sessions_done: { label: "Sessions done", from: "Train", type: "number" },
-  meal_plan_followed: {
-    label: "Meal plan followed",
-    from: "Fuel",
+  sessions_done: {
+    get label() {
+      return t("webCoachTools:formRules.prefill.sessionsDone");
+    },
+    get from() {
+      return t("webCoachTools:formRules.from.train");
+    },
     type: "number",
   },
-  steps: { label: "Steps, average", from: "Health", type: "number" },
-  weight: { label: "Weight", from: "Body", type: "number", saves: "Body" },
+  meal_plan_followed: {
+    get label() {
+      return t("webCoachTools:formRules.prefill.mealPlanFollowed");
+    },
+    get from() {
+      return t("webCoachTools:formRules.from.fuel");
+    },
+    type: "number",
+  },
+  steps: {
+    get label() {
+      return t("webCoachTools:formRules.prefill.steps");
+    },
+    get from() {
+      return t("webCoachTools:formRules.from.health");
+    },
+    type: "number",
+  },
+  weight: {
+    get label() {
+      return t("webCoachTools:say.weight");
+    },
+    get from() {
+      return t("webCoachTools:say.body");
+    },
+    type: "number",
+    get saves() {
+      return t("webCoachTools:say.body");
+    },
+  },
   progress_photos: {
-    label: "Progress photos",
-    from: "Photos",
+    get label() {
+      return t("webCoachTools:say.progressPhotos");
+    },
+    get from() {
+      return t("webCoachTools:formRules.from.photos");
+    },
     type: "photo",
-    saves: "Photos",
+    get saves() {
+      return t("webCoachTools:formRules.from.photos");
+    },
   },
 };
 
@@ -76,19 +155,26 @@ export function typeLabel(type: QuestionType): string {
 /** The grey line under a question in the list: "Number · kg · saves to Body". */
 export function questionLine(q: FormQuestion): string {
   if (q.prefill && q.prefill !== "weight" && q.prefill !== "progress_photos") {
-    return `Filled from ${PREFILL[q.prefill].from}`;
+    return t("webCoachTools:formRules.filledFrom", {
+      from: PREFILL[q.prefill].from,
+    });
   }
   const parts: string[] = [typeLabel(q.type)];
   if (q.type === "number" && q.unit) parts.push(q.unit);
-  if (q.type === "yes_no" && q.detailsIfYes) parts.push("details if yes");
+  if (q.type === "yes_no" && q.detailsIfYes)
+    parts.push(t("webCoachTools:formRules.detailsIfYes"));
   if (
     (q.type === "single_choice" || q.type === "multiple_choice") &&
     q.options
   ) {
-    parts.push(`${q.options.length} options`);
+    parts.push(
+      t("webCoachTools:formRules.options", { count: q.options.length }),
+    );
   }
   if (q.prefill && PREFILL[q.prefill].saves) {
-    parts.push(`saves to ${PREFILL[q.prefill].saves}`);
+    parts.push(
+      t("webCoachTools:formRules.savesTo", { where: PREFILL[q.prefill].saves }),
+    );
   }
   return parts.join(" · ");
 }
@@ -172,11 +258,21 @@ export function sameQuestions(a: FormQuestion[], b: FormQuestion[]): boolean {
 export type LibraryGroup = "on_join" | "repeating" | "once" | "on_end" | "none";
 
 export const GROUP_TITLES: Record<LibraryGroup, string> = {
-  on_join: "Starter forms",
-  repeating: "Repeating",
-  once: "Once",
-  on_end: "When coaching ends",
-  none: "Not sent yet",
+  get on_join() {
+    return t("webCoachTools:formRules.groups.on_join");
+  },
+  get repeating() {
+    return t("webCoachTools:formRules.groups.repeating");
+  },
+  get once() {
+    return t("webCoachTools:formRules.groups.once");
+  },
+  get on_end() {
+    return t("webCoachTools:formRules.groups.on_end");
+  },
+  get none() {
+    return t("webCoachTools:formRules.groups.none");
+  },
 };
 
 export interface LibraryRow {
@@ -235,37 +331,43 @@ export function questionCount(form: CoachForm): number {
   return form.version?.questions.length ?? 0;
 }
 
-function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
+function reachLabel(s: FormSchedule): string {
+  if (s.audience === "all_clients")
+    return t("webCoachTools:formRules.allClientsLower");
+  const n = (s.clients ?? []).filter((c) => c.status === "active").length;
+  return t("webCoachTools:formRules.clients", { count: n });
 }
 
-function reachLabel(s: FormSchedule): string {
-  if (s.audience === "all_clients") return "all clients";
-  const n = (s.clients ?? []).filter((c) => c.status === "active").length;
-  return plural(n, "client");
+function questionsLabel(form: CoachForm): string {
+  return t("webCoachTools:formEditor.questionCount", {
+    count: questionCount(form),
+  });
 }
 
 /** "Weekly · Sun 09:00 · 11 clients · 2 reminders" (C10a row). */
 export function rowLine(row: LibraryRow, sentAt?: string | null): string {
   const s = row.schedules[0];
-  if (!s) return plural(questionCount(row.form), "question");
+  if (!s) return questionsLabel(row.form);
   if (s.trigger === "weekly" || s.trigger === "daily") {
     const r = effectiveRule(s, null);
     const when =
       s.trigger === "weekly" && r.weekday && r.timeLocal
-        ? `Weekly · ${WEEKDAY_ABBR[r.weekday - 1]} ${r.timeLocal}`
-        : `Daily · ${r.timeLocal ?? ""}`;
+        ? `${t("webCoach:rule.weekly")} · ${weekdayName(r.weekday, "abbr")} ${r.timeLocal}`
+        : `${t("webCoach:rule.daily")} · ${r.timeLocal ?? ""}`;
     const rem = s.reminders.length
-      ? plural(s.reminders.length, "reminder")
+      ? t("webCoach:rule.reminders", { count: s.reminders.length })
       : null;
     return [when, reachLabel(s), rem].filter(Boolean).join(" · ");
   }
   if (s.trigger === "once") {
-    return [sentAt ? `Sent ${shortDate(sentAt)}` : "Once", reachLabel(s)].join(
-      " · ",
-    );
+    return [
+      sentAt
+        ? t("webCoachTools:formRules.sentOn", { date: shortDate(sentAt) })
+        : t("webCoach:rule.once"),
+      reachLabel(s),
+    ].join(" · ");
   }
-  return `${plural(questionCount(row.form), "question")} · ${reachLabel(s)}`;
+  return `${questionsLabel(row.form)} · ${reachLabel(s)}`;
 }
 
 /** "8 of 11 this week", "2 of 3 today", "13 of 14 done", or "—". */
@@ -275,38 +377,54 @@ export function doneLabel(
 ): string {
   if (!stats || stats.reached === 0) return "—";
   const s = row.schedules[0];
-  const when =
+  const key =
     s?.trigger === "weekly"
-      ? "this week"
+      ? "webCoachTools:formRules.doneThisWeek"
       : s?.trigger === "daily"
-        ? "today"
-        : "done";
-  return `${stats.done} of ${stats.reached} ${when}`;
+        ? "webCoachTools:formRules.doneToday"
+        : "webCoachTools:formRules.doneOf";
+  return t(key, { done: stats.done, reached: stats.reached });
 }
 
 /** "11 clients, and new clients" (C10a Schedule → Who). */
 export function whoLabel(s: FormSchedule): string {
-  if (s.audience === "all_clients") return "All clients, and new clients";
+  if (s.audience === "all_clients")
+    return t("webCoachTools:formRules.allClientsAndNew");
   return reachLabel(s).replace(/^./, (c) => c.toUpperCase());
 }
 
 /** "Weekly, Sunday 09:00" (C10a Schedule → Sent). */
 export function sentLabel(s: FormSchedule): string {
   if (s.trigger === "weekly" && s.weekday && s.timeLocal) {
-    return `Weekly, ${WEEKDAY_LONG[s.weekday - 1]} ${s.timeLocal}`;
+    return t("webCoachTools:formRules.weeklyAt", {
+      day: weekdayName(s.weekday, "long"),
+      time: s.timeLocal,
+    });
   }
-  if (s.trigger === "daily" && s.timeLocal) return `Daily, ${s.timeLocal}`;
+  if (s.trigger === "daily" && s.timeLocal) {
+    return t("webCoachTools:formRules.dailyAt", { time: s.timeLocal });
+  }
   return TRIGGER_LABELS[s.trigger] ?? s.trigger;
 }
 
 // ─── Send rule (C10c, C10j) ──────────────────────────────────────────────────
 
 export const TRIGGER_LABELS: Record<string, string> = {
-  on_join: "When they join",
-  once: "Once",
-  weekly: "Weekly",
-  daily: "Daily",
-  on_end: "When coaching ends",
+  get on_join() {
+    return t("webCoachTools:formRules.triggers.on_join");
+  },
+  get once() {
+    return t("webCoach:rule.once");
+  },
+  get weekly() {
+    return t("webCoach:rule.weekly");
+  },
+  get daily() {
+    return t("webCoach:rule.daily");
+  },
+  get on_end() {
+    return t("webCoachTools:formRules.triggers.on_end");
+  },
 };
 export const SEND_TRIGGERS = ["on_join", "once", "weekly", "daily", "on_end"];
 
@@ -317,10 +435,21 @@ export function afterLabel(hours: number): string {
   if (hours % 24 === 0) {
     const d = hours / 24;
     return d === 7
-      ? "1 week after it's sent"
-      : `${plural(d, "day")} after it's sent`;
+      ? t("webCoachTools:formRules.weekAfter")
+      : t("webCoachTools:formRules.daysAfter", { count: d });
   }
-  return `${plural(hours, "hour")} after it's sent`;
+  return t("webCoachTools:formRules.hoursAfter", { count: hours });
+}
+
+/** `afterLabel` inside the send sentence: "2 days after". */
+function laterLabel(hours: number): string {
+  if (hours % 24 === 0) {
+    const d = hours / 24;
+    return d === 7
+      ? t("webCoachTools:formRules.weekLater")
+      : t("webCoachTools:formRules.daysLater", { count: d });
+  }
+  return t("webCoachTools:formRules.hoursLater", { count: hours });
 }
 
 export function isTimed(trigger: string): boolean {
@@ -335,17 +464,17 @@ export function dueWords(rule: EffectiveRule): string | null {
   if (!p) return null;
   return p.weekday === null
     ? nextDayWords(rule, rule.dueAfterHours, p.time)
-    : `${WEEKDAY_LONG[p.weekday - 1]} ${p.time}`;
+    : `${weekdayName(p.weekday, "long")} ${p.time}`;
 }
 
 function nextDayWords(rule: EffectiveRule, hours: number, time: string) {
   const start = Number((rule.timeLocal ?? "00:00").slice(0, 2)) * 60;
   const days = Math.floor((start + hours * 60) / 1440);
   return days === 0
-    ? `Same day at ${time}`
+    ? t("webCoachTools:formRules.sameDay", { time })
     : days === 1
-      ? `Next day at ${time}`
-      : `${days} days later at ${time}`;
+      ? t("webCoachTools:formRules.nextDay", { time })
+      : t("webCoachTools:formRules.laterDays", { count: days, time });
 }
 
 export function reminderWords(rule: EffectiveRule, afterHours: number): string {
@@ -359,7 +488,10 @@ export function reminderWords(rule: EffectiveRule, afterHours: number): string {
 
 function joinAnd(parts: string[]): string {
   if (parts.length <= 1) return parts.join("");
-  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return t("webCoachTools:formRules.and", {
+    rest: parts.slice(0, -1).join(", "),
+    last: parts[parts.length - 1],
+  });
 }
 
 /**
@@ -370,30 +502,45 @@ export function sendSentence(
   rule: EffectiveRule,
   who: { all: boolean; count: number },
 ): string {
-  const subject = who.all
-    ? "All your clients get it"
-    : `${plural(who.count, "client")} ${who.count === 1 ? "gets" : "get"} it`;
-  const when =
+  const kind =
     rule.trigger === "weekly" && rule.weekday && rule.timeLocal
-      ? `every ${WEEKDAY_LONG[rule.weekday - 1]} at ${rule.timeLocal}`
+      ? "weekly"
       : rule.trigger === "daily" && rule.timeLocal
-        ? `every day at ${rule.timeLocal}`
+        ? "daily"
         : rule.trigger === "on_join"
-          ? "when they join"
+          ? "on_join"
           : rule.trigger === "on_end"
-            ? "when coaching ends"
-            : "once, straight away";
-  const due = dueWords(rule);
+            ? "on_end"
+            : "once";
+  const values = {
+    day: rule.weekday ? weekdayName(rule.weekday, "long") : "",
+    time: rule.timeLocal ?? "",
+  };
+  const start = who.all
+    ? t(`webCoachTools:formRules.sendAll.${kind}`, values)
+    : t(`webCoachTools:formRules.sendSome.${kind}`, {
+        ...values,
+        count: who.count,
+      });
+  const words = dueWords(rule);
+  const due =
+    words && !isTimed(rule.trigger) ? laterLabel(rule.dueAfterHours!) : words;
   const reminders = rule.reminders.map((r) =>
     reminderWords(rule, r.afterHours),
   );
-  let text = `${subject} ${when}`;
-  if (due)
-    text += `, due ${isTimed(rule.trigger) ? due : due.replace(" after it's sent", " after")}`;
   if (reminders.length) {
-    text += `, with ${reminders.length === 1 ? "a reminder" : "reminders"} ${joinAnd(reminders)} if it's not done`;
+    const more = {
+      start,
+      count: reminders.length,
+      reminders: joinAnd(reminders),
+    };
+    return due
+      ? t("webCoachTools:formRules.sentenceDueReminders", { ...more, due })
+      : t("webCoachTools:formRules.sentenceReminders", more);
   }
-  return `${text}.`;
+  return due
+    ? t("webCoachTools:formRules.sentenceDue", { start, due })
+    : t("webCoachTools:formRules.sentence", { start });
 }
 
 /** The rule fields the API takes for this trigger, nothing else. */
@@ -453,13 +600,21 @@ export function ruleOf(s: FormSchedule): EffectiveRule {
 /** "Sun 26 Oct". */
 export function shortDate(iso: string): string {
   const d = new Date(iso);
-  return `${WEEKDAY_ABBR[(d.getDay() + 6) % 7]} ${d.getDate()} ${d.toLocaleString("en-GB", { month: "short" })}`;
+  // Other languages order and punctuate the date their own way.
+  if (currentLanguage() !== "en") {
+    return d.toLocaleDateString(displayLocale("en-GB"), {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
+  }
+  return `${weekdayName(((d.getDay() + 6) % 7) + 1, "abbr")} ${d.getDate()} ${d.toLocaleString("en-GB", { month: "short" })}`;
 }
 
 /** "Sun 10:14". */
 export function dayTime(iso: string): string {
   const d = new Date(iso);
-  return `${WEEKDAY_ABBR[(d.getDay() + 6) % 7]} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${weekdayName(((d.getDay() + 6) % 7) + 1, "abbr")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 /** The next local time a weekly or daily rule sends, as "Sun 2 Nov". */
@@ -486,23 +641,26 @@ export function nextSend(
 
 // ─── Responses (C3.3) ────────────────────────────────────────────────────────
 
-const KIND: Record<string, string> = {
-  weekly: "Weekly",
-  daily: "Daily",
-};
+const KIND = {
+  weekly: "webCoach:rule.weekly",
+  daily: "webCoach:rule.daily",
+} as const;
 
 /** History row title: "Weekly · Sun 26 Oct" or "New client form · 4 Aug". */
 export function responseTitle(r: FormResponse): string {
-  const kind = KIND[r.trigger];
-  return `${kind ?? r.title} · ${shortDate(r.submittedAt)}`;
+  const key = KIND[r.trigger as keyof typeof KIND];
+  return `${key ? t(key) : r.title} · ${shortDate(r.submittedAt)}`;
 }
 
 /** History row line: "New · 12 answers", "Reviewed · you replied". */
 export function responseLine(r: FormResponse): string {
   if (!r.reviewedAt) {
-    return `New · ${plural(Object.keys(r.answers).length, "answer")}`;
+    const count = Object.keys(r.answers).length;
+    return `${t("webCoachTools:formRules.newAnswersLabel")} · ${t("webCoachTools:formRules.answers", { count })}`;
   }
-  return r.replyText ? "Reviewed · you replied" : "Reviewed";
+  return r.replyText
+    ? t("webCoachTools:formRules.reviewedReplied")
+    : t("webCoachTools:formRules.reviewed");
 }
 
 /** Answer JSON as text: an unexpected object shows its JSON, not "[object Object]". */
@@ -526,28 +684,28 @@ export function formatAnswer(q: FormQuestion, value: unknown): string {
     case "number": {
       const n =
         typeof value === "number"
-          ? value.toLocaleString("en-GB")
+          ? value.toLocaleString(displayLocale("en-GB"))
           : answerText(value);
       return q.unit ? `${n} ${q.unit}` : n;
     }
     case "yes_no": {
+      const word = (yes: unknown) =>
+        yes
+          ? t("webCoachTools:formRules.yes")
+          : t("webCoachTools:formRules.no");
       if (typeof value === "object") {
         const v = value as { value?: boolean; details?: string };
-        return v.details
-          ? `${v.value ? "Yes" : "No"}: ${v.details}`
-          : v.value
-            ? "Yes"
-            : "No";
+        return v.details ? `${word(v.value)}: ${v.details}` : word(v.value);
       }
-      return value ? "Yes" : "No";
+      return word(value);
     }
     case "multiple_choice":
       return Array.isArray(value) ? value.join(", ") : answerText(value);
     case "short_text":
     case "long_text":
-      return `“${answerText(value)}”`;
+      return t("webCoachTools:formRules.quoted", { text: answerText(value) });
     case "photo":
-      return "Photo";
+      return t("webCoachTools:formRules.types.photo");
     default:
       return answerText(value);
   }
@@ -564,6 +722,23 @@ export function trend(
   return now > before ? "up" : now < before ? "down" : null;
 }
 
+/** A typed answer's translation, worded like the answer itself (PER-246). */
+function translatedAnswer(
+  q: FormQuestion,
+  r: FormResponse,
+): TextTranslation | undefined {
+  const tr = r.translations?.answers?.[q.id];
+  if (!tr) return undefined;
+  const value = r.answers[q.id];
+  return {
+    ...tr,
+    text: formatAnswer(
+      q,
+      typeof value === "object" ? { ...value, details: tr.text } : tr.text,
+    ),
+  };
+}
+
 /** Rows for the compare grid: the latest version's questions, in order. */
 export function compareRows(
   latest: FormResponse,
@@ -573,16 +748,22 @@ export function compareRows(
   now: string;
   before: string;
   trend: "up" | "down" | null;
+  nowTranslation?: TextTranslation;
+  beforeTranslation?: TextTranslation;
 }[] {
   return latest.version.questions.map((q) => {
     const prev = earlier?.version.questions.find((p) => p.id === q.id);
     const nowValue = latest.answers[q.id];
     const beforeValue = prev ? earlier!.answers[q.id] : undefined;
+    const nowTranslation = translatedAnswer(q, latest);
+    const beforeTranslation = prev && translatedAnswer(prev, earlier!);
     return {
       q,
       now: formatAnswer(q, nowValue),
       before: prev ? formatAnswer(prev, beforeValue) : "",
       trend: prev ? trend(q, nowValue, beforeValue) : null,
+      ...(nowTranslation ? { nowTranslation } : {}),
+      ...(beforeTranslation ? { beforeTranslation } : {}),
     };
   });
 }
@@ -595,10 +776,17 @@ export function statusPill(
   tone: "done" | "todo" | "paused";
   text: string;
 } {
-  if (state === "paused") return { tone: "paused", text: "Paused" };
-  if (lastDoneAt)
-    return { tone: "done", text: `Last done ${shortDate(lastDoneAt)}` };
-  return { tone: "todo", text: "Not done yet" };
+  if (state === "paused") {
+    return { tone: "paused", text: t("webCoachTools:formRules.paused") };
+  }
+  if (lastDoneAt) {
+    const date = shortDate(lastDoneAt);
+    return {
+      tone: "done",
+      text: t("webCoachTools:formRules.lastDone", { date }),
+    };
+  }
+  return { tone: "todo", text: t("webCoachTools:formRules.notDoneYet") };
 }
 
 /** "Every Sun 09:00 · due Mon 12:00" / "Once · sent Mon 27 Oct". */
@@ -606,21 +794,30 @@ export function entryLine(
   rule: EffectiveRule | null,
   lastSentAt: string | null,
 ): string {
-  if (!rule) return lastSentAt ? `Sent ${shortDate(lastSentAt)}` : "";
+  if (!rule) {
+    return lastSentAt
+      ? t("webCoachTools:formRules.sentOn", { date: shortDate(lastSentAt) })
+      : "";
+  }
   if (rule.trigger === "weekly" && rule.weekday && rule.timeLocal) {
     const due = dueLabel(rule);
     return [
-      `Every ${WEEKDAY_ABBR[rule.weekday - 1]} ${rule.timeLocal}`,
-      due ? `due ${due}` : null,
+      t("webCoachTools:formRules.everyAt", {
+        day: weekdayName(rule.weekday, "abbr"),
+        time: rule.timeLocal,
+      }),
+      due ? t("webCoach:rule.due", { when: due }) : null,
     ]
       .filter(Boolean)
       .join(" · ");
   }
   if (rule.trigger === "daily" && rule.timeLocal) {
-    return `Daily ${rule.timeLocal}`;
+    return t("webCoachTools:formRules.dailyShort", { time: rule.timeLocal });
   }
   const label = TRIGGER_LABELS[rule.trigger] ?? rule.trigger;
-  return lastSentAt ? `${label} · sent ${shortDate(lastSentAt)}` : label;
+  return lastSentAt
+    ? `${label} · ${t("webCoachTools:formRules.sentOnLower", { date: shortDate(lastSentAt) })}`
+    : label;
 }
 
 // ─── One client (C10j) ───────────────────────────────────────────────────────

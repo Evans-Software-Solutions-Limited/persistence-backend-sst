@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { DatabaseSync } from "node:sqlite";
 import { InMemoryStorageAdapter } from "./in-memory-storage.adapter";
 import { SQLiteStorageAdapter } from "../sqlite.adapter";

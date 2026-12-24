@@ -8,9 +8,13 @@ import { useCoachLibraryTab } from "@/state/coach-library-tab";
 import { usePendingInvite } from "@/state/pending-invite";
 import { usePendingTogetherJoin } from "@/state/pending-together-join";
 import { useTogetherSettings } from "@/state/together-settings";
+import { useOnePhoneWaitingStore } from "@/state/one-phone-waiting";
 import { usePasswordRecovery } from "@/state/password-recovery";
+import { keptPartnerCode } from "@/state/partner-code";
+import { keptWorkoutUse } from "@/state/workout-use";
 import { unregisterDeviceCommand } from "@/application/notifications";
 import { useAdapters } from "./useAdapters";
+import { t } from "@persistence/i18n";
 
 export type AuthState = {
   session: AuthSession | null;
@@ -92,7 +96,7 @@ export function useAuth(): AuthState {
         fail({
           kind: "auth",
           code: "token_expired",
-          message: "getSession failed",
+          message: t("account:auth.error.getSession"),
         }),
     );
 
@@ -249,7 +253,10 @@ export function useAuth(): AuthState {
     usePendingInvite.getState().reset();
     usePendingTogetherJoin.getState().reset();
     useTogetherSettings.getState().reset();
+    useOnePhoneWaitingStore.getState().reset();
     usePasswordRecovery.getState().reset();
+    void keptPartnerCode.clear();
+    void keptWorkoutUse.clear();
   }, [storage]);
 
   const signOut = useCallback(async () => {

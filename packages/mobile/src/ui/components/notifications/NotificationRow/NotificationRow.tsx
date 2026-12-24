@@ -23,6 +23,7 @@ import {
   iconDefaults,
 } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <NotificationRowPresenter> — spec-local composite for one notification.
@@ -118,6 +119,9 @@ export function notificationVisual(type: WireNotificationType): Visual {
     // A wire-only type: never on the preferences list.
     case "coach_message":
       return { Icon: IconMessage, tone: "trainer" };
+    // PER-254: a workout a partner logged for me, or one I sent. Wire-only.
+    case "sent_workout":
+      return { Icon: IconDumbbell, tone: "primary" };
     default:
       return { Icon: IconBell, tone: "neutral" };
   }
@@ -138,6 +142,7 @@ function NotificationRowPresenterBase({
   onPress,
   now,
 }: NotificationRowProps) {
+  const t = useT();
   const unread = isUnread(notification);
   const { Icon, tone } = notificationVisual(notification.type);
   const visual = TONE_VISUAL[tone];
@@ -151,7 +156,9 @@ function NotificationRowPresenterBase({
       accessibilityRole="button"
       // Fold unread into the label rather than `accessibilityState.selected`
       // (which screen readers announce as multi-select, the wrong semantic).
-      accessibilityLabel={unread ? `Unread. ${title}` : title}
+      accessibilityLabel={
+        unread ? t("account:notices.unreadRow", { title }) : title
+      }
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
     >
       <View

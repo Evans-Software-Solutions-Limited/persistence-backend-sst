@@ -1,6 +1,7 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useMemo } from "react";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Text, View } from "@tamagui/core";
+import { Text } from "@tamagui/core";
 
 import {
   IPHONE_SECTIONS,
@@ -19,12 +20,13 @@ import {
 } from "@/ui/hooks/useCoachClientProfiles";
 import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
 import { SetupChecklistPresenter } from "@/ui/presenters/coachClients/SetupChecklistPresenter";
-import { TopBar } from "@/ui/presenters/coachClients/kit";
 import { coachClientRoutes, flowOf } from "./routes";
 import { useSetupLibrary } from "./useSetupLibrary";
+import { useT } from "@/ui/hooks/useT";
+import { translator } from "@persistence/i18n";
 
-export const COPY_OFFLINE =
-  "You're offline. Copying a set-up needs a connection.";
+/** The English wording, for the tests; the screen shows `copyOffline`. */
+export const COPY_OFFLINE = translator("en")("coach:setup.copyOffline");
 
 /**
  * C11g — Set up (checklist). In the add flow Back returns to Who, and Skip
@@ -32,6 +34,7 @@ export const COPY_OFFLINE =
  * (edit) Back just goes back.
  */
 export function SetupChecklistContainer() {
+  const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{ profileId: string; flow?: string }>();
   const profileId = resolveProfileId(params.profileId ?? "");
@@ -43,40 +46,47 @@ export function SetupChecklistContainer() {
   const roster = useGetTrainerClients();
   const detail = profile.data;
 
-  const rows = useMemo(
-    () =>
-      detail
-        ? IPHONE_SECTIONS.map((section) => {
-            const items = itemsOf(detail, section);
-            return {
+  const rows = useMemo(() => {
+    void t; // The text is in the language on screen.
+    return detail
+      ? IPHONE_SECTIONS.map((section) => {
+          const items = itemsOf(detail, section);
+          return {
+            section,
+            title: SECTION_TITLE[section],
+            summary: checklistSummary(
               section,
-              title: SECTION_TITLE[section],
-              summary: checklistSummary(
-                section,
-                items,
-                library,
-                detail.displayName,
-              ),
-              added: items.length > 0,
-            };
-          })
-        : [],
-    [detail, library],
-  );
+              items,
+              library,
+              detail.displayName,
+            ),
+            added: items.length > 0,
+          };
+        })
+      : [];
+  }, [detail, library, t]);
 
   if (!detail) {
     return (
-      <View flex={1} testID="setup-missing">
-        <TopBar backLabel="Clients" onBack={() => router.back()} />
+      <ScreenShell
+        template="pushed"
+        title={t("coach:setup.title")}
+        onBack={() => router.back()}
+        backLabel={t("coach:clients.back")}
+        testID="setup-missing"
+      >
         <Text
           paddingHorizontal={20}
+          paddingTop={12}
           fontFamily="$body"
           fontSize={14}
           color="$text3"
         >
-          {profile.isRefreshing ? "Loading…" : "We couldn't find this client."}
+          {profile.isRefreshing
+            ? t("loadingEllipsis")
+            : t("coach:refusal.notFound")}
         </Text>
-      </View>
+      </ScreenShell>
     );
   }
   if (detail.status === "active" && detail.clientId) {
@@ -100,7 +110,7 @@ export function SetupChecklistContainer() {
       copyBusy={invite.busy}
       copyError={
         invite.refusal === "offline"
-          ? COPY_OFFLINE
+          ? t("coach:setup.copyOffline")
           : invite.refusal
             ? INVITE_REFUSAL_COPY[invite.refusal]
             : null

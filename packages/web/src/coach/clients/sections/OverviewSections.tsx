@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import type { FormResponse } from "../../api/types";
 import { compareRows, shortDate } from "../../lib/forms";
+import { useTranslatedText } from "../../ui/useTranslatedText";
 import { PhotoTile } from "../../photos/PhotosTab";
 import { dateLabel, photoFor } from "../../photos/lib";
-import { POSES, POSE_LABEL, type ClientPhotoSet } from "../../photos/types";
+import { POSES, POSE_KEY, type ClientPhotoSet } from "../../photos/types";
 import { FrameSection, type SectionLink } from "../frame";
 import {
   overviewProgrammeLine,
@@ -62,12 +64,17 @@ export function OverviewTrainingSection({
   link: SectionLink;
   map?: ReactNode;
 }) {
+  const t = useT();
   const line = stateLine(state, { what: "training", clientFirst });
   // The map has its own read and states: it shows unless the week is known
   // to be empty (that line says it all).
   const empty = state.kind === "ready" && state.data.totals.workouts === 0;
   return (
-    <FrameSection id="last-7-days" title="Training · last 7 days" link={link}>
+    <FrameSection
+      id="last-7-days"
+      title={t("webCoach:overview.trainingTitle")}
+      link={link}
+    >
       {line ??
         (state.kind === "ready" && (
           <TrainingWeekBody week={state.data} clientFirst={clientFirst} />
@@ -84,12 +91,17 @@ function TrainingWeekBody({
   week: TrainingWeek;
   clientFirst: string;
 }) {
+  const t = useT();
   const sessions = sessionsLine(week);
   if (week.totals.workouts === 0)
     return (
       <SectionLine>
-        No workouts from {clientFirst} in the last 7 days
-        {sessions.of != null ? ` (target ${sessions.of} a week)` : ""}.
+        {sessions.of != null
+          ? t("webCoach:overview.noWorkoutsTarget", {
+              name: clientFirst,
+              target: sessions.of,
+            })
+          : t("webCoach:overview.noWorkouts", { name: clientFirst })}
       </SectionLine>
     );
   const vol = volumeParts(week.totals.volumeKg);
@@ -98,17 +110,35 @@ function TrainingWeekBody({
       <div className="ov-figs">
         <BigFigure
           value={sessions.value}
-          unit={sessions.of != null ? `/${sessions.of} sessions` : "sessions"}
+          unit={
+            sessions.of != null
+              ? t("webCoach:overview.ofSessionsUnit", {
+                  count: week.sessionsTarget!,
+                })
+              : t("webCoach:overview.sessionsUnit", {
+                  count: week.totals.workouts,
+                })
+          }
           label={
             sessions.of != null
-              ? `${sessions.value} of ${sessions.of} sessions`
-              : `${sessions.value} sessions`
+              ? t("webCoach:overview.ofSessions", {
+                  done: sessions.value,
+                  count: week.sessionsTarget!,
+                })
+              : t("webCoach:overview.sessions", { count: week.totals.workouts })
           }
         />
         <BigFigure
           value={vol.value}
           unit={vol.unit}
-          label={`${vol.value} ${vol.unit === "t" ? "tonnes" : vol.unit} lifted`}
+          label={
+            vol.unit === "t"
+              ? t("webCoach:overview.tonnesLifted", { value: vol.value })
+              : t("webCoach:overview.lifted", {
+                  value: vol.value,
+                  unit: vol.unit,
+                })
+          }
         />
       </div>
       <DayDots week={week} />
@@ -138,8 +168,9 @@ export function BigFigure({
 
 /** The seven days as circles: violet trained, gold a record, grey rest. */
 export function DayDots({ week }: { week: TrainingWeek }) {
+  const t = useT();
   return (
-    <ol className="ov-days" aria-label="Last 7 days">
+    <ol className="ov-days" aria-label={t("webCoach:overview.last7Days")}>
       {week.days.map((d) => {
         const state = d.record
           ? "record"
@@ -149,7 +180,7 @@ export function DayDots({ week }: { week: TrainingWeek }) {
         const what =
           d.sessions.length > 0
             ? d.sessions.map((s) => s.name).join(", ")
-            : "rest";
+            : t("webCoach:overview.rest");
         return (
           <li
             key={d.date}
@@ -159,7 +190,7 @@ export function DayDots({ week }: { week: TrainingWeek }) {
             <span aria-hidden="true">{weekdayLetter(d.date)}</span>
             <span className="sr-only">
               {weekday(d.date)}: {what}
-              {d.record ? ", a record" : ""}
+              {d.record ? t("webCoach:overview.aRecord") : ""}
             </span>
           </li>
         );
@@ -188,10 +219,11 @@ export function ProgrammesSection({
   onAssign: () => void;
   onRetry: () => void;
 }) {
+  const t = useT();
   const title =
     status === "ready" && programmes.length > 0
-      ? `Programmes · ${programmes.length}`
-      : "Programmes";
+      ? t("webCoach:overview.programmesCount", { number: programmes.length })
+      : t("webCoach:say.programmes");
   const headingId = "slot-programmes-h";
   return (
     <section
@@ -204,26 +236,29 @@ export function ProgrammesSection({
           {title}
         </h2>
         <button type="button" className="lk" onClick={onAssign}>
-          Assign
+          {t("webCoach:overview.assign")}
         </button>
       </div>
       {status === "loading" ? (
-        <SectionLine>Loading…</SectionLine>
+        <SectionLine>{t("common:loadingEllipsis")}</SectionLine>
       ) : status === "error" ? (
         <SectionLine
           action={
             <button type="button" className="lk" onClick={onRetry}>
-              Try again
+              {t("common:tryAgain")}
             </button>
           }
         >
           {fallbackLine
-            ? `${fallbackLine}. We couldn't load ${clientFirst}'s programmes.`
-            : `We couldn't load ${clientFirst}'s programmes.`}
+            ? t("webCoach:overview.programmesFailedAfter", {
+                line: fallbackLine,
+                name: clientFirst,
+              })
+            : t("webCoach:overview.programmesFailed", { name: clientFirst })}
         </SectionLine>
       ) : programmes.length === 0 ? (
         <SectionLine>
-          {clientFirst} isn&apos;t on a programme from you.
+          {t("webCoach:overview.noProgramme", { name: clientFirst })}
         </SectionLine>
       ) : (
         programmes.map((p, i) => {
@@ -236,11 +271,14 @@ export function ProgrammesSection({
                 <span
                   className="ov-bar"
                   role="progressbar"
-                  aria-label={`${p.name} progress`}
+                  aria-label={t("webCoach:overview.progress", { name: p.name })}
                   aria-valuemin={0}
                   aria-valuemax={p.week.of ?? 0}
                   aria-valuenow={p.week.week}
-                  aria-valuetext={`Week ${p.week.week} of ${p.week.of}`}
+                  aria-valuetext={t("webCoach:overview.weekOf", {
+                    week: p.week.week,
+                    of: p.week.of!,
+                  })}
                 >
                   <span style={{ width: `${Math.round(progress * 100)}%` }} />
                 </span>
@@ -269,10 +307,11 @@ export function BodySection({
   /** The Body tab, once it's on the web (PER-218). */
   link?: SectionLink;
 }) {
+  const t = useT();
   const line = stateLine(state, { what: "body data", clientFirst });
   if (line || state.kind !== "ready")
     return (
-      <FrameSection id="body" title="Body" link={link}>
+      <FrameSection id="body" title={t("webCoach:say.body")} link={link}>
         {line}
       </FrameSection>
     );
@@ -280,38 +319,55 @@ export function BodySection({
   const points = weighIns(state.data.trend);
   const pace = paceOf(b);
   return (
-    <FrameSection id="body" title="Body" link={link}>
+    <FrameSection id="body" title={t("webCoach:say.body")} link={link}>
       {b.weightKg == null ? (
-        <SectionLine>No weigh-ins from {clientFirst} yet.</SectionLine>
+        <SectionLine>
+          {t("webCoach:body.noWeighIns", { name: clientFirst })}
+        </SectionLine>
       ) : (
         <>
           <div className="ov-figrow">
             <BigFigure
               value={num(b.weightKg)}
-              unit="kg"
-              label={`${num(b.weightKg)} kg`}
+              unit={t("webCoach:body.kgUnit")}
+              label={t("webCoach:body.kg", { kg: num(b.weightKg) })}
             />
             {b.weekChangeKg != null && (
               <span
                 className={`pl ${pace === "on" ? "ok" : pace === "behind" ? "warn" : "idle"}`}
               >
-                {signed(b.weekChangeKg)}
                 {pace === "on"
-                  ? " · on pace"
+                  ? t("webCoach:body.onPace", {
+                      change: signed(b.weekChangeKg),
+                    })
                   : pace === "behind"
-                    ? " · behind pace"
-                    : " this week"}
+                    ? t("webCoach:body.behindPace", {
+                        change: signed(b.weekChangeKg),
+                      })
+                    : t("webCoach:body.thisWeek", {
+                        change: signed(b.weekChangeKg),
+                      })}
               </span>
             )}
           </div>
           <WeightSpark points={points} targetKg={b.targetKg} />
           {b.bodyFat != null && (
-            <KeyValue k="Body fat" v={`${num(b.bodyFat)} %`} />
+            <KeyValue
+              k={t("webCoach:body.bodyFat")}
+              v={`${num(b.bodyFat)} %`}
+            />
           )}
           {b.targetKg != null && (
             <KeyValue
-              k="Target"
-              v={`${num(b.targetKg)} kg${b.targetDate ? ` by ${monthOf(b.targetDate)}` : ""}`}
+              k={t("webCoach:body.target")}
+              v={
+                b.targetDate
+                  ? t("webCoach:body.targetBy", {
+                      kg: num(b.targetKg),
+                      month: monthOf(b.targetDate),
+                    })
+                  : t("webCoach:body.kg", { kg: num(b.targetKg) })
+              }
             />
           )}
         </>
@@ -328,13 +384,21 @@ function WeightSpark({
   points: { date: string; kg: number }[];
   targetKg: number | null;
 }) {
+  const t = useT();
   const g = sparkGeometry(points, targetKg);
   if (!g) return null;
   const first = points[0]!;
   const last = points[points.length - 1]!;
-  const label = `Weight from ${num(first.kg)} kg on ${dayMonth(first.date)} to ${num(last.kg)} kg on ${dayMonth(last.date)}${
-    targetKg != null ? `, target ${num(targetKg)} kg` : ""
-  }`;
+  const ends = {
+    from: num(first.kg),
+    fromDate: dayMonth(first.date),
+    to: num(last.kg),
+    toDate: dayMonth(last.date),
+  };
+  const label =
+    targetKg != null
+      ? t("webCoach:body.chartTarget", { ...ends, target: num(targetKg) })
+      : t("webCoach:body.chart", ends);
   return (
     <svg
       className="ov-spark"
@@ -361,7 +425,7 @@ function WeightSpark({
             fontSize="9.5"
             fill="#c4b5fd"
           >
-            Target {num(targetKg!)}
+            {t("webCoach:body.targetLine", { kg: num(targetKg!) })}
           </text>
         </>
       )}
@@ -417,18 +481,25 @@ export function HabitsSection({
   /** The Habits tab, once it's on the web (PER-218). */
   link?: SectionLink;
 }) {
+  const t = useT();
   const line = stateLine(state, {
     what: "habits",
     clientFirst,
-    off: `Habits are switched off for ${clientFirst}.`,
+    off: t("webCoach:overview.habitsOff", { name: clientFirst }),
     settingsHref,
   });
   return (
-    <FrameSection id="habits" title="Habits · 7 days" link={link}>
+    <FrameSection
+      id="habits"
+      title={t("webCoach:overview.habitsTitle")}
+      link={link}
+    >
       {line ??
         (state.kind === "ready" &&
           (state.data.habits.length === 0 ? (
-            <SectionLine>{clientFirst} has no habits set.</SectionLine>
+            <SectionLine>
+              {t("webCoach:overview.noHabits", { name: clientFirst })}
+            </SectionLine>
           ) : (
             state.data.habits.map((h) => {
               const target = habitTarget(h);
@@ -438,7 +509,7 @@ export function HabitsSection({
                   k={target ? `${h.label} ${target}` : h.label}
                   v={`${h.daysDone} / 7`}
                   tone={habitTone(h.daysDone)}
-                  label={`${h.daysDone} of 7 days`}
+                  label={t("webCoach:overview.ofDays", { done: h.daysDone })}
                 />
               );
             })
@@ -457,13 +528,20 @@ export function NotesSection({
   /** The Notes tab, once it's on the web (PER-218). */
   link?: SectionLink;
 }) {
+  const t = useT();
   const line = stateLine(state, { what: "notes", clientFirst });
   return (
-    <FrameSection id="notes" title="Coach notes" link={link}>
+    <FrameSection
+      id="notes"
+      title={t("webCoach:overview.coachNotes")}
+      link={link}
+    >
       {line ??
         (state.kind === "ready" &&
           (state.data.length === 0 ? (
-            <SectionLine>No notes on {clientFirst} yet.</SectionLine>
+            <SectionLine>
+              {t("webCoach:overview.noNotes", { name: clientFirst })}
+            </SectionLine>
           ) : (
             state.data.slice(0, 2).map((n) => (
               <p key={n.id} className="ov-note">
@@ -472,6 +550,45 @@ export function NotesSection({
             ))
           )))}
     </FrameSection>
+  );
+}
+
+/** One answer, with the line under it while it is translated (PER-246). */
+function AnswerLine({
+  row: { q, now, trend, nowTranslation },
+}: {
+  row: ReturnType<typeof compareRows>[number];
+}) {
+  const t = useT();
+  const { texts, line } = useTranslatedText(
+    [{ original: now, translation: nowTranslation }],
+    "under end",
+  );
+  return (
+    <>
+      <KeyValue
+        k={q.prompt}
+        // K2a: a drop since the last check-in reads amber (sleep 6.5 h ↓).
+        tone={trend === "down" ? "low" : null}
+        v={
+          <>
+            {texts[0]}
+            {trend && (
+              <>
+                {" "}
+                <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
+                <span className="sr-only">
+                  {trend === "up"
+                    ? t("webCoach:overview.upFromBefore")
+                    : t("webCoach:overview.downFromBefore")}
+                </span>
+              </>
+            )}
+          </>
+        }
+      />
+      {line}
+    </>
   );
 }
 
@@ -486,15 +603,20 @@ export function CheckInSection({
   link: SectionLink;
   settingsHref: string;
 }) {
+  const t = useT();
   const line = stateLine(state, {
     what: "check-ins",
     clientFirst,
-    off: `Check-ins are switched off for ${clientFirst}.`,
+    off: t("webCoach:overview.checkInsOff", { name: clientFirst }),
     settingsHref,
   });
   if (line || state.kind !== "ready")
     return (
-      <FrameSection id="check-in" title="Latest check-in" link={link}>
+      <FrameSection
+        id="check-in"
+        title={t("webCoach:overview.latestCheckIn")}
+        link={link}
+      >
         {line}
       </FrameSection>
     );
@@ -504,8 +626,14 @@ export function CheckInSection({
   const latest = history[0];
   if (!latest)
     return (
-      <FrameSection id="check-in" title="Latest check-in" link={link}>
-        <SectionLine>No check-ins from {clientFirst} yet.</SectionLine>
+      <FrameSection
+        id="check-in"
+        title={t("webCoach:overview.latestCheckIn")}
+        link={link}
+      >
+        <SectionLine>
+          {t("webCoach:overview.noCheckIns", { name: clientFirst })}
+        </SectionLine>
       </FrameSection>
     );
   const earlier =
@@ -516,37 +644,24 @@ export function CheckInSection({
     .filter((r) => r.now)
     .slice(0, 4);
   return (
-    <FrameSection id="check-in" title="Latest check-in" link={link}>
+    <FrameSection
+      id="check-in"
+      title={t("webCoach:overview.latestCheckIn")}
+      link={link}
+    >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span className="sub" style={{ flex: 1 }}>
           {latest.title} · {shortDate(latest.submittedAt)}
         </span>
-        {!latest.reviewedAt && <span className="pl plV">New</span>}
+        {!latest.reviewedAt && (
+          <span className="pl plV">{t("webCoach:overview.new")}</span>
+        )}
       </div>
-      {rows.map(({ q, now, trend }) => (
-        <KeyValue
-          key={q.id}
-          k={q.prompt}
-          // K2a: a drop since the last check-in reads amber (sleep 6.5 h ↓).
-          tone={trend === "down" ? "low" : null}
-          v={
-            <>
-              {now}
-              {trend && (
-                <>
-                  {" "}
-                  <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
-                  <span className="sr-only">
-                    {trend === "up" ? "up" : "down"} from before
-                  </span>
-                </>
-              )}
-            </>
-          }
-        />
+      {rows.map((row) => (
+        <AnswerLine key={`${latest.id}-${row.q.id}`} row={row} />
       ))}
       <Link className="btn v sm ov-review" to={link.to}>
-        Review check-in
+        {t("webCoach:overview.reviewCheckIn")}
       </Link>
     </FrameSection>
   );
@@ -568,15 +683,16 @@ export function PhotosSection({
   settingsHref: string;
   refusal: PhotosRefusal | null;
 }) {
+  const t = useT();
   const latest = state.kind === "ready" ? state.data[0] : undefined;
   const title = latest
-    ? `Progress photos · ${dateLabel(latest.takenOn)}`
-    : "Progress photos";
+    ? t("webCoach:overview.photosOn", { date: dateLabel(latest.takenOn) })
+    : t("webCoach:say.progressPhotos");
   const refused =
     refusal === "not_shared"
-      ? `${clientFirst} hasn't shared progress photos with you.`
+      ? t("webCoach:overview.photosNotShared", { name: clientFirst })
       : refusal === "ended"
-        ? `Coaching with ${clientFirst} has ended.`
+        ? t("webCoach:overview.coachingEnded", { name: clientFirst })
         : null;
   const line =
     refused != null ? (
@@ -585,7 +701,7 @@ export function PhotosSection({
       stateLine(state, {
         what: "photos",
         clientFirst,
-        off: `Progress photos are switched off for ${clientFirst}.`,
+        off: t("webCoach:overview.photosOff", { name: clientFirst }),
         settingsHref,
       })
     );
@@ -599,7 +715,7 @@ export function PhotosSection({
               <PhotoTile
                 key={pose}
                 photo={photoFor(latest, pose)}
-                label={POSE_LABEL[pose]}
+                label={t(POSE_KEY[pose])}
                 width="min(82px, calc((100% - 16px) / 3))"
                 height={108}
                 radius={12}
@@ -607,7 +723,9 @@ export function PhotosSection({
             ))}
           </div>
         ) : (
-          <SectionLine>No progress photos from {clientFirst} yet.</SectionLine>
+          <SectionLine>
+            {t("webCoach:overview.noPhotos", { name: clientFirst })}
+          </SectionLine>
         ))}
     </FrameSection>
   );

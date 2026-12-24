@@ -1,3 +1,5 @@
+import { answerLanguageFor } from "../../../../ai/answerLanguage";
+import { AiUsageMeter } from "../../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../../ai/aiBudget";
 import { notWantedMealsSchema } from "../mealContext";
 import Elysia, { t } from "elysia";
@@ -26,12 +28,9 @@ import {
   describeAssembly,
 } from "../../candidates/assembleCandidates";
 import {
-  forbiddenAllergenTags,
-  forbiddenPatternAllergenTags,
-  hasAllergenConstraint,
   assessAvoidance,
+  curatedPoolConstraints,
 } from "../../safety/avoidanceFilter";
-import { isSupportedLocale } from "../../preferences/vocabulary";
 import type { MealprintCandidate } from "../../../../repositories/mealprintCandidateRepository";
 import {
   composeDayPlan,
@@ -151,6 +150,7 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
       const startedAt = Date.now();
+      const meter = new AiUsageMeter();
       const requestSizeBytes = Buffer.byteLength(JSON.stringify(ctx.body));
       let responseSizeBytes: number | null = null;
       let reachedModel = false;
@@ -180,9 +180,10 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
           return AI_BUDGET_EXHAUSTED_BODY;
         }
 
-        const [target, preferences] = await Promise.all([
+        const [target, preferences, answerLanguage] = await Promise.all([
           ctx.NutritionTargetRepository.get(userId),
           ctx.NutritionPreferenceRepository.get(userId),
+          answerLanguageFor(userId),
         ]);
         // PER-119: `meals` (the person's own meals) replaces `mealsPerDay` —
         // one generated meal per entry, in order, labelled with its name.
@@ -224,23 +225,13 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
         const steer = ctx.body.steer ?? null;
 
         // 5. Candidate assembly against the FULL daily target.
-        const locale = isSupportedLocale(preferences.locale)
-          ? preferences.locale
-          : "en-GB";
-        const requireKnownAllergens = hasAllergenConstraint(preferences);
-        const forbidden = [
-          ...new Set([
-            ...forbiddenAllergenTags(preferences.avoidAllergens),
-            ...forbiddenPatternAllergenTags(preferences.dietaryPatterns),
-          ]),
-        ];
+        const poolConstraints = curatedPoolConstraints(preferences);
+        const { locale } = poolConstraints;
 
         const [curated, ownFoods, ownRecipes, ownMeals] = await Promise.all([
           ctx.MealprintCandidateRepository.listCuratedCandidates({
-            locale,
+            ...poolConstraints,
             maxServingKcal: target.dailyKcal,
-            forbiddenAllergenTags: forbidden,
-            requireKnownAllergens,
           }),
           ctx.MealprintCandidateRepository.listOwnFoodCandidates(
             userId,
@@ -306,39 +297,42 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
         });
         const ceilingFor = (logSlot: string) =>
           logSlot === "snack" ? snackKcalCeiling : mealKcalCeiling;
-        const result = await composeDayPlan(
-          {
-            target: {
-              kcal: target.dailyKcal,
-              proteinG: target.proteinG,
-              carbsG: target.carbsG,
-              fatG: target.fatG,
+        const result = await meter.run(() =>
+          composeDayPlan(
+            {
+              target: {
+                kcal: target.dailyKcal,
+                proteinG: target.proteinG,
+                carbsG: target.carbsG,
+                fatG: target.fatG,
+              },
+              mealsPerDay,
+              maxMealKcal: mealKcalCeiling,
+              maxSnackKcal: snackKcalCeiling,
+              steer,
+              candidates: assembly.candidates,
+              dietaryPatterns: preferences.dietaryPatterns,
+              avoidAllergens: preferences.avoidAllergens,
+              avoidFoods: preferences.avoidFoods,
+              notWantedMeals: ctx.body.notWantedMeals ?? [],
+              likedFoods: preferences.likedFoods,
+              savedEffortLevel: preferences.effortLevel,
+              effortLevel,
+              locale,
+              ...answerLanguage,
+              ...(namedMeals
+                ? {
+                    namedMeals,
+                    mealKcalTargets: mealKcalBudgets(
+                      namedMeals.map((meal) => meal.logSlot),
+                      target.dailyKcal,
+                      namedMeals.map((meal) => ceilingFor(meal.logSlot)),
+                    ),
+                  }
+                : {}),
             },
-            mealsPerDay,
-            maxMealKcal: mealKcalCeiling,
-            maxSnackKcal: snackKcalCeiling,
-            steer,
-            candidates: assembly.candidates,
-            dietaryPatterns: preferences.dietaryPatterns,
-            avoidAllergens: preferences.avoidAllergens,
-            avoidFoods: preferences.avoidFoods,
-            notWantedMeals: ctx.body.notWantedMeals ?? [],
-            likedFoods: preferences.likedFoods,
-            savedEffortLevel: preferences.effortLevel,
-            effortLevel,
-            locale,
-            ...(namedMeals
-              ? {
-                  namedMeals,
-                  mealKcalTargets: mealKcalBudgets(
-                    namedMeals.map((meal) => meal.logSlot),
-                    target.dailyKcal,
-                    namedMeals.map((meal) => ceilingFor(meal.logSlot)),
-                  ),
-                }
-              : {}),
-          },
-          { timeoutMs: attemptMs },
+            { timeoutMs: attemptMs },
+          ),
         );
 
         // With `meals`, each composed meal is matched to the requested meal it
@@ -524,6 +518,7 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
               requestSizeBytes,
               responseSizeBytes,
               ms: Date.now() - startedAt,
+              usage: meter.total(),
             });
           }
         } catch (logError) {

@@ -5,7 +5,7 @@
  * allows — the cross-cutting flow that no single phase's unit tests cover:
  *
  *   athlete: Home · Train (Workouts|Exercises) · Fuel · You
- *   trainer: open drawer → switch to coach → Today · Clients · Library · Messages · You
+ *   trainer: open drawer → switch to coach → Today · Clients · Library · You
  *
  * Spec: specs/14-navigation/tasks.md T-14.9.4 + Acceptance gate
  *       specs/14-navigation/requirements.md STORY-001, STORY-002, STORY-003,
@@ -18,6 +18,10 @@
 
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
+// PER-242: P reads the phone's running workout; `QuickActionsBar` tests that.
+jest.mock("@/ui/hooks/useRunningWorkout", () => ({
+  useRunningWorkout: () => null,
+}));
 jest.mock("expo-router", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require("react");
@@ -25,20 +29,18 @@ jest.mock("expo-router", () => {
     children: React.ReactNode;
     tabBar?: (p: unknown) => React.ReactNode;
   }) {
+    const names = ["index", "you", "train", "fuel", "clients", "programs"];
+    const navigation = { navigate: mockNavigate };
     const tabBarNode = props.tabBar
       ? props.tabBar({
           state: {
             index: 0,
-            routeNames: [
-              "index",
-              "you",
-              "train",
-              "fuel",
-              "clients",
-              "programs",
-            ],
+            routes: names.map((name) => ({ name, key: name })),
           },
-          navigation: { navigate: mockNavigate },
+          descriptors: Object.fromEntries(
+            names.map((name) => [name, { navigation }]),
+          ),
+          emitter: { emit: jest.fn(() => ({ defaultPrevented: false })) },
         })
       : null;
     return React.createElement(
@@ -54,6 +56,7 @@ jest.mock("expo-router", () => {
   Tabs.Screen = TabsScreen;
   return {
     Tabs,
+    useSegments: () => ["(app)", "(tabs)"],
     router: { navigate: mockNavigate, replace: mockReplace },
   };
 });
@@ -68,11 +71,15 @@ import { TamaguiProvider } from "@tamagui/core";
 import config from "../../tamagui.config";
 // eslint-disable-next-line import/first
 import { useDrawer } from "../../src/state/drawer";
+// PER-242: the header's own data (name, unread counts) has its own test.
+jest.mock("../../src/ui/navigation/TabChrome", () => ({
+  TabChromeProvider: ({ children }: { children: unknown }) => children,
+}));
 // PER-126: no coaches here, so the athlete IA stays four tabs.
 jest.mock("../../src/ui/hooks/useMyCoaches", () => ({
   useMyCoaches: () => ({ coaches: [] }),
 }));
-// PER-130: the Coach tab badge's due forms (none read here).
+// PER-130: Train's badge's due forms (none read here).
 jest.mock("../../src/ui/hooks/useAthleteForms", () => ({
   useAthleteForms: () => ({ data: null, requests: [], locals: [] }),
 }));
@@ -82,6 +89,9 @@ jest.mock("../../src/ui/hooks/useChatSession", () => ({
 }));
 jest.mock("../../src/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: [] }),
+}));
+jest.mock("../../src/ui/hooks/useOnePhoneWaiting", () => ({
+  useOnePhoneWaitingCount: () => 0,
 }));
 // eslint-disable-next-line import/first
 import { useUserMode } from "../../src/state/user-mode";
@@ -134,7 +144,7 @@ describe("navigation acceptance flow", () => {
     expect(useDrawer.getState().open).toBe(true);
   });
 
-  it("an eligible trainer switching to coach sees the K shell: Today / Clients / Library / Messages / You", async () => {
+  it("an eligible trainer switching to coach sees Today / Clients / Library / You", async () => {
     // Eligibility resolved (trainer tier) → switchTo('coach') takes effect.
     await act(async () => {
       useUserMode.setState({ isTrainerEligible: true });
@@ -143,13 +153,15 @@ describe("navigation acceptance flow", () => {
 
     const { getByTestId } = renderTabs();
     const bar = within(getByTestId("nav-tab-bar"));
-    for (const label of ["Today", "Clients", "Library", "Messages", "You"]) {
+    for (const label of ["Today", "Clients", "Library", "You"]) {
       expect(bar.getByText(label)).toBeTruthy();
     }
     expect(bar.queryByText("Train")).toBeNull();
     expect(bar.queryByText("Fuel")).toBeNull();
-    // Coach chrome dot is visible.
-    expect(getByTestId("tabbar-coach-dot")).toBeTruthy();
+    // The mode pill says COACH.
+    expect(
+      within(getByTestId("tabbar-mode-pill")).getByText("COACH"),
+    ).toBeTruthy();
   });
 
   it("a non-eligible athlete cannot switch to coach (stays athlete IA)", async () => {

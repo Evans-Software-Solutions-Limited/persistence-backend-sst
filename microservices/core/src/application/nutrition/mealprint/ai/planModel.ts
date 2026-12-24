@@ -1,3 +1,4 @@
+import { answerIn, type AnswerLanguage } from "../../../ai/answerLanguage";
 import { describeMealContext, type MealPreferenceContext } from "./mealContext";
 /**
  * Mealprint (spec-26 design § 1) — candidate-constrained composition for a
@@ -37,6 +38,7 @@ import {
 } from "../../services/aiBedrockClient";
 import { capModelProse } from "../../../loadout/modelProse";
 import type { MealprintCandidate } from "../../../repositories/mealprintCandidateRepository";
+import { describeDayMealTiming, describeSwapMealTiming } from "./mealTiming";
 import {
   capName,
   capReason,
@@ -152,7 +154,7 @@ export interface PlanResult {
   usage: PlanUsage;
 }
 
-export interface PlanPromptInput extends MealPreferenceContext {
+export interface PlanPromptInput extends MealPreferenceContext, AnswerLanguage {
   /** The FULL day target — not remaining-today (that is suggest's input). */
   target: RemainingBudget;
   mealsPerDay: number;
@@ -218,9 +220,14 @@ function describeCandidate(candidate: MealprintCandidate): string {
 }
 
 export function buildPlanPrompt(input: PlanPromptInput): string {
-  if (input.alternatives !== undefined && input.alternatives > 1) {
-    return buildAlternativesPrompt(input, input.alternatives);
-  }
+  const prompt =
+    input.alternatives !== undefined && input.alternatives > 1
+      ? buildAlternativesPrompt(input, input.alternatives)
+      : buildDayPrompt(input);
+  return answerIn(input.language, prompt, "`name` and `reason`");
+}
+
+function buildDayPrompt(input: PlanPromptInput): string {
   const { target } = input;
   const lines = [
     "You are composing a full day of eating for an athlete, hitting their daily calorie and macro targets across a fixed number of meals.",
@@ -276,6 +283,10 @@ export function buildPlanPrompt(input: PlanPromptInput): string {
     "8. Share ingredients between the day's meals where it suits them (the same",
     "   chicken, rice, yoghurt or fruit in two meals) so the shopping list stays",
     "   short. Use the same candidate id for a shared food. Never repeat a whole dish.",
+    // A swap without `count` is a one-meal "day" with the slot it replaces.
+    ...(input.targetLogSlot === undefined
+      ? describeDayMealTiming(input)
+      : describeSwapMealTiming(input)),
     "",
     "Do NOT return calories or macro numbers. The server computes every number from",
     "the database; anything you returned would be discarded.",
@@ -385,6 +396,7 @@ function buildAlternativesPrompt(
     "6. `logSlot` is the slot of the meal being replaced (targetLogSlot above).",
     "7. `name` is what the user sees: a short dish name, no preamble.",
     "8. `reason` is one short sentence on how the option fits the day.",
+    ...describeSwapMealTiming(input),
     "",
     "Do NOT return calories or macro numbers. The server computes every number from",
     "the database; anything you returned would be discarded.",
@@ -550,6 +562,7 @@ export async function composeDayPlan(
       },
     ],
     tool_choice: { type: "tool", name: TOOL_NAME },
+    effort: "low",
   };
 
   const startedAt = Date.now();
@@ -604,11 +617,7 @@ export async function composeDayPlan(
     }),
   }));
 
-  const usage = (
-    response as unknown as {
-      usage?: { input_tokens?: number; output_tokens?: number };
-    }
-  ).usage;
+  const { usage } = response;
 
   return {
     meals: usable,

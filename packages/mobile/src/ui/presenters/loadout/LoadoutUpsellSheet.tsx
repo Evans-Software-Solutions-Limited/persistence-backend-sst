@@ -2,6 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { BottomSheet } from "@/ui/components/foundation";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { fixedNumber, plainNumber } from "@/shared/utils/locale";
+import { t } from "@persistence/i18n";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * <LoadoutUpsellSheet> — the Premium+ conversion surface behind a locked entry
@@ -31,17 +35,18 @@ export type LoadoutUpsellSheetProps = {
   readonly onUpgrade: () => void;
 };
 
-const BENEFITS: readonly string[] = [
-  "Scan a gym or tick off the kit you can see",
-  "Every exercise re-mapped to what's actually there",
-  "Save gyms once and reuse them anywhere",
-  "A reason for every swap — same targets, matched movements",
-];
+const BENEFITS = [
+  "account:loadout.upsell.scan",
+  "account:loadout.upsell.remap",
+  "account:loadout.upsell.reuse",
+  "account:loadout.upsell.reason",
+] as const;
 
 /** GBP, 2dp only when the price is not a whole number — matches the paywall. */
 export function formatMonthlyPrice(price: number): string {
-  const pounds = Number.isInteger(price) ? `${price}` : price.toFixed(2);
-  return `£${pounds}`;
+  return t("account:loadout.upsell.price", {
+    price: Number.isInteger(price) ? plainNumber(price) : fixedNumber(price, 2),
+  });
 }
 
 export function LoadoutUpsellSheet({
@@ -50,12 +55,13 @@ export function LoadoutUpsellSheet({
   priceMonthly,
   onUpgrade,
 }: LoadoutUpsellSheetProps) {
+  const t = useT();
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Unlock Loadout"
-      eyebrow="PREMIUM+"
+      title={t("account:loadout.upsell.title")}
+      eyebrow={t("account:loadout.premium")}
       accent="primary"
       height="peek"
       testID="loadout-upsell-sheet"
@@ -66,9 +72,11 @@ export function LoadoutUpsellSheet({
             <Ionicons name="sparkles" size={20} color={color.$primary} />
           </View>
           <View style={styles.headText}>
-            <Text style={styles.headTitle}>Any gym. Any kit.</Text>
+            <Text style={styles.headTitle}>
+              {t("account:loadout.upsell.head")}
+            </Text>
             <Text style={styles.headSub}>
-              Adapt any workout to what&apos;s in front of you
+              {t("account:loadout.upsell.sub")}
             </Text>
           </View>
         </View>
@@ -77,7 +85,7 @@ export function LoadoutUpsellSheet({
           {BENEFITS.map((benefit) => (
             <View key={benefit} style={styles.benefitRow}>
               <Ionicons name="checkmark" size={16} color={color.$primary} />
-              <Text style={styles.benefitText}>{benefit}</Text>
+              <Text style={styles.benefitText}>{t(benefit)}</Text>
             </View>
           ))}
         </View>
@@ -87,17 +95,19 @@ export function LoadoutUpsellSheet({
             <Text style={styles.priceValue}>
               {formatMonthlyPrice(priceMonthly)}
             </Text>
-            <Text style={styles.priceUnit}>/mo · Premium+</Text>
+            <Text style={styles.priceUnit}>
+              {t("account:loadout.upsell.unit")}
+            </Text>
           </View>
         ) : null}
 
         <TouchableOpacity
-          style={styles.cta}
+          style={[styles.cta, buttonHeight(52)]}
           onPress={onUpgrade}
           testID="loadout-upsell-upgrade"
           accessibilityRole="button"
         >
-          <Text style={styles.ctaText}>See Premium+</Text>
+          <Text style={styles.ctaText}>{t("account:loadout.seePremium")}</Text>
         </TouchableOpacity>
       </View>
     </BottomSheet>

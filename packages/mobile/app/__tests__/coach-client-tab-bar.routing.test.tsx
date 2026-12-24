@@ -8,6 +8,11 @@
  * (container + <CoachStackTabBar>); the screens' content is stubbed.
  */
 
+// expo-router 58's testing library needs RNTL 14 (async render). The rest of the
+// suite is on RNTL 12, so 14 is installed under an alias for the router tests.
+jest.mock("@testing-library/react-native", () =>
+  jest.requireActual("testing-library-react-native-14"),
+);
 // jest-expo has no dev server; expo's message socket reads its URL on import.
 jest.mock("react-native/Libraries/Core/Devtools/getDevServer", () => () => ({
   url: "http://localhost:8081/",
@@ -33,8 +38,13 @@ jest.mock("react-native-reanimated/mock", () => {
     withTiming: (value: number) => value,
   };
 });
-jest.mock("@/ui/hooks/useChat", () => ({
-  useChatThreads: () => ({ threads: [] }),
+
+// PER-242: P reads the phone's running workout; `QuickActionsBar` tests that.
+jest.mock("@/ui/hooks/useRunningWorkout", () => ({
+  useRunningWorkout: () => null,
+}));
+jest.mock("@/ui/containers/quickActions/useCoachQuickActions", () => ({
+  useCoachQuickActions: () => [],
 }));
 
 // eslint-disable-next-line import/first
@@ -54,6 +64,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { TamaguiProvider } from "@tamagui/core";
 // eslint-disable-next-line import/first
 import config from "../../tamagui.config";
+// eslint-disable-next-line import/first
+import { useUserMode } from "../../src/state/user-mode";
 // eslint-disable-next-line import/first
 import { CoachStackTabBar } from "../../src/ui/containers/CoachStackTabBar";
 
@@ -89,11 +101,20 @@ function ClientScreen() {
 const TREE = {
   _layout: Root,
   "(app)/_layout": () => <Stack screenOptions={{ headerShown: false }} />,
-  "(app)/(tabs)/_layout": () => <Tabs screenOptions={{ headerShown: false }} />,
+  // Declared like the real layout: the router only shows declared tabs.
+  "(app)/(tabs)/_layout": () => (
+    <Tabs screenOptions={{ headerShown: false }}>
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="clients" />
+      <Tabs.Screen name="train" />
+      <Tabs.Screen name="library" />
+      <Tabs.Screen name="you" />
+    </Tabs>
+  ),
   "(app)/(tabs)/index": page("today"),
   "(app)/(tabs)/clients": page("clients"),
+  "(app)/(tabs)/train": page("train"),
   "(app)/(tabs)/library": page("library"),
-  "(app)/(tabs)/messages": page("messages"),
   "(app)/(tabs)/you": page("you"),
   "(app)/clients/[id]/index": ClientScreen,
   "(app)/clients/[id]/habits": page("habits"),
@@ -107,16 +128,16 @@ function routeNames(state: NavState | undefined): string[] {
 }
 
 it("opens from Clients, shows the bar, and Library goes to the Library tab", async () => {
-  const app = renderRouter(TREE, { initialUrl: "/clients" });
+  const app = await renderRouter(TREE, { initialUrl: "/clients" });
   expect(screen.getByTestId("page-clients")).toBeTruthy();
 
-  act(() => router.push("/clients/c-1"));
+  await act(async () => router.push("/clients/c-1"));
   expect(routeNames(app.getRouterState())).toContain("clients/[id]/index");
   expect(app.getPathname()).toBe("/clients/c-1");
   expect(screen.getByTestId("page-client")).toBeTruthy();
   expect(screen.getByTestId("coach-stack-tab-bar")).toBeTruthy();
 
-  act(() => {
+  await act(async () => {
     fireEvent.press(screen.getByTestId("tabbar-tab-library"));
   });
   expect(app.getPathname()).toBe("/library");
@@ -126,13 +147,13 @@ it("opens from Clients, shows the bar, and Library goes to the Library tab", asy
 });
 
 it("opens from Today, and Clients goes to the client list", async () => {
-  const app = renderRouter(TREE, { initialUrl: "/" });
+  const app = await renderRouter(TREE, { initialUrl: "/" });
   expect(screen.getByTestId("page-today")).toBeTruthy();
 
-  act(() => router.push("/clients/c-2"));
+  await act(async () => router.push("/clients/c-2"));
   expect(app.getPathname()).toBe("/clients/c-2");
 
-  act(() => {
+  await act(async () => {
     fireEvent.press(screen.getByTestId("tabbar-tab-clients"));
   });
   expect(app.getPathname()).toBe("/clients");
@@ -140,12 +161,12 @@ it("opens from Today, and Clients goes to the client list", async () => {
 });
 
 it("opens from a deep link, and Today replaces it with the Today tab", async () => {
-  const app = renderRouter(TREE, { initialUrl: "/clients/c-3" });
+  const app = await renderRouter(TREE, { initialUrl: "/clients/c-3" });
   expect(app.getPathname()).toBe("/clients/c-3");
   expect(screen.getByTestId("page-client")).toBeTruthy();
   expect(screen.getByTestId("coach-stack-tab-bar")).toBeTruthy();
 
-  act(() => {
+  await act(async () => {
     fireEvent.press(screen.getByTestId("tabbar-tab-index"));
   });
   expect(app.getPathname()).toBe("/");
@@ -153,11 +174,28 @@ it("opens from a deep link, and Today replaces it with the Today tab", async () 
 });
 
 it("a client sub-screen still pushes over the client screen, and back returns", async () => {
-  const app = renderRouter(TREE, { initialUrl: "/clients" });
-  act(() => router.push("/clients/c-4"));
-  act(() => router.push("/clients/c-4/habits"));
+  const app = await renderRouter(TREE, { initialUrl: "/clients" });
+  await act(async () => router.push("/clients/c-4"));
+  await act(async () => router.push("/clients/c-4/habits"));
   expect(app.getPathname()).toBe("/clients/c-4/habits");
   expect(screen.getByTestId("page-habits")).toBeTruthy();
-  act(() => router.back());
+  await act(async () => router.back());
   expect(app.getPathname()).toBe("/clients/c-4");
+});
+
+it("Athlete mode from a client leaves them, and lands on the one set of tabs (PER-242)", async () => {
+  useUserMode.setState({ mode: "coach", isTrainerEligible: true });
+  const app = await renderRouter(TREE, { initialUrl: "/clients" });
+  await act(async () => router.push("/clients/c-5"));
+  await act(async () => {
+    fireEvent.press(screen.getByTestId("p-button"));
+  });
+  await act(async () => {
+    fireEvent.press(screen.getByTestId("quick-actions-athlete-mode"));
+  });
+  expect(useUserMode.getState().mode).toBe("athlete");
+  expect(app.getPathname()).toBe("/train");
+  const names = routeNames(app.getRouterState());
+  expect(names).not.toContain("clients/[id]/index");
+  expect(names.filter((n) => n === "(tabs)")).toHaveLength(1);
 });

@@ -1,10 +1,10 @@
-import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Utensils } from "lucide-react-native";
-import { IconChevronL, IconEdit } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import { MACRO_HEX } from "./FuelLogSummaryPresenter";
 import { MealDetailActionsPresenter } from "./MealDetailActionsPresenter";
 
@@ -24,93 +24,6 @@ export const PINNED_BAR_SPACE = 110;
 
 /** The page colour, for the hero and bottom-bar fades (gradient stops). */
 const BG = color.$bg;
-
-export function DetailBackButton({
-  onPress,
-  top,
-  testID,
-}: {
-  onPress: () => void;
-  top: number;
-  testID: string;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Back"
-      testID={testID}
-      hitSlop={6}
-      style={({ pressed }) => ({
-        position: "absolute",
-        top,
-        left: 16,
-        zIndex: 2,
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={9999}
-        backgroundColor="rgba(255,255,255,0.06)"
-        borderWidth={1}
-        borderColor="rgba(255,255,255,0.08)"
-        alignItems="center"
-        justifyContent="center"
-      >
-        <IconChevronL size={20} color="#F4F4F8" strokeWidth={1.75} />
-      </View>
-    </Pressable>
-  );
-}
-
-/**
- * Edit, opposite the back button: the same 44px glass circle, top right.
- * Shown on the recipe and saved-meal pages once their contents are loaded.
- */
-export function DetailEditButton({
-  onPress,
-  top,
-  label,
-  testID,
-}: {
-  onPress: () => void;
-  top: number;
-  /** "Edit recipe" / "Edit meal". */
-  label: string;
-  testID: string;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      testID={testID}
-      hitSlop={6}
-      style={({ pressed }) => ({
-        position: "absolute",
-        top,
-        right: 16,
-        zIndex: 2,
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={9999}
-        backgroundColor="rgba(255,255,255,0.06)"
-        borderWidth={1}
-        borderColor="rgba(255,255,255,0.08)"
-        alignItems="center"
-        justifyContent="center"
-      >
-        <IconEdit size={18} color="#F4F4F8" strokeWidth={1.75} />
-      </View>
-    </Pressable>
-  );
-}
 
 export function DetailHero({
   photoUrl,
@@ -215,7 +128,9 @@ export function KcalTotal({
         color="$text"
         testID={`${testID}-kcal`}
       >
-        {kcal === null ? "—" : Math.round(kcal).toLocaleString("en-GB")}
+        {kcal === null
+          ? "—"
+          : Math.round(kcal).toLocaleString(displayLocale("en-GB"))}
       </Text>
       <Text fontFamily="$mono" fontSize={16} color="$text3">
         {unitLabel}
@@ -256,13 +171,19 @@ export function MacroStrip({
   proteinG: number | null;
   testID: string;
 }) {
+  const t = useT();
   const shares = macroShares(carbsG, fatG, proteinG);
   const cols = [
-    { key: "carbs", label: "Carbs", grams: carbsG, hex: MACRO_HEX.carbs },
-    { key: "fat", label: "Fat", grams: fatG, hex: MACRO_HEX.fat },
+    {
+      key: "carbs",
+      label: t("fuel:food.carbsShort"),
+      grams: carbsG,
+      hex: MACRO_HEX.carbs,
+    },
+    { key: "fat", label: t("fuel:macro.fat"), grams: fatG, hex: MACRO_HEX.fat },
     {
       key: "protein",
-      label: "Protein",
+      label: t("fuel:macro.protein"),
       grams: proteinG,
       hex: MACRO_HEX.protein,
     },
@@ -294,7 +215,9 @@ export function MacroStrip({
             color={col.hex}
             testID={`${testID}-${col.key}`}
           >
-            {col.grams === null ? "—" : `${Math.round(col.grams)}g`}
+            {col.grams === null
+              ? "—"
+              : t("fuel:unit.grams", { number: Math.round(col.grams) })}
           </Text>
           <Text
             fontFamily="$display"
@@ -305,7 +228,12 @@ export function MacroStrip({
             textTransform="uppercase"
             color="$text3"
           >
-            {shares ? `${col.label} · ${shares[col.key]}%` : col.label}
+            {shares
+              ? t("fuel:food.macroShare", {
+                  label: col.label,
+                  share: shares[col.key],
+                })
+              : col.label}
           </Text>
         </View>
       ))}
@@ -346,6 +274,7 @@ export function IngredientRow({
   amount: string;
   testID: string;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -372,7 +301,9 @@ export function IngredientRow({
               fontSize={13}
               color={MACRO_HEX.carbs}
             >
-              {` ${kcal.toLocaleString("en-GB")} kcal`}
+              {` ${t("fuel:unit.kcal", {
+                number: kcal.toLocaleString(displayLocale("en-GB")),
+              })}`}
             </Text>
           ) : null}
         </Text>

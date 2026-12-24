@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
+import { useT } from "@/ui/hooks/useT";
 import { colorPalette } from "@/ui/theme/tokens";
 import { P_LOGO_PATHS } from "./brand/pLogoPaths";
 
@@ -41,9 +42,10 @@ export function PLogoDrawLoader({
   color = colorPalette.primary500,
   testID = "logo-loader",
   containerPadding = 20,
-  accessibilityLabel = "Loading",
+  accessibilityLabel,
   accessible = true,
 }: PLogoDrawLoaderProps) {
+  const t = useT();
   const progress = useSharedValue(0);
 
   useEffect(() => {
@@ -116,7 +118,9 @@ export function PLogoDrawLoader({
       testID={testID}
       accessible={accessible}
       accessibilityRole={accessible ? "progressbar" : undefined}
-      accessibilityLabel={accessible ? accessibilityLabel : undefined}
+      accessibilityLabel={
+        accessible ? (accessibilityLabel ?? t("loading")) : undefined
+      }
       accessibilityElementsHidden={!accessible}
       importantForAccessibility={accessible ? "yes" : "no-hide-descendants"}
     >

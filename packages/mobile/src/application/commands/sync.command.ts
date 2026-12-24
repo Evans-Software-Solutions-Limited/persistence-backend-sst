@@ -1,3 +1,4 @@
+import { langQuery } from "@/adapters/api/langParam";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import type { AuthPort } from "@/domain/ports/auth.port";
 import type {
@@ -25,11 +26,17 @@ import { parseEntitlementDeniedResponseText } from "@/shared/errors/parseEntitle
 import { resolveExercisePayloadReferences } from "@/application/commands/resolveExerciseReferences";
 import { captureSyncFailure } from "@/lib/sentry";
 import {
-  hasTemplatePreference,
-  stripSupersededTemplatePreferences,
-} from "./template-preference-queue";
+  orderedPreferences,
+  stripSupersededPreferences,
+} from "./profile-preference-queue";
 import { isUnrecordableSessionPayload } from "./session/complete-session.command";
 import type { UserMeal } from "@/domain/models/userMeals";
+import { localIdFactory } from "./localId";
+import {
+  applyWaterSynced,
+  sendWaterLog,
+  WATER_LOG_ENTITY,
+} from "./waterLog.command";
 import { applyUserMealsResponse, USER_MEALS_ENTITY } from "./userMeals.command";
 import {
   applyNutritionPlanConflict,
@@ -84,6 +91,7 @@ import {
   COACH_SESSION_ENTITY,
   isSettledAnswerRefusal,
 } from "./coachCalendar.command";
+import { isGoneCoachWrite } from "./leaveCoach.command";
 import { isSettledProgramAssignRefusal } from "./programAssign.command";
 
 /** A non-OK HTTP response from a sync POST/PUT/DELETE, carrying the status so
@@ -111,6 +119,16 @@ function isMealprintPreferencesEcho(
     typeof row.effortLevel === "string"
   );
 }
+
+/**
+ * Where an entry is sent. A finished workout's reply brings back its records,
+ * so it asks for exercise names in the language on screen (PER-246). The
+ * language is the one now, not the one the workout was queued in.
+ */
+const addressOf = (entry: SyncQueueEntry) =>
+  entry.endpoint === "/sessions/record"
+    ? `${entry.endpoint}${langQuery()}`
+    : entry.endpoint;
 
 class SyncHttpError extends Error {
   constructor(
@@ -749,7 +767,9 @@ export function isMutationEligible(
   if (
     (entry.entityType === NUTRITION_PLAN_ENTITY ||
       entry.entityType === SHOPPING_LIST_PLAN_ENTITY ||
-      entry.entityType === NUTRITION_PLAN_ASSIGNMENT_ENTITY) &&
+      entry.entityType === NUTRITION_PLAN_ASSIGNMENT_ENTITY ||
+      // PER-247: each water write is built on the total the last one left.
+      entry.entityType === WATER_LOG_ENTITY) &&
     entry.entityId !== null
   ) {
     // The drain's snapshot may predate an id swap earlier in this drain;
@@ -765,16 +785,12 @@ export function isMutationEligible(
   if (COACH_CLIENT_ENTITIES.includes(entry.entityType)) {
     return !isCoachClientChainBlocked(storage, entry);
   }
-  if (
-    entry.entityType !== "profile" ||
-    entry.entityId === null ||
-    !hasTemplatePreference(entry.payload)
-  ) {
-    return true;
-  }
+  if (entry.entityType !== "profile" || entry.entityId === null) return true;
+  const choices = orderedPreferences(entry.payload);
+  if (choices.length === 0) return true;
 
-  // A template-visibility PATCH is ordered intent: an older OFF must never
-  // arrive after a newer ON (or vice versa). Concurrent drains can claim
+  // A template-visibility, language or food-market PATCH is ordered intent: an older OFF
+  // must never arrive after a newer ON (or vice versa). Concurrent drains claim
   // different rows, so a per-row claim alone cannot preserve that order.
   return !storage
     .getQueuedEntriesForEntity("profile", entry.entityId)
@@ -782,7 +798,9 @@ export function isMutationEligible(
       (older) =>
         older.id < entry.id &&
         isAutoResolvableSyncEntry(older) &&
-        hasTemplatePreference(older.payload),
+        orderedPreferences(older.payload).some((name) =>
+          choices.includes(name),
+        ),
     );
 }
 
@@ -911,16 +929,23 @@ export async function processSyncQueue(
 
   for (let entry of entries) {
     if (batchHandled.has(entry.id)) continue;
-    if (
-      entry.entityType === "profile" &&
-      entry.entityId !== null &&
-      hasTemplatePreference(entry.payload)
-    ) {
+    if (entry.entityType === "profile" && entry.entityId !== null) {
+      // A choice may have joined this row since the list above was read, while
+      // an earlier entry was being sent. The checks below need what it holds now.
+      const userId = entry.entityId;
+      const current = storage.getMutationById(entry.id);
+      if (current === null) continue;
+      entry = current;
       // An older request may have been in flight when this newer preference
       // was written, then become terminal afterwards. Neutralise that stale
       // field now, before eligibility and before a later manual Retry can
       // replay it over the newer choice.
-      stripSupersededTemplatePreferences(storage, entry.entityId, entry.id);
+      stripSupersededPreferences(
+        storage,
+        userId,
+        orderedPreferences(entry.payload),
+        entry.id,
+      );
     }
 
     // Backoff: skip an entry whose retry window hasn't opened. Checked BEFORE
@@ -1067,11 +1092,14 @@ export async function processSyncQueue(
       // it stays safe) and after the claim, which may legitimately lose a race.
       storage.markMutationDispatched(entry.id);
 
-      const response = await fetch(`${apiBaseUrl}${entry.endpoint}`, {
-        method: entry.method,
-        headers,
-        body: entry.method !== "DELETE" ? body : undefined,
-      });
+      const response =
+        entry.entityType === WATER_LOG_ENTITY
+          ? await sendWaterLog(storage, entry, apiBaseUrl, headers)
+          : await fetch(`${apiBaseUrl}${addressOf(entry)}`, {
+              method: entry.method,
+              headers,
+              body: entry.method !== "DELETE" ? body : undefined,
+            });
 
       if (!response.ok) {
         const body = await response.text();
@@ -1140,6 +1168,30 @@ export async function processSyncQueue(
           response.status,
           `HTTP ${response.status}: ${body}`,
         );
+      }
+
+      // PER-247: water logged elsewhere shows up in the total sent back.
+      // Non-fatal, like the captures below: the write already succeeded.
+      if (entry.entityType === WATER_LOG_ENTITY) {
+        try {
+          const { data } = (await response.json()) as {
+            data?: { cups?: unknown };
+          };
+          const session = await auth.getSession();
+          if (session.ok && session.value && typeof data?.cups === "number") {
+            applyWaterSynced(
+              {
+                storage,
+                userId: session.value.userId,
+                idFactory: localIdFactory,
+              },
+              entry,
+              data.cups,
+            );
+          }
+        } catch (err) {
+          console.warn("[sync] water saved but its total wasn't read:", err);
+        }
       }
 
       // M3 Phase 3b: capture the `/sessions/record` augmented response
@@ -1582,15 +1634,24 @@ export async function processSyncQueue(
         }
       }
 
-      // PER-144: a queued session create or edit synced. Its server copies
-      // replace the phone's and later queued edits move to the new
-      // revision. Non-fatal: the request already succeeded.
-      if (
-        entry.entityType === COACH_SESSION_ENTITY &&
-        entry.method !== "DELETE"
-      ) {
+      // PER-144: a queued session write synced. Its server copies replace the
+      // phone's and later queued edits move to the new revision. A cancel, or
+      // an answer that can't be read, still settles its note (PER-247), so a
+      // noted row missing from the queue can only have been discarded.
+      // Non-fatal: the request already succeeded.
+      if (entry.entityType === COACH_SESSION_ENTITY) {
         try {
-          applyCoachSessionSyncSuccess(storage, entry, await response.json());
+          let body: unknown = null;
+          if (entry.method !== "DELETE") {
+            body = await response.json().catch((err: unknown) => {
+              console.warn(
+                "[sync] coach session write succeeded but its answer couldn't be read; the next read reconciles:",
+                err,
+              );
+              return null;
+            });
+          }
+          applyCoachSessionSyncSuccess(storage, entry, body);
         } catch (err) {
           console.warn(
             "[sync] coach session write succeeded but response capture failed; the next read reconciles:",
@@ -1681,6 +1742,14 @@ export async function processSyncQueue(
         err instanceof SyncHttpError &&
         isSettledAnswerRefusal(entry, err.status)
       ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
+      // A write about something a coach gave the athlete, after coaching
+      // ended (404): it's gone, so there's nothing left to send.
+      if (err instanceof SyncHttpError && isGoneCoachWrite(entry, err.status)) {
         storage.markMutationCompleted(entry.id);
         succeeded++;
         continue;

@@ -2,23 +2,30 @@ import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresent
 import { CameraView, useCameraPermissions } from "expo-camera";
 import QRCode from "react-native-qrcode-svg";
 import * as Clipboard from "expo-clipboard";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Share } from "react-native";
-import { View } from "@tamagui/core";
+import * as Linking from "expo-linking";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { randomUUID } from "expo-crypto";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import {
+  PARTNER_LINK_PATH,
+  partnerCodeFrom,
+} from "@/domain/services/partnerLink";
+import {
+  isPartnerCodeLive,
+  keptPartnerCode,
+  type PartnerCode,
+} from "@/state/partner-code";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useOnePhoneSharing } from "@/ui/hooks/useOnePhoneSharing";
+import { usePartnerRequests } from "@/state/partner-requests";
+import { OwnQrRequestSheet } from "@/ui/containers/onePhone/OwnQrRequestSheet";
 import {
   TogetherPartnersPresenter,
   type PartnerRow,
+  type PartnersTab,
 } from "@/ui/presenters/TogetherPartnersPresenter";
 import type {
   TogetherSocialApi,
@@ -26,17 +33,21 @@ import type {
   TemplateOffer,
 } from "@/domain/ports/togetherSocial.port";
 import type { CloudResult } from "@/domain/ports/togetherCloud.port";
+import { useT } from "@/ui/hooks/useT";
 
 /** Delay before the single automatic retry of a transient cold-start load failure. */
 export const TRANSIENT_RETRY_MS = 4_000;
 
+/** A link this build of the app opens: Training partners with that person found. */
+const linkTo = (code: string) =>
+  Linking.createURL(PARTNER_LINK_PATH, { queryParams: { code } });
+
 /** A keyed account boundary removes rendered personal data immediately on account changes. */
-export function TogetherPartnersContainer({
-  header,
-  embedded = false,
-  onRefresh,
-}: { header?: ReactNode; embedded?: boolean; onRefresh?: () => void } = {}) {
-  const { api, storage } = useAdapters();
+/** Kept in place of its text, so it can be told apart in any language. */
+const REQUEST_SENT = "request-sent";
+
+export function TogetherPartnersContainer() {
+  const { api } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
   const boundary = useRef(0);
@@ -52,19 +63,6 @@ export function TogetherPartnersContainer({
   return (
     <PartnersAccount
       key={`${userId ?? "signed-out"}:${boundary.current}`}
-      header={header}
-      embedded={embedded}
-      onRefreshHub={onRefresh}
-      ownName={
-        userId
-          ? storage
-              .getCachedProfilePage(userId)
-              ?.payload.profile.fullName?.trim() ||
-            storage
-              .getCachedProfilePage(userId)
-              ?.payload.profile.username?.trim()
-          : undefined
-      }
       userId={userId}
       api={api.togetherSocial}
       current={() => active.current === scope}
@@ -75,29 +73,22 @@ function PartnersAccount({
   userId,
   api,
   current,
-  header,
-  embedded,
-  ownName,
-  onRefreshHub,
 }: {
   userId: string | null;
   api: TogetherSocialApi | undefined;
   current(): boolean;
-  header?: ReactNode;
-  embedded?: boolean;
-  ownName?: string;
-  onRefreshHub?: () => void;
 }) {
+  const t = useT();
   const [permission, requestPermission] = useCameraPermissions();
-  // `?code=1` (the hub's My code button, PER-60) opens the code sheet on arrival.
+  // `?code=1` opens the Add tab with your QR; a partner's link carries their
+  // code, and opens it with them found.
   const params = useLocalSearchParams<{ code?: string }>();
-  const [codeVisible, setCodeVisible] = useState(params.code === "1");
+  const linkedCode = partnerCodeFrom(params.code);
   const [code, setCode] = useState(""),
-    [ownCode, setOwnCode] = useState<{
-      code: string;
-      expiresAt: string;
-    } | null>(null),
+    // Undefined until the phone has been asked for the one it kept.
+    [kept, setKept] = useState<PartnerCode | null | undefined>(undefined),
     [scanning, setScanning] = useState(false);
+  const ownCode = kept && isPartnerCodeLive(kept) ? kept : null;
   const focused = useRef(false);
   const reloadRef = useRef<() => Promise<void>>(async () => {});
   const scanGeneration = useRef(0),
@@ -128,7 +119,8 @@ function PartnersAccount({
   const mounted = useRef(false),
     lock = useRef(false),
     searchVersion = useRef(0);
-  const [tab, setTab] = useState("Partners"),
+  const [tab, setTab] = useState<PartnersTab>(params.code ? "Add" : "Partners"),
+    [finding, setFinding] = useState(false),
     [query, setQuery] = useState("");
   const [friends, setFriends] = useState<PartnerRow[]>([]),
     [requests, setRequests] = useState<PartnerRow[]>([]),
@@ -137,8 +129,7 @@ function PartnersAccount({
   const [reporting, setReporting] = useState(false);
   const [selected, setSelected] = useState<PartnerRow | null>(null),
     [selectedOffer, setSelectedOffer] = useState<TemplateOffer | null>(null);
-  const [discoverable, setDiscoverable] = useState<boolean | null>(null),
-    [busy, setBusy] = useState(false),
+  const [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(false),
     [refreshing, setRefreshing] = useState(false),
     [error, setError] = useState(""),
@@ -185,11 +176,10 @@ function PartnersAccount({
         } while (cursor);
         return values;
       };
-      const [f, r, o, profile] = await Promise.all([
+      const [f, r, o] = await Promise.all([
         pages(api.friends.bind(api)),
         pages(api.requests.bind(api)),
         pages(api.offers.bind(api)),
-        unwrap(api.getProfile()),
       ]);
       if (!live()) return;
       const partners = f.map(row);
@@ -203,13 +193,11 @@ function PartnersAccount({
       setFriends(partners);
       setRequests(pending);
       setNotice((value) =>
-        value === "Training partner invitation sent." &&
-        !pending.some((request) => request.outgoing)
+        value === REQUEST_SENT && !pending.some((request) => request.outgoing)
           ? ""
           : value,
       );
       setOffers(o.filter((x) => !x.revoked && x.recipientId === userId));
-      setDiscoverable(profile.discoverable);
       transientFailures.current = 0;
     } catch (failure) {
       if (!live()) return;
@@ -231,10 +219,7 @@ function PartnersAccount({
           retryTimer.current = undefined;
           if (live() && focused.current) void reloadRef.current();
         }, TRANSIENT_RETRY_MS);
-      } else
-        setError(
-          "Could not refresh training partners. Connect to the internet and try again.",
-        );
+      } else setError(t("together:partners.error.refresh"));
     } finally {
       if (live()) {
         lock.current = false;
@@ -244,6 +229,25 @@ function PartnersAccount({
     }
   }
   reloadRef.current = load;
+  // PER-254: while this person's own QR shows (the Add tab, with no sheet or
+  // other screen over it), someone may be scanning it.
+  const [onScreen, setOnScreen] = useState(false);
+  const qrShowing =
+    onScreen && tab === "Add" && ownCode !== null && !scanning && !finding;
+  useEffect(() => {
+    if (!qrShowing) return;
+    usePartnerRequests.getState().setOwnQrVisible(true);
+    return () => usePartnerRequests.getState().setOwnQrVisible(false);
+  }, [qrShowing]);
+  // A request answered from its sheet changes both lists.
+  const answered = usePartnerRequests((s) => s.revision);
+  const seenAnswered = useRef(answered);
+  useEffect(() => {
+    if (seenAnswered.current === answered) return;
+    seenAnswered.current = answered;
+    void reloadRef.current();
+  }, [answered]);
+  const sharing = useOnePhoneSharing();
   useEffect(() => {
     mounted.current = true;
     const version = searchVersion;
@@ -257,39 +261,94 @@ function PartnersAccount({
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
+      setOnScreen(true);
       void reloadRef.current();
       return () => {
         focused.current = false;
+        setOnScreen(false);
       };
     }, []),
   );
-  // Arriving from the hub's My code button: once the first load has released
-  // the mutation lock, prepare the code the way the button would, so the open
-  // sheet is not left on "Preparing".
-  const [codeRequested, setCodeRequested] = useState(params.code === "1");
+  // The Add tab shows your QR. Issuing a code cancels the last one and any
+  // link shared with it, so the one this phone kept is used until it expires,
+  // and one is issued only when there is none. Issuing waits for the first
+  // load to release the mutation lock. A partner's link is looked up first,
+  // and never issues a code: that takes a tap on Add.
+  const [pendingLink, setPendingLink] = useState(linkedCode);
+  const [viaLink, setViaLink] = useState(
+    params.code !== undefined && params.code !== "1",
+  );
+  const codeAsked = useRef(false);
+  const readKept = async () => {
+    const value = userId ? await keptPartnerCode.read(userId) : null;
+    if (live()) setKept(value);
+    return value;
+  };
+  const prepareCode = async () => {
+    codeAsked.current = true;
+    // Again, as another copy of this screen may have issued one since.
+    const again = await readKept();
+    if (!live()) return;
+    if (again || lock.current) {
+      codeAsked.current = false;
+      return;
+    }
+    await mutate("person-code", (key) => api!.personCode(key), "", {
+      accept: (value) => {
+        const issued = value as PartnerCode;
+        setKept(issued);
+        // An answer replayed after it expired is not a code to show: "Try
+        // again" asks for a new one.
+        if (!isPartnerCodeLive(issued)) {
+          setError(t("together:partners.error.unconfirmed"));
+          return;
+        }
+        codeAsked.current = false;
+        void keptPartnerCode.write(userId!, issued);
+      },
+      quiet: true,
+    });
+  };
   useEffect(() => {
-    if (!codeRequested || loading || lock.current || !api || !userId) return;
-    setCodeRequested(false);
-    void mutate(
-      "person-code",
-      (key) => api.personCode(key),
-      "Your code is ready.",
-      (value) => setOwnCode(value as { code: string; expiresAt: string }),
-    );
-    // `mutate` is a stable component-scope function declaration.
+    void readKept();
+    // Once per account: the keyed boundary remounts this component.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codeRequested, loading, api, userId]);
+  }, []);
+  // A code that runs out while it is on screen goes, and the next is issued.
+  useEffect(() => {
+    if (!kept) return;
+    const left = Date.parse(kept.expiresAt) - Date.now();
+    const timer = setTimeout(() => setKept(null), Math.max(0, left));
+    return () => clearTimeout(timer);
+  }, [kept]);
+  useEffect(() => {
+    if (loading || busy || lock.current || !api || !userId) return;
+    if (pendingLink) {
+      setPendingLink(null);
+      void resolveCode(pendingLink);
+    } else if (tab === "Add" && !viaLink && kept === null && !codeAsked.current)
+      void prepareCode();
+    // `prepareCode` and `resolveCode` are component-scope functions that read
+    // the state listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingLink, tab, viaLink, kept, loading, busy, api, userId]);
   async function mutate(
     action: string,
     run: (key: string) => CloudResult<unknown>,
     success: string,
-    accept?: (value: unknown) => void,
+    options: {
+      accept?: (value: unknown) => void;
+      /** Issuing your code: leaves the results, messages and lists alone. */
+      quiet?: boolean;
+    } = {},
   ) {
     if (!api || !userId || !live() || lock.current) return;
     lock.current = true;
     setBusy(true);
-    setError("");
-    setNotice("");
+    if (!options.quiet) {
+      setError("");
+      setNotice("");
+    }
     const storageKey = `together.social.retry.v1:${userId}:${action}`;
     try {
       let key = await AsyncStorage.getItem(storageKey);
@@ -303,7 +362,8 @@ function PartnersAccount({
       // Remove only our account's completed command. Ambiguous failures retain its key for retry.
       await AsyncStorage.removeItem(storageKey);
       if (!live()) return;
-      accept?.(result);
+      options.accept?.(result);
+      if (options.quiet) return;
       setNotice(success);
       setSelected(null);
       setSelectedOffer(null);
@@ -311,10 +371,7 @@ function PartnersAccount({
       lock.current = false;
       await load();
     } catch {
-      if (live())
-        setError(
-          "Could not confirm that change. Connect and retry the same action to check safely.",
-        );
+      if (live()) setError(t("together:partners.error.unconfirmed"));
     } finally {
       if (live()) {
         lock.current = false;
@@ -336,18 +393,13 @@ function PartnersAccount({
       if (live() && version === searchVersion.current) {
         setResults(result.data.filter((p) => p.userId !== userId));
         setNotice(
-          result.data.length ? "" : "No findable people match this name.",
+          result.data.length ? "" : t("together:partners.error.noMatch"),
         );
-        if (result.nextCursor)
-          setNotice(
-            "Showing the first matches. Refine the name to find your partner.",
-          );
+        if (result.nextCursor) setNotice(t("together:partners.firstMatches"));
       }
     } catch {
       if (live() && version === searchVersion.current)
-        setError(
-          "Search is unavailable. Connect to the internet and try again.",
-        );
+        setError(t("together:partners.error.search"));
     } finally {
       if (live()) {
         lock.current = false;
@@ -357,9 +409,9 @@ function PartnersAccount({
   }
   async function resolveCode(value = code) {
     if (!api || !userId || !live() || lock.current) return;
-    const normalized = value.trim();
-    if (!/^[A-Za-z0-9_-]{32}$/.test(normalized)) {
-      setError("That is not a partner code.");
+    const normalized = partnerCodeFrom(value);
+    if (!normalized) {
+      setError(t("together:partners.error.notCode"));
       return;
     }
     const version = ++searchVersion.current;
@@ -373,9 +425,7 @@ function PartnersAccount({
         setResults([{ ...person, personCode: normalized }]);
     } catch {
       if (live() && version === searchVersion.current)
-        setError(
-          "This code is unavailable or expired. Ask your partner for a new code.",
-        );
+        setError(t("together:partners.error.gone"));
     } finally {
       if (live()) {
         lock.current = false;
@@ -398,76 +448,60 @@ function PartnersAccount({
       }
       if (!live() || generation !== scanGeneration.current) return;
       if (!result.granted) {
-        setError(
-          "Camera permission is unavailable. Paste the partner code instead.",
-        );
+        setError(t("together:partners.error.cameraDenied"));
         return;
       }
       scanned.current = false;
       setScanning(true);
     } catch {
-      if (live())
-        setError("Camera is unavailable. Paste the partner code instead.");
+      if (live()) setError(t("together:partners.error.cameraPaste"));
     }
   }
   const available = !!api && !!userId;
-  return (
+  const screen = (
     <TogetherPartnersPresenter
-      header={header}
-      embedded={embedded}
-      ownName={ownName}
-      onEditProfile={() => router.push("/(app)/profile/edit" as never)}
-      codeVisible={codeVisible}
-      onCloseCode={() => setCodeVisible(false)}
-      onShowCode={() => {
-        setCodeVisible(true);
-        if (!ownCode)
-          void mutate(
-            "person-code",
-            (key) => api!.personCode(key),
-            "Your code is ready.",
-            (value) => setOwnCode(value as { code: string; expiresAt: string }),
-          );
+      codeReady={!!ownCode}
+      codeOffered={!viaLink || !!ownCode}
+      onRetryCode={() => {
+        setError("");
+        void prepareCode();
       }}
       code={code}
-      ownCode={ownCode}
+      codeValid={partnerCodeFrom(code) !== null}
       onCode={(value) => {
         setCode(value);
         searchVersion.current++;
         setResults([]);
       }}
       onResolve={() => void resolveCode()}
-      onNewCode={() =>
-        void mutate(
-          "person-code",
-          (key) => api!.personCode(key),
-          "Your new code is ready. Previous codes no longer work.",
-          (value) => setOwnCode(value as { code: string; expiresAt: string }),
-        )
-      }
-      onCopyCode={() => {
-        if (ownCode && live())
-          void Clipboard.setStringAsync(ownCode.code).catch(() => {
-            if (live()) setError("Could not copy the code.");
+      onCopyLink={() => {
+        if (ownCode && isPartnerCodeLive(ownCode) && live())
+          void Clipboard.setStringAsync(linkTo(ownCode.code)).catch(() => {
+            if (live()) setError(t("together:partners.error.copy"));
           });
       }}
-      onShareCode={() => {
-        if (ownCode && live())
-          void Share.share({ message: ownCode.code }).catch(() => {
-            if (live()) setError("Could not share the code. Copy it instead.");
+      onShareLink={() => {
+        if (ownCode && isPartnerCodeLive(ownCode) && live())
+          void Share.share({ message: linkTo(ownCode.code) }).catch(() => {
+            if (live()) setError(t("together:partners.error.share"));
           });
+      }}
+      finding={finding}
+      onFinding={(value) => {
+        setFinding(value);
+        searchVersion.current++;
+        setResults([]);
+        setNotice("");
+        setError("");
       }}
       onScan={() => void scan()}
       qr={
         ownCode ? (
-          <View
-            padding={10}
-            backgroundColor="white"
-            alignSelf="center"
-            borderRadius={14}
-          >
-            <QRCode value={ownCode.code} size={152} />
-          </View>
+          <QRCode
+            value={ownCode.code}
+            size={140}
+            backgroundColor="transparent"
+          />
         ) : undefined
       }
       onCancelScan={() => {
@@ -506,12 +540,14 @@ function PartnersAccount({
       available={available}
       error={
         !userId
-          ? "Sign in to manage training partners."
+          ? t("together:partners.error.signIn")
           : !api
-            ? "Training partners are unavailable in this app version."
+            ? t("together:partners.error.version")
             : error
       }
-      notice={notice}
+      notice={
+        notice === REQUEST_SENT ? t("together:partners.done.sent") : notice
+      }
       friends={friends}
       requests={requests}
       results={results}
@@ -519,15 +555,35 @@ function PartnersAccount({
       reporting={reporting}
       onReporting={setReporting}
       selected={selected}
+      onePhone={
+        selected && sharing.settings
+          ? {
+              muted:
+                sharing.settings.muted.find(
+                  (m) => m.person.userId === selected.userId,
+                ) ?? null,
+              numbers:
+                sharing.permissions?.find(
+                  (row) => row.person.userId === selected.userId,
+                ) ?? null,
+              busy: sharing.busy,
+              notice: sharing.noticeFor(selected.userId),
+              onMute: (muted) => sharing.setMuted(selected, muted),
+              onNumbers: (allowed) =>
+                sharing.setPreviousNumbers(selected, allowed),
+            }
+          : undefined
+      }
       selectedOffer={selectedOffer}
-      discoverable={discoverable}
       onTab={(value) => {
         scanGeneration.current++;
         setScanning(false);
         setTab(value);
+        if (value === "Add") setViaLink(false);
         searchVersion.current++;
         setResults([]);
         setNotice("");
+        setFinding(false);
       }}
       onQuery={(value) => {
         setQuery(value);
@@ -537,12 +593,13 @@ function PartnersAccount({
       }}
       onSearch={() => void search()}
       onRefresh={() => {
-        onRefreshHub?.();
         void load(true);
       }}
       onBack={() => router.back()}
       onSelect={(value) => {
         setReporting(false);
+        // An error from an earlier visit isn't this one's.
+        sharing.clearNotice();
         setSelected(value);
       }}
       onRequest={(id) =>
@@ -554,7 +611,7 @@ function PartnersAccount({
               id,
               results.find((p) => p.userId === id)?.personCode,
             ),
-          "Training partner invitation sent.",
+          REQUEST_SENT,
         )
       }
       onDecide={(id, decision) =>
@@ -562,22 +619,22 @@ function PartnersAccount({
           `decide:${id}:${decision}`,
           (key) => api!.decide(key, id, decision),
           decision === "accept"
-            ? "Training partner accepted."
-            : "Invitation declined.",
+            ? t("together:partners.done.accepted")
+            : t("together:partners.done.declined"),
         )
       }
       onRemove={(id) =>
         void mutate(
           `remove:${id}`,
           (key) => api!.remove(key, id),
-          "Training partner removed.",
+          t("together:partners.done.removed"),
         )
       }
       onBlock={(id) =>
         void mutate(
           `block:${id}`,
           (key) => api!.block(key, id, true),
-          "Account blocked.",
+          t("together:partners.done.blocked"),
         )
       }
       onReport={(id, reason) =>
@@ -589,16 +646,7 @@ function PartnersAccount({
               context: "together",
               reason,
             }),
-          "Report sent privately to the Persistence team.",
-        )
-      }
-      onDiscoverable={(value) =>
-        void mutate(
-          `profile:${value}`,
-          (key) => api!.profile(key, value),
-          value
-            ? "People can find you by name."
-            : "You are hidden from name search.",
+          t("together:partners.done.reported"),
         )
       }
       onOffer={setSelectedOffer}
@@ -610,9 +658,15 @@ function PartnersAccount({
           void mutate(
             `copy:${id}`,
             (key) => api!.copy(key, id),
-            "Independent workout copy saved.",
+            t("together:partners.done.copied"),
           );
       }}
     />
+  );
+  return (
+    <>
+      {screen}
+      <OwnQrRequestSheet qrShowing={qrShowing} />
+    </>
   );
 }

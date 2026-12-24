@@ -1,3 +1,4 @@
+import { type Translate, t as translate } from "@persistence/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type UseFormSetError } from "react-hook-form";
 import type {
@@ -35,10 +36,12 @@ import { useClientProgrammeWorkouts } from "@/ui/hooks/useClientProgrammeWorkout
 import { useCoachSessionActions } from "@/ui/hooks/useCoachCalendar";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useWorkouts } from "@/ui/hooks/useWorkouts";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   ScheduleSheetPresenter,
   type ScheduleChooser,
 } from "@/ui/presenters/coachCalendar/ScheduleSheetPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 export type PickableClient = { id: string; name: string };
 
@@ -89,7 +92,13 @@ export function writeError(
   ) {
     return null;
   }
-  return "We couldn't save this session. Try again.";
+  return translate("coach:schedule.saveFailed");
+}
+
+/** The same refusal, in the language on screen. */
+function refusalText(e: CoachSessionWriteError, t: Translate): string {
+  const known = e.serverCode ? SCHEDULE_REFUSALS[e.serverCode] : undefined;
+  return known ?? t("coach:schedule.saveFailed");
 }
 
 /**
@@ -114,6 +123,7 @@ export function ScheduleSheetContainer({
   onLocalWrite?: () => void;
   now?: () => Date;
 }) {
+  const t = useT();
   const online = useOnlineStatus();
   const actions = useCoachSessionActions({ online, onLocalWrite });
   const workoutsState = useWorkouts();
@@ -127,7 +137,7 @@ export function ScheduleSheetContainer({
   const [chooser, setChooser] = useState<ScheduleChooser | null>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<CoachSessionWriteError | null>(null);
 
   // The sheet mounts once per target, so its starting values are fixed.
   const [defaults] = useState<ScheduleValues>(() =>
@@ -204,18 +214,21 @@ export function ScheduleSheetContainer({
   }, [clients, fixedClient]);
 
   const title = editing
-    ? "Edit session"
+    ? t("coach:schedule.editSession")
     : fixedClient
-      ? `Schedule with ${firstNameOf(fixedClient.name)}`
-      : "Schedule";
+      ? t("coach:schedule.titleWith", { name: firstNameOf(fixedClient.name) })
+      : t("coach:schedule.schedule");
   const getsLabel = fixedClient
-    ? `${firstNameOf(fixedClient.name)} gets`
+    ? t("coach:schedule.gets", { name: firstNameOf(fixedClient.name) })
     : booked.length === 1
-      ? `${firstNameOf(booked[0]!.name)} gets`
+      ? t("coach:schedule.gets", { name: firstNameOf(booked[0]!.name) })
       : values.clientIds.length === 1 && names[values.clientIds[0]!]
-        ? `${firstNameOf(names[values.clientIds[0]!])} gets`
-        : "Clients get";
+        ? t("coach:schedule.gets", {
+            name: firstNameOf(names[values.clientIds[0]!]),
+          })
+        : t("coach:schedule.clientsGet");
 
+  const closeAfterSave = useLeaveAfterSave();
   const submit = form.handleSubmit(async (v) => {
     setBusy(true);
     setError(null);
@@ -236,15 +249,22 @@ export function ScheduleSheetContainer({
           workoutName,
         );
         if (!result.ok) {
-          setError(writeError(result.error, form.setError));
+          setError(
+            writeError(result.error, form.setError) === null
+              ? null
+              : result.error,
+          );
           return;
         }
+        closeAfterSave(onClose);
         onSaved(
           result.queued
-            ? "Saved on this phone. It sends when you're back online."
+            ? translate("coach:schedule.savedOffline")
             : scope === "series" && result.sessions.length > 1
-              ? `${result.sessions.length} sessions updated`
-              : "Session updated",
+              ? translate("coach:schedule.updated", {
+                  count: result.sessions.length,
+                })
+              : translate("coach:schedule.updatedOne"),
         );
         return;
       }
@@ -254,15 +274,22 @@ export function ScheduleSheetContainer({
         workoutName,
       });
       if (!result.ok) {
-        setError(writeError(result.error, form.setError));
+        setError(
+          writeError(result.error, form.setError) === null
+            ? null
+            : result.error,
+        );
         return;
       }
+      closeAfterSave(onClose);
       onSaved(
         result.queued
-          ? "Scheduled on this phone. It sends when you're back online."
+          ? translate("coach:schedule.scheduledOffline")
           : result.sessions.length > 1
-            ? `${result.sessions.length} sessions scheduled`
-            : "Session scheduled",
+            ? translate("coach:schedule.scheduled", {
+                count: result.sessions.length,
+              })
+            : translate("coach:schedule.scheduledOne"),
       );
     } finally {
       setBusy(false);
@@ -306,7 +333,7 @@ export function ScheduleSheetContainer({
       maxDate={latestDay(at)}
       busy={busy}
       offline={!online}
-      error={error}
+      error={error ? refusalText(error, t) : null}
       onSubmit={() => void submit()}
       onClose={onClose}
     />

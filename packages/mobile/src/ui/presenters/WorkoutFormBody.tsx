@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import React, { useEffect, useState } from "react";
 import {
@@ -37,7 +38,7 @@ import type {
   WorkoutFormExercise,
   WorkoutFormState,
 } from "@/ui/hooks/useWorkoutForm";
-import { Btn, Field, HeaderBar, IconBtn } from "@/ui/components/foundation";
+import { Btn, Field } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { color } from "@/ui/theme/tokens";
 import {
@@ -46,8 +47,8 @@ import {
   IconPlus,
   IconUser,
   IconUsers,
-  IconX,
 } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <WorkoutFormBody> — the shared creator/editor form body (v3 restyle onto
@@ -85,14 +86,18 @@ import {
  * keeps the "public" key and an already-public workout renders read-only via
  * `PUBLIC_READONLY_OPTION` below.
  */
-const VISIBILITY_OPTIONS: readonly {
-  value: WorkoutFormState["visibility"];
-  label: string;
-  hint: string;
-}[] = [
-  { value: "private", label: "Private", hint: "Only you" },
-  { value: "friends", label: "Friends", hint: "Your circle" },
-];
+const VISIBILITY_OPTIONS = [
+  {
+    value: "private",
+    labelKey: "train:workoutForm.visibility.private",
+    hintKey: "train:workoutForm.visibility.privateHint",
+  },
+  {
+    value: "friends",
+    labelKey: "train:workoutForm.visibility.friends",
+    hintKey: "train:workoutForm.visibility.friendsHint",
+  },
+] as const;
 
 /**
  * Shown (read-only) only when editing a workout whose visibility is ALREADY
@@ -102,8 +107,8 @@ const VISIBILITY_OPTIONS: readonly {
  */
 const PUBLIC_READONLY_OPTION = {
   value: "public",
-  label: "Public",
-  hint: "Anyone",
+  labelKey: "train:workoutForm.visibility.public",
+  hintKey: "train:workoutForm.visibility.publicHint",
 } as const;
 
 const VISIBILITY_ICON: Record<
@@ -221,6 +226,7 @@ export function WorkoutFormBody({
   collapsedByDefault,
   saveErrors,
 }: WorkoutFormBodyProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const exercises = formState.exercises;
   /** Cards the user has opened or closed; the rest follow `collapsedByDefault`. */
@@ -295,12 +301,17 @@ export function WorkoutFormBody({
     const lead = moved?.block[0];
     if (!lead) return;
     onReorderExercise?.(lead.id, toIndex);
+    const at = { position: toIndex + 1, total: rows.length };
     void AccessibilityInfo.announceForAccessibility(
-      `${
-        moved.block.length > 1
-          ? `Superset starting with ${lead.exercise_name}`
-          : lead.exercise_name
-      } moved to position ${toIndex + 1} of ${rows.length}`,
+      moved.block.length > 1
+        ? t("train:workout.reorder.movedSuperset", {
+            name: lead.exercise_name,
+            ...at,
+          })
+        : t("train:workout.reorder.moved", {
+            label: lead.exercise_name,
+            ...at,
+          }),
     );
   };
 
@@ -364,11 +375,11 @@ export function WorkoutFormBody({
   /** Everything above the exercise rows; it scrolls with them. */
   const formHeader = (
     <View gap={18} paddingTop={6}>
-      <Field label="Workout name" required>
+      <Field label={t("train:workoutForm.name")} required>
         <TextInput
           value={formState.name}
           onChangeText={onSetName}
-          placeholder="e.g. Upper Body"
+          placeholder={t("train:workoutForm.namePlaceholder")}
           placeholderTextColor="#5C5C68"
           returnKeyType="next"
           blurOnSubmit={false}
@@ -396,11 +407,11 @@ export function WorkoutFormBody({
         ) : null}
       </Field>
 
-      <Field label="Description" optional>
+      <Field label={t("train:workoutForm.description")} optional>
         <TextInput
           value={formState.description}
           onChangeText={onSetDescription}
-          placeholder="Optional notes — tempo, focus, coaching cues…"
+          placeholder={t("train:workoutForm.descriptionPlaceholder")}
           placeholderTextColor="#5C5C68"
           multiline
           numberOfLines={3}
@@ -423,7 +434,7 @@ export function WorkoutFormBody({
         />
       </Field>
 
-      <Field label="Visibility">
+      <Field label={t("train:workoutForm.visibility.label")}>
         <View flexDirection="row" gap={6}>
           {visibilityOptions.map((opt) => {
             const selected = formState.visibility === opt.value;
@@ -465,14 +476,14 @@ export function WorkoutFormBody({
                     fontSize={12.5}
                     color={selected ? "$primary" : "$text2"}
                   >
-                    {opt.label}
+                    {t(opt.labelKey)}
                   </Text>
                   <Text
                     fontFamily="$body"
                     fontSize={9.5}
                     color={selected ? "$primary" : "$text4"}
                   >
-                    {opt.hint}
+                    {t(opt.hintKey)}
                   </Text>
                 </View>
               </Pressable>
@@ -499,7 +510,7 @@ export function WorkoutFormBody({
               fontSize={13.5}
               color="$text"
             >
-              Show in my workouts
+              {t("train:workoutForm.showInMine")}
             </Text>
             <Text
               fontFamily="$body"
@@ -537,7 +548,9 @@ export function WorkoutFormBody({
             textTransform="uppercase"
             color="$text3"
           >
-            {`Exercises · ${exercises.length}`}
+            {t("train:workoutForm.exercisesCount", {
+              number: exercises.length,
+            })}
           </Text>
           {canReorder ? (
             <ReorderButton onPress={() => setIsReordering(true)} />
@@ -579,7 +592,7 @@ export function WorkoutFormBody({
             fontSize={13.5}
             color="$primary"
           >
-            Add exercise
+            {t("train:workoutForm.addExercise")}
           </Text>
         </View>
       </Pressable>
@@ -606,12 +619,11 @@ export function WorkoutFormBody({
         color={hasAttemptedSubmit ? "$error" : "$text"}
       >
         {hasAttemptedSubmit
-          ? (errors.exercises ?? "No exercises added")
-          : "No exercises added"}
+          ? (errors.exercises ?? t("train:workoutForm.noExercises"))
+          : t("train:workoutForm.noExercises")}
       </Text>
       <Text fontFamily="$body" fontSize={13} color="$text3" textAlign="center">
-        Tap &quot;Add Exercise&quot; to browse and select exercises for your
-        workout
+        {t("train:workoutForm.noExercisesHint")}
       </Text>
     </View>
   );
@@ -621,25 +633,17 @@ export function WorkoutFormBody({
       <View
         style={{
           flex: 1,
-          paddingTop: insets.top,
           paddingBottom: insets.bottom,
         }}
-        testID="workout-form-screen"
       >
-        <View flex={1}>
-          <HeaderBar
-            title={headerTitle}
-            leading={
-              <IconBtn
-                icon={<IconX size={17} />}
-                tone="neutral"
-                onPress={onCancel}
-                accessibilityLabel="Cancel"
-                testID={backTestID}
-              />
-            }
-          />
-
+        <ScreenShell
+          testID="workout-form-screen"
+          template="sheet"
+          title={headerTitle}
+          onClose={onCancel}
+          closeLabel={t("cancel")}
+          closeTestID={backTestID}
+        >
           <KeyboardAvoider style={{ flex: 1 }}>
             {showReorder ? (
               <RNView
@@ -714,7 +718,7 @@ export function WorkoutFormBody({
                 full
                 onPress={onCancel}
               >
-                Cancel
+                {t("cancel")}
               </Btn>
             </View>
             <View flex={1.6}>
@@ -727,11 +731,11 @@ export function WorkoutFormBody({
                 disabled={isSubmitting}
                 testID="save-workout-button"
               >
-                {isSubmitting ? "Saving…" : saveLabel}
+                {isSubmitting ? t("train:workoutForm.saving") : saveLabel}
               </Btn>
             </View>
           </View>
-        </View>
+        </ScreenShell>
 
         {/* Prev / Next / Done above the keyboard, so the per-set rep
             fields (number pads, no return key on iOS) can be walked

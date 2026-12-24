@@ -1,0 +1,16 @@
+Dein Anmeldelink für Persistence
+
+Mit diesem Link meldest du dich bei deinem Persistence-Konto an.
+
+Anmelden: {{ .ConfirmationURL }}
+
+Dieser Link ist 1 Stunde gültig.
+
+Hast du das nicht angefordert? Dann kannst du diese E-Mail ignorieren.
+
+Brauchst du Hilfe? admin@evans-software-solutions.com
+
+Evans Software Solutions Limited · Unternehmensnummer 16938357 · Eingetragen in England und Wales
+Eingetragener Sitz: 320 Loughborough Road, West Bridgford, Nottingham, England, NG2 7FB
+Nutzungsbedingungen: https://persistence.evans-software-solutions.com/terms
+Datenschutz: https://persistence.evans-software-solutions.com/privacy

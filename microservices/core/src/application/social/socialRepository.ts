@@ -21,12 +21,17 @@ import {
   requireTogether,
   type TogetherTx,
 } from "../together/shared";
+import {
+  canReceiveOnePhoneWorkout,
+  clearOnePhonePair,
+} from "../together/onePhoneAccess";
 import { nextPage, pagePosition } from "./pagination";
 import {
   NotificationRepository,
   type AppNotification,
 } from "../repositories/notificationRepository";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
+import { notice } from "../notifications/text/notificationText";
 
 const pair = (a: string, b: string) =>
   or(
@@ -118,6 +123,7 @@ async function invalidate(
         ),
       ),
     );
+  await clearOnePhonePair(tx, actor, target, reason);
   // Lazy import keeps common social policy usable by session authorization.
   const { revokePair } = await import("../together/togetherRepository");
   await revokePair(tx, actor, target, reason);
@@ -281,7 +287,21 @@ export const socialRepository = {
             .from(profiles)
             .where(and(eq(profiles.id, other), isNull(profiles.deletedAt)))
             .limit(1);
-          if (person) visible.push({ ...row, person });
+          if (person)
+            visible.push({
+              ...row,
+              person,
+              // One yes or no, never why (PER-253).
+              ...(status === "accepted"
+                ? {
+                    canReceiveOnePhoneWorkout: await canReceiveOnePhoneWorkout(
+                      tx,
+                      other,
+                      actor,
+                    ),
+                  }
+                : {}),
+            });
         }
       return {
         data: visible,
@@ -370,10 +390,12 @@ export const socialRepository = {
             target,
             {
               type: "friend_request",
-              title: "Training partner request",
-              message:
-                "You have a new training partner request. Review it in Persistence.",
-              data: { deepLink: "/(app)/together/partners" },
+              ...notice("friendRequest", {}),
+              // The id lets an open app show this request at once (PER-253).
+              data: {
+                deepLink: "/(app)/together/partners",
+                requestId: row.id,
+              },
               relatedEntityType: "friendship",
               relatedEntityId: row.id,
             },

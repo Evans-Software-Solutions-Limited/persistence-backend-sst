@@ -2,8 +2,8 @@ import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { Skeleton } from "@/ui/components/Skeleton";
 import { IconSparkles } from "@/ui/components/icons";
-import { BackBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import { BigIcon, MealprintPage } from "./MealprintChrome";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealprintWorkingPresenter> — canvas N16 "Working out what fits…"
@@ -27,12 +27,14 @@ export function MealprintWorkingPresenter({
   onCancel,
   testID = "mealprint-working",
 }: MealprintWorkingProps) {
+  const t = useT();
   return (
     <MealprintPage
       testID={testID}
       scroll={false}
-      left={<BackBtn onPress={onBack} testID={`${testID}-back`} />}
-      eyebrow="Mealprint"
+      title={t("fuel:mealprint.name")}
+      onBack={onBack}
+      backTestID={`${testID}-back`}
       footer={
         <Btn
           variant="outline"
@@ -42,7 +44,7 @@ export function MealprintWorkingPresenter({
           onPress={onCancel}
           testID={`${testID}-cancel`}
         >
-          Cancel
+          {t("cancel")}
         </Btn>
       }
     >
@@ -61,7 +63,7 @@ export function MealprintWorkingPresenter({
           textAlign="center"
           accessibilityRole="header"
         >
-          Working out what fits…
+          {t("fuel:mealprintWorking.title")}
         </Text>
         <Text
           marginTop={8}

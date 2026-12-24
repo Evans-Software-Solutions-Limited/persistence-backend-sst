@@ -1,3 +1,5 @@
+import { SYSTEM_USER_ID } from "@/domain/models/exercise";
+import type { Workout } from "@/domain/models/workout";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import React from "react";
 import { Modal } from "react-native";
@@ -21,7 +23,11 @@ import {
   buildRowTags,
   classifyAdaptingError,
 } from "@/ui/containers/LoadoutFlowContainer";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  renderWithTheme,
+  settle,
+  settleDelay,
+} from "../../../../__tests__/test-utils";
 
 /**
  * Same convention as every other heavy container suite here (ProfileContainer,
@@ -187,8 +193,12 @@ function seedEquipment(storage: InMemoryStorageAdapter) {
 }
 
 function openFlow(workoutName = "Upper Body") {
-  useLoadoutFlow.getState().open("w-1", workoutName);
+  act(() => useLoadoutFlow.getState().open("w-1", workoutName));
 }
+
+/** How long the swap sheet's search box waits for typing to stop. */
+const SEARCH_DELAY_MS = 250;
+afterEach(() => jest.useRealTimers());
 
 describe("LoadoutFlowContainer", () => {
   beforeEach(() => {
@@ -216,14 +226,15 @@ describe("LoadoutFlowContainer", () => {
    * one: no RN Modal in the tree, and closing dismisses the route.
    */
   describe("presentation shape (guards two device-only failures)", () => {
-    it("renders NO RN Modal — presentation is the navigator's job", () => {
+    it("renders NO RN Modal — presentation is the navigator's job", async () => {
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
       seedEquipment(storage);
       const { UNSAFE_root } = renderFlow(api, storage);
-      act(() => openFlow());
+      openFlow();
 
       expect(UNSAFE_root.findAllByType(Modal)).toHaveLength(0);
+      await settle();
     });
 
     it("closing DISMISSES the route as well as clearing the store", async () => {
@@ -231,7 +242,7 @@ describe("LoadoutFlowContainer", () => {
       const storage = new InMemoryStorageAdapter();
       seedEquipment(storage);
       const { findByTestId } = renderFlow(api, storage);
-      act(() => openFlow());
+      openFlow();
 
       fireEvent.press(await findByTestId("loadout-collect-back"));
 
@@ -243,7 +254,7 @@ describe("LoadoutFlowContainer", () => {
     });
   });
 
-  it("renders no step screen when the store has not been seeded", () => {
+  it("renders no step screen when the store has not been seeded", async () => {
     // Reachable only by mounting the container without `open()` — which the
     // route itself prevents by redirecting on a null `workoutId`. Pinned here so
     // the container degrades to an empty shell rather than throwing.
@@ -253,6 +264,7 @@ describe("LoadoutFlowContainer", () => {
     expect(queryByTestId("loadout-collect")).toBeNull();
     expect(queryByTestId("loadout-review")).toBeNull();
     expect(queryByTestId("loadout-saved")).toBeNull();
+    await settle();
   });
 
   describe("collect", () => {
@@ -385,6 +397,7 @@ describe("LoadoutFlowContainer", () => {
 
       await waitFor(() => expect(spy).toHaveBeenCalled());
       expect(spy.mock.calls.map((call) => call[0])).toContain("equipment");
+      await settle();
     });
 
     it("does NOT refresh when the cached list is already categorised", async () => {
@@ -402,6 +415,7 @@ describe("LoadoutFlowContainer", () => {
       const { findByTestId } = renderFlow(api, storage);
       openFlow();
       await findByTestId("loadout-collect-manual");
+      await settle();
 
       // A `category: null` row is the server saying "uncategorised" — that is an
       // ANSWER, not a stale cache, and refetching on it would churn every open.
@@ -671,6 +685,7 @@ describe("LoadoutFlowContainer", () => {
     });
 
     it("routes the mismatch row's 'Swap it' and the unresolved row's 'Choose one' to the picker", async () => {
+      jest.useFakeTimers();
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
       api.substitutes = { best: [], others: [], meta: { truncated: false } };
@@ -703,6 +718,7 @@ describe("LoadoutFlowContainer", () => {
         exerciseId: null,
         exerciseName: "This exercise",
       });
+      await settleDelay(SEARCH_DELAY_MS);
     });
 
     it("clears the attention banner when a mismatch is accepted as accessory volume", async () => {
@@ -783,6 +799,56 @@ describe("LoadoutFlowContainer", () => {
       // accepted row of its own.
       expect(await findByTestId("loadout-review-attention")).toBeTruthy();
     });
+
+    it.each([
+      [SYSTEM_USER_ID, "Upper Body", "8-10 reps, control the weight"],
+      [
+        "user-1",
+        "Oberkörper",
+        "8–10 Wiederholungen, führe das Gewicht kontrolliert",
+      ],
+    ])(
+      "saves a German built-in workout's copy in English, and nobody else's words (PER-246): %s",
+      async (createdBy, name, notes) => {
+        const api = new InMemoryApiAdapter();
+        const storage = new InMemoryStorageAdapter();
+        seedEquipment(storage);
+        storage.cacheWorkoutDetail("user-1", {
+          id: "w-1",
+          name: "Oberkörper",
+          createdBy,
+          exercises: [],
+        } as unknown as Workout);
+        api.loadoutPreview = {
+          ...preview([
+            row({
+              notes: "8–10 Wiederholungen, führe das Gewicht kontrolliert",
+            }),
+          ]),
+          parentName: "Oberkörper",
+        };
+        api.savedGyms = [
+          {
+            id: "gym-1",
+            name: "Hotel gym",
+            equipmentTypeIds: ["eq-dumbbell"],
+            createdAt: null,
+            updatedAt: null,
+          },
+        ];
+        const create = jest.spyOn(api, "createWorkoutVariation");
+        const { findByTestId } = renderFlow(api, storage);
+        openFlow();
+        fireEvent.press(await findByTestId("loadout-collect-gym-gym-1"));
+        await findByTestId("loadout-review");
+        fireEvent.press(await findByTestId("loadout-review-save"));
+        await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+        await settle();
+        const sent = create.mock.calls[0]![1];
+        expect(sent.name).toBe(`${name} · Hotel gym`);
+        expect(sent.exercises[0]!.notes).toBe(notes);
+      },
+    );
 
     it("clears a failed save's banner when the user re-collects", async () => {
       const api = new InMemoryApiAdapter();
@@ -1318,6 +1384,18 @@ describe("LoadoutFlowContainer", () => {
       expect(useLoadoutFlow.getState().step).toBeNull();
     });
 
+    it("Save & start, left while saving: no session opens over the next page", async () => {
+      const api = new InMemoryApiAdapter();
+      const storage = new InMemoryStorageAdapter();
+      const utils = await reachReviewViaManual(api, storage, [row()]);
+      const start = await utils.findByTestId("loadout-review-save-start");
+      fireEvent.press(start);
+      utils.unmount();
+      await settleDelay(50);
+      expect(api.createVariationCalls).toHaveLength(1);
+      expect(mockRouterReplace).not.toHaveBeenCalled();
+    });
+
     it("bumps `rev` so the parent's Saved-setups list re-reads", async () => {
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
@@ -1379,6 +1457,7 @@ describe("LoadoutFlowContainer", () => {
     }
 
     it("opens the swap sheet with the SAVED GYM's kit as the containment context", async () => {
+      jest.useFakeTimers();
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
       api.substitutes = {
@@ -1408,6 +1487,7 @@ describe("LoadoutFlowContainer", () => {
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({ equipment: ["eq-dumbbell"] }),
       );
+      await settleDelay(SEARCH_DELAY_MS);
     });
 
     it("shows the picked exercise, relabels the row, and sends it with the pick's provenance", async () => {
@@ -1550,6 +1630,7 @@ describe("LoadoutFlowContainer", () => {
       // Offered-then-failed is worse than not offered: the picker works offline
       // and is the floor (AC-2.1/2.2).
       expect(queryByTestId("loadout-collect-scan")).toBeNull();
+      await settle();
     });
 
     it("RE-ADAPTS the same workout against the same gym after a close", async () => {
@@ -1585,6 +1666,7 @@ describe("LoadoutFlowContainer", () => {
     });
 
     it("ranks the swap sheet against the PREVIEW's kit, not the client's gym row", async () => {
+      jest.useFakeTimers();
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
       seedEquipment(storage);
@@ -1620,9 +1702,11 @@ describe("LoadoutFlowContainer", () => {
           expect.objectContaining({ equipment: ["eq-dumbbell"] }),
         ),
       );
+      await settleDelay(SEARCH_DELAY_MS);
     });
 
     it("does not duplicate an exercise already in the plan", async () => {
+      jest.useFakeTimers();
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
       seedEquipment(storage);
@@ -1659,6 +1743,7 @@ describe("LoadoutFlowContainer", () => {
       // the same exercise twice, with two different reason blocks.
       const row1 = await findByTestId("swap-best-ex-1");
       expect(row1.props.accessibilityState.disabled).toBe(true);
+      await settleDelay(SEARCH_DELAY_MS);
     });
 
     it("closes from the success screen", async () => {

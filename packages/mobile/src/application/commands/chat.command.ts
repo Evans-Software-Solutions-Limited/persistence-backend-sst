@@ -31,6 +31,7 @@ import {
   mergeMessages,
   outboxAsMessage,
   reconcileThreads,
+  replaceMessage,
   refusedCopy,
   sendableOutbox,
   toStreamAttachments,
@@ -108,10 +109,12 @@ export async function connectChatCommand(
   if (!first.ok) return fail(unavailableFrom(first.error));
   if (first.value.userId !== userId) return fail("error");
   if (!stillWanted()) return fail("error");
+  if (!first.value.translationKey) forgetTranslations(deps, userId);
   let initial: string | null = first.value.token;
   const connected = await deps.chat.connect({
     apiKey: first.value.apiKey,
     userId,
+    translationKey: first.value.translationKey ?? null,
     token: async () => {
       if (initial) {
         const t = initial;
@@ -120,10 +123,42 @@ export async function connectChatCommand(
       }
       const next = await deps.api.getChatToken();
       if (!next.ok) throw new Error(next.error.message);
+      // Translation can be switched on or off while the app is open.
+      const key = next.value.translationKey ?? null;
+      deps.chat.setTranslationKey(key);
+      if (!key) forgetTranslations(deps, userId);
+      notifyChatChanged();
       return next.value.token;
     },
   });
   return connectedResult(connected);
+}
+
+/**
+ * PER-246: translation is off, so the phone lets go of the translations it
+ * saved. Otherwise they would come back the next time it is offline, when
+ * nothing can say that translation is off.
+ */
+function forgetTranslations(deps: ChatDeps, userId: string): void {
+  const plain = (m: ChatMessage): ChatMessage => {
+    const { translation: _, senderLanguage: __, ...rest } = m;
+    return rest;
+  };
+  const added = (m: ChatMessage | null) =>
+    !!m && (m.translation !== undefined || m.senderLanguage !== undefined);
+  const threads = deps.storage.getCachedChatThreads(userId);
+  for (const { channelId } of threads) {
+    const cached = deps.storage.getCachedChatMessages(userId, channelId);
+    if (!cached.some(added)) continue;
+    deps.storage.cacheChatMessages(userId, channelId, cached.map(plain));
+  }
+  if (!threads.some((t) => added(t.lastMessage))) return;
+  deps.storage.cacheChatThreads(
+    userId,
+    threads.map((t) =>
+      t.lastMessage ? { ...t, lastMessage: plain(t.lastMessage) } : t,
+    ),
+  );
 }
 
 function connectedResult(
@@ -326,6 +361,7 @@ async function flush(deps: ChatDeps, userId: string): Promise<FlushResult> {
     return { ...result, waiting: queue.length };
   }
   for (let i = 0; i < queue.length; i += 1) {
+    if (!isQueued(deps, userId, queue[i]!.id)) continue;
     const outcome = await sendOne(deps, userId, queue[i]!);
     if (outcome === "sent") result.sent += 1;
     else if (outcome === "failed") result.failed += 1;
@@ -336,6 +372,11 @@ async function flush(deps: ChatDeps, userId: string): Promise<FlushResult> {
   }
   notifyChatChanged();
   return result;
+}
+
+/** False once the message was discarded, or its thread went (coaching ended). */
+function isQueued(deps: ChatDeps, userId: string, id: string): boolean {
+  return deps.storage.getChatOutbox(userId).some((o) => o.id === id);
 }
 
 async function sendOne(
@@ -362,6 +403,8 @@ async function sendOne(
       deps.storage.removeChatOutboxItem(userId, item.id);
       return "sent" as const;
     }
+    // Removed while it was sending: a refusal must not bring it back.
+    if (!isQueued(deps, userId, item.id)) return "failed" as const;
     if (kind === "refused") {
       deps.storage.saveChatOutboxItem(userId, {
         ...item,
@@ -386,6 +429,7 @@ async function sendOne(
         uploaded.error.message,
       );
     }
+    if (!isQueued(deps, userId, item.id)) return "failed";
     item = { ...item, uploadedImageUrl: uploaded.value };
     deps.storage.saveChatOutboxItem(userId, item);
   }
@@ -448,6 +492,61 @@ function recordMessage(
   );
 }
 
+/** A message that changed after it was sent, in the thread and the inbox. */
+function recordChange(
+  deps: ChatDeps,
+  userId: string,
+  changed: ChatMessage,
+): void {
+  const { channelId } = changed;
+  const cached = deps.storage.getCachedChatMessages(userId, channelId);
+  if (cached.some((m) => m.id === changed.id)) {
+    deps.storage.cacheChatMessages(
+      userId,
+      channelId,
+      replaceMessage(cached, changed),
+    );
+  }
+  updateThread(deps, userId, channelId, (t) =>
+    t.lastMessage?.id === changed.id ? { ...t, lastMessage: changed } : t,
+  );
+  notifyChatChanged();
+}
+
+/**
+ * "Try again" under a message we couldn't translate (PER-246). The server
+ * also saves the result on the Stream message, so it comes back with the next
+ * load. True when there is nothing left to retry.
+ */
+export async function retryChatTranslationCommand(
+  deps: ChatDeps,
+  userId: string,
+  channelId: string,
+  messageId: string,
+  /** The language on screen, which the answer is for. */
+  language: string,
+): Promise<boolean> {
+  const answer = await deps.api.retryChatTranslation(channelId, messageId);
+  if (!answer.ok) return false;
+  // Read after the wait: the message may have been edited meanwhile.
+  const message = deps.storage
+    .getCachedChatMessages(userId, channelId)
+    .find((m) => m.id === messageId);
+  if (!message) return false;
+  const translation =
+    answer.value.status === "not_needed"
+      ? {
+          status: "not_needed" as const,
+          language,
+          sourceLanguage: null,
+          text: null,
+        }
+      : deps.chat.checkTranslation(message, answer.value.translation);
+  if (!translation) return false;
+  recordChange(deps, userId, { ...message, translation });
+  return true;
+}
+
 /**
  * A websocket event into the cache. `openChannelId` is the thread on
  * screen: a message arriving there isn't counted as unread.
@@ -472,6 +571,10 @@ export function applyChatEventCommand(
       if (waiting) deps.storage.removeChatOutboxItem(userId, waiting.id);
     }
     notifyChatChanged();
+    return;
+  }
+  if (event.type === "updated") {
+    recordChange(deps, userId, event.message);
     return;
   }
   if (event.type === "read") {

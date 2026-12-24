@@ -1,3 +1,4 @@
+import { type Translate, translator } from "@persistence/i18n";
 import { notSharedLine } from "@/domain/models/coachSharing";
 import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
@@ -10,6 +11,7 @@ import {
   kcalText,
   loggedThisWeek,
   macroLine,
+  mealCount,
   planDayNames,
   plannedLine,
   targetSetBy,
@@ -24,6 +26,7 @@ import { useCoachClientMealPlans } from "@/ui/hooks/useCoachClientMealPlans";
 import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { ClientNutritionTabPresenter } from "@/ui/presenters/coachMealPlans/ClientNutritionTabPresenter";
 import {
   ActionsSheetPresenter,
@@ -34,10 +37,11 @@ import { Note } from "@/ui/presenters/coachForms/kit";
 import { PlanOpenedSheetPresenter } from "@/ui/presenters/coachMealPlans/PlanOpenedSheetPresenter";
 import { CoachPlanSendContainer } from "./CoachPlanSendContainer";
 import { CoachRecipeShareContainer } from "./CoachRecipeShareContainer";
+import { useT } from "@/ui/hooks/useT";
 
-export const WAITING_TO_SYNC = "Waiting to sync";
-export const SEND_WAITING =
-  "This plan is waiting to sync. Send opens once it's saved.";
+/** The English, as the tests read it. */
+export const WAITING_TO_SYNC = translator("en")("coach:plans.waiting");
+export const SEND_WAITING = translator("en")("coach:plans.sendWaiting");
 const isLocalPlanId = (id: string) => id.startsWith("local-");
 
 const clock = (ms: number) => {
@@ -61,6 +65,7 @@ export function ClientNutritionContainer(p: {
    */
   foodNotShared?: boolean;
 }) {
+  const t = useT();
   const { api } = useAdapters();
   const { session } = useAuth();
   const online = useOnlineStatus();
@@ -77,6 +82,9 @@ export function ClientNutritionContainer(p: {
   const [noteId, setNoteId] = useState<string | null>(null);
   const [removeId, setRemoveId] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
+  const startRemove = useCloseAfterSave(removeId !== null, () =>
+    setRemoveId(null),
+  );
   const [picking, setPicking] = useState(false);
   // Two kinds of Send: the route's `?send=` (a plan just built for this
   // client, maybe still waiting to sync) and one picked from + Add. They're
@@ -84,8 +92,10 @@ export function ClientNutritionContainer(p: {
   const [routeSendId, setRouteSendId] = useState<string | null>(null);
   const [pickedSendId, setPickedSendId] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [removeFailed, setRemoveFailed] = useState(false);
+  const [toast, setToast] = useState<{ text: (t: Translate) => string } | null>(
+    null,
+  );
 
   // `?send=` stays in the route until that Send is finished with (sent,
   // closed or the waiting note dismissed): a remount (pull to refresh, the
@@ -128,16 +138,9 @@ export function ClientNutritionContainer(p: {
     }
   }
 
-  function showDone(message: string) {
-    setToast(message);
+  function showDone(text: (t: Translate) => string) {
+    setToast({ text });
     void state.reload();
-  }
-
-  /** The note and recipe sheets: never touch a pending Send. */
-  function done(message: string) {
-    setNoteId(null);
-    setSharing(false);
-    showDone(message);
   }
 
   const editPlan = (planId: string) =>
@@ -148,8 +151,8 @@ export function ClientNutritionContainer(p: {
   const loadError =
     state.error && !state.data
       ? online
-        ? `We couldn’t load ${first}’s meal plans. Tap to try again.`
-        : `You’re offline. ${first}’s meal plans load when you’re back online.`
+        ? t("coach:plans.loadFailed", { name: first })
+        : t("coach:plans.loadOffline", { name: first })
       : null;
 
   return (
@@ -158,7 +161,10 @@ export function ClientNutritionContainer(p: {
         clientFirst={first}
         target={
           target
-            ? `${kcalText(target.dailyKcal)} kcal · ${macroLine(target)}`
+            ? t("coach:plans.targetLine", {
+                kcal: kcalText(target.dailyKcal),
+                macros: macroLine(target),
+              })
             : null
         }
         targetBy={
@@ -189,7 +195,9 @@ export function ClientNutritionContainer(p: {
         }
         loggedThisWeek={
           assignments && assignments.length > 0
-            ? `Plan meals logged this week: ${loggedThisWeek(assignments)}`
+            ? t("coach:plans.loggedThisWeek", {
+                number: loggedThisWeek(assignments),
+              })
             : null
         }
         calories={
@@ -204,16 +212,19 @@ export function ClientNutritionContainer(p: {
         online={online}
         offlineLine={
           !online && state.readAt
-            ? `Offline · showing ${first} as of ${clock(state.readAt)}`
+            ? t("coach:plans.offlineAsOf", {
+                name: first,
+                time: clock(state.readAt),
+              })
             : null
         }
-        error={error ?? loadError}
+        error={removeFailed ? t("coach:plans.removeFailed") : loadError}
         onAdd={() => setPicking(true)}
         onOpen={setOpenId}
         onMore={setMenuId}
         onShareRecipe={() => setSharing(true)}
         onRetry={() => {
-          setError(null);
+          setRemoveFailed(false);
           void state.reload();
         }}
       />
@@ -222,11 +233,14 @@ export function ClientNutritionContainer(p: {
           onDismiss={finishRouteSend}
           testID="client-nutrition-send-waiting"
         >
-          {SEND_WAITING}
+          {t("coach:plans.sendWaiting")}
         </Note>
       ) : null}
       {toast ? (
-        <ClientNutritionToast text={toast} onDone={() => setToast(null)} />
+        <ClientNutritionToast
+          text={toast.text(t)}
+          onDone={() => setToast(null)}
+        />
       ) : null}
       <PlanOpenedSheetPresenter
         visible={!!opened}
@@ -247,18 +261,18 @@ export function ClientNutritionContainer(p: {
         actions={[
           {
             key: "edit",
-            title: "Edit plan",
-            subtitle: `Changes reach ${first} automatically`,
+            title: t("coach:plans.editPlan"),
+            subtitle: t("coach:plans.changesReach", { name: first }),
           },
           {
             key: "note",
-            title: "Change the note",
-            subtitle: `What ${first} reads with the plan`,
+            title: t("coach:plans.changeNote"),
+            subtitle: t("coach:plans.noteHint", { name: first }),
             disabled: !online,
           },
           {
             key: "remove",
-            title: `Remove from ${first}`,
+            title: t("coach:plans.removeFrom", { name: first }),
             danger: true,
             disabled: !online,
           },
@@ -275,44 +289,49 @@ export function ClientNutritionContainer(p: {
       />
       <ConfirmSheetPresenter
         visible={!!removeFor}
-        title={removeFor ? `Remove ${removeFor.plan.name}?` : ""}
-        body={`${first} stops seeing it in their plans. Food they have already logged stays in their diary. It stays in your library.`}
-        confirmLabel="Remove"
+        title={
+          removeFor
+            ? t("coach:plans.removeTitle", { name: removeFor.plan.name })
+            : ""
+        }
+        body={t("coach:plans.removeBody", { name: first })}
+        confirmLabel={t("coach:plans.removeConfirm")}
         busy={removing}
         onConfirm={async () => {
           if (!removeFor) return;
+          const save = startRemove();
           setRemoving(true);
           const result = await api.removeCoachPlanAssignment(
             p.clientId,
             removeFor.id,
           );
           setRemoving(false);
-          setRemoveId(null);
+          save.close();
           if (result.ok) void state.reload();
-          else setError("We couldn’t remove that plan. Try again.");
+          else setRemoveFailed(true);
         }}
         onClose={() => setRemoveId(null)}
       />
       <PickerSheetPresenter
         visible={picking}
-        title={`Add a meal plan for ${first}`}
+        title={t("coach:plans.addFor", { name: first })}
         options={mine.map((x) => {
           const sent = (assignments ?? []).some((a) => a.planId === x.id);
           return {
             id: x.id,
             title: x.name,
             subtitle: sent
-              ? `Already with ${first}`
-              : `${x.meals.length} ${x.meals.length === 1 ? "meal" : "meals"}`,
+              ? t("coach:plans.alreadyWith", { name: first })
+              : mealCount(x.meals.length),
             right: kcalText(x.totals.kcal),
             ...(isLocalPlanId(x.id) && !sent
-              ? { subtitle: WAITING_TO_SYNC }
+              ? { subtitle: t("coach:plans.waiting") }
               : {}),
             disabled: sent || isLocalPlanId(x.id),
           };
         })}
-        empty="Your library has no plans yet."
-        footerLabel={`Build a new plan for ${first}`}
+        empty={t("coach:plans.libraryEmpty")}
+        footerLabel={t("coach:plans.buildFor", { name: first })}
         onFooter={() => {
           setPicking(false);
           router.push(
@@ -333,10 +352,7 @@ export function ClientNutritionContainer(p: {
           plan={pickedPlan}
           client={client}
           target={target}
-          onDone={(m) => {
-            setPickedSendId(null);
-            showDone(m);
-          }}
+          onDone={showDone}
           onClose={() => setPickedSendId(null)}
         />
       ) : routePlan ? (
@@ -346,10 +362,7 @@ export function ClientNutritionContainer(p: {
           plan={routePlan}
           client={client}
           target={target}
-          onDone={(m) => {
-            finishRouteSend();
-            showDone(m);
-          }}
+          onDone={showDone}
           onClose={finishRouteSend}
         />
       ) : null}
@@ -360,7 +373,7 @@ export function ClientNutritionContainer(p: {
           client={client}
           assignmentId={noteFor.id}
           initialNote={noteFor.note}
-          onDone={done}
+          onDone={showDone}
           onClose={() => setNoteId(null)}
         />
       ) : null}
@@ -369,7 +382,7 @@ export function ClientNutritionContainer(p: {
           recipe={null}
           recipes={recipes.data}
           client={client}
-          onDone={done}
+          onDone={(message) => showDone(() => message)}
           onClose={() => setSharing(false)}
         />
       ) : null}

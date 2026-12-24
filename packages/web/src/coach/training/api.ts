@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { coachFetch } from "../api/coachApi";
+import { withLang } from "../lib/nameLanguage";
 import type { TrainingReview } from "./types";
 
 /**
@@ -11,7 +12,9 @@ export const trainingApi = {
   review: async (clientId: string): Promise<TrainingReview> =>
     (
       await coachFetch<{ data: TrainingReview }>(
-        `/trainers/me/clients/${encodeURIComponent(clientId)}/training-review?window=7d`,
+        withLang(
+          `/trainers/me/clients/${encodeURIComponent(clientId)}/training-review?window=7d`,
+        ),
       )
     ).data,
 };

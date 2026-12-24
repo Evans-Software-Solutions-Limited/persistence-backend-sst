@@ -9,8 +9,13 @@ import { AppState, Linking } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { randomUUID } from "expo-crypto";
+import { togetherAppState } from "@/adapters/together/promptLifecycle";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useActiveSession } from "@/ui/hooks/useActiveSession";
+import {
+  isOnePhoneWorkout,
+  useOnePhoneLive,
+} from "@/ui/hooks/useOnePhoneSession";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import {
   TogetherJoinPresenter,
@@ -22,6 +27,7 @@ import { TogetherJoiningPresenter } from "@/ui/presenters/TogetherJoiningPresent
 import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresenter";
 import {
   togetherErrorCopy,
+  togetherFallbackCopy,
   togetherWorkoutCopy,
 } from "@/ui/presenters/TogetherLobbyPresenter";
 import { togetherCloudErrorCopy } from "@/ui/presenters/TogetherCloudPresenter";
@@ -37,6 +43,7 @@ import {
   adoptSharedPlan,
   sharedExerciseName,
 } from "@/adapters/together/adoptSharedPlan";
+import { useOnePhoneSessionStore } from "@/state/one-phone-session";
 import { usePendingTogetherJoin } from "@/state/pending-together-join";
 import {
   loadPartnerSessions,
@@ -47,6 +54,7 @@ import type {
   TogetherLobbyPort,
   TogetherLobbySnapshot,
   TogetherPlanRow,
+  TogetherRadioStart,
 } from "@/domain/ports/togetherLobby.port";
 import type {
   CloudPreview,
@@ -55,6 +63,8 @@ import type {
 import { normaliseSessionCode } from "@/adapters/together/planDetails";
 import { reportTogetherFailure } from "@/diagnostics/together/togetherReport";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 const EMPTY: TogetherLobbySnapshot = {
   phase: "disabled",
@@ -80,12 +90,13 @@ const SELECTION_ERRORS = new Set([
 ]);
 export function togetherSearchFailure(code: string): string {
   return RADIO_OFF.test(code) && !SELECTION_ERRORS.has(code)
-    ? "Wi-Fi is off. Turn it on in Settings. You don’t need to join a network."
+    ? t("together:radio.join")
     : togetherErrorCopy(code);
 }
 
 interface Partner {
   name: string;
+  avatarUrl?: string | null;
   since?: string;
 }
 type Target =
@@ -113,28 +124,56 @@ type Target =
 
 /** Copy for a typed code (PER-60). Nearby needs a search first, Online needs internet. */
 const NEARBY_CODE_COPY: Record<string, string> = {
-  "discovery-expired": "That session is no longer nearby. Search again.",
-  "host-unavailable": "That session is no longer available. Search again.",
-  "code-not-found":
-    "Couldn’t find that code. Nearby sessions show after a search, Online ones need internet. Ask the host to show their QR.",
-  "code-offline":
-    "No internet to check that code. Nearby sessions show after a search; otherwise ask the host to show their QR.",
-  "session-left": togetherErrorCopy("session-left"),
+  get "discovery-expired"() {
+    return t("together:code.gone");
+  },
+  get "host-unavailable"() {
+    return t("together:code.unavailable");
+  },
+  get "code-not-found"() {
+    return t("together:code.notFoundNearby");
+  },
+  get "code-offline"() {
+    return t("together:code.offlineNearby");
+  },
+  get "session-left"() {
+    return togetherErrorCopy("session-left");
+  },
 };
 /** The same while Nearby is off: every session is Online. */
 const ONLINE_CODE_COPY: Record<string, string> = {
-  "code-not-found":
-    "Couldn’t find that code. Check it with the host, or scan their QR.",
-  "code-offline":
-    "No internet to check that code. Connect and try again, or scan the host’s QR.",
-  "nearby-off":
-    "That invitation is for a Nearby session, which isn’t available. Ask the host to start an Online session and share its code.",
+  get "code-not-found"() {
+    return t("together:code.notFound");
+  },
+  get "code-offline"() {
+    return t("together:code.offline");
+  },
+  get "nearby-off"() {
+    return t("together:code.nearbyOff");
+  },
 };
 const codeCopy = (code: string): string | undefined =>
   (TOGETHER_NEARBY_ENABLED ? NEARBY_CODE_COPY : ONLINE_CODE_COPY)[code];
 
+/**
+ * The Nearby controller refused this selection (no paid plan, no internet yet,
+ * device revoked…): its own line. The Online table has other words for some of
+ * the same codes and none for the rest.
+ */
+function nearbyRefusalCopy(
+  lobby: TogetherLobbyPort | undefined,
+  code: string,
+): string | undefined {
+  const s = lobby?.getSnapshot();
+  if (!TOGETHER_NEARBY_ENABLED || s?.phase !== "unavailable") return undefined;
+  if (!code || s.error !== code) return undefined;
+  const copy = togetherErrorCopy(code, s.transport);
+  return copy === togetherFallbackCopy() ? undefined : copy;
+}
+
 /** Canvas row 1: Join a session → Join this workout → Joining → the workout. */
 export function TogetherJoinContainer() {
+  const t = useT();
   const {
     storage,
     api,
@@ -142,6 +181,7 @@ export function TogetherJoinContainer() {
     togetherCloud: cloud,
   } = useAdapters();
   const { userId, session, rereadCache } = useActiveSession();
+  const onePhone = useOnePhoneLive(userId, session?.id);
   const gate = useTogetherGate();
   const params = useLocalSearchParams<{
     connection?: string;
@@ -164,7 +204,17 @@ export function TogetherJoinContainer() {
   const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [searched, setSearched] = useState(false);
+  /**
+   * The athlete asked for Nearby on this screen. Until then the radio stays off
+   * and no local-network or Bluetooth prompt appears (PER-249).
+   */
+  const [nearby, setNearby] = useState(false);
+  const nearbyRef = useRef(nearby);
+  nearbyRef.current = nearby;
+  /** A Nearby search that is still starting (access check, permission prompt). */
+  const starting = useRef<Promise<void> | undefined>(undefined);
+  /** The typed code still waiting on a search; anything else the athlete does replaces it. */
+  const codeWait = useRef(0);
   const [elapsed, setElapsed] = useState(0);
   const [partners, setPartners] = useState<Record<string, Partner>>({});
   const [online, setOnline] = useState<PartnerOnlineSession[]>([]);
@@ -189,6 +239,7 @@ export function TogetherJoinContainer() {
   );
   const blocked =
     ownSharing ||
+    !!onePhone.live ||
     (liveLobby && snapshot.phase !== "joined") ||
     (!!remote.snapshot && remote.phase !== "pending-approval");
   useEffect(() => {
@@ -206,7 +257,10 @@ export function TogetherJoinContainer() {
     setScanning(false);
     setCode("");
     setNotice("");
-    setSearched(false);
+    // At once, not on the next render: the focus effect below runs first, and
+    // the next account has not asked for Nearby.
+    nearbyRef.current = false;
+    setNearby(false);
     setTarget(null);
     setJoining(false);
     setAsked(false);
@@ -216,7 +270,7 @@ export function TogetherJoinContainer() {
     incoming.current = "";
   }, [userId, lobby, cloud]);
   useEffect(() => {
-    const listener = AppState.addEventListener("change", (state) => {
+    const listener = togetherAppState.addEventListener("change", (state) => {
       if (state !== "background") return;
       generation.current++;
       lock.current = false;
@@ -245,11 +299,12 @@ export function TogetherJoinContainer() {
     version === generation.current;
   const run = (
     action: (isCurrent: () => boolean) => Promise<void>,
-    failure = "Could not connect. Your own workout is safe. Check the invitation and try again.",
+    failure = t("together:join.failed"),
   ) => {
     if (!mounted.current || !userId || !gate.allowed || lock.current) return;
     const isCurrent = current(scope.current, generation.current);
     lock.current = true;
+    codeWait.current++;
     setBusy(true);
     setNotice("");
     void Promise.resolve()
@@ -259,8 +314,10 @@ export function TogetherJoinContainer() {
         const code = error instanceof Error ? error.message : "";
         const specific =
           code === "workout-already-sharing"
-            ? "You already have a live session. Your workout has been kept."
-            : codeCopy(code) || togetherCloudErrorCopy(code);
+            ? t("together:join.already")
+            : codeCopy(code) ||
+              nearbyRefusalCopy(lobby, code) ||
+              togetherCloudErrorCopy(code);
         // A generic line hides the real code from everyone: send it to Sentry.
         if (!specific)
           reportTogetherFailure({
@@ -291,7 +348,12 @@ export function TogetherJoinContainer() {
       .then((list) => {
         if (isCurrent())
           setPartners(
-            Object.fromEntries(list.map((p) => [p.userId, { name: p.name }])),
+            Object.fromEntries(
+              list.map((p) => [
+                p.userId,
+                { name: p.name, avatarUrl: p.avatarUrl },
+              ]),
+            ),
           );
       })
       .catch(() => {});
@@ -305,16 +367,36 @@ export function TogetherJoinContainer() {
       })
       .catch(() => {});
   }, [cloud, userId]);
-  /** Searches nearby and refreshes partners' Online sessions; the controller stops the radio at 30 s. */
+  const browseNearby = useCallback(
+    (start: TogetherRadioStart) => {
+      codeWait.current++;
+      const started: Promise<void> = lobby!
+        .browse(start)
+        .catch(() => {})
+        .finally(() => {
+          if (starting.current === started) starting.current = undefined;
+        });
+      starting.current = started;
+      return started;
+    },
+    [lobby],
+  );
+  /**
+   * Refreshes partners' Online sessions and, once the athlete has chosen
+   * Nearby, searches nearby too; the controller stops the radio at 30 s.
+   */
   const search = useCallback(
-    (pull = false) => {
+    (
+      pull = false,
+      radio = nearbyRef.current,
+      start: TogetherRadioStart = "person",
+    ) => {
       if (!userId || !gate.allowed || blocked) return;
-      setSearched(true);
       setNotice("");
       loadPartnerNames();
       const isCurrent = current(scope.current, generation.current);
-      // Nearby off: only partners' Online sessions; the radio never starts.
-      if (!TOGETHER_NEARBY_ENABLED) {
+      // Nearby off, or not chosen yet: only partners' Online sessions.
+      if (!TOGETHER_NEARBY_ENABLED || !radio || !lobby) {
         if (pull) setRefreshing(true);
         void loadOnline().finally(() => {
           if (isCurrent() && pull) setRefreshing(false);
@@ -322,41 +404,67 @@ export function TogetherJoinContainer() {
         return;
       }
       void loadOnline();
-      if (!lobby) return;
       if (pull) setRefreshing(true);
-      void lobby
-        .browse()
-        .catch(() => {})
-        .finally(() => {
-          if (isCurrent() && pull) setRefreshing(false);
-        });
+      void browseNearby(start).finally(() => {
+        if (isCurrent() && pull) setRefreshing(false);
+      });
     },
-    [userId, gate.allowed, blocked, lobby, loadPartnerNames, loadOnline],
+    [
+      userId,
+      gate.allowed,
+      blocked,
+      lobby,
+      loadPartnerNames,
+      loadOnline,
+      browseNearby,
+    ],
   );
   const searchRef = useRef(search);
   searchRef.current = search;
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      // Opening the screen is the search; nothing starts without it.
+      // Opening the screen lists partners' Online sessions. Coming back to it
+      // also resumes a Nearby search the athlete had asked for.
       if (
         !incoming.current &&
         !params.invitation &&
         !params.session &&
         lobby?.getSnapshot().phase !== "selected"
       )
-        searchRef.current();
+        searchRef.current(false, nearbyRef.current, "automatic");
       return () => {
         focused.current = false;
-        if (lobby?.getSnapshot().phase === "browsing")
-          void lobby.cancel().catch(() => {});
+        codeWait.current++;
+        // A search still starting would otherwise turn the radio on later. One
+        // that failed is over: its error belongs to this screen, and left
+        // behind it kept the lobby from starting a session (PER-249).
+        const phase = lobby?.getSnapshot().phase;
+        if (
+          starting.current ||
+          (phase && ["browsing", "unavailable", "full"].includes(phase))
+        )
+          void lobby?.cancel().catch(() => {});
       };
       // Focus owns the search; param-driven entries select instead.
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [lobby, userId, gate.allowed]),
   );
+  /**
+   * A workout logged for partners on this phone can't also join a session: its
+   * screen opens no lobby (PER-254). A link that starts the app gets here
+   * before that workout's record has been read, so it is read first.
+   */
+  const refuseOverOnePhone = async () => {
+    if (!userId) return;
+    if (!onePhone.ready) await useOnePhoneSessionStore.getState().load(userId);
+    if (isOnePhoneWorkout(userId, storage.getActiveSession(userId)))
+      throw new Error("workout-already-sharing");
+  };
   const select = async (text: string, isCurrent: () => boolean) => {
     if (blocked) throw new Error("workout-already-sharing");
+    await refuseOverOnePhone();
+    if (!isCurrent()) return;
     const typed = normaliseSessionCode(text);
     if (typed) {
       setCode(text);
@@ -375,31 +483,84 @@ export function TogetherJoinContainer() {
       };
       const nearbyCodes = TOGETHER_NEARBY_ENABLED && !!lobby?.selectCode;
       if (nearbyCodes && nearbyHasCode(lobby!, typed)) return nearby();
-      const preview = cloud ? await cloud.preview({ code: typed }) : undefined;
-      if (!isCurrent()) return;
-      if (preview?.ok) {
+      type Preview = Awaited<ReturnType<NonNullable<typeof cloud>["preview"]>>;
+      const online = (value: Extract<Preview, { ok: true }>["value"]) => {
         setCold(false);
-        setTarget({
-          kind: "online-code",
-          code: typed,
-          preview: preview.value,
-        });
+        setTarget({ kind: "online-code", code: typed, preview: value });
+      };
+      // Timed out is offline too: the server never said the code is unknown.
+      const missed = (result: Preview | undefined) =>
+        result &&
+        !result.ok &&
+        ["network", "timeout"].includes(result.error.code)
+          ? "code-offline"
+          : "code-not-found";
+      const asking = cloud?.preview({ code: typed });
+      // Wi-Fi with no internet can hang for 15 s: Nearby does not wait for it.
+      const preview =
+        asking && nearbyCodes
+          ? await withinMs(asking, CODE_PREVIEW_WAIT_MS)
+          : await asking;
+      const late = preview === LATE;
+      if (!isCurrent()) return;
+      if (preview !== LATE && preview?.ok) return online(preview.value);
+      let miss = preview === LATE ? "code-offline" : missed(preview);
+      if (!nearbyCodes) throw new Error(miss);
+      // Left the screen while the code was checked: the radio stays off.
+      if (!focused.current) return;
+      const s = lobby!.getSnapshot();
+      const running = s.phase === "browsing" && !!s.searching;
+      if (late || !running) {
+        // Not an Online code as far as anyone can say yet, and nothing is
+        // searching: only now does the radio start (PER-249). The search may
+        // take its whole 30 s, so the screen is not locked while it runs.
+        const own = !running && !starting.current;
+        const search =
+          starting.current ??
+          (running ? Promise.resolve() : browseNearby("person"));
+        setNearby(true);
+        const wait = ++codeWait.current;
+        const waiting = () => isCurrent() && wait === codeWait.current;
+        // Whichever answers first wins: each ends the other's wait.
+        const answered = !late
+          ? undefined
+          : lateAnswer(
+              asking!,
+              () => cloud!.preview({ code: typed }),
+              waiting,
+            ).then((result) => {
+              if (!result || !waiting() || nearbyHasCode(lobby!, typed)) return;
+              if (!result.ok) {
+                miss = missed(result);
+                return;
+              }
+              codeWait.current++;
+              if (own) void lobby!.cancel().catch(() => {});
+              online(result.value);
+            });
+        void search
+          .then(() => nearbyFinds(lobby!, typed))
+          .then(async (found) => {
+            if (!waiting()) return;
+            if (found) return run(nearby);
+            await answered;
+            if (!waiting()) return;
+            // A search that failed says why on its own card.
+            if (lobby!.getSnapshot().phase !== "unavailable")
+              setNotice(codeCopy(miss)!);
+          });
         return;
       }
       // The search may still be verifying the host that owns this code: a
       // Nearby code is unknown to the server, so "not found" must wait for
       // the search to finish. Saying it earlier showed "Couldn’t find that
       // code" while the search was finding that very host (TestFlight 31 Oct).
-      if (nearbyCodes && (await nearbyFinds(lobby!, typed))) {
-        if (!isCurrent()) return;
-        return nearby();
-      }
-      if (!isCurrent()) return;
-      throw new Error(
-        preview && !preview.ok && preview.error.code === "network"
-          ? "code-offline"
-          : "code-not-found",
-      );
+      const found = await nearbyFinds(lobby!, typed, NEARBY_CODE_WAIT_MS);
+      if (!isCurrent() || !focused.current) return;
+      if (found) return nearby();
+      // A search that failed says why on its own card.
+      if (lobby!.getSnapshot().phase === "unavailable") return;
+      throw new Error(miss);
     }
     // Nearby off: anything that is not a code or an Online link is not a session.
     if (!TOGETHER_NEARBY_ENABLED && !text.includes("://"))
@@ -475,6 +636,8 @@ export function TogetherJoinContainer() {
     const sessionId = params.session;
     run(async (isCurrent) => {
       if (blocked) throw new Error("workout-already-sharing");
+      await refuseOverOnePhone();
+      if (!isCurrent()) return;
       const sessions = await loadPartnerSessions(cloud);
       if (!isCurrent()) return;
       const found = sessions.find((s) => s.sessionId === sessionId);
@@ -485,14 +648,14 @@ export function TogetherJoinContainer() {
   }, [params.session, userId, gate.allowed]);
   const scan = () =>
     run(async (isCurrent) => {
+      await refuseOverOnePhone();
+      if (!isCurrent()) return;
       const result = permission?.granted
         ? permission
         : await requestPermission();
       if (!isCurrent()) return;
       if (!result.granted) {
-        setNotice(
-          "Camera permission is needed. You can paste the invitation instead.",
-        );
+        setNotice(t("together:scanner.denied"));
         return;
       }
       scanned.current = false;
@@ -605,6 +768,8 @@ export function TogetherJoinContainer() {
   useEffect(() => {
     if (!userId || target?.kind === "local" || !remote.snapshot) return;
     if (remote.phase === "active") {
+      // Let in late, after a one-phone workout began: that workout stays.
+      if (isOnePhoneWorkout(userId, storage.getActiveSession(userId))) return;
       const own = cloud?.readDraft(userId);
       if (own) storage.cacheActiveSession(userId, own);
       rereadCache();
@@ -637,14 +802,15 @@ export function TogetherJoinContainer() {
       setJoining(false);
       setTarget(null);
       setNotice(
-        togetherCloudErrorCopy(remote.error) ??
-          "Could not join. Your own workout is safe.",
+        togetherCloudErrorCopy(remote.error) ?? t("together:join.failedShort"),
       );
     }
-  }, [joining, target, remote.phase, remote.error]);
+  }, [joining, target, remote.phase, remote.error, t]);
   const join = () =>
     run(async (isCurrent) => {
       if (!target) return;
+      await refuseOverOnePhone();
+      if (!isCurrent()) return;
       setJoining(true);
       if (target.kind === "local") {
         setAsked(true);
@@ -723,9 +889,13 @@ export function TogetherJoinContainer() {
             <Text color="$text2" fontFamily="$body">
               {!gate.allowed
                 ? locked
-                  ? "Every athlete needs a qualifying paid subscription."
-                  : "Checking Together access…"
-                : `You already have a live session. ${session?.together ? togetherWorkoutCopy("active") : "Your workout has been kept."}`}
+                  ? t("together:access.paid")
+                  : t("together:access.checkingLong")
+                : t("together:join.have", {
+                    status: session?.together
+                      ? togetherWorkoutCopy("active")
+                      : t("together:join.kept"),
+                  })}
             </Text>
             <Btn
               onPress={
@@ -738,12 +908,12 @@ export function TogetherJoinContainer() {
             >
               {!gate.allowed
                 ? locked
-                  ? "View subscriptions"
-                  : "Check access"
-                : "Back to my workout"}
+                  ? t("together:access.plans")
+                  : t("together:access.check")
+                : t("together:back.myWorkout")}
             </Btn>
             <Btn variant="ghost" onPress={() => router.back()}>
-              Back
+              {t("back")}
             </Btn>
           </View>
         </Card>
@@ -757,6 +927,7 @@ export function TogetherJoinContainer() {
     return (
       <TogetherJoiningPresenter
         hostName={hostName(target, partners)}
+        hostAvatarUrl={hostAvatarUrl(target, partners)}
         connection={connection}
         step={asking ? "ask" : "connect"}
         busy={busy}
@@ -783,13 +954,16 @@ export function TogetherJoinContainer() {
     return (
       <TogetherJoinConsentPresenter
         hostName={host}
+        hostAvatarUrl={hostAvatarUrl(target, partners)}
         workoutName={
           target.kind === "local"
             ? target.workoutName
             : target.kind === "online-session"
               ? (target.workoutName ??
-                (host ? `${host}’s workout` : "Shared workout"))
-              : (preview?.workoutName ?? "Shared workout")
+                (host
+                  ? t("together:onePhone.workoutOf", { name: host })
+                  : t("together:join.sharedWorkout")))
+              : (preview?.workoutName ?? t("together:join.sharedWorkout"))
         }
         memberCount={
           target.kind === "online-session"
@@ -826,24 +1000,32 @@ export function TogetherJoinContainer() {
         return {
           id: d.sessionId,
           title: partner?.name ?? d.workoutName,
+          avatarUrl: partner?.avatarUrl,
           subtitle: partner
-            ? `${d.workoutName} · ${d.memberCount} of 4`
+            ? t("together:join.row", {
+                workout: d.workoutName,
+                number: d.memberCount,
+              })
             : full
-              ? `Full · ${d.memberCount} of 4`
-              : `${d.memberCount} of 4`,
+              ? t("together:join.rowFull", { number: d.memberCount })
+              : t("together:count.ofFour", { number: d.memberCount }),
           kind: full ? "full" : partner ? "partner-nearby" : "nearby",
         };
       },
     ),
     ...online.map((s): TogetherJoinRow => {
-      const name = partners[s.hostUserId]?.name ?? "Training partner";
+      const name = partners[s.hostUserId]?.name ?? t("together:partner");
       const full = s.occupancy >= 4;
       return {
         id: s.sessionId,
         title: name,
+        avatarUrl: partners[s.hostUserId]?.avatarUrl,
         subtitle: full
-          ? `Full · ${s.occupancy} of 4`
-          : `${s.workoutName} · ${s.occupancy} of 4`,
+          ? t("together:join.rowFull", { number: s.occupancy })
+          : t("together:join.row", {
+              workout: s.workoutName,
+              number: s.occupancy,
+            }),
         kind: full ? "full" : "online",
       };
     }),
@@ -862,17 +1044,24 @@ export function TogetherJoinContainer() {
       ? "unavailable"
       : searching
         ? "searching"
-        : failedCode && searched
-          ? "failed"
-          : rows.length
-            ? "found"
-            : searched && (snapshot.phase === "browsing" || selectionFailed)
-              ? "empty"
-              : "searching";
+        : !nearby
+          ? "online"
+          : failedCode
+            ? "failed"
+            : rows.length
+              ? "found"
+              : snapshot.phase === "browsing" || selectionFailed
+                ? "empty"
+                : snapshot.phase === "preparing"
+                  ? "searching"
+                  : "online";
   return (
     <TogetherJoinPresenter
       code={code}
-      onCode={setCode}
+      onCode={(value) => {
+        codeWait.current++;
+        setCode(value);
+      }}
       onContinue={() => run((isCurrent) => select(code, isCurrent))}
       onScan={scan}
       scanner={camera}
@@ -882,18 +1071,29 @@ export function TogetherJoinContainer() {
       failure={failedCode ? togetherSearchFailure(failedCode) : undefined}
       refreshing={refreshing}
       onRefresh={() => search(true)}
+      onFindNearby={
+        TOGETHER_NEARBY_ENABLED
+          ? () => {
+              setNearby(true);
+              search(false, true);
+            }
+          : undefined
+      }
       onOpenSettings={() => void Linking.openSettings().catch(() => undefined)}
       onSelect={(id) => {
         const found = online.find((s) => s.sessionId === id);
         if (found) {
           // A row the search found starts clean: an earlier "Couldn’t find
           // that code" must not ride onto its Join this workout card.
+          codeWait.current++;
           setNotice("");
           setCold(false);
           setTarget({ kind: "online-session", ...found });
           return;
         }
         run(async (isCurrent) => {
+          await refuseOverOnePhone();
+          if (!isCurrent()) return;
           await lobby!.selectDiscovered(id);
           if (!isCurrent()) return;
           const selected = lobby!.getSnapshot();
@@ -921,17 +1121,63 @@ function nearbyHasCode(lobby: TogetherLobbyPort, code: string): boolean {
   return (lobby.getSnapshot().discovered ?? []).some((d) => d.code === code);
 }
 /**
- * Resolves true once the running nearby search verifies a host with this
- * code, false when the search ends (30 s, cancelled or failed) without one.
- */
-/**
  * How long a typed code waits for the running nearby search to verify its
  * host before "not found" is said. A host in range is verified within a few
  * seconds; waiting out the whole 30 s search locked the Join screen on a
  * mistyped code (Inspector, #522).
  */
 export const NEARBY_CODE_WAIT_MS = 8_000;
-function nearbyFinds(lobby: TogetherLobbyPort, code: string): Promise<boolean> {
+/** How long a typed code waits for the server before Nearby searches as well. */
+export const CODE_PREVIEW_WAIT_MS = 5_000;
+const LATE = Symbol("late");
+function withinMs<T>(work: Promise<T>, ms: number): Promise<T | typeof LATE> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(LATE), ms);
+    void work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+/**
+ * The server's answer once it comes. A system prompt from the search makes
+ * the Online side drop its open requests, so one lost that way is asked again
+ * when the app is back in front.
+ */
+async function lateAnswer<T>(
+  first: Promise<T>,
+  again: () => Promise<T>,
+  waiting: () => boolean,
+): Promise<T | undefined> {
+  let asking = first;
+  for (let asks = 1; ; asks++) {
+    try {
+      return await asking;
+    } catch {
+      if (asks === 3 || !waiting()) return undefined;
+      await inFront();
+      if (!waiting()) return undefined;
+      asking = again();
+    }
+  }
+}
+function inFront(): Promise<void> {
+  if (AppState.currentState === "active") return Promise.resolve();
+  return new Promise((resolve) => {
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      listener.remove();
+      resolve();
+    });
+  });
+}
+/**
+ * Resolves true once the running nearby search verifies a host with this
+ * code, false when the search ends (30 s, cancelled or failed) without one,
+ * or after `limit`.
+ */
+function nearbyFinds(
+  lobby: TogetherLobbyPort,
+  code: string,
+  limit?: number,
+): Promise<boolean> {
   return new Promise((resolve) => {
     let unsubscribe: (() => void) | undefined;
     let done = false;
@@ -949,10 +1195,10 @@ function nearbyFinds(lobby: TogetherLobbyPort, code: string): Promise<boolean> {
       if (!found && s.phase === "browsing" && s.searching) return;
       finish(found);
     };
-    const timer = setTimeout(
-      () => finish(nearbyHasCode(lobby, code)),
-      NEARBY_CODE_WAIT_MS,
-    );
+    const timer =
+      limit === undefined
+        ? undefined
+        : setTimeout(() => finish(nearbyHasCode(lobby, code)), limit);
     unsubscribe = lobby.subscribe(check);
     check();
   });
@@ -964,6 +1210,14 @@ function hostName(
   if (target.kind === "online-invite" || target.kind === "online-code")
     return target.preview?.host.displayName ?? undefined;
   return partners[target.hostUserId]?.name;
+}
+function hostAvatarUrl(
+  target: Target,
+  partners: Record<string, Partner>,
+): string | null | undefined {
+  if (target.kind === "online-invite" || target.kind === "online-code")
+    return target.preview?.host.avatarUrl;
+  return partners[target.hostUserId]?.avatarUrl;
 }
 /** A selected Nearby session as the consent card's target. */
 function localTarget(

@@ -14,7 +14,7 @@ import { ClientNotesActions } from "@/ui/presenters/coach/ClientNotesTabPresente
 import { ClientHabitsContainer } from "@/ui/containers/coachClients/ClientHabitsContainer";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import { Alert } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
@@ -85,6 +85,7 @@ jest.mock("@/ui/containers/coachCalendar/ScheduleSheetContainer", () => ({
 // jest.mock calls.
 /* eslint-disable import/first */
 import { ClientDetailContainer } from "@/ui/containers/ClientDetailContainer";
+import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
 import { useAssignProgramSheet } from "@/state/assign-program-sheet";
 import { useAssignWorkoutSheet } from "@/state/assign-workout-sheet";
 import { useAssignGoalSheet } from "@/state/assign-goal-sheet";
@@ -92,6 +93,7 @@ import { useEditNutritionTargetsSheet } from "@/state/edit-nutrition-targets-she
 import { useSendBriefSheet } from "@/state/send-brief-sheet";
 import { useCoachNoteSheet } from "@/state/coach-note-sheet";
 import { useSwapWorkoutSheet } from "@/state/swap-workout-sheet";
+import { settleDelay } from "../../../../__tests__/settle";
 /* eslint-enable import/first */
 
 function props(): ClientDetailProps {
@@ -487,11 +489,12 @@ describe("ClientDetailContainer — AI summary (PER-128)", () => {
     api.weeklySummaries.set("client-1", READY_SUMMARY);
     renderWith(adapters);
     await waitFor(() => expect(props().detail).not.toBeNull());
-    slot().props.onAsk?.();
+    act(() => slot().props.onAsk?.());
     expect(mockPush).toHaveBeenCalledWith(
       expect.objectContaining({ pathname: "/(app)/chat/[channelId]" }),
     );
-    slot().props.onRetry();
+    act(() => slot().props.onRetry());
+    await settle();
   });
 
   it("PER-190: the client's first week (C10n) reaches the page", async () => {
@@ -615,6 +618,49 @@ describe("ClientDetailContainer — degraded", () => {
     // No client: no schedule button, no tab body.
     expect(p.onSchedule).toBeUndefined();
     expect(p.tabBody).toBeNull();
+    await settle();
+  });
+
+  it.each([
+    ["pull", () => props().onRefresh()],
+    [
+      "re-focus",
+      () => {
+        focusCallbacks[0]?.(); // the first focus is the mount, and is skipped
+        focusCallbacks[0]?.();
+      },
+    ],
+  ])("asks for no client when the route has no id: %s", async (_, refresh) => {
+    mockParams.id = undefined;
+    const { adapters, api } = makeAdapters();
+    const trend = jest.spyOn(api, "getClientBodyTrend");
+    const programme = jest.spyOn(api, "getClientActiveProgramme");
+    renderWith(adapters);
+    await settle();
+    await act(async () => refresh());
+    await settle();
+    expect(api.getClientDetailCalls).toEqual([]);
+    expect(trend).not.toHaveBeenCalled();
+    expect(programme).not.toHaveBeenCalled();
+    expect(props().error).toBeNull();
+    expect(props().isRefreshing).toBe(false);
+    expect(props().isLoading).toBe(false);
+  });
+
+  it("a sheet that saves after the route loses its id asks for no empty client", async () => {
+    mockParams.id = "client-1";
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    const view = renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    act(() => props().onAssignWorkout());
+    mockParams.id = undefined;
+    view.rerender(<ClientDetailContainer />);
+    await act(async () => useAssignWorkoutSheet.getState().onAssigned?.());
+    await settle();
+    expect(api.getClientDetailCalls).not.toContain("");
+    expect(props().error).toBeNull();
+    expect(props().isRefreshing).toBe(false);
   });
 
   it("still passes a degraded (null-goal) aggregate through", async () => {
@@ -684,6 +730,19 @@ describe("ClientDetailContainer — degraded", () => {
       expect(mockBack).toHaveBeenCalled();
       expect(storage.getCachedTrainerClients("trainer-1")).toBeNull();
       expect(storage.getCachedClientDetail("trainer-1", "client-1")).toBeNull();
+    });
+
+    it("left while saving: doesn't leave the page opened next", async () => {
+      const { adapters, api } = makeAdapters();
+      api.clientDetails["client-1"] = fullDetail();
+      const view = renderWith(adapters);
+      await waitFor(() => expect(props().detail).not.toBeNull());
+      props().onRemoveClient();
+      act(() => void destructiveButton()?.onPress?.());
+      view.unmount();
+      await settleDelay(50);
+      expect(api.removeClientCalls).toEqual(["client-1"]);
+      expect(mockBack).not.toHaveBeenCalled();
     });
 
     it("shows an error alert and does not navigate back when the API call fails", async () => {
@@ -830,6 +889,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
       (props().tabBody as ReactElement<{ refreshKey: number }>).props
         .refreshKey,
     ).toBe(1);
+    await settle();
   });
 
   it("PER-189: a Habits deep link opens the C3.5d tab inside the client", async () => {
@@ -1020,6 +1080,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
           .refreshKey,
       ).toBeGreaterThan(before),
     );
+    await settle();
   });
 
   it("PER-159: the Overview gets its Last 7 days, check-in and photos slots", async () => {
@@ -1092,6 +1153,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
         }),
       }),
     );
+    await settle();
   });
 
   it("PER-214: the Next hero's Quick edit opens Quick edit for that programme", async () => {
@@ -1130,6 +1192,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     const { adapters } = makeAdapters();
     renderWith(adapters);
     await waitFor(() => expect(props().tabBody).not.toBeNull());
+    await settle();
   });
 
   it("PER-144: the header calendar button opens the C4c sheet for this client", async () => {
@@ -1137,7 +1200,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail();
-    renderWith(adapters);
+    const view = renderWith(adapters);
     await waitFor(() => expect(props().detail).not.toBeNull());
     mockSchedule.props = null;
     act(() => props().onSchedule!());
@@ -1147,8 +1210,16 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
         client: { id: "client-1", name: "Jordan Blake" },
       },
     });
-    act(() => (mockSchedule.props!.onSaved as (m: string) => void)("Done"));
+    // The sheet closes itself, then says it saved. If it was closed and opened
+    // again meanwhile it only says so, and the new one stays open.
+    const saved = (m: string) =>
+      act(() => (mockSchedule.props!.onSaved as (m: string) => void)(m));
+    saved("Done");
     expect(alert).toHaveBeenCalledWith("Done");
+    const sheet = () => view.UNSAFE_queryByType(ScheduleSheetContainer);
+    expect(sheet()).not.toBeNull();
+    act(() => (mockSchedule.props!.onClose as () => void)());
+    expect(sheet()).toBeNull();
     mockSchedule.props = null;
     act(() => props().onSchedule!());
     act(() => (mockSchedule.props!.onClose as () => void)());
@@ -1326,6 +1397,7 @@ describe("ClientDetailContainer — actions that keep a way in (PER-190)", () =>
     });
     act(() => s.onSwapped?.());
     expect(slot().props.refreshKey).toBe(before + 1);
+    await settle();
   });
 });
 
@@ -1374,6 +1446,7 @@ describe("ClientDetailContainer — Body and Notes tabs (PER-213)", () => {
     act(() => focusCallbacks[0]?.());
     act(() => focusCallbacks[0]?.());
     expect(body().props.refreshKey).toBe(3);
+    await settle();
   });
 
   it("Body is reachable in the client's first week (no Weight row there)", async () => {
@@ -1446,6 +1519,7 @@ describe("ClientDetailContainer — Body and Notes tabs (PER-213)", () => {
     // A sent brief reads the timeline again.
     act(() => brief.onSent?.());
     expect(body().props.refreshKey).toBe(2);
+    await settle();
   });
 
   it("a refused notes read (coaching ended) hides Add note and Send brief", async () => {
@@ -1518,6 +1592,7 @@ describe("ClientDetailContainer — tabs and fallbacks (PER-190)", () => {
     // Back to Overview: the single scroll again.
     fireEvent.press(strip().getByTestId("client-tab-overview"));
     expect(props().tabBody).toBeNull();
+    await settle();
   });
 
   it("before the aggregate lands, the route's name stands in", async () => {

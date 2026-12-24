@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { weekday } from "./sections/lib";
 import type { TrainingWeek } from "./sections/types";
 
@@ -40,7 +41,12 @@ export function rowWeekDays(week: TrainingWeek): RowDay[] {
     }
     const sessions = day?.sessions ?? [];
     if (sessions.length === 0) {
-      return { date, day: weekday(date), state: "rest", label: "Rest" };
+      return {
+        date,
+        day: weekday(date),
+        state: "rest",
+        label: t("webCoach:clients.rest"),
+      };
     }
     const more = sessions.length > 1 ? ` +${sessions.length - 1}` : "";
     return {

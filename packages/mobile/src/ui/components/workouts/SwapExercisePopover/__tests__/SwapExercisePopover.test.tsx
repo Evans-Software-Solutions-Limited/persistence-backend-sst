@@ -31,6 +31,7 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { SwapExercisePopover } from "../SwapExercisePopover";
 import { renderWithTheme } from "../../../../../../__tests__/test-utils";
+import { holdCall } from "../../../../../../__tests__/holdCall";
 
 /**
  * Same convention as every other heavy container suite here (ProfileContainer,
@@ -244,6 +245,27 @@ describe("SwapExercisePopover (T-2.7 adapter)", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it("closed while the pick is being looked up: nothing is swapped", async () => {
+    const api = new InMemoryApiAdapter();
+    api.substitutes = {
+      best: [],
+      others: [buildCandidate()],
+      meta: { truncated: false },
+    };
+    const storage = new InMemoryStorageAdapter();
+    const { findByTestId, onSwap, unmount } = renderPopover(api, storage);
+    const row = await findByTestId("swap-others-ex-incline");
+    const held = holdCall(api, "getExercises");
+    fireEvent.press(row);
+    expect(held.calls).toHaveLength(1);
+    storage.cacheExercises([
+      buildExercise({ id: "ex-incline", name: "Incline Press" }),
+    ]);
+    unmount();
+    await held.release();
+    expect(onSwap).not.toHaveBeenCalled();
+  });
+
   it("shows an in-sheet message — and does NOT fire onSwap — when the retry still misses", async () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
@@ -443,8 +465,10 @@ describe("SwapExercisePopover (T-2.7 adapter)", () => {
 
       // What `createExerciseCommand` does. In production SQLite's update hook
       // drives the bus; the in-memory double needs the write announced.
-      storage.saveCustomExercise(localExercise());
-      storage.emitChange("cached_exercises");
+      act(() => {
+        storage.saveCustomExercise(localExercise());
+        storage.emitChange("cached_exercises");
+      });
 
       expect(await findByTestId("swap-local-local-abc")).toBeTruthy();
     });

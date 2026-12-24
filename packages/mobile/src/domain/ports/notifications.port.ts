@@ -48,10 +48,12 @@ export interface NotificationsPort {
 
   /**
    * Subscribe to notifications received while the app is foregrounded.
-   * The listener takes no args — consumers refresh the cache + unread
-   * count off it. Returns an unsubscribe function.
+   * Consumers refresh the cache + unread count off it; `info.type` lets one
+   * act on its own type only (PER-254). Returns an unsubscribe function.
    */
-  addNotificationReceivedListener(listener: () => void): () => void;
+  addNotificationReceivedListener(
+    listener: (info?: ReceivedNotificationInfo) => void,
+  ): () => void;
 
   /**
    * Subscribe to notification taps (background + foreground responses).
@@ -84,6 +86,12 @@ export interface NotificationsPort {
     Result<{ token: string; provider: "apn" | "firebase" }, NotificationError>
   >;
 }
+
+/** What a notification received in the foreground is about. */
+export type ReceivedNotificationInfo = {
+  /** The backend's `notification_type`, or null when the push has none. */
+  type: string | null;
+};
 
 /**
  * A tapped notification's identity + deep link. `id` is the platform

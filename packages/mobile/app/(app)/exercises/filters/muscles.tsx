@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { FilterAxisDetailPresenter } from "../../../../src/ui/presenters/FilterAxisDetailPresenter";
 import { useExerciseFiltersPending } from "../../../../src/ui/hooks/useExerciseFiltersPending";
 import { useReferenceLists } from "../../../../src/ui/hooks/useReferenceLists";
+import { useLanguage, useT } from "../../../../src/ui/hooks/useT";
+import { referenceName } from "../../../../src/shared/utils";
 
 /**
  * Muscle Groups axis detail screen.
@@ -18,18 +20,19 @@ import { useReferenceLists } from "../../../../src/ui/hooks/useReferenceLists";
  * even when the reference list was fully loaded.
  */
 export default function MusclesScreen() {
+  const t = useT();
+  const language = useLanguage();
   const pending = useExerciseFiltersPending();
   const { muscleGroups: refEntries } = useReferenceLists();
   const [search, setSearch] = useState("");
 
-  const items = useMemo(
-    () =>
-      refEntries.map((entry) => ({
-        key: entry.id,
-        label: entry.displayName ?? entry.name,
-      })),
-    [refEntries],
-  );
+  const items = useMemo(() => {
+    void language; // `referenceName` reads it.
+    return refEntries.map((entry) => ({
+      key: entry.id,
+      label: referenceName("muscleGroup", entry.displayName ?? entry.name),
+    }));
+  }, [refEntries, language]);
 
   return (
     <FilterAxisDetailPresenter
@@ -37,7 +40,7 @@ export default function MusclesScreen() {
       selectedKeys={pending.muscleGroups}
       onToggle={(key) => pending.toggleMuscleGroup(key)}
       searchable
-      searchPlaceholder="Search muscle groups"
+      searchPlaceholder={t("train:exercise.filters.searchMuscles")}
       searchValue={search}
       onSearchChange={setSearch}
       testID="filters-muscles"

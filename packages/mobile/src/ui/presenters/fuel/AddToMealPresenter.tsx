@@ -1,12 +1,16 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Btn } from "@/ui/components/foundation";
-import { IconBack, IconCheck } from "@/ui/components/icons";
+import { IconCheck } from "@/ui/components/icons";
 import {
   FuelQuickActionsPresenter,
   type FuelQuickActionsProps,
 } from "./FuelQuickActionsPresenter";
+import { displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 
 /**
  * <AddToMealPresenter> — "Add to a meal" as a full page (PER-132; Brad,
@@ -51,19 +55,19 @@ export type AddToMealProps = {
   testID?: string;
 };
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 
-const TABS: { key: AddToMealTab; label: string }[] = [
-  { key: "recent", label: "Recent" },
-  { key: "saved", label: "Saved meals" },
-  { key: "recipes", label: "Recipes" },
-];
+const TABS = [
+  { key: "recent", labelKey: "fuel:mealsAdd.tabRecent" },
+  { key: "saved", labelKey: "fuel:mealsAdd.tabSaved" },
+  { key: "recipes", labelKey: "fuel:mealsAdd.tabRecipes" },
+] as const;
 
-const EMPTY: Record<AddToMealTab, string> = {
-  recent: "Nothing logged on earlier days yet.",
-  saved: "No saved meals yet.",
-  recipes: "No recipes yet.",
-};
+const EMPTY = {
+  recent: "fuel:mealsAdd.emptyRecent",
+  saved: "fuel:mealsAdd.emptySaved",
+  recipes: "fuel:mealsAdd.emptyRecipes",
+} as const;
 
 function PickRow({
   row,
@@ -72,12 +76,17 @@ function PickRow({
   row: PickRowVM;
   onToggle: (key: string) => void;
 }) {
+  // Re-renders the kcal format when the language changes.
+  const t = useT();
   return (
     <Pressable
       onPress={() => onToggle(row.key)}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: row.selected }}
-      accessibilityLabel={`${row.name}, ${fmt(row.kcal)} kcal`}
+      accessibilityLabel={t("fuel:mealsAdd.row", {
+        name: row.name,
+        kcal: fmt(row.kcal),
+      })}
       testID={`add-row-${row.key}`}
     >
       <View
@@ -146,45 +155,26 @@ export function AddToMealPresenter({
   onAdd,
   testID = "add-to-meal",
 }: AddToMealProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const rows = tab === "saved" ? savedRows : recipeRows;
   const isEmpty =
     tab === "recent" ? recentGroups.length === 0 : rows.length === 0;
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <View
-        flexDirection="row"
-        alignItems="center"
-        gap={8}
-        paddingHorizontal={12}
-        paddingVertical={8}
-      >
-        <Pressable
-          onPress={onBack}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          testID={`${testID}-back`}
-          style={{ width: 44, height: 44, justifyContent: "center" }}
-        >
-          <IconBack size={22} color="#F4F4F8" />
-        </Pressable>
-        <Text
-          flex={1}
-          fontFamily="$display"
-          fontSize={22}
-          fontWeight="800"
-          color="$text"
-          numberOfLines={1}
-          accessibilityRole="header"
-          testID={`${testID}-title`}
-        >
-          Add to {mealName}
-        </Text>
-      </View>
-
+    <ScreenShell
+      template="pushed"
+      title={t("fuel:mealsAdd.title", { name: displayDefaultName(mealName) })}
+      onBack={onBack}
+      backTestID={`${testID}-back`}
+      testID={testID}
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 140,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         <FuelQuickActionsPresenter
@@ -204,15 +194,15 @@ export function AddToMealPresenter({
           alignSelf="flex-start"
           accessibilityRole="tablist"
         >
-          {TABS.map((t) => {
-            const on = t.key === tab;
+          {TABS.map((item) => {
+            const on = item.key === tab;
             return (
               <Pressable
-                key={t.key}
-                onPress={() => onTab(t.key)}
+                key={item.key}
+                onPress={() => onTab(item.key)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                testID={`${testID}-tab-${t.key}`}
+                testID={`${testID}-tab-${item.key}`}
               >
                 <View
                   height={36}
@@ -227,7 +217,7 @@ export function AddToMealPresenter({
                     fontWeight="600"
                     color={on ? "$text" : "$text3"}
                   >
-                    {t.label}
+                    {t(item.labelKey)}
                   </Text>
                 </View>
               </Pressable>
@@ -244,7 +234,7 @@ export function AddToMealPresenter({
               paddingVertical={16}
               testID={`${testID}-empty`}
             >
-              {EMPTY[tab]}
+              {t(EMPTY[tab])}
             </Text>
           ) : tab === "recent" ? (
             recentGroups.map((g) => (
@@ -267,7 +257,9 @@ export function AddToMealPresenter({
                   <Pressable
                     onPress={() => onAddAll(g.key)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Add all from ${g.heading}`}
+                    accessibilityLabel={t("fuel:mealsAdd.addAllFrom", {
+                      heading: g.heading,
+                    })}
                     testID={`add-group-all-${g.key}`}
                   >
                     <Text
@@ -276,7 +268,7 @@ export function AddToMealPresenter({
                       fontWeight="600"
                       color="$primary"
                     >
-                      Add all
+                      {t("fuel:mealsAdd.addAll")}
                     </Text>
                   </Pressable>
                 </View>
@@ -309,6 +301,6 @@ export function AddToMealPresenter({
           {addLabel}
         </Btn>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

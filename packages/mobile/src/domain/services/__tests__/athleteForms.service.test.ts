@@ -187,7 +187,7 @@ describe("coachFormsView", () => {
     expect(view.toFill[0]).toMatchObject({
       started: true,
       due: { text: "Due tomorrow 12:00", tone: "due" },
-      detail: "2 questions · about 1 min",
+      detail: "2 questions",
     });
     expect(view.toFill[1]).toMatchObject({
       started: false,
@@ -400,14 +400,39 @@ describe("coachFormsView", () => {
     );
     expect(offlineLine([])).toMatch(/^You’re offline. Forms you fill in/);
   });
+});
 
-  it("badge count across coaches", () => {
+describe("dueCount (Train's badge)", () => {
+  const coaches = new Set(["ellie", "m"]);
+
+  it("counts every current coach's forms, late and rejected ones included", () => {
     expect(
       dueCount(
-        [req("a"), req("b"), req("c", { coach: { id: "m", name: null } })],
-        [loc("a", { closed: true })],
+        [
+          req("a"),
+          req("late", { late: true }),
+          req("rejected"),
+          req("m1", { coach: { id: "m", name: null } }),
+          req("gone", { coach: { id: "old", name: "Old" } }),
+        ],
+        [loc("rejected", { submittedAt: at(25), rejected: "photo" as never })],
+        coaches,
       ),
-    ).toBe(2);
+    ).toBe(4);
+  });
+
+  it("leaves out forms sent from this phone, and closed ones", () => {
+    expect(
+      dueCount(
+        [req("sent"), req("closed"), req("draft")],
+        [
+          loc("sent", { submittedAt: at(25) }),
+          loc("closed", { closed: true }),
+          loc("draft", { answers: { q: 1 } }),
+        ],
+        coaches,
+      ),
+    ).toBe(1);
   });
 });
 

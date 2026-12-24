@@ -3,6 +3,7 @@
  * commands feed in what Stream and the cache hold, and the screens render
  * what comes out.
  */
+import type { MyCoach } from "@/domain/models/myCoaching";
 import {
   CHAT_LINK_KINDS,
   CHAT_MESSAGE_LIMIT,
@@ -15,15 +16,30 @@ import {
   type ChatOutboxItem,
   type ChatParty,
   type ChatThread,
+  type ChatTranslation,
 } from "@/domain/models/chat";
+import { t, translator } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
+
+/** The translation on a Stream message if our server made it, else null. */
+export type TranslationCheck = (
+  message: { id: string; text: string },
+  raw: unknown,
+) => ChatTranslation | null;
 
 /** The attachment type our link cards travel as in Stream. */
 export const LINK_ATTACHMENT_TYPE = "persistence_link";
 
 const LINK_LABEL: Record<ChatLinkKind, string> = {
-  meal_plan: "Meal plan",
-  workout: "Workout",
-  form: "Form",
+  get meal_plan() {
+    return t("together:chat.kind.plan");
+  },
+  get workout() {
+    return t("together:chat.kind.workout");
+  },
+  get form() {
+    return t("together:chat.kind.form");
+  },
 };
 
 export function linkKindLabel(kind: ChatLinkKind): string {
@@ -49,14 +65,18 @@ export function messagePrompt(
   role: "coach" | "athlete",
 ): string {
   const name = party?.name?.trim();
-  if (name) return `Message ${firstNameOf(name)}`;
-  return role === "coach" ? "Message your client" : "Message your coach";
+  if (name) return t("together:chat.new.to", { name: firstNameOf(name) });
+  return role === "coach"
+    ? t("together:chat.new.toClient")
+    : t("together:chat.new.toCoach");
 }
 
 /** Coach: the "Priya’s week" button; "Client’s week" with no name. */
 export function clientWeekLabel(party: ChatParty | null | undefined): string {
   const name = party?.name?.trim();
-  return name ? `${firstNameOf(name)}’s week` : "Client’s week";
+  return name
+    ? t("together:chat.week", { name: firstNameOf(name) })
+    : t("together:chat.weekUnnamed");
 }
 
 export function initialsOf(name: string): string {
@@ -112,6 +132,8 @@ function attachmentFrom(raw: unknown): ChatAttachment | null {
 export function fromStreamMessage(
   raw: unknown,
   channelId: string,
+  /** Gives back a translation only if it is ours. None: translation is off. */
+  check: TranslationCheck | null = null,
 ): ChatMessage | null {
   if (!isRecord(raw)) return null;
   const id = str(raw.id);
@@ -126,14 +148,20 @@ export function fromStreamMessage(
         .map(attachmentFrom)
         .filter((a): a is ChatAttachment => a !== null)
     : [];
+  const text = typeof raw.text === "string" ? raw.text : "";
+  const translation = check?.({ id, text }, raw.translation) ?? null;
   return {
     id,
     channelId,
     userId,
-    text: typeof raw.text === "string" ? raw.text : "",
+    text,
     createdAt,
     attachments,
     ...(raw.type === "system" ? { system: true } : {}),
+    ...(check
+      ? { senderLanguage: user?.reads_german === true ? "de" : "en" }
+      : {}),
+    ...(translation ? { translation } : {}),
   };
 }
 
@@ -174,6 +202,18 @@ export function mergeMessages(
   for (const m of incoming) byId.set(m.id, m);
   const all = [...byId.values()].sort(byTime);
   return all.slice(Math.max(0, all.length - limit));
+}
+
+/**
+ * A message that changed after it was sent (PER-246: its translation was
+ * saved, or its text edited). It replaces the copy we hold and nothing else:
+ * one we don't hold isn't added, and nothing becomes unread.
+ */
+export function replaceMessage(
+  messages: readonly ChatMessage[],
+  changed: ChatMessage,
+): ChatMessage[] {
+  return messages.map((m) => (m.id === changed.id ? changed : m));
 }
 
 export type TimelineStatus = "sent" | "pending" | "sending" | "failed";
@@ -275,12 +315,24 @@ export function classifySendError(err: {
   return "retry";
 }
 
-/** Copy for a refused send, shown under the message. */
+const REFUSALS = ["ended", "retry"] as const;
+const refusalInEnglish = (why: (typeof REFUSALS)[number]) =>
+  translator("en")(`together:chat.refused.${why}`);
+
+/**
+ * Why a send was refused, saved with the message. It stays saved in English;
+ * `refusedText` puts it in the reader's language under the message.
+ */
 export function refusedCopy(message: string | null | undefined): string {
-  if (message && /frozen/i.test(message)) {
-    return "Not sent. This conversation has ended.";
-  }
-  return "Not sent. Tap to retry.";
+  return refusalInEnglish(
+    message && /frozen/i.test(message) ? "ended" : "retry",
+  );
+}
+
+/** A saved refusal, in the language on screen. */
+export function refusedText(saved: string): string {
+  const why = REFUSALS.find((r) => refusalInEnglish(r) === saved);
+  return why ? t(`together:chat.refused.${why}`) : saved;
 }
 
 // ─── Threads and the inbox ──────────────────────────────────────────────────
@@ -366,7 +418,7 @@ export function previewOf(
   myId: string,
   opts: { photoCaption?: boolean } = {},
 ): string {
-  if (!message) return "No messages yet";
+  if (!message) return t("together:chat.preview.none");
   const own = message.userId === myId;
   const text = message.text.trim();
   let body = text;
@@ -377,32 +429,16 @@ export function previewOf(
       link && link.type === "link"
         ? `${linkKindLabel(link.link.kind)} · ${link.link.title}`
         : image
-          ? "Photo"
-          : "Message";
+          ? t("together:chat.photo")
+          : t("together:chat.preview.message");
   } else if (
     opts.photoCaption &&
     message.attachments.some((a) => a.type === "image")
   ) {
-    body = `Photo · ${text}`;
+    body = t("together:chat.preview.photo", { caption: text });
   }
-  return own ? `You: ${body}` : body;
+  return own ? t("together:chat.preview.own", { message: body }) : body;
 }
-
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -415,9 +451,14 @@ export function listTime(iso: string | null, now: Date): string {
     new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((startOf(now) - startOf(d)) / 86_400_000);
   if (days <= 0) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  if (days === 1) return "Yest.";
-  if (days < 7) return DAYS[d.getDay()]!;
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  if (days === 1) return t("together:chat.yesterday");
+  if (days < 7)
+    return d.toLocaleDateString(displayLocale("en-US"), { weekday: "short" });
+  const locale = displayLocale();
+  // English keeps "28 Oct" and "3 Sep"; en-GB would write "3 Sept".
+  return locale
+    ? d.toLocaleDateString(locale, { day: "numeric", month: "short" })
+    : `${d.getDate()} ${d.toLocaleDateString("en-US", { month: "short" })}`;
 }
 
 /** "11:52" under a bubble. */
@@ -498,6 +539,26 @@ export function unreadThreadCount(threads: readonly ChatThread[]): number {
   return threads.filter((t) => t.unread > 0).length;
 }
 
+/**
+ * PER-242: the unread messages an athlete has from the coaches they have now,
+ * shown on Train and on its Plan tab. A thread they can't open from Plan (the
+ * coaching ended, or that coach turned Messages off) isn't counted, so the
+ * number can always be cleared.
+ */
+export function unreadFromCoaches(
+  threads: readonly ChatThread[],
+  coaches: readonly MyCoach[],
+): number {
+  const open = new Set(
+    coaches
+      .filter((c) => c.features?.messages !== false)
+      .map((c) => c.trainerId),
+  );
+  return threads
+    .filter((t) => open.has(t.otherParty.id))
+    .reduce((n, t) => n + t.unread, 0);
+}
+
 export type ComposerAccess = { canSend: boolean; notice: string | null };
 
 /**
@@ -508,13 +569,13 @@ export function composerAccess(thread: ChatThread | null): ComposerAccess {
   if (!thread) {
     return {
       canSend: false,
-      notice: "This conversation isn't available.",
+      notice: t("together:chat.unavailable"),
     };
   }
   if (thread.state === "frozen") {
     return {
       canSend: false,
-      notice: "Coaching has ended. This conversation is read only.",
+      notice: t("together:chat.coachingEnded"),
     };
   }
   return { canSend: true, notice: null };
@@ -553,7 +614,10 @@ export function sharedItems(
  * before sending; the row adds "Send a workout" (the workout picker). The
  * same two as coach web (PER-207).
  */
-export const QUICK_TEXT_REPLIES = ["Moved it for you", "See you then"] as const;
+export const quickTextReplies = () => [
+  t("together:chat.quick.moved"),
+  t("together:chat.quick.seeYou"),
+];
 
 /**
  * The message box after a quick reply: the reply alone when the box is

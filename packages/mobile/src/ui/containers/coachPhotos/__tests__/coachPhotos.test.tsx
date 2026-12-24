@@ -13,6 +13,10 @@ import { COACH_PHOTOS_REFRESH_MS } from "@/ui/hooks/useCoachClientPhotos";
 import { ClientPhotosContainer } from "../ClientPhotosContainer";
 import { ClientPhotoCompareContainer } from "../ClientPhotoCompareContainer";
 import { firstNameOf, photosState, showingOffline } from "../coachPhotoViews";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -804,5 +808,61 @@ describe("a refusal sticks (PER-160)", () => {
     await waitFor(() => expect(answers).toHaveLength(2));
     await act(async () => answers[0]!(fail(denied("ended"))));
     expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
+  });
+});
+
+describe("Client photos in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the Photos tab, offline note included", async () => {
+    const { api, storage, render } = setup({ online: false });
+    storage.cacheCoachClientPhotos(COACH, CLIENT, {
+      sets: CANVAS,
+      asOf: "2026-11-26T10:00:00.000Z",
+    });
+    api.coachClientPhotoFailures.push({
+      kind: "api",
+      code: "network",
+      message: "offline",
+    });
+    const view = render(
+      <ClientPhotosContainer clientId={CLIENT} clientName="Sam Patel" />,
+    );
+    await view.findByTestId("client-photos-offline");
+    expect(leftAfterGerman(view)).toEqual([]);
+    expect(view.getByText("Vorne")).toBeTruthy();
+    expect(
+      view.getByText(
+        "Du bist offline. Fotos, die du schon angesehen hast, werden weiter angezeigt.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("compare: the three views, the poses and the dates", async () => {
+    mockParams.id = CLIENT;
+    mockParams.name = "Sam Patel";
+    const { api, render } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(<ClientPhotoCompareContainer />);
+    await view.findByText("Side by side");
+    expect(leftAfterGerman(view)).toEqual([]);
+    for (const text of ["Übersicht", "Nebeneinander", "Vorne", "Hinten"]) {
+      expect(view.getByText(text)).toBeTruthy();
+    }
+  });
+
+  it.each([
+    ["not_shared", "Sam hat keine Fotos mit dir geteilt"],
+    ["photos_off", "Fotos sind für Sam ausgeschaltet"],
+    ["ended", "Das Coaching ist beendet"],
+  ] as const)("refused: %s", async (denial, title) => {
+    const { api, render } = setup();
+    api.coachClientPhotoFailures.push(denied(denial));
+    const view = render(
+      <ClientPhotosContainer clientId={CLIENT} clientName="Sam Patel" />,
+    );
+    await view.findByTestId(`client-photos-${denial}`);
+    expect(leftAfterGerman(view)).toEqual([]);
+    expect(view.getByText(title)).toBeTruthy();
   });
 });

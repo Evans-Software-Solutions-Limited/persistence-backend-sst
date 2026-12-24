@@ -42,7 +42,7 @@ export const savedGymsCreateHandler = new Elysia()
 
       if (name.trim().length === 0) {
         ctx.set.status = 400;
-        return { error: "Gym name is required" };
+        return { code: "gym_name_required", error: "Gym name is required" };
       }
 
       const result = await ctx.SavedGymRepository.create(userId, {

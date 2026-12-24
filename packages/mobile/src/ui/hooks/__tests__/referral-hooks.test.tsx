@@ -14,6 +14,7 @@ import {
   useAppliedReferral,
 } from "@/ui/hooks/useAppliedReferral";
 import { useClaimReferral } from "@/ui/hooks/useClaimReferral";
+import { settle } from "../../../../__tests__/test-utils";
 
 const applied = {
   code: "UONFRESHERS",
@@ -56,7 +57,7 @@ function setup(signedIn = true) {
 }
 
 describe("referral hooks", () => {
-  it("does not fetch a referral before auth supplies a user id", () => {
+  it("does not fetch a referral before auth supplies a user id", async () => {
     const { api, Wrapper } = setup(false);
     // A fresh adapter without a current session exercises the anonymous key.
     const getSpy = jest.spyOn(api, "getAppliedReferral");
@@ -65,6 +66,7 @@ describe("referral hooks", () => {
     });
     expect(result.current.fetchStatus).toBe("idle");
     expect(getSpy).not.toHaveBeenCalled();
+    await settle();
   });
 
   it("loads the signed-in user's applied referral with the user-scoped key", async () => {
@@ -100,7 +102,11 @@ describe("referral hooks", () => {
 
     await waitFor(() => expect(result.current.applied.isSuccess).toBe(true));
 
-    await result.current.claim.mutateAsync("UONFRESHERS");
+    // Waited on with `waitFor`: React Query notifies on a later timer.
+    const claimed = result.current.claim.mutateAsync("UONFRESHERS");
+    await waitFor(() => expect(result.current.claim.isSuccess).toBe(true));
+    await waitFor(() => expect(result.current.applied.isFetching).toBe(false));
+    await claimed;
 
     expect(api.claimReferralCalls).toEqual(["UONFRESHERS"]);
     expect(queryClient.getQueryData(referralQueryKey("u-1"))).toMatchObject({
@@ -114,7 +120,9 @@ describe("referral hooks", () => {
       wrapper: Wrapper,
     });
 
-    await result.current.mutateAsync("UONFRESHERS");
+    const claimed = result.current.mutateAsync("UONFRESHERS");
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await claimed;
 
     expect(api.claimReferralCalls).toEqual(["UONFRESHERS"]);
     expect(queryClient.getQueryData(referralQueryKey("u-1"))).toBeUndefined();
@@ -133,9 +141,13 @@ describe("referral hooks", () => {
       wrapper: Wrapper,
     });
 
-    await expect(result.current.mutateAsync("NOPE")).rejects.toMatchObject({
+    const rejected = expect(
+      result.current.mutateAsync("NOPE"),
+    ).rejects.toMatchObject({
       message: "That code isn't valid",
     });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    await rejected;
   });
 
   it("can abort and reset an in-flight claim", async () => {
@@ -168,6 +180,7 @@ describe("referral hooks", () => {
     act(() => result.current.claim.cancel());
 
     expect(aborted).toBe(true);
+    await waitFor(() => expect(result.current.claim.isIdle).toBe(true));
   });
 
   it("keeps the newest overlapping claim cancellable after the first settles", async () => {
@@ -203,5 +216,6 @@ describe("referral hooks", () => {
 
     act(() => result.current.cancel());
     expect(signals[1].aborted).toBe(true);
+    await waitFor(() => expect(result.current.isIdle).toBe(true));
   });
 });

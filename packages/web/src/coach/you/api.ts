@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { coachFetch } from "../api/coachApi";
+import { withLang } from "../lib/nameLanguage";
 import { COACH_NETWORK_MODE } from "../hooks/coachQueries";
 import type { CoachProfile } from "../api/types";
 import type {
@@ -18,14 +19,22 @@ import type {
  */
 export const youApi = {
   practice: async (): Promise<PracticeSummary> =>
-    (await coachFetch<{ data: PracticeSummary }>("/trainers/me/practice")).data,
+    (
+      await coachFetch<{ data: PracticeSummary }>(
+        withLang("/trainers/me/practice"),
+      )
+    ).data,
   week: async (): Promise<WeekRecap> =>
-    (await coachFetch<{ data: WeekRecap }>("/users/me/recap?period=week")).data,
+    (
+      await coachFetch<{ data: WeekRecap }>(
+        withLang("/users/me/recap?period=week"),
+      )
+    ).data,
   /** The coach's own programme line (C9a), from their Home read. */
   programme: async (): Promise<OwnProgramme | null> =>
     (
       await coachFetch<{ data: { activeProgramme: OwnProgramme | null } }>(
-        "/users/me/home",
+        withLang("/users/me/home"),
       )
     ).data.activeProgramme,
   /** Manage subscription: the coach's own RevenueCat management link. */
@@ -39,7 +48,9 @@ export const youApi = {
    * Edit profile: the same `PATCH /profile` the app's Edit Profile screen
    * uses. The server edits only the signed-in user's own row.
    */
-  updateProfile: async (input: { fullName: string }): Promise<CoachProfile> =>
+  updateProfile: async (
+    input: Partial<Pick<CoachProfile, "fullName" | "language">>,
+  ): Promise<CoachProfile> =>
     (
       await coachFetch<{ data: CoachProfile }>("/profile", {
         method: "PATCH",

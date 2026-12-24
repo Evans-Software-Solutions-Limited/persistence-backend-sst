@@ -1,20 +1,25 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
+import type { HomePayload } from "@/domain/models/progress";
+import type { MyCoachSession } from "@/domain/models/coachCalendar";
 import type { HealthPort } from "@/domain/ports/health.port";
-import { ok } from "@/shared/errors";
+import { fail, ok } from "@/shared/errors";
 import { localDayISO } from "@/shared/utils";
 import type { Adapters } from "@/shared/types";
 import type { HomePresenterProps } from "@/ui/presenters/HomePresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
-import { useFuelSheets } from "@/state/fuel-sheets";
+import { addWaterCommand } from "@/application/commands/waterLog.command";
+import { useHealthSync } from "@/state/health-sync";
 import { useHomeSheets } from "@/state/home-sheets";
 import { useUserMode } from "@/state/user-mode";
+import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { HomeContainer } from "../HomeContainer";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { settle } from "../../../../__tests__/test-utils";
 
 // jest hoists jest.mock factories above imports — captured refs must be
 // `mock*`-prefixed to satisfy the hoist guard.
@@ -154,12 +159,6 @@ describe("HomeContainer (V2)", () => {
     mockPush.mockClear();
     mockLoadoutGate.allowed = true;
     useUserMode.setState({ mode: "athlete" });
-    useFuelSheets.setState({
-      sheet: null,
-      slot: "breakfast",
-      date: localDayISO(),
-      rev: 0,
-    });
   });
 
   it("renders the presenter and populates the home payload from the API", async () => {
@@ -170,9 +169,8 @@ describe("HomeContainer (V2)", () => {
       </Wrapper>,
     );
     await waitFor(() => expect(mockProbe.last?.home).not.toBeNull());
-    expect(mockProbe.last?.user.initials).toBe("A"); // from alex@example.com
     expect(mockProbe.last?.weekDates).toHaveLength(7);
-    expect(mockProbe.last?.showCoachPeek).toBe(false); // default athlete mode
+    expect(mockProbe.last?.dateLabel).toMatch(/^[A-Z][a-z]+ \d{1,2} [A-Z]/);
   });
 
   it("overlays HealthKit steps onto the MOVE ring", async () => {
@@ -226,6 +224,64 @@ describe("HomeContainer (V2)", () => {
     );
     expect(mockProbe.last?.home?.rings.train.pct).toBeCloseTo(0.82, 4);
     expect(mockProbe.last?.home?.rings.train.unit).toBe("kcal");
+  });
+
+  it("a ring without a target shows no progress, and one unread stays as sent", async () => {
+    const { adapters, api } = makeAdapters({
+      isAvailable: async () => true,
+      getPermissionStatus: async () => ({
+        steps: "granted",
+        calories: "denied",
+        bodyWeight: "granted",
+        heartRate: "granted",
+        sleep: "granted",
+      }),
+      getStepsToday: async () => ok(500),
+      getActiveCaloriesToday: async () =>
+        fail({ kind: "health", code: "unavailable", message: "no" } as never),
+    });
+    const train = { current: 77, target: 500, pct: 0.154, unit: "kcal" };
+    api.nextRings = {
+      ...api.nextRings,
+      move: { current: 0, target: 0, pct: 0, unit: "steps" },
+      train,
+    };
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() =>
+      expect(mockProbe.last?.home?.rings.move.current).toBe(500),
+    );
+    expect(mockProbe.last?.home?.rings.move.pct).toBe(0);
+    expect(mockProbe.last?.home?.rings.train).toEqual(train);
+  });
+
+  it("reads Health again at once after access is granted elsewhere", async () => {
+    let steps = 0;
+    const { adapters } = makeAdapters({
+      isAvailable: async () => true,
+      getPermissionStatus: async () => ({
+        steps: "granted",
+        calories: "granted",
+        bodyWeight: "granted",
+        heartRate: "granted",
+        sleep: "granted",
+      }),
+      getStepsToday: async () => ok(steps),
+    });
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.home).toBeTruthy());
+    steps = 1234;
+    await act(async () => useHealthSync.getState().markConnected());
+    await waitFor(() =>
+      expect(mockProbe.last?.home?.rings.move.current).toBe(1234),
+    );
   });
 
   it("leaves both rings on the backend values when health is unavailable", async () => {
@@ -439,6 +495,7 @@ describe("HomeContainer (V2)", () => {
       </Wrapper>,
     );
     expect(mockProbe.last?.onRefresh).toBe(first);
+    await settle();
   });
 
   it("routes to the You tab via onOpenTab", async () => {
@@ -451,18 +508,7 @@ describe("HomeContainer (V2)", () => {
     await waitFor(() => expect(mockProbe.last).not.toBeNull());
     act(() => mockProbe.last?.onOpenTab("you"));
     expect(mockPush).toHaveBeenCalledWith("/(app)/(tabs)/you");
-  });
-
-  it("opens the notifications list via the header bell", async () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <HomeContainer />
-      </Wrapper>,
-    );
-    await waitFor(() => expect(mockProbe.last).not.toBeNull());
-    act(() => mockProbe.last?.onOpenNotifications());
-    expect(mockPush).toHaveBeenCalledWith("/(app)/notifications");
+    await settle();
   });
 
   it("read-only grid: exposes habits and passes NO toggle handler", async () => {
@@ -563,29 +609,8 @@ describe("HomeContainer (V2)", () => {
     );
   });
 
-  // The three quick-log sheets are root-mounted now, so Home no longer owns their
-  // open state and no longer sees their close directly. These two pin the seam:
-  // the tiles must drive the store, and a water/sleep close must still re-point
-  // the habit grid at the cache (it used to be a direct reloadHabits() call in
-  // HomeContainer's close handler).
-  it("quick-log tiles open the root-mounted sheets via the store", async () => {
-    const { adapters } = makeAdapters();
-    useHomeSheets.setState({ sheet: null, habitsRev: 0 });
-    render(
-      <Wrapper adapters={adapters}>
-        <HomeContainer />
-      </Wrapper>,
-    );
-    await waitFor(() => expect(mockProbe.last).not.toBeNull());
-
-    mockProbe.last?.onOpenWeighIn();
-    expect(useHomeSheets.getState().sheet).toBe("weighIn");
-    mockProbe.last?.onLogWater();
-    expect(useHomeSheets.getState().sheet).toBe("water");
-    mockProbe.last?.onOpenSleep();
-    expect(useHomeSheets.getState().sheet).toBe("sleep");
-  });
-
+  // The water and sleep sheets are root-mounted, so Home doesn't see their
+  // close directly: it must still re-point the habit grid at the cache.
   it("re-reads the habit cache when a water/sleep sheet closes", async () => {
     const { adapters, api, storage } = makeAdapters();
     const waterConfig = {
@@ -646,55 +671,52 @@ describe("HomeContainer (V2)", () => {
     readSpy.mockRestore();
   });
 
-  it("opening the 'Your programme' card routes to the athlete programme view", async () => {
-    const { adapters, api } = makeAdapters();
-    api.nextActiveProgramme = {
-      assignmentId: "pa-1",
-      programId: "p-1",
-      name: "Strength Foundations",
-      week: 2,
-      totalWeeks: 8,
-      endDate: null,
-      startDate: "2026-06-01",
-      assignedByName: "Coach Jane",
-    };
+  it("offline after a restart, logging water ticks today as the sheet closes", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    api.shouldFail = true;
+    storage.cacheHabitConfigs(USER, [
+      {
+        category: "water",
+        enabled: true,
+        goalId: "g-water",
+        assignedByCoach: false,
+        assignedByName: null,
+        locked: false,
+        targetValue: 2,
+        unit: "l",
+        period: "daily",
+        completionRule: "value_gte",
+        daysPerWeek: 7,
+        tolerancePct: null,
+        pending: null,
+      },
+    ]);
+    useHomeSheets.setState({ sheet: null, habitsRev: 0 });
     render(
       <Wrapper adapters={adapters}>
         <HomeContainer />
       </Wrapper>,
     );
-    await waitFor(() =>
-      expect(mockProbe.last?.activeProgramme?.programId).toBe("p-1"),
-    );
-    act(() => mockProbe.last?.onOpenProgramme?.());
-    expect(mockPush).toHaveBeenCalledWith("/(app)/programs/view/p-1");
-  });
+    const row = () => mockProbe.last?.habits.find((h) => h.id === "g-water");
+    await waitFor(() => expect(row()?.category).toBe("water"));
+    const today = mockProbe.last!.weekDates.indexOf(localDayISO());
+    expect(row()?.days[today]).toBe(false);
 
-  it("quick-log Meal jumps to Fuel and opens the add-food sheet", async () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <HomeContainer />
-      </Wrapper>,
-    );
-    await waitFor(() => expect(mockProbe.last).not.toBeNull());
-    act(() => mockProbe.last?.onOpenMealLog());
-    expect(mockPush).toHaveBeenCalledWith("/(app)/(tabs)/fuel");
-    expect(useFuelSheets.getState().sheet).toBe("quickAdd");
-    expect(useFuelSheets.getState().date).toBe(localDayISO());
-  });
+    act(() => mockProbe.last?.onLogHabit.water?.());
+    expect(useHomeSheets.getState().sheet).toBe("water");
+    await act(async () => {
+      addWaterCommand(
+        { storage, userId: USER, idFactory: () => "w1" },
+        localDayISO(),
+        8,
+      );
+      useHomeSheets.getState().close();
+    });
+    expect(row()?.days[today]).toBe(true);
 
-  it("quick-log Meal forces the shared sheet store back to today even if a prior Fuel-tab session left it on a past day (QA-20)", async () => {
-    const { adapters } = makeAdapters();
-    act(() => useFuelSheets.getState().setDate("2020-01-01"));
-    render(
-      <Wrapper adapters={adapters}>
-        <HomeContainer />
-      </Wrapper>,
-    );
-    await waitFor(() => expect(mockProbe.last).not.toBeNull());
-    act(() => mockProbe.last?.onOpenMealLog());
-    expect(useFuelSheets.getState().date).toBe(localDayISO());
+    act(() => mockProbe.last?.onLogHabit.sleep?.());
+    expect(useHomeSheets.getState().sheet).toBe("sleep");
+    act(() => useHomeSheets.getState().close());
   });
 
   it("onSignOut escape hatch invokes auth.signOut (route out of a stuck error state)", async () => {
@@ -727,62 +749,154 @@ describe("HomeContainer (V2)", () => {
     expect(adapters.auth.signOut).toHaveBeenCalledTimes(1);
   });
 
-  it("PER-144: fetches the coaches list itself, so sessions show with an empty cache", async () => {
+  // -- PER-247: "From <coach>" and the carousel's order --
+
+  const ellie = {
+    relationshipId: "rel-1",
+    trainerId: "t1",
+    name: "Ellie Hart",
+    avatarUrl: null,
+    since: null,
+    features: {
+      nutrition: true,
+      checkIns: true,
+      photos: true,
+      habits: true,
+      messages: true,
+      resources: true,
+    },
+    due: { forms: 0 },
+    newPlans: 0,
+    resources: 0,
+  };
+  const coaching = { coaches: [ellie], asOf: "2026-11-30T09:00:00Z" };
+  /** Tonight, just before midnight: today's, and still to come. */
+  const tonight = () => {
+    const at = new Date();
+    at.setHours(23, 59, 0, 0);
+    return at;
+  };
+  const session = (): MyCoachSession => ({
+    id: "m1",
+    kind: "video",
+    startsAt: tonight().toISOString(),
+    endsAt: new Date(tonight().getTime() + 3_600_000).toISOString(),
+    durationMin: 60,
+    location: null,
+    videoUrl: "https://meet",
+    workout: null,
+    seriesId: null,
+    reminderMinutes: null,
+    cancelledAt: null,
+    revision: 1,
+    updatedAt: "2026-11-30T09:00:00Z",
+    status: "invited",
+    coach: { id: "t1", name: "Ellie Hart", avatarUrl: null },
+  });
+  const workout = (id: string, name: string) =>
+    ({
+      id,
+      name,
+      description: null,
+      createdBy: "test-user",
+      visibility: "private",
+      estimatedDurationMinutes: 45,
+      showInOwnerLibrary: true,
+      exercises: [],
+      createdAt: "2026-08-07T10:00:00Z",
+      updatedAt: "2026-08-07T10:00:00Z",
+    }) as unknown as InMemoryApiAdapter["workouts"][number];
+
+  it("fetches the coaches itself, so today's session shows with an empty cache", async () => {
     const { adapters, api, storage } = makeAdapters();
-    api.myCoaching = {
-      coaches: [
-        {
-          relationshipId: "rel-1",
-          trainerId: "t1",
-          name: "Ellie Hart",
-          avatarUrl: null,
-          since: null,
-          features: {
-            nutrition: true,
-            checkIns: true,
-            photos: true,
-            habits: true,
-            messages: true,
-            resources: true,
-          },
-          due: { forms: 0 },
-          newPlans: 0,
-          resources: 0,
-        },
-      ],
-      asOf: "2026-11-30T09:00:00Z",
-    };
-    api.mySessions = [
-      {
-        id: "m1",
-        kind: "video",
-        startsAt: new Date(2030, 0, 10, 7).toISOString(),
-        endsAt: new Date(2030, 0, 10, 8).toISOString(),
-        durationMin: 60,
-        location: null,
-        videoUrl: "https://meet",
-        workout: null,
-        seriesId: null,
-        reminderMinutes: null,
-        cancelledAt: null,
-        revision: 1,
-        updatedAt: "2026-11-30T09:00:00Z",
-        status: "invited",
-        coach: { id: "t1", name: "Ellie Hart", avatarUrl: null },
-      },
-    ];
+    api.myCoaching = coaching;
+    api.mySessions = [session()];
     expect(storage.getCachedMyCoaches(USER)).toBeNull();
     render(
       <Wrapper adapters={adapters}>
         <HomeContainer />
       </Wrapper>,
     );
-    await waitFor(() => expect(mockProbe.last?.coachSessions).toBeTruthy());
+    await waitFor(() =>
+      expect(mockProbe.last?.coachSections[0]?.items).toHaveLength(1),
+    );
+    expect(mockProbe.last?.coachSections[0]).toMatchObject({
+      relationshipId: "rel-1",
+      title: "From Ellie",
+      due: "1 due today",
+      items: [{ title: "Session today · 23:59", detail: "Video call · 1 h" }],
+    });
     expect(storage.getCachedMyCoaches(USER)?.coaches).toHaveLength(1);
+    await act(async () => {
+      mockProbe.last?.onRefresh();
+    });
+    expect(mockProbe.last?.coachSections).toHaveLength(1);
   });
 
-  it("PER-144: a coach (coach mode) never asks for their own coaches on Home", async () => {
+  it("records an answer on the phone at once, so the row changes", async () => {
     const { adapters, api } = makeAdapters();
+    api.myCoaching = coaching;
+    api.mySessions = [session()];
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() =>
+      expect(mockProbe.last?.coachSections[0]?.items).toHaveLength(1),
+    );
+    await act(async () => {
+      mockProbe.last?.onAnswerSession("m1", "accepted");
+    });
+    await waitFor(() =>
+      expect(mockProbe.last?.coachSections[0]?.items[0]).toMatchObject({
+        answer: "accepted",
+      }),
+    );
+  });
+
+  it("the coach section follows a language change while Home is open (PER-246)", async () => {
+    const { adapters, api } = makeAdapters();
+    api.myCoaching = coaching;
+    api.mySessions = [session()];
+    // One minute throughout, so only the language can rebuild the section.
+    const clock = jest.spyOn(Date, "now").mockReturnValue(Date.now());
+    try {
+      render(
+        <Wrapper adapters={adapters}>
+          <HomeContainer />
+        </Wrapper>,
+      );
+      await waitFor(() =>
+        expect(mockProbe.last?.coachSections[0]?.items).toHaveLength(1),
+      );
+      expect(mockProbe.last?.coachSections[0]?.title).toBe("From Ellie");
+      act(() => setCurrentLanguage("de"));
+      expect(mockProbe.last?.coachSections[0]).toMatchObject({
+        title: "Von Ellie",
+        due: "1 heute fällig",
+        items: [{ title: "Einheit heute · 23:59" }],
+      });
+    } finally {
+      act(() => setCurrentLanguage("en"));
+      clock.mockRestore();
+    }
+  });
+
+  it("has no coach section without a coach", async () => {
+    const { adapters } = makeAdapters();
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.home).not.toBeNull());
+    expect(mockProbe.last?.coachSections).toEqual([]);
+  });
+
+  it("coach mode never asks for the person's own coaches", async () => {
+    const { adapters, api } = makeAdapters();
+    api.myCoaching = coaching;
     act(() => useUserMode.setState({ mode: "coach" }));
     const before = api.getMyCoachingCalls;
     render(
@@ -793,62 +907,148 @@ describe("HomeContainer (V2)", () => {
     await waitFor(() => expect(mockProbe.last?.home).not.toBeNull());
     await act(async () => {});
     expect(api.getMyCoachingCalls).toBe(before);
-    expect(mockProbe.last?.coachSessions).toBeNull();
+    expect(mockProbe.last?.coachSections).toEqual([]);
   });
 
-  it("PER-144: shows upcoming coach sessions only while coached", async () => {
-    const { adapters, api, storage } = makeAdapters();
-    const view = render(
+  it("puts the coach's Next first and names it in the clear row", async () => {
+    const { adapters, api } = makeAdapters();
+    api.myCoaching = coaching;
+    api.workouts = [
+      workout("w-upper", "Upper A"),
+      workout("w-lower", "Lower B"),
+    ];
+    const open = (workoutId: string, name: string, sequenceIndex: number) => ({
+      assignmentId: `a-${workoutId}`,
+      workoutId,
+      name,
+      estimatedDurationMinutes: 45,
+      dueDate: null,
+      assignedByType: "personal_trainer" as const,
+      sequenceIndex,
+    });
+    api.clientRelationships = [
+      {
+        relationshipId: "rel-1",
+        trainerId: "t1",
+        trainerName: "Ellie Hart",
+        trainerRole: "personal_trainer",
+        trainerAvatarUrl: null,
+        status: "active",
+        relationshipReason: null,
+        since: null,
+        initiatedBy: "trainer",
+        assignment: {
+          activeProgramme: { name: "Strength block" },
+          upcomingWorkouts: [
+            open("w-lower", "Lower B", 2),
+            open("w-upper", "Upper A", 3),
+          ],
+          habits: [],
+          nutritionTarget: null,
+          activeGoal: null,
+        },
+      } as unknown as InMemoryApiAdapter["clientRelationships"][number],
+    ];
+    render(
       <Wrapper adapters={adapters}>
         <HomeContainer />
       </Wrapper>,
     );
-    await waitFor(() => expect(mockProbe.last?.home).not.toBeNull());
-    expect(mockProbe.last?.coachSessions).toBeNull();
-    view.unmount();
+    await waitFor(() =>
+      expect(mockProbe.last?.coachSections[0]?.next).toBe(
+        "Next in your plan: Lower B",
+      ),
+    );
+    // The fake serves every workout as assigned too.
+    await waitFor(() =>
+      expect(mockProbe.last?.workouts.map((w) => [w.id, w.sub])).toEqual([
+        ["w-lower", "Next in Strength block"],
+        ["w-upper", "Strength block"],
+      ]),
+    );
+    expect(mockProbe.last?.workouts[0]?.coachAssigned).toBe(true);
+  });
 
-    // Home refreshes the coaches list, so the server must agree.
+  it("ranks a much-used workout outside the first four first, in one call", async () => {
+    const { adapters, api } = makeAdapters();
+    api.workouts = ["w1", "w2", "w3", "w4", "w5", "often"].map((id) =>
+      workout(id, id),
+    );
+    withNoAssigned(api);
+    const sessions = jest.spyOn(api, "getSessions");
+    const perWorkout = jest.spyOn(api, "getWorkoutHistory");
+    api.sessions = Array.from(
+      { length: 12 },
+      (_, i) =>
+        ({
+          id: `s${i}`,
+          workoutId: "often",
+          status: "completed",
+          startedAt: "2026-01-01T00:00:00Z",
+          completedAt: "2026-01-01T00:00:00Z",
+        }) as InMemoryApiAdapter["sessions"][number],
+    );
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() =>
+      expect(mockProbe.last?.workouts.map((w) => [w.id, w.chips])).toEqual([
+        ["often", ["Most used"]],
+        ["w1", []],
+        ["w2", []],
+        ["w3", []],
+      ]),
+    );
+    expect(mockProbe.last?.workouts[0]?.sub).toBe("Used 12 times");
+    expect(sessions).toHaveBeenCalledTimes(1);
+    expect(perWorkout).not.toHaveBeenCalled();
+    await act(async () => mockProbe.last?.onRefresh());
+    expect(sessions).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens the coach's plan and a form", async () => {
+    const { adapters } = makeAdapters();
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last).not.toBeNull());
+    act(() => useTrainSegment.getState().setSegment("Workouts"));
+    act(() => mockProbe.last?.onOpenPlan("rel-1"));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^\/\(app\)\/\(tabs\)\/train\?coachId=rel-1&nav=/),
+    );
+    expect(useTrainSegment.getState().segment).toBe("Training");
+    act(() => mockProbe.last?.onFillInForm("f1"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/forms/f1");
+    await settle();
+  });
+
+  it("without the relationship read, the cached programme names the Next, for its coach only", async () => {
+    const { adapters, api } = makeAdapters();
+    const jo = { ...ellie, relationshipId: "rel-2", trainerId: "t2" };
     api.myCoaching = {
-      coaches: [
-        {
-          relationshipId: "rel-1",
-          trainerId: "t1",
-          name: "Ellie Hart",
-          avatarUrl: null,
-          since: null,
-          features: {
-            nutrition: true,
-            checkIns: true,
-            photos: true,
-            habits: true,
-            messages: true,
-            resources: true,
-          },
-          due: { forms: 0 },
-          newPlans: 0,
-          resources: 0,
-        },
-      ],
-      asOf: "2026-11-30T09:00:00Z",
+      ...coaching,
+      coaches: [ellie, { ...jo, name: "Jo Bloggs" }],
     };
-    storage.cacheMyCoaches(USER, api.myCoaching);
-    api.mySessions = [
+    jest.spyOn(api, "getClientRelationships").mockResolvedValue(ok([]));
+    api.nextActiveProgramme = {
+      name: "Strength block",
+      assignedById: "t1",
+      nextAssignmentId: "a1",
+    } as InMemoryApiAdapter["nextActiveProgramme"];
+    api.nextTodaysTraining = [
       {
-        id: "m1",
-        kind: "video",
-        startsAt: new Date(2030, 0, 10, 7).toISOString(),
-        endsAt: new Date(2030, 0, 10, 8).toISOString(),
-        durationMin: 60,
-        location: null,
-        videoUrl: "https://meet",
-        workout: null,
-        seriesId: null,
-        reminderMinutes: null,
-        cancelledAt: null,
-        revision: 1,
-        updatedAt: "2026-11-30T09:00:00Z",
-        status: "invited",
-        coach: { id: "t1", name: "Ellie Hart", avatarUrl: null },
+        assignmentId: "a1",
+        workoutId: "w-lower",
+        name: "Lower B",
+        estimatedDurationMinutes: 45,
+        dueDate: null,
+        assignedByType: "personal_trainer",
+        sequenceIndex: 1,
       },
     ];
     render(
@@ -856,13 +1056,160 @@ describe("HomeContainer (V2)", () => {
         <HomeContainer />
       </Wrapper>,
     );
-    await waitFor(() => expect(mockProbe.last?.coachSessions).toBeTruthy());
-    const section = renderWithTheme(
-      <Wrapper adapters={adapters}>{mockProbe.last?.coachSessions}</Wrapper>,
+    await waitFor(() =>
+      expect(
+        mockProbe.last?.coachSections.map((c) => [c.relationshipId, c.next]),
+      ).toEqual([
+        ["rel-1", "Next in your plan: Lower B"],
+        ["rel-2", null],
+      ]),
     );
-    expect(section.getByText("With Ellie · Video call · 1 h")).toBeTruthy();
+  });
+
+  describe("offline after a restart, the cached Home stands in", () => {
+    const named = (trainerId: string, name: string) => ({
+      ...ellie,
+      relationshipId: `rel-${trainerId}`,
+      trainerId,
+      name,
+    });
+    const row = (id: string, by: string, sequenceIndex: number) => ({
+      assignmentId: `a-${id}`,
+      workoutId: id,
+      name: id,
+      estimatedDurationMinutes: 45,
+      dueDate: null,
+      assignedByType: "personal_trainer" as const,
+      assignedByName: by,
+      sequenceIndex,
+    });
+    async function offline(
+      coaches: ReturnType<typeof named>[],
+      home: Pick<HomePayload, "activeProgramme" | "todaysTraining">,
+    ) {
+      const { adapters, api, storage } = makeAdapters();
+      const read = await api.getHome();
+      if (!read.ok) throw new Error("no Home");
+      storage.cacheHome(USER, { ...read.value, ...home });
+      storage.cacheMyCoaches(USER, { ...coaching, coaches });
+      api.shouldFail = true;
+      render(
+        <Wrapper adapters={adapters}>
+          <HomeContainer />
+        </Wrapper>,
+      );
+      await waitFor(() =>
+        expect(mockProbe.last?.coachSections).toHaveLength(coaches.length),
+      );
+      await act(async () => {});
+      return mockProbe.last!.coachSections.map((c) => c.next);
+    }
+
+    it("never puts one coach's workout under another", async () => {
+      // Jo's workout comes first in the mixed list.
+      expect(
+        await offline([named("t1", "Ellie Hart"), named("t2", "Jo Bloggs")], {
+          activeProgramme: {
+            name: "Strength block",
+            assignedById: "t1",
+            assignedByName: "Ellie Hart",
+            nextAssignmentId: "a-Lower B",
+          } as HomePayload["activeProgramme"],
+          todaysTraining: [
+            row("Jo's circuit", "Jo Bloggs", 0),
+            row("Lower B", "Ellie Hart", 1),
+          ],
+        }),
+      ).toEqual(["Next in your plan: Lower B", null]);
+    });
+
+    it("takes a name alone for nobody when two coaches share it", async () => {
+      const both = [named("t1", "Ellie Hart"), named("t2", "Ellie Hart")];
+      const todaysTraining = [row("Lower B", "Ellie Hart", 1)];
+      const programme = {
+        name: "Strength block",
+        assignedByName: "Ellie Hart",
+        nextAssignmentId: "a-Lower B",
+      } as HomePayload["activeProgramme"];
+      expect(
+        await offline(both, { activeProgramme: programme, todaysTraining }),
+      ).toEqual([null, null]);
+    });
+
+    it("tells two coaches with one name apart by the programme's id", async () => {
+      expect(
+        await offline([named("t1", "Ellie Hart"), named("t2", "Ellie Hart")], {
+          activeProgramme: {
+            name: "Strength block",
+            assignedById: "t2",
+            assignedByName: "Ellie Hart",
+            nextAssignmentId: "a-Lower B",
+          } as HomePayload["activeProgramme"],
+          todaysTraining: [
+            row("Whose", "Ellie Hart", 0),
+            row("Lower B", "Ellie Hart", 1),
+          ],
+        }),
+      ).toEqual([null, "Next in your plan: Lower B"]);
+    });
+  });
+
+  it("pull to refresh shows a session the coach has just booked", async () => {
+    const { adapters, api } = makeAdapters();
+    api.myCoaching = coaching;
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.coachSections).toHaveLength(1));
+    expect(mockProbe.last?.coachSections[0]?.items).toEqual([]);
+    api.mySessions = [session()];
+    await act(async () => mockProbe.last?.onRefresh());
+    await waitFor(() =>
+      expect(mockProbe.last?.coachSections[0]?.items).toHaveLength(1),
+    );
+  });
+
+  it("opens a workout, the workout list, the Train tab and habit setup", async () => {
+    const { adapters } = makeAdapters();
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last).not.toBeNull());
+    act(() => mockProbe.last?.onOpenWorkout("w1"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/workouts/w1");
+    act(() => useTrainSegment.getState().setSegment("Exercises"));
+    act(() => mockProbe.last?.onOpenWorkoutsList());
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/(tabs)/train");
+    expect(useTrainSegment.getState()).toMatchObject({
+      segment: "Workouts",
+      pendingSegment: "Workouts",
+    });
+    act(() => mockProbe.last?.onOpenTab("fuel"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/(tabs)/train");
+    act(() => mockProbe.last?.onManageHabits());
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/habits-setup");
+    await settle();
+  });
+
+  it("PER-254: Waiting for you shows for an athlete, not a coach, and pulls fresh", async () => {
+    const { adapters } = makeAdapters();
+    const waiting = jest.fn(async () => ({ ok: true as const, value: [] }));
+    Object.assign(adapters.api, { onePhone: { waiting } });
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.waitingForYou).toBeTruthy());
     await act(async () => {
       mockProbe.last?.onRefresh();
     });
+    expect(waiting).toHaveBeenCalledTimes(1);
+    act(() => useUserMode.setState({ mode: "coach" }));
+    expect(mockProbe.last?.waitingForYou).toBeNull();
   });
 });

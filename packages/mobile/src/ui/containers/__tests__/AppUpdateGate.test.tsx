@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import React from "react";
 import {
   Text,
@@ -11,11 +12,13 @@ import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { AppUpdateGate } from "../AppUpdateGate";
 import { Sentry, isSentryEnabled } from "@/lib/sentry";
 import { readPolicy, fetchPolicy } from "@/adapters/appUpdate/loadPolicy";
+import { restoreLanguage } from "@/application/language";
 import { RequiredUpdatePresenter } from "../../presenters/RequiredUpdatePresenter";
 jest.mock("@/lib/sentry", () => ({
   isSentryEnabled: jest.fn(() => true),
   Sentry: { captureMessage: jest.fn() },
 }));
+jest.mock("@/application/language", () => ({ restoreLanguage: jest.fn() }));
 let mockNative: Record<string, unknown>;
 jest.mock("expo-constants", () => ({
   __esModule: true,
@@ -69,6 +72,7 @@ beforeEach(() => {
     TogetherLan: {},
     TogetherNearby: {},
   };
+  jest.mocked(restoreLanguage).mockResolvedValue(undefined);
   jest.mocked(readPolicy).mockResolvedValue(null);
   jest.mocked(fetchPolicy).mockResolvedValue(policy);
   remove = jest.fn();
@@ -303,4 +307,23 @@ it("recovers from an erroneous cached 9.9.9 floor on a valid server rollback wit
   fireEvent.press(r.getByText("Check again"));
   await waitFor(() => expect(r.getByText("Private workout")).toBeTruthy());
   expect(Sentry.captureMessage).not.toHaveBeenCalled();
+});
+
+it("asks for the update in the phone's language, though the app below never starts", async () => {
+  delete mockNative.TogetherNearby;
+  jest.mocked(restoreLanguage).mockImplementation(async () => {
+    setCurrentLanguage("de");
+  });
+  try {
+    const r = show();
+    await waitFor(() => expect(r.getByText("App aktualisieren")).toBeTruthy());
+    r.unmount();
+  } finally {
+    setCurrentLanguage("en");
+  }
+});
+it("still opens when the language can't be restored", async () => {
+  jest.mocked(restoreLanguage).mockRejectedValue(new Error("no locale"));
+  const r = show();
+  await waitFor(() => expect(r.getByText("Private workout")).toBeTruthy());
 });

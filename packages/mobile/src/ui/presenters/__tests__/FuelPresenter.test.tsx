@@ -106,7 +106,8 @@ describe("FuelPresenter", () => {
       sectionContent: <Text>plan tab body</Text>,
     });
     expect(plan.getByText("plan tab body")).toBeTruthy();
-    expect(plan.getByTestId("fuel-open-targets")).toBeTruthy();
+    // PER-242: Targets left the header; it opens from the page.
+    expect(plan.queryByTestId("fuel-open-targets")).toBeNull();
     expect(plan.queryByTestId("fuel-week")).toBeNull();
     expect(plan.queryByTestId("fuel-day-label")).toBeNull();
     expect(plan.queryByTestId("fuel-open-calendar")).toBeNull();
@@ -304,11 +305,9 @@ describe("FuelPresenter", () => {
     expect(props.onRefresh).toHaveBeenCalled();
   });
 
-  it("opens targets + calendar from the header", () => {
+  it("opens the calendar from the header", () => {
     const { getByTestId, props } = render();
-    fireEvent.press(getByTestId("fuel-open-targets"));
     fireEvent.press(getByTestId("fuel-open-calendar"));
-    expect(props.onOpenTargets).toHaveBeenCalledTimes(1);
     expect(props.onOpenCalendar).toHaveBeenCalledTimes(1);
   });
 

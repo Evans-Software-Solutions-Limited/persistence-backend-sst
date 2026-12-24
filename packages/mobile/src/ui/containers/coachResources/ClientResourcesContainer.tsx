@@ -1,3 +1,4 @@
+import { type Translate, t } from "@persistence/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import { refusedAssigns } from "@/application/commands/coachResources.command";
@@ -18,6 +19,7 @@ import {
   useCoachResourceLibrary,
 } from "@/ui/hooks/useCoachResources";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { AddResourcesSheetPresenter } from "@/ui/presenters/coachResources/AddResourcesSheetPresenter";
 import { ClientResourcesTabPresenter } from "@/ui/presenters/coachResources/ClientResourcesTabPresenter";
 import {
@@ -25,9 +27,10 @@ import {
   NameResourceSheetPresenter,
 } from "@/ui/presenters/coachResources/ResourceFormSheets";
 import { useNewResourceFlow } from "./useNewResourceFlow";
+import { useT } from "@/ui/hooks/useT";
 
 export function firstNameOf(name: string | null): string {
-  return name?.trim().split(/\s+/)[0] || "your client";
+  return name?.trim().split(/\s+/)[0] || t("coachTools:resources.yourClient");
 }
 
 /** One line for a refused share. */
@@ -39,11 +42,11 @@ export function refusalMessage(
     case "resources_off":
       return resourcesOffMessage(clientFirst);
     case "not_your_client":
-      return `${clientFirst} isn't one of your active clients any more.`;
+      return t("coachTools:resources.notYourClient", { name: clientFirst });
     case "not_found":
-      return "That resource was deleted. Refresh and try again.";
+      return t("coachTools:resources.deleted");
     case "offline":
-      return "You're offline. Try again when you're back online.";
+      return t("coachTools:resources.offlineShare");
     case "other":
       return refusal.message;
   }
@@ -62,11 +65,15 @@ export function ClientResourcesContainer(p: {
   /** Bumped by the page's pull-to-refresh. */
   refreshKey?: number;
 }) {
+  const t = useT();
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
   const online = useOnlineStatus();
-  const firstName = firstNameOf(p.clientName);
+  const { clientName } = p;
+  // For text worked out while rendering. A notice works the name out itself,
+  // because "your client" (no name yet) is translated too.
+  const firstName = firstNameOf(clientName);
   const rows = useCoachClientResources(p.clientId);
   const library = useCoachResourceLibrary();
   const reloadRows = rows.reload;
@@ -82,8 +89,11 @@ export function ClientResourcesContainer(p: {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [sheetError, setSheetError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // Worked out when shown, so they follow the language.
+  const [sheetRefusal, setSheetRefusal] = useState<AssignRefusal | null>(null);
+  const [notice, setNotice] = useState<{
+    text: (t: Translate) => string;
+  } | null>(null);
 
   const refreshRows = rows.refresh;
   const refreshLibrary = library.refresh;
@@ -108,13 +118,13 @@ export function ClientResourcesContainer(p: {
     async (resources: CoachResource[]): Promise<boolean> => {
       const result = await actions.assign(p.clientId, resources);
       if (!result.ok) {
-        setSheetError(refusalMessage(result.refusal, firstName));
+        setSheetRefusal(result.refusal);
         return false;
       }
       if (!result.queued) void refreshRows({ silent: true });
       return true;
     },
-    [actions, p.clientId, firstName, refreshRows],
+    [actions, p.clientId, refreshRows],
   );
 
   const flow = useNewResourceFlow({
@@ -123,7 +133,13 @@ export function ClientResourcesContainer(p: {
     onCreated: (resource) => {
       void (async () => {
         if (await share([resource])) {
-          setNotice(`Added ${resource.title} for ${firstName}.`);
+          setNotice({
+            text: (t) =>
+              t("coachTools:resources.addedFor", {
+                title: resource.title,
+                name: firstNameOf(clientName),
+              }),
+          });
         } else {
           setOpen(true);
         }
@@ -131,57 +147,72 @@ export function ClientResourcesContainer(p: {
     },
   });
 
+  const startSave = useCloseAfterSave(open, () => setOpen(false));
   const addSelected = useCallback(async () => {
     const picked = (library.data ?? []).filter((r) => selected.includes(r.id));
     if (picked.length === 0) return;
+    const save = startSave();
     setBusy(true);
-    setSheetError(null);
+    setSheetRefusal(null);
     try {
       if (await share(picked)) {
-        setSelected([]);
-        setOpen(false);
-        setNotice(
-          `Shared ${picked.length === 1 ? "1 resource" : `${picked.length} resources`} with ${firstName}.`,
-        );
+        if (save.isOpen()) setSelected([]);
+        save.close();
+        setNotice({
+          text: (t) =>
+            t("coachTools:resources.sharedNumber", {
+              count: picked.length,
+              name: firstNameOf(clientName),
+            }),
+        });
       }
     } finally {
       setBusy(false);
     }
-  }, [library.data, selected, share, firstName]);
+  }, [library.data, selected, share, clientName, startSave]);
 
   const onRow = useCallback(
     (row: ClientResource) => {
       Alert.alert(
-        `Remove ${row.resource.title}?`,
-        `${firstName} won't see it any more. It stays in your Library.`,
+        t("coachTools:resources.removeTitle", { title: row.resource.title }),
+        t("coachTools:resources.removeBody", { name: firstName }),
         [
-          { text: "Keep", style: "cancel" },
+          { text: t("coachTools:common.keep"), style: "cancel" },
           {
-            text: "Remove",
+            text: t("coachTools:common.remove"),
             style: "destructive",
             onPress: async () => {
               if (!online) {
                 Alert.alert(
-                  "You're offline",
-                  "Removing needs a connection. Try again when you're back online.",
+                  t("coachTools:resources.offlineTitle"),
+                  t("coachTools:resources.removeOffline"),
                 );
                 return;
               }
               const result = await actions.remove(p.clientId, row);
               if (!result.ok) {
-                Alert.alert("Couldn't remove it", result.message);
+                Alert.alert(
+                  t("coachTools:resources.couldntRemove"),
+                  result.message,
+                );
                 return;
               }
-              setNotice(`Removed ${row.resource.title} from ${firstName}.`);
+              setNotice({
+                text: (t) =>
+                  t("coachTools:resources.removed", {
+                    title: row.resource.title,
+                    name: firstNameOf(clientName),
+                  }),
+              });
             },
           },
         ],
       );
     },
-    [actions, firstName, online, p.clientId],
+    [actions, clientName, firstName, online, p.clientId, t],
   );
 
-  const hint = `Adds to your Library and shares with ${firstName}.`;
+  const hint = t("coachTools:resources.addHint", { name: firstName });
 
   return (
     <>
@@ -190,9 +221,9 @@ export function ClientResourcesContainer(p: {
         rows={rows.data}
         offline={!online}
         refused={refused}
-        notice={notice}
+        notice={notice?.text(t) ?? null}
         onAdd={() => {
-          setSheetError(null);
+          setSheetRefusal(null);
           setQuery("");
           setOpen(true);
         }}
@@ -216,7 +247,7 @@ export function ClientResourcesContainer(p: {
         }
         busy={busy || flow.busy}
         offline={!online}
-        error={sheetError}
+        error={sheetRefusal && refusalMessage(sheetRefusal, firstName)}
         onUpload={() => {
           setOpen(false);
           void flow.startUpload();

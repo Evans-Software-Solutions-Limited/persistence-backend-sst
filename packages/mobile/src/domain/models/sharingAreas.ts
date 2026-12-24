@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+
 /**
  * PER-212 (canvas C11j, C7g): what the athlete lets ONE coach see, per area.
  * Chosen on the invite (never pre-ticked) and changed later from the Coach
@@ -25,12 +27,42 @@ export const SHARING_AREA_ROWS: readonly {
   area: SharingArea;
   label: string;
 }[] = [
-  { area: "workouts", label: "Workouts and records" },
-  { area: "food", label: "Food and calories" },
-  { area: "body", label: "Weight and body" },
-  { area: "habits", label: "Habits and steps" },
-  { area: "photos", label: "Progress photos" },
-  { area: "sleep", label: "Sleep and heart data" },
+  {
+    area: "workouts",
+    get label() {
+      return t("train:sharing.area.workouts");
+    },
+  },
+  {
+    area: "food",
+    get label() {
+      return t("train:sharing.area.food");
+    },
+  },
+  {
+    area: "body",
+    get label() {
+      return t("train:sharing.area.body");
+    },
+  },
+  {
+    area: "habits",
+    get label() {
+      return t("train:sharing.area.habits");
+    },
+  },
+  {
+    area: "photos",
+    get label() {
+      return t("train:sharing.area.photos");
+    },
+  },
+  {
+    area: "sleep",
+    get label() {
+      return t("train:sharing.area.sleep");
+    },
+  },
 ];
 
 /** The invite's starting point: nothing ticked (Brad, 5 Dec). */
@@ -58,15 +90,17 @@ export const SLEEP_AREA_ENABLED = true;
  * coach's first name; no pronouns.
  */
 export function sleepAreaHelpLine(coachFirstName: string): string {
-  return `${coachFirstName} sees how long you slept each night, and your resting heart rate, for the last four weeks.`;
+  return t("train:sharing.sleepHelp", { name: coachFirstName });
 }
 
 /**
  * PER-239 PR 2: the line under the area rows, on the invite (C11j) and the
- * Coach tab (consent-copy draft, signed off 8 Dec 2026).
+ * athlete's coach page (consent-copy draft, signed off 8 Dec 2026). PER-242:
+ * the page moved from the Coach tab to Train › Plan. Only its name changed
+ * here, so the consent version stays the same (LEGAL_GUIDANCE.md, decision 3).
  */
 export function sharingAreasNote(coachFirstName: string): string {
-  return `${coachFirstName} sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time on your Coach tab.`;
+  return t("train:sharing.note", { name: coachFirstName });
 }
 
 /** The rows the athlete is shown: Sleep only once its flag is on. */
@@ -97,4 +131,27 @@ export function withEveryArea(
   const next = { ...areas };
   for (const r of sharingAreaRows(showSleep)) next[r.area] = on;
   return next;
+}
+
+const SHORT = {
+  workouts: "train:sharing.short.workouts",
+  food: "train:sharing.short.food",
+  body: "train:sharing.short.body",
+  habits: "train:sharing.short.habits",
+  photos: "train:sharing.short.photos",
+  sleep: "train:sharing.short.sleep",
+} as const satisfies Record<SharingArea, string>;
+
+/** "Workouts, food, weight": what a coach can see now, or "Nothing". */
+export function sharingSummary(
+  areas: SharingAreas,
+  showSleep = SLEEP_AREA_ENABLED,
+): string {
+  const line = sharingAreaRows(showSleep)
+    .filter((r) => areas[r.area])
+    .map((r) => t(SHORT[r.area]))
+    .join(", ");
+  return line
+    ? line[0]!.toUpperCase() + line.slice(1)
+    : t("train:sharing.nothing");
 }

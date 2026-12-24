@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
 import { useForm } from "react-hook-form";
+import { t as translate } from "@persistence/i18n";
 import { View } from "@tamagui/core";
 import { getApiBaseUrl } from "@/adapters/api";
 import { localIdFactory } from "@/application/commands/localId";
@@ -14,7 +15,6 @@ import {
 import { processSyncQueue } from "@/application/commands/sync.command";
 import {
   DEFAULT_MEALPRINT_PREFERENCES,
-  MEAL_SEARCH_FULL_MESSAGE,
   addNotWantedMeals,
   heldTotalsExcluding,
   planDraftToAcceptInput,
@@ -28,6 +28,7 @@ import {
 import type { NutritionEntry } from "@/domain/models/nutrition";
 import type { NutritionPlan } from "@/domain/models/nutritionPlans";
 import { flattenFuelEntries } from "@/domain/services/nutrition.service";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import {
   MEAL_PORTION_STEP,
   SWAP_DELTA_QUIET_KCAL,
@@ -49,7 +50,7 @@ import {
   type LogAllRow,
 } from "@/domain/services/mealprintDay.service";
 import { firstMessage } from "@/shared/form";
-import { localDayISO, loggedAtNoonUtc } from "@/shared/utils";
+import { localDayISO, loggedAtNoonUtc, plainNumber } from "@/shared/utils";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { usePlanFlow } from "@/state/plan-flow";
 import { usePlanSheets } from "@/state/plan-sheets";
@@ -62,6 +63,7 @@ import {
 import { planNameResolver, type PlanNameValues } from "@/ui/forms/planForms";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useT } from "@/ui/hooks/useT";
 import { useGetNutritionTarget } from "@/ui/hooks/useGetNutritionTarget";
 import { useMealprintGate } from "@/ui/hooks/useMealprintGate";
 import { useMealprintPreferences } from "@/ui/hooks/useMealprintPreferences";
@@ -72,9 +74,10 @@ import {
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { usePlanAccept } from "@/ui/hooks/usePlanAccept";
 import { usePlanGenerate } from "@/ui/hooks/usePlanGenerate";
-import { usePlanSwap } from "@/ui/hooks/usePlanSwap";
+import { planSwapFailure, usePlanSwap } from "@/ui/hooks/usePlanSwap";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useRecentMealprint } from "@/ui/hooks/useRecentMealprint";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { MealprintDayPresenter } from "@/ui/presenters/mealprint/MealprintDayPresenter";
 import {
@@ -118,7 +121,8 @@ export type MealprintDayContainerProps = {
 
 const MEALS_PER_DAY_DEFAULT = DEFAULT_MEALPRINT_PREFERENCES.mealsPerDay;
 const EFFORT_DEFAULT = DEFAULT_MEALPRINT_PREFERENCES.effortLevel;
-const NO_REPLACEMENT = "No replacement matched. Try different feedback.";
+/** The swap panel's error, kept as what it is so it follows the language. */
+type SwapError = "full" | "noReplacement" | { status: number | undefined };
 
 /** The state screen for a failed plan-generate call. */
 export function generateFailureState(
@@ -131,10 +135,9 @@ export function generateFailureState(
 
 /** The message for a failed save-from-Mealprint call. */
 export function saveErrorMessage(status: number | undefined): string {
-  if (status === 403) return "Saving plans needs Premium or Premium+.";
-  if (status === 409)
-    return "Some of these foods can't be saved in a plan. Swap the meal and try again.";
-  return "Couldn't save this plan. Check your connection and try again.";
+  if (status === 403) return translate("fuel:mealprintDay.saveError.premium");
+  if (status === 409) return translate("fuel:mealprintDay.saveError.unsavable");
+  return translate("fuel:mealprintDay.saveError.generic");
 }
 
 type LogResult = {
@@ -147,6 +150,7 @@ export function MealprintDayContainer({
   onTab,
   onClose,
 }: MealprintDayContainerProps) {
+  const t = useT();
   const { api, auth, storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -202,9 +206,11 @@ export function MealprintDayContainer({
   const [swapId, setSwapId] = useState<string | null>(null);
   const [swapOptions, setSwapOptions] = useState<readonly PlanSwapMeal[]>([]);
   const [sentFor, setSentFor] = useState<string | null>(null);
-  const [swapError, setSwapError] = useState<string | null>(null);
+  const [swapError, setSwapError] = useState<SwapError | null>(null);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<
+    "nothingToLog" | { status: number | undefined } | null
+  >(null);
   const [savedPlan, setSavedPlan] = useState<NutritionPlan | null>(null);
   const [inShopping, setInShopping] = useState(false);
   const [shoppingBusy, setShoppingBusy] = useState(false);
@@ -378,7 +384,7 @@ export function MealprintDayContainer({
         notWantedFrom([current.meal, ...alsoExclude]),
       );
       if (!history) {
-        setSwapError(MEAL_SEARCH_FULL_MESSAGE);
+        setSwapError("full");
         return;
       }
       notWantedByMeal.current[localId] = history;
@@ -403,11 +409,13 @@ export function MealprintDayContainer({
       const result = swap.result;
       const options = result?.options ?? (result?.meal ? [result.meal] : []);
       setSwapOptions(options);
-      if (options.length === 0) setSwapError(NO_REPLACEMENT);
+      if (options.length === 0) setSwapError("noReplacement");
       resetSwapCall();
     } else if (swap.stage === "error") {
       setSwapOptions([]);
-      setSwapError(swap.failure?.message ?? NO_REPLACEMENT);
+      setSwapError(
+        swap.failure ? { status: swap.failure.status } : "noReplacement",
+      );
       resetSwapCall();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -530,7 +538,7 @@ export function MealprintDayContainer({
       );
       if (!res.ok) {
         if (!mountedRef.current) discardDated();
-        else setSaveError(saveErrorMessage(res.error.status));
+        else setSaveError({ status: res.error.status });
         return null;
       }
       adoptSavedMealprintPlanCommand(storage, userId, res.value);
@@ -569,6 +577,7 @@ export function MealprintDayContainer({
     await saveDay();
   }, [accept.failure, today, api, userId, storage, resetAcceptCall, saveDay]);
 
+  const leaveAfterSave = useLeaveAfterSave();
   const addToShopping = useCallback(
     async (plan: NutritionPlan) => {
       setShoppingBusy(true);
@@ -609,9 +618,7 @@ export function MealprintDayContainer({
       loggedAtNoonUtc(today),
     );
     if (plan.inputs.length === 0) {
-      setSaveError(
-        "Every meal already has food today, so there's nothing to log.",
-      );
+      setSaveError("nothingToLog");
       return;
     }
     const deps = { storage, userId, idFactory: localIdFactory };
@@ -702,12 +709,15 @@ export function MealprintDayContainer({
       <MealprintLoggedPresenter
         loggedCount={logResult.rows.length - skipped.length}
         skippedNames={
-          skipped.length > 0 ? joinNames(skipped.map((r) => r.mealName)) : null
+          skipped.length > 0
+            ? joinNames(skipped.map((r) => displayDefaultName(r.mealName)))
+            : null
         }
+        skippedCount={skipped.length}
         rows={logResult.rows.map((r) => ({
           key: r.localId,
-          mealName: r.mealName,
-          detail: r.skipped ? "Skipped · already has food" : r.dish,
+          mealName: displayDefaultName(r.mealName),
+          detail: r.skipped ? t("fuel:mealprintDay.skippedDetail") : r.dish,
           kcal: r.skipped ? null : r.kcal,
           skipped: r.skipped,
         }))}
@@ -755,7 +765,9 @@ export function MealprintDayContainer({
             return;
           }
           void addToShopping(savedPlan).then(() =>
-            router.push("/(app)/fuel/plans-shopping" as Href),
+            leaveAfterSave(() =>
+              router.push("/(app)/fuel/plans-shopping" as Href),
+            ),
           );
         }}
         inShoppingList={inShopping}
@@ -791,7 +803,7 @@ export function MealprintDayContainer({
   if (step === "generating" || generate.stage === "generating") {
     return (
       <MealprintWorkingPresenter
-        body="Filling your meals to your target and preferences. This takes a few seconds."
+        body={t("fuel:mealprintDay.working")}
         onBack={onClose}
         onCancel={onClose}
       />
@@ -813,11 +825,11 @@ export function MealprintDayContainer({
     const totals = sumPlanDraftTotals(effective.meals);
     const blocked =
       swapId !== null
-        ? "Pick a replacement or keep the meal"
+        ? t("fuel:mealprintDay.blocked.swapOpen")
         : flaggedIds.size > 0
-          ? "Swap the flagged meal to continue"
+          ? t("fuel:mealprintDay.blocked.flagged")
           : effective.meals.length === 0
-            ? "Every meal was removed"
+            ? t("fuel:mealprintDay.blocked.empty")
             : null;
     const panelMeal = swapId
       ? effective.meals.find((m) => m.localId === swapId)?.meal
@@ -826,13 +838,13 @@ export function MealprintDayContainer({
       accept.failure === null
         ? null
         : accept.failure.code === "unresolvable_items"
-          ? "Some of this day's items are no longer available. Swap the flagged meal and try again."
+          ? t("fuel:mealprintDay.accept.unresolvable")
           : accept.failure.code === "avoidance_violation"
-            ? "Your preferences changed since this day was made. Start over to make a fresh one."
+            ? t("fuel:mealprintDay.accept.avoidance")
             : accept.failure.code === "portion_violation"
-              ? "One meal is too large for a realistic portion. Swap it or change its portion."
+              ? t("fuel:mealprintDay.accept.portion")
               : accept.failure.code === "active_plan_exists"
-                ? "You already have a Mealprint plan for today."
+                ? t("fuel:mealprintDay.accept.activePlan")
                 : accept.failure.message;
     return (
       <MealprintDayPresenter
@@ -845,14 +857,18 @@ export function MealprintDayContainer({
           const um = userMealForGeneratedMeal(meal, userMeals.meals);
           return {
             localId,
-            slot: meal.label ?? um?.name ?? meal.logSlot,
+            slot: displayDefaultName(
+              meal.label ??
+                um?.name ??
+                t(`fuel:mealprintDay.slotRaw.${meal.logSlot}`),
+            ),
             name: meal.name,
             ingredients: mealIngredients(meal),
             kcal: meal.kcal,
             macros: mealMacroGrams(meal),
             flagged: flaggedIds.has(localId),
             swapped: localId in swappedFrom,
-            portionLabel: `×${portion}`,
+            portionLabel: `×${plainNumber(portion)}`,
             canLess:
               base !== undefined &&
               canScalePlanMeal(base, portion - MEAL_PORTION_STEP),
@@ -887,13 +903,22 @@ export function MealprintDayContainer({
                   };
                 }),
                 loading: swap.stage === "swapping",
-                error: swapError,
+                error:
+                  swapError === null
+                    ? null
+                    : swapError === "full"
+                      ? t("fuel:mealprint.searchFull")
+                      : swapError === "noReplacement"
+                        ? t("fuel:mealprintDay.noReplacement")
+                        : planSwapFailure(swapError.status).message,
                 onSend: onSendFeedback,
                 onPick: onPickOption,
                 onMore: onMoreOptions,
                 moreDisabled: !online || swap.stage === "swapping",
                 onClose: closeSwap,
-                closeLabel: flaggedIds.has(swapId) ? "Close" : "Keep this meal",
+                closeLabel: flaggedIds.has(swapId)
+                  ? t("close")
+                  : t("fuel:mealprintDay.keepMeal"),
               }
         }
         onTapMeal={(localId) => {
@@ -912,15 +937,22 @@ export function MealprintDayContainer({
         blockedLabel={blocked}
         busy={saving || accept.accepting || !online}
         errorMessage={
-          saveError ??
+          (saveError === null
+            ? null
+            : saveError === "nothingToLog"
+              ? t("fuel:mealprintDay.nothingToLog")
+              : saveErrorMessage(saveError.status)) ??
           acceptMessage ??
-          (online ? null : "You're offline. Mealprint needs a connection.")
+          (online ? null : t("fuel:mealprintDay.offline"))
         }
         errorAction={
           accept.failure?.code === "active_plan_exists"
-            ? { label: "Replace it", onPress: () => void onReplaceTodaysPlan() }
+            ? {
+                label: t("fuel:mealprintDay.replaceIt"),
+                onPress: () => void onReplaceTodaysPlan(),
+              }
             : accept.failure?.code === "avoidance_violation"
-              ? { label: "Start over", onPress: backToHome }
+              ? { label: t("fuel:mealprintDay.startOver"), onPress: backToHome }
               : null
         }
         onLogAll={() => void onLogAll()}
