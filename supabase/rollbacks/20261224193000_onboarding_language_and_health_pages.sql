@@ -1,8 +1,12 @@
 -- Rolls back 20261224193000_onboarding_language_and_health_pages.sql.
 --
--- Deploy the server without the two pages first. Journeys stopped on an added
--- page move to the next page the old list has; the added names leave the
--- completed and skipped lists. Safe to run twice.
+-- Only once no released app sends the two pages. Until then, keep the server's
+-- wider list and `forApp`: a server without them hands an added page name to
+-- apps that have no such screen, and refuses their saves. While both pages are
+-- live, take them out of the app and leave the database as it is.
+--
+-- Journeys stopped on an added page move to the next page the old list has, and
+-- the added names leave the completed and skipped lists. Safe to run twice.
 
 UPDATE public.onboarding_states
 SET current_page = CASE current_page
