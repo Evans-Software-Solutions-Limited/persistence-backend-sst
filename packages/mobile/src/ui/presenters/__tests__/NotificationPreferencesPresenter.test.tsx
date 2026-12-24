@@ -25,7 +25,7 @@ describe("NotificationPreferencesPresenter", () => {
     );
     expect(getByText("Workouts")).toBeTruthy();
     expect(getByText("Goals")).toBeTruthy();
-    expect(getByText("Trainer & Physio")).toBeTruthy();
+    expect(getByText("Coach & Physio")).toBeTruthy();
     expect(getByText("Social")).toBeTruthy();
     expect(getByTestId("pref-row-workout_assigned")).toBeTruthy();
     expect(getByTestId("pref-row-friend_request")).toBeTruthy();

@@ -209,13 +209,13 @@
     "acceptedBody": "{{name}} accepted your invite"
   },
   "relationship": {
-    "aiTitle": "AI Personal Trainer",
-    "aiBody": "Your AI Personal Trainer is ready to help you reach your goals",
+    "aiTitle": "AI Coach",
+    "aiBody": "Your AI Coach is ready to help you reach your goals",
     "requestPhysio": "Physiotherapist Request",
     "requestTraining": "Training Request",
     "physiotherapist": "{{name}} wants to be your physiotherapist",
-    "personal_trainer": "{{name}} wants to be your personal trainer",
-    "trainer": "{{name}} wants to be your trainer",
+    "personal_trainer": "{{name}} wants to be your coach",
+    "trainer": "{{name}} wants to be your coach",
     "accepted": "Client Accepted",
     "acceptedBody": "{{name}} accepted your request"
   },

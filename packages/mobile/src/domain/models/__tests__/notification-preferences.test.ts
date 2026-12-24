@@ -34,7 +34,7 @@ describe("categoriesFor (who sees which notification toggles)", () => {
     expect(types).toEqual(
       expect.arrayContaining(["workout_assigned", "goal_milestone"]),
     );
-    expect(cats.map((c) => c.title)).not.toContain("Trainer & Physio");
+    expect(cats.map((c) => c.title)).not.toContain("Coach & Physio");
     expect(cats.every((c) => c.types.length > 0)).toBe(true);
   });
 

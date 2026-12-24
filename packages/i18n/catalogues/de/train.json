@@ -274,12 +274,10 @@
     "mapTrainNext": "Als Nächstes trainieren: {{muscles}}.",
     "mapRest": "Pause: {{muscles}} – Wochenpensum geschafft",
     "role": {
-      "physio": "Physiotherapeut",
-      "trainer": "Personal Trainer",
-      "coach": "Coach",
-      "other": "Trainer"
+      "physio": "Physiotherapeut"
     },
     "roleSince": "{{role}} · seit {{date}}",
+    "since": "Seit {{date}}",
     "record": "Bestleistung",
     "duration": "{{hours}}:{{minutes}} h",
     "shortWeek": "Wochenpensum noch offen",
@@ -640,7 +638,7 @@
       "untitled": "Unbenanntes Workout",
       "start": "Workout starten",
       "assignedPhysio": "Zugewiesen von: Physio",
-      "assignedPt": "Zugewiesen von: PT",
+      "assignedPt": "Zugewiesen von: Coach",
       "unknown": "Unbekannt",
       "edit": "Bearbeiten",
       "exercises_one": "{{count}} Übung",

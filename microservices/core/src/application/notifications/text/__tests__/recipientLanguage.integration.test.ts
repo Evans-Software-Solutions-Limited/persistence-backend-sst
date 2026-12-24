@@ -305,13 +305,15 @@ describe("the notifications the database writes itself", () => {
       "pt_request",
       "Training Request",
       "Ellie Hart wants to be your personal trainer",
+      "Ellie Hart wants to be your coach",
       "Trainingsanfrage",
-      "Ellie Hart möchte dich im Personal Training betreuen",
+      "Ellie Hart möchte dich als Coach betreuen",
     ],
     [
       "physiotherapist",
       "physio_request",
       "Physiotherapist Request",
+      "Ellie Hart wants to be your physiotherapist",
       "Ellie Hart wants to be your physiotherapist",
       "Physiotherapie-Anfrage",
       "Ellie Hart möchte dich physiotherapeutisch betreuen",
@@ -321,12 +323,13 @@ describe("the notifications the database writes itself", () => {
       "pt_request",
       "Training Request",
       "Ellie Hart wants to be your trainer",
+      "Ellie Hart wants to be your coach",
       "Trainingsanfrage",
-      "Ellie Hart möchte dich trainieren",
+      "Ellie Hart möchte dich als Coach betreuen",
     ],
   ] as const)(
-    "a request from a %s: the same row as before, shown in German",
-    async (coachRole, type, title, message, german, germanMessage) => {
+    "a request from a %s: the same row as before, shown in the reader's words",
+    async (coachRole, type, title, message, english, german, germanMessage) => {
       await role(coachRole);
       const { id } = await relate({});
       const rows = await rowsOf(greta);
@@ -347,17 +350,13 @@ describe("the notifications the database writes itself", () => {
           relationship_id: id,
         },
       });
-      // The template writes exactly the English the database did.
-      expect(
-        renderNotification(
-          "coachRequest",
-          rows[0].templateParams as never,
-          "en",
-        ),
-      ).toEqual({ title, message });
       expect(await shown(greta)).toEqual([
         { title: german, message: germanMessage },
       ]);
+      // In English it says "coach" (PER-242), whatever the database wrote.
+      await relate({ clientId: emma });
+      expect((await rowsOf(emma))[0]).toMatchObject({ title, message });
+      expect(await shown(emma)).toEqual([{ title, message: english }]);
       expect(await rowsOf(englishCoach)).toHaveLength(0);
     },
   );
@@ -373,7 +372,7 @@ describe("the notifications the database writes itself", () => {
       templateKey: "aiTrainerReady",
       templateParams: {},
     });
-    expect((await shown(greta))[0].title).toBe("KI-Personal-Trainer");
+    expect((await shown(greta))[0].title).toBe("KI-Coach");
   });
 
   it.each([

@@ -793,13 +793,10 @@ const EXAMPLES: { [K in NotificationTemplate]: Example<K>[] } = {
   aiTrainerReady: [
     [
       {},
+      ["AI Coach", "Your AI Coach is ready to help you reach your goals"],
       [
-        "AI Personal Trainer",
-        "Your AI Personal Trainer is ready to help you reach your goals",
-      ],
-      [
-        "KI-Personal-Trainer",
-        "Dein KI-Personal-Trainer ist bereit und hilft dir, deine Ziele zu erreichen",
+        "KI-Coach",
+        "Dein KI-Coach ist bereit und hilft dir, deine Ziele zu erreichen",
       ],
     ],
   ],
@@ -814,13 +811,13 @@ const EXAMPLES: { [K in NotificationTemplate]: Example<K>[] } = {
     ],
     [
       { coach: "Ellie", role: "personal_trainer" },
-      ["Training Request", "Ellie wants to be your personal trainer"],
-      ["Trainingsanfrage", "Ellie möchte dich im Personal Training betreuen"],
+      ["Training Request", "Ellie wants to be your coach"],
+      ["Trainingsanfrage", "Ellie möchte dich als Coach betreuen"],
     ],
     [
       { coach: "Ellie", role: "user" },
-      ["Training Request", "Ellie wants to be your trainer"],
-      ["Trainingsanfrage", "Ellie möchte dich trainieren"],
+      ["Training Request", "Ellie wants to be your coach"],
+      ["Trainingsanfrage", "Ellie möchte dich als Coach betreuen"],
     ],
     [{ coach: null, role: null }, ["Training Request"], ["Trainingsanfrage"]],
   ],

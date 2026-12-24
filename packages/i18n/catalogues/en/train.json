@@ -274,12 +274,10 @@
     "mapTrainNext": "Train next: {{muscles}}.",
     "mapRest": "Rest: {{muscles}} have had their week",
     "role": {
-      "physio": "Physiotherapist",
-      "trainer": "Personal Trainer",
-      "coach": "Coach",
-      "other": "Trainer"
+      "physio": "Physiotherapist"
     },
     "roleSince": "{{role}} · since {{date}}",
+    "since": "Since {{date}}",
     "record": "record",
     "duration": "{{hours}}h {{minutes}}m",
     "shortWeek": "Short of their week",
@@ -640,7 +638,7 @@
       "untitled": "Untitled workout",
       "start": "Start workout",
       "assignedPhysio": "Assigned by: Physio",
-      "assignedPt": "Assigned by: PT",
+      "assignedPt": "Assigned by: Coach",
       "unknown": "Unknown",
       "edit": "Edit",
       "exercises_one": "{{count}} exercises",
