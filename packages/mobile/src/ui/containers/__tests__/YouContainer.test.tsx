@@ -833,7 +833,7 @@ describe("coachSubtitle", () => {
     ],
     ["physiotherapist", null, "Physiotherapist"],
     ["admin", "not a date", "Coach"],
-    [null, null, "Trainer"],
+    [null, null, "Coach"],
   ])("%p, %p → %p", (role, since, out) => {
     expect(coachSubtitle(role, since)).toBe(out);
   });

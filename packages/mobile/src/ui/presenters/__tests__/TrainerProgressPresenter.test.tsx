@@ -127,7 +127,7 @@ describe("TrainerProgressPresenter in German (PER-246)", () => {
     for (const [role, german] of [
       ["physiotherapist", "Physiotherapeut"],
       ["admin", "Coach"],
-      [null, "Trainer"],
+      [null, "Coach"],
     ] as const) {
       const v = render({ trainer: { name: "Jo", role, since: "?" } });
       expect(v.getByText(german)).toBeTruthy();

@@ -188,7 +188,7 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
             return {
               code: "invalid_code",
               message:
-                "Invalid or expired invite code. Ask your trainer for a new one.",
+                "Invalid or expired invite code. Ask your coach for a new one.",
             };
           }
 
@@ -227,7 +227,7 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
             ctx.set.status = 409;
             return {
               code: "exists",
-              message: "You already have a relationship with this trainer",
+              message: "You already have a relationship with this coach",
             };
           }
 
@@ -263,7 +263,7 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
             .from(profiles)
             .where(eq(profiles.id, trainerId))
             .limit(1);
-          const trainerName = trainerRows[0]?.fullName ?? "Your trainer";
+          const trainerName = trainerRows[0]?.fullName ?? "Your coach";
           const trainerRole = trainerRows[0]?.role ?? null;
 
           // Atomically claim the code BEFORE creating the relationship. The

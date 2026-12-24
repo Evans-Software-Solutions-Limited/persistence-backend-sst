@@ -277,7 +277,7 @@
       "physio": "Physiotherapeut",
       "trainer": "Personal Trainer",
       "coach": "Coach",
-      "other": "Trainer"
+      "other": "Coach"
     },
     "roleSince": "{{role}} · seit {{date}}",
     "record": "Bestleistung",
@@ -642,7 +642,7 @@
       "untitled": "Unbenanntes Workout",
       "start": "Workout starten",
       "assignedPhysio": "Zugewiesen von: Physio",
-      "assignedPt": "Zugewiesen von: PT",
+      "assignedPt": "Zugewiesen von: Coach",
       "unknown": "Unbekannt",
       "edit": "Bearbeiten",
       "exercises_one": "{{count}} Übung",

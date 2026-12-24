@@ -214,7 +214,7 @@ describe("SubscriptionSelectionPresenter — render states", () => {
       />,
     );
     expect(
-      screen.getByText(/No trainer subscription tiers available/),
+      screen.getByText(/No coach subscription tiers available/),
     ).toBeTruthy();
   });
 

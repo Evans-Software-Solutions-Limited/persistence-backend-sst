@@ -52,8 +52,8 @@ describe("roleLabel", () => {
     expect(roleLabel("physiotherapist")).toBe("Physiotherapist");
     expect(roleLabel("personal_trainer")).toBe("Personal Trainer");
     expect(roleLabel("admin")).toBe("Coach");
-    expect(roleLabel(null)).toBe("Trainer");
-    expect(roleLabel("something")).toBe("Trainer");
+    expect(roleLabel(null)).toBe("Coach");
+    expect(roleLabel("something")).toBe("Coach");
   });
 });
 

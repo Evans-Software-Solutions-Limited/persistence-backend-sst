@@ -36,7 +36,7 @@
     "other": "This was updated on another device"
   },
   "account_deleted": "Your account is scheduled for deletion. Restore it to continue coaching.",
-  "not_a_trainer": "Coach actions require a trainer role",
+  "not_a_trainer": "Coach actions require a coach account",
   "not_your_client": {
     "endCoaching": "Only this client's coach can end coaching with them.",
     "programmes": "You can only assign programmes to your active clients",
@@ -46,9 +46,9 @@
   },
   "coach_client_limit_reached": "This coach's client list is full.",
   "code_already_used": "This invite code has already been used.",
-  "invalid_code": "Invalid or expired invite code. Ask your trainer for a new one.",
+  "invalid_code": "Invalid or expired invite code. Ask your coach for a new one.",
   "consent_required": "Explicit consent to share your data with this coach is required to connect.",
-  "exists": "You already have a relationship with this trainer",
+  "exists": "You already have a relationship with this coach",
   "self_invite": "You cannot join yourself as a client",
   "declaration_required": "Confirm the coach declaration before inviting a client",
   "declaration_version_mismatch": "The declaration has changed. Read the new version.",

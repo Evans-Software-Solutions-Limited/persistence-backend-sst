@@ -277,7 +277,7 @@
       "physio": "Physiotherapist",
       "trainer": "Personal Trainer",
       "coach": "Coach",
-      "other": "Trainer"
+      "other": "Coach"
     },
     "roleSince": "{{role}} · since {{date}}",
     "record": "record",
@@ -642,7 +642,7 @@
       "untitled": "Untitled workout",
       "start": "Start workout",
       "assignedPhysio": "Assigned by: Physio",
-      "assignedPt": "Assigned by: PT",
+      "assignedPt": "Assigned by: Coach",
       "unknown": "Unknown",
       "edit": "Edit",
       "exercises_one": "{{count}} exercises",

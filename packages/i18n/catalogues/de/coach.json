@@ -584,7 +584,7 @@
     "physio": "Physiotherapeut",
     "personal": "Personal Trainer",
     "coach": "Coach",
-    "trainer": "Trainer",
+    "trainer": "Coach",
     "since": "{{role}} · seit {{month}} {{year}}",
     "haveCode": "Du hast einen Coach-Code?",
     "enterHint": "Gib ihn ein (oder scanne den QR-Code), um gemeinsam zu trainieren.",

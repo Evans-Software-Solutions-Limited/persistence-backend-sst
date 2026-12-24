@@ -28,6 +28,39 @@ describe.each(OTHER_LANGUAGES)("the shipped catalogues: %s", (language) => {
   });
 });
 
+/**
+ * Coaches are "coach" everywhere (PER-242). These may still say "trainer":
+ * a job title next to physiotherapist, gym equipment, the public marketing
+ * pages, and texts the database writes itself.
+ */
+const SAYS_TRAINER = new Set([
+  "account:page.role.trainer",
+  "account:page.areYouTrainer",
+  "train:you.role.trainer",
+  "coach:trainer.personal",
+  "reference:equipment.elliptical",
+  "reference:equipment.trx_suspension_trainer",
+  "marketing:home.coach.kicker",
+  "notifications:relationship.aiTitle",
+  "notifications:relationship.aiBody",
+  "notifications:relationship.personal_trainer",
+  "notifications:relationship.trainer",
+  // The coach mode card is being reworded with the profile menu.
+  "account:mode.trainer",
+]);
+
+it.each(["en", ...OTHER_LANGUAGES] as const)(
+  "calls a coach a coach: %s",
+  (language) => {
+    const found = NAMESPACES.flatMap((namespace) =>
+      flatten(catalogues[language][namespace])
+        .filter(([, text]) => /trainer/i.test(text))
+        .map(([key]) => `${namespace}:${key}`),
+    );
+    expect(found.filter((key) => !SAYS_TRAINER.has(key))).toEqual([]);
+  },
+);
+
 describe("catalogueProblems", () => {
   it("passes a complete translation, whatever the placeholder order", () => {
     expect(
