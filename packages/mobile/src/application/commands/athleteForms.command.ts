@@ -153,13 +153,9 @@ export function saveFormDraftCommand(
  * (retries used up, refused for good). Returns false, dropping nothing,
  * while a live row still exists.
  */
-function discardDeadRows(
-  storage: StoragePort,
-  entityId: string,
-  entityType: string = FORM_RESPONSE_ENTITY,
-): boolean {
+function discardDeadRows(storage: StoragePort, entityId: string): boolean {
   const rows = storage
-    .getQueuedEntriesForEntity(entityType, entityId)
+    .getQueuedEntriesForEntity(FORM_RESPONSE_ENTITY, entityId)
     .filter((e) => e.status !== "completed");
   if (rows.some(isAutoResolvableSyncEntry)) return false;
   if (rows.length > 0) storage.discardEntries(rows.map((e) => e.id));
@@ -295,13 +291,23 @@ export function dismissFormCommand(
     introSeen: true,
     dismissed: { sentAt: form.sentAt, synced: false },
   });
-  // Already on its way: once is enough.
-  if (discardDeadRows(storage, entityId, FORM_DISMISSAL_ENTITY)) {
+  // One already on its way for this send is enough. One for an earlier send
+  // goes: the server would refuse it.
+  const rows = storage.getQueuedEntriesForEntity(
+    FORM_DISMISSAL_ENTITY,
+    entityId,
+  );
+  const same = rows.find(
+    (e) => isAutoResolvableSyncEntry(e) && dismissedSend(e) === form.sentAt,
+  );
+  const old = rows.filter((e) => e !== same && e.status !== "in_flight");
+  if (old.length > 0) storage.discardEntries(old.map((e) => e.id));
+  if (!same) {
     storage.enqueueMutation({
       entityType: FORM_DISMISSAL_ENTITY,
       entityId,
       operation: "update",
-      payload: {},
+      payload: { sentAt: form.sentAt },
       endpoint: formDismissalEndpoint(form.requestId),
       method: "POST",
     });
@@ -506,6 +512,9 @@ export function applyFormResponseRefusal(
   return false;
 }
 
+/** The send a queued dismissal is for. */
+const dismissedSend = (entry: SyncQueueEntry) => parse(entry.payload)?.sentAt;
+
 /** A queued dismissal reached the server. */
 export function applyFormDismissalSynced(
   storage: StoragePort,
@@ -517,7 +526,9 @@ export function applyFormDismissalSynced(
   const local = storage
     .getLocalFormStates(id.userId)
     .find((l) => l.requestId === id.requestId);
-  if (!local?.dismissed) return;
+  if (!local?.dismissed || local.dismissed.sentAt !== dismissedSend(entry)) {
+    return;
+  }
   storage.saveLocalFormState(id.userId, {
     ...local,
     dismissed: { ...local.dismissed, synced: true },
@@ -529,8 +540,8 @@ export function applyFormDismissalSynced(
  * A queued dismissal the server refused for good. Returns true when it was
  * handled here (the queue row is resolved, never retried):
  *
- * - 409 `request_not_overdue`: answered on another phone, or the coach sent
- *   it again. This phone stops hiding it.
+ * - 409 `request_not_overdue` (answered on another phone) or
+ *   `request_sent_again` (by the coach): this phone stops hiding it.
  * - 404 `request_not_found`: it's gone, so there's nothing left to hide.
  */
 export function applyFormDismissalRefusal(
@@ -543,16 +554,19 @@ export function applyFormDismissalRefusal(
   const id = ids(entry);
   const code = parse(bodyText)?.code;
   if (!id) return false;
-  // Only the dismissal goes: a draft or a send saved since is kept.
+  // Only this dismissal goes: a draft, a send or a newer dismissal is kept.
   const forget = () => {
     const local = storage
       .getLocalFormStates(id.userId)
       .find((l) => l.requestId === id.requestId);
-    if (local?.dismissed) {
+    if (local?.dismissed && local.dismissed.sentAt === dismissedSend(entry)) {
       storage.removeLocalFormState(id.userId, id.requestId);
     }
   };
-  if (status === 409 && code === "request_not_overdue") {
+  if (
+    status === 409 &&
+    (code === "request_not_overdue" || code === "request_sent_again")
+  ) {
     forget();
     return true;
   }

@@ -55,6 +55,12 @@ import {
  * forms or responses for a shared athlete.
  */
 
+const DISMISS_REFUSED = {
+  request_not_found: "Form request not found",
+  request_not_overdue: "Only an overdue or missed check-in can be dismissed",
+  request_sent_again: "Your coach has sent this check-in again",
+} as const;
+
 const authed = () =>
   new Elysia()
     .derive(async ({ headers }) => ({
@@ -729,7 +735,11 @@ export const athleteFormRequestsHandler = authed()
   .post(
     "/users/me/form-requests/:id/dismiss",
     async (ctx) => {
-      const result = await dismissRequest(getUser(ctx).sub, ctx.params.id);
+      const result = await dismissRequest(
+        getUser(ctx).sub,
+        ctx.params.id,
+        new Date(ctx.body.sentAt),
+      );
       if ("ok" in result) {
         return {
           data: { id: ctx.params.id, dismissedAt: result.dismissedAt },
@@ -738,13 +748,14 @@ export const athleteFormRequestsHandler = authed()
       ctx.set.status = result.status;
       return {
         code: result.code,
-        message:
-          result.code === "request_not_found"
-            ? "Form request not found"
-            : "Only an overdue or missed check-in can be dismissed",
+        message: DISMISS_REFUSED[result.code],
       };
     },
-    { params: t.Object({ id: uuid }) },
+    {
+      params: t.Object({ id: uuid }),
+      // The `sentAt` of the send they dismissed, as the list gave it.
+      body: t.Object({ sentAt: t.String({ format: "date-time" }) }),
+    },
   );
 
 /** One sub-app, so the parent adds a single `.use()` (TS2589). */

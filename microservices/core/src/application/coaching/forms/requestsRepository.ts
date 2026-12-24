@@ -472,7 +472,7 @@ export async function submitResponse(
 export type DismissResult =
   | { ok: true; dismissedAt: string }
   | { status: 404; code: "request_not_found" }
-  | { status: 409; code: "request_not_overdue" };
+  | { status: 409; code: "request_not_overdue" | "request_sent_again" };
 
 /**
  * `POST /users/me/form-requests/:id/dismiss` (PER-247): the athlete takes an
@@ -480,10 +480,14 @@ export type DismissResult =
  * adherence and everything the coach sees stay as they were. Repeating it
  * keeps the first time. `updated_at` moves, so the changes-since read tells
  * their other phones.
+ *
+ * `sentAt` is the send they dismissed. A coach sending it again reuses the
+ * row, and a dismissal that waited offline must not hide the new send.
  */
 export async function dismissRequest(
   clientId: string,
   requestId: string,
+  sentAt: Date,
   now = new Date(),
 ): Promise<DismissResult> {
   return getDb().transaction(async (tx) => {
@@ -500,6 +504,11 @@ export async function dismissRequest(
       // Waits for an answer being saved, which would make it completed.
       .for("update");
     if (!request) return { status: 404, code: "request_not_found" };
+    // Both are whole milliseconds, as the list gives them; the column keeps
+    // microseconds, so this can't be a comparison in SQL.
+    if (request.sentAt.getTime() !== sentAt.getTime()) {
+      return { status: 409, code: "request_sent_again" };
+    }
     if (effectiveStatus(request, now) !== "missed") {
       return { status: 409, code: "request_not_overdue" };
     }

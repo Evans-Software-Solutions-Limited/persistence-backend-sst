@@ -1023,6 +1023,8 @@ describe("dismissing an overdue form (PER-247)", () => {
     expect(server.calls.at(-1)!.url).toBe(
       `${BASE}/users/me/form-requests/req-1/dismiss`,
     );
+    // Which send it was for, kept while it waited.
+    expect(server.calls.at(-1)!.body).toEqual({ sentAt: form.sentAt });
     expect(queued()).toEqual([]);
     expect(local("req-1")?.dismissed?.synced).toBe(true);
     expect(showing()).toEqual(["req-2"]);
@@ -1110,6 +1112,43 @@ describe("dismissing an overdue form (PER-247)", () => {
     expect(dismiss()).toBe(true);
     expect(showing()).toEqual(["req-2"]);
     expect(queued().map((e) => e.id)).not.toContain(row!.id);
+  });
+
+  it("the old send's dismissal is refused after a new send (409): the new one shows", async () => {
+    server.offline = true;
+    dismiss();
+    await drain();
+    const again = request("req-1", { sentAt: "2026-11-30T09:00:00Z" });
+    storage.cacheFormRequests(USER, { requests: [again], asOf: "b" });
+    server.offline = false;
+    server.dismissal = { status: 409, code: "request_sent_again" };
+    await drain();
+    expect(server.calls.at(-1)!.body).toEqual({ sentAt: form.sentAt });
+    expect(queued()).toEqual([]);
+    expect(storage.getFailedExhaustedEntries()).toEqual([]);
+    expect(local("req-1")).toBeUndefined();
+    expect(showing()).toEqual(["req-1"]);
+  });
+
+  it("dismissing the new send too replaces the old one's queue row, and its late reply changes nothing", () => {
+    dismiss();
+    const [old] = queued();
+    const newer = { ...form, sentAt: "2026-11-30T09:00:00Z" };
+    dismissFormCommand(deps(), newer);
+    expect(queued().map((e) => JSON.parse(e.payload))).toEqual([
+      { sentAt: newer.sentAt },
+    ]);
+    applyFormDismissalSynced(storage, old!, NOW);
+    applyFormDismissalRefusal(
+      storage,
+      old!,
+      409,
+      '{"code":"request_sent_again"}',
+    );
+    expect(local("req-1")?.dismissed).toEqual({
+      sentAt: newer.sentAt,
+      synced: false,
+    });
   });
 
   it("a new send of the same form shows, and its draft isn't tied to the old dismissal", () => {

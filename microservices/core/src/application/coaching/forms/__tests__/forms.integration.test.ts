@@ -3718,8 +3718,12 @@ describe("check-in facts line follows each area (PER-200, K1a)", () => {
 });
 
 describe("dismissing an overdue or missed form (PER-247)", () => {
-  const dismiss = (athlete: string | null, id: string) =>
-    http("POST", `/users/me/form-requests/${id}/dismiss`, athlete);
+  /** Dismisses the send the row holds now, unless told another. */
+  const dismiss = async (athlete: string | null, id: string, sentAt?: string) =>
+    http("POST", `/users/me/form-requests/${id}/dismiss`, athlete, {
+      sentAt: sentAt ?? (await row(id))?.sentAt.toISOString() ?? LONG_AGO,
+    });
+  const LONG_AGO = "2026-01-01T00:00:00.000Z";
   const history = async (athlete: string) =>
     (await http("GET", "/users/me/form-history", athlete)).json.data.items;
   const row = async (id: string) =>
@@ -3909,6 +3913,67 @@ describe("dismissing an overdue or missed form (PER-247)", () => {
       expect(res.status).toBe(200);
     }
     expect(ids(await pending(ATHLETE_C))).toEqual([c.id]);
+  });
+
+  it("a dismissal that waited offline can't hide a new send of the same form", async () => {
+    const { form, c } = await send(1);
+    const [seen] = (await pending(ATHLETE_C)).json.data.requests;
+    // Offline, the athlete dismisses `seen`. Meanwhile the coach takes them
+    // off the form and adds them back, which sends it again in the same row.
+    for (const status of ["excluded", "active"]) {
+      await http(
+        "PUT",
+        `/trainers/me/clients/${ATHLETE_C}/forms/${form.id}/setup`,
+        COACH_A,
+        { status },
+      );
+    }
+    // The new send goes overdue too before the phone is back online.
+    await db
+      .update(schema.coachFormRequests)
+      .set({ dueAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.coachFormRequests.id, c.id));
+    const [again] = (await pending(ATHLETE_C)).json.data.requests;
+    expect(again.id).toBe(seen.id);
+    expect(again.sentAt).not.toBe(seen.sentAt);
+
+    const old = await dismiss(ATHLETE_C, c.id, seen.sentAt);
+    expect([old.status, old.json.code]).toEqual([409, "request_sent_again"]);
+    expect(ids(await pending(ATHLETE_C))).toEqual([c.id]);
+
+    // The new send can be dismissed itself, twice; the old one still can't.
+    expect((await dismiss(ATHLETE_C, c.id, again.sentAt)).status).toBe(200);
+    expect((await dismiss(ATHLETE_C, c.id, again.sentAt)).status).toBe(200);
+    expect((await dismiss(ATHLETE_C, c.id, seen.sentAt)).status).toBe(409);
+    expect(ids(await pending(ATHLETE_C))).toEqual([]);
+  });
+
+  it("matches the sentAt the list gave, though the column keeps microseconds", async () => {
+    const { c } = await send(1);
+    await pg.exec(
+      "update coach_form_requests set sent_at = date_trunc('milliseconds', sent_at) + interval '789 microseconds'",
+    );
+    const { rows } = await pg.query<{ micros: number }>(
+      "select (extract(microseconds from sent_at)::bigint % 1000)::int as micros from coach_form_requests limit 1",
+    );
+    expect(rows[0]!.micros).toBe(789);
+    const [listed] = (await pending(ATHLETE_C)).json.data.requests;
+    expect((await dismiss(ATHLETE_C, c.id, listed.sentAt)).status).toBe(200);
+    expect(ids(await pending(ATHLETE_C))).toEqual([]);
+  });
+
+  it("needs a valid sentAt", async () => {
+    const { c } = await send(1);
+    for (const body of [undefined, {}, { sentAt: null }, { sentAt: "soon" }]) {
+      const res = await http(
+        "POST",
+        `/users/me/form-requests/${c.id}/dismiss`,
+        ATHLETE_C,
+        body,
+      );
+      expect([400, 422]).toContain(res.status);
+    }
+    expect((await row(c.id)).athleteDismissedAt).toBeNull();
   });
 
   it("the migration runs twice, rolls back and runs again", async () => {
