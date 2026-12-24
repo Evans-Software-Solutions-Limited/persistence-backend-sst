@@ -812,16 +812,16 @@ describe("CoachTabContainer — done and missed (PER-154, C10p/C10r)", () => {
         coach: { id: "t-rel-ellie", name: "Ellie Hart" },
         trigger: "weekly",
         periodKey: "2026-W47",
-        sentAt: day(3),
-        dueAt: day(2),
+        sentAt: day(0),
+        dueAt: day(0),
         status: "completed",
         replaced: false,
         response: {
           id: "resp-1",
-          submittedAt: day(3),
+          submittedAt: day(0),
           late: false,
           answers: {},
-          reviewedAt: day(2),
+          reviewedAt: day(0),
           replyText: "Great week.",
           version: { id: "v", version: 1, questions: [] },
         },
@@ -833,8 +833,8 @@ describe("CoachTabContainer — done and missed (PER-154, C10p/C10r)", () => {
         coach: { id: "t-rel-ellie", name: "Ellie Hart" },
         trigger: "weekly",
         periodKey: "2026-W45",
-        sentAt: day(20),
-        dueAt: day(19),
+        sentAt: day(1),
+        dueAt: day(0),
         status: "missed",
         replaced: true,
         response: null,
@@ -865,6 +865,25 @@ describe("CoachTabContainer — done and missed (PER-154, C10p/C10r)", () => {
       params: { id: "done-1" },
     });
     expect(utils.storage.getCachedFormHistory("athlete-1")).toEqual(HISTORY);
+  });
+
+  it("Past check-ins opens this coach's older answers (PER-247)", async () => {
+    const old = {
+      ...HISTORY.items[0]!,
+      requestId: "old-1",
+      response: { ...HISTORY.items[0]!.response!, submittedAt: day(20) },
+    };
+    const utils = setup({
+      server: [ELLIE],
+      history: { ...HISTORY, items: [...HISTORY.items, old] },
+    });
+    await act(async () => {});
+    expect(utils.queryByTestId("coach-form-open-old-1")).toBeNull();
+    fireEvent.press(utils.getByText("Past check-ins"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(app)/forms/past",
+      params: { coachId: "t-rel-ellie" },
+    });
   });
 
   it("offline: shows the cached history", async () => {

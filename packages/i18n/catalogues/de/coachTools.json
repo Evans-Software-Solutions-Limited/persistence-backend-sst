@@ -162,7 +162,10 @@
     "toFill": "{{number}} auszufüllen",
     "fill": "Ausfüllen",
     "fillTitle": "{{title}} ausfüllen",
-    "waiting": "Wartet"
+    "waiting": "Wartet",
+    "past": "Frühere Check-ins",
+    "dismiss": "Ausblenden",
+    "dismissTitle": "{{title}} ausblenden"
   },
   "question": {
     "type": {

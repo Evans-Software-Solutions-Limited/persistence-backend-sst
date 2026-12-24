@@ -98,6 +98,28 @@ describe("useAthleteForms", () => {
     expect(processSyncQueue).toHaveBeenCalled();
   });
 
+  it("PER-247: a dismissed form leaves the list at once and is sent", async () => {
+    const { storage, wrapper } = setup();
+    const forms = renderHook(() => useAthleteForms(), { wrapper });
+    const actions = renderHook(() => useAthleteFormActions(), { wrapper });
+    await act(async () => {});
+    (processSyncQueue as jest.Mock).mockClear();
+    const form = {
+      requestId: REQUEST.id,
+      title: REQUEST.title,
+      coachId: REQUEST.coach.id,
+      trigger: REQUEST.trigger,
+      sentAt: REQUEST.sentAt,
+    };
+    await act(async () => actions.result.current.dismiss(form));
+    expect(forms.result.current.requests).toEqual([]);
+    expect(processSyncQueue).toHaveBeenCalledTimes(1);
+    // A refresh the server answered before it heard doesn't bring it back.
+    await act(async () => void (await forms.result.current.refresh()));
+    expect(storage.getCachedFormRequests(USER)?.requests).toHaveLength(1);
+    expect(forms.result.current.requests).toEqual([]);
+  });
+
   it("a failed drain is logged, not thrown", async () => {
     (processSyncQueue as jest.Mock).mockRejectedValueOnce(new Error("boom"));
     const spy = jest.spyOn(console, "error").mockImplementation(() => {});
@@ -122,6 +144,13 @@ describe("useAthleteForms", () => {
     actions.result.current.saveDraft(REQUEST, {}, 0);
     actions.result.current.markIntroSeen([REQUEST]);
     actions.result.current.queueSend(REQUEST, {}, {});
+    actions.result.current.dismiss({
+      requestId: "req-1",
+      title: "",
+      coachId: "ellie",
+      trigger: "weekly",
+      sentAt: "",
+    });
     const sent = await actions.result.current.sendNow(
       REQUEST,
       {},

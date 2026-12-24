@@ -36,6 +36,8 @@ describe("CoachFormsSection (C10p / C10r)", () => {
           },
         ]}
         done={[]}
+        hasPast={false}
+        onOpenPastList={() => {}}
         offlineNote={null}
         onOpen={onOpen}
         onOpenPast={() => {}}
@@ -76,6 +78,8 @@ describe("CoachFormsSection (C10p / C10r)", () => {
             closed: true,
           }),
         ]}
+        hasPast={false}
+        onOpenPastList={() => {}}
         offlineNote="You’re offline."
         onOpen={() => {}}
         onOpenPast={() => {}}
@@ -115,6 +119,8 @@ describe("CoachFormsSection (C10p / C10r)", () => {
             paused: true,
           }),
         ]}
+        hasPast={false}
+        onOpenPastList={() => {}}
         offlineNote={null}
         onOpen={() => {}}
         onOpenPast={onOpenPast}
@@ -135,6 +141,8 @@ describe("CoachFormsSection (C10p / C10r)", () => {
         <CoachFormsSection
           toFill={[]}
           done={[]}
+          hasPast={false}
+          onOpenPastList={() => {}}
           offlineNote={offlineNote}
           onOpen={() => {}}
           onOpenPast={() => {}}
@@ -144,5 +152,25 @@ describe("CoachFormsSection (C10p / C10r)", () => {
     const offline = show("You’re offline.");
     expect(offline.getByText("You’re offline.")).toBeTruthy();
     expect(offline.queryByText(/^Check-ins/)).toBeNull();
+  });
+
+  it("Past check-ins is the last row, there on its own too (PER-247)", () => {
+    const onOpenPastList = jest.fn();
+    const section = (hasPast: boolean) => (
+      <CoachFormsSection
+        toFill={[]}
+        done={[]}
+        hasPast={hasPast}
+        offlineNote={null}
+        onOpen={() => {}}
+        onOpenPast={() => {}}
+        onOpenPastList={onOpenPastList}
+      />
+    );
+    const utils = renderWithTheme(section(true));
+    fireEvent.press(utils.getByText("Past check-ins"));
+    expect(onOpenPastList).toHaveBeenCalledTimes(1);
+    utils.rerender(section(false));
+    expect(utils.queryByTestId("coach-forms")).toBeNull();
   });
 });

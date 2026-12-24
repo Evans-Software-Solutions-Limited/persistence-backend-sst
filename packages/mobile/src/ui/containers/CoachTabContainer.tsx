@@ -282,6 +282,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
           <CoachFormsSection
             toFill={view.toFill}
             done={view.done}
+            hasPast={view.hasPast}
             offlineNote={
               !online &&
               (view.toFill.length > 0 || view.waitingTitles.length > 0)
@@ -298,6 +299,12 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
               router.push({
                 pathname: "/(app)/forms/past/[id]",
                 params: { id: requestId },
+              } as never)
+            }
+            onOpenPastList={() =>
+              router.push({
+                pathname: "/(app)/forms/past",
+                params: { coachId: selected?.trainerId },
               } as never)
             }
           />

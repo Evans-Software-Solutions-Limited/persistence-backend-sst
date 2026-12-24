@@ -9,8 +9,13 @@ import {
   FORM_REQUESTS_TABLES,
   SYNC_QUEUE_TABLES,
 } from "@/adapters/storage/tables";
-import { withLiveQueue } from "@/domain/services/athleteForms.service";
 import {
+  notDismissed,
+  withLiveQueue,
+} from "@/domain/services/athleteForms.service";
+import {
+  dismissFormCommand,
+  liveFormDismissalIds,
   liveFormResponseIds,
   markJoinIntroSeenCommand,
   pruneFormLocals,
@@ -27,6 +32,7 @@ import type {
   AnswerValue,
   AthleteFormRequest,
   AthleteFormRequests,
+  DismissibleForm,
   LocalFormState,
 } from "@/domain/models/athleteForms";
 import { useAdapters } from "./useAdapters";
@@ -53,7 +59,7 @@ export function notifyFormLocalsChanged(): void {
 }
 
 export type AthleteFormsState = CachedResourceState<AthleteFormRequests> & {
-  /** Due forms in Coach-tab order; [] until read. */
+  /** Due forms in Coach-tab order, without dismissed ones; [] until read. */
   requests: AthleteFormRequest[];
   locals: LocalFormState[];
 };
@@ -84,6 +90,7 @@ export function useAthleteForms(opts?: {
         ? withLiveQueue(
             storage.getLocalFormStates(userId),
             liveFormResponseIds(storage, userId),
+            liveFormDismissalIds(storage, userId),
           )
         : [],
     [storage, userId],
@@ -105,11 +112,10 @@ export function useAthleteForms(opts?: {
     };
   }, [storage, read]);
 
-  return {
-    ...res,
-    requests: res.data?.requests ?? NO_REQUESTS,
-    locals,
-  };
+  const all = res.data?.requests ?? NO_REQUESTS;
+  const requests = useMemo(() => notDismissed(all, locals), [all, locals]);
+
+  return { ...res, requests, locals };
 }
 
 const FORM_PHOTO_MAX_EDGE = 1600;
@@ -135,6 +141,8 @@ export type AthleteFormActions = {
     prefilled?: Record<string, string>,
   ) => void;
   markIntroSeen: (requests: readonly AthleteFormRequest[]) => void;
+  /** PER-247: take an overdue or missed form off the athlete's lists. */
+  dismiss: (form: DismissibleForm) => void;
   /** No photos: wait on the phone and send through the queue. */
   queueSend: (
     request: AthleteFormRequest,
@@ -195,6 +203,13 @@ export function useAthleteFormActions(): AthleteFormActions {
         if (!uid) return;
         markJoinIntroSeenCommand({ storage, userId: uid }, requests);
         notifyFormLocalsChanged();
+      },
+      dismiss: (form) => {
+        const uid = userRef.current;
+        if (!uid) return;
+        if (!dismissFormCommand({ storage, userId: uid }, form)) return;
+        notifyFormLocalsChanged();
+        void drain();
       },
       queueSend: (request, draft, answers, filled) => {
         const uid = userRef.current;

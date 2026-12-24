@@ -8,7 +8,10 @@
  */
 import type { SyncQueueEntry, StoragePort } from "@/domain/ports/storage.port";
 import { homeWorkFromCoach } from "@/domain/services/homeCoach.service";
-import { FORM_RESPONSE_ENTITY } from "./athleteForms.command";
+import {
+  FORM_DISMISSAL_ENTITY,
+  FORM_RESPONSE_ENTITY,
+} from "./athleteForms.command";
 import { MY_SESSION_ANSWER_ENTITY } from "./coachCalendar.command";
 import { MY_RESOURCE_OPENED_ENTITY } from "./coachResources.command";
 import {
@@ -79,6 +82,7 @@ export function forgetCoachCommand(
   for (const form of storage.getLocalFormStates(userId)) {
     if (form.coachId !== trainerId) continue;
     moot.add(`${FORM_RESPONSE_ENTITY}|${userId}:${form.requestId}`);
+    moot.add(`${FORM_DISMISSAL_ENTITY}|${userId}:${form.requestId}`);
     storage.removeLocalFormState(userId, form.requestId);
   }
 

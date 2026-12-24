@@ -22,18 +22,43 @@ import { useT } from "@/ui/hooks/useT";
  * "Check-ins" in Train › Plan (PER-247, canvas T1): the forms to fill in, then
  * the ones done. The states of C10p and C10r stay: late forms in amber, the
  * offline note, forms waiting to send, and missed and paused forms (PER-154).
- * A past response with a chevron opens it.
+ * A past response with a chevron opens it. Answers from before this week are
+ * behind "Past check-ins".
  */
 
 export type CoachFormsSectionProps = {
   toFill: readonly FormCard[];
   done: readonly DoneRow[];
+  /** PER-247: answered ones from before this week exist. */
+  hasPast: boolean;
   /** C10r offline note, or null when online. */
   offlineNote: string | null;
   onOpen(requestId: string): void;
   /** PER-154: open a past response (the chevron). */
   onOpenPast(requestId: string): void;
+  onOpenPastList(): void;
 };
+
+/** A done or missed row, here and on the "Past check-ins" page. */
+export function DoneFormRow(p: {
+  row: DoneRow;
+  first: boolean;
+  onOpenPast(requestId: string): void;
+}) {
+  const { row } = p;
+  return (
+    <FlatRow
+      first={p.first}
+      title={row.title}
+      detail={row.subtitle}
+      leading={doneIcon(row)}
+      badge={row.waiting ? <WaitingPill /> : null}
+      trailing={row.opens ? <RowChevron /> : null}
+      onPress={row.opens ? () => p.onOpenPast(row.requestId) : undefined}
+      testID={`coach-form-${row.opens ? "open" : "done"}-${row.requestId}`}
+    />
+  );
+}
 
 function doneIcon(row: DoneRow) {
   if (row.waiting) return <RowIcon icon={IconClock} tone="neutral" />;
@@ -62,7 +87,7 @@ function WaitingPill() {
 
 export function CoachFormsSection(p: CoachFormsSectionProps) {
   const t = useT();
-  const rows = p.toFill.length + p.done.length;
+  const rows = p.toFill.length + p.done.length + (p.hasPast ? 1 : 0);
   if (rows === 0 && !p.offlineNote) return null;
   return (
     <View gap={6} testID="coach-forms">
@@ -129,18 +154,22 @@ export function CoachFormsSection(p: CoachFormsSectionProps) {
           );
         })}
         {p.done.map((row, i) => (
-          <FlatRow
+          <DoneFormRow
             key={row.requestId}
+            row={row}
             first={i === 0 && p.toFill.length === 0}
-            title={row.title}
-            detail={row.subtitle}
-            leading={doneIcon(row)}
-            badge={row.waiting ? <WaitingPill /> : null}
-            trailing={row.opens ? <RowChevron /> : null}
-            onPress={row.opens ? () => p.onOpenPast(row.requestId) : undefined}
-            testID={`coach-form-${row.opens ? "open" : "done"}-${row.requestId}`}
+            onOpenPast={p.onOpenPast}
           />
         ))}
+        {p.hasPast ? (
+          <FlatRow
+            first={p.toFill.length + p.done.length === 0}
+            title={t("coachTools:checkIns.past")}
+            trailing={<RowChevron />}
+            onPress={p.onOpenPastList}
+            testID="coach-forms-past"
+          />
+        ) : null}
       </View>
     </View>
   );
