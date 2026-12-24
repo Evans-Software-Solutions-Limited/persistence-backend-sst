@@ -1,14 +1,13 @@
-import { Tabs } from "expo-router";
+import { Tabs, unstable_useIsNavigating as useIsNavigating } from "expo-router";
 import { t } from "@persistence/i18n";
 import type { ComponentProps } from "react";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 
 import { useUserMode } from "../../../src/state/user-mode";
 import { useMyCoaches } from "../../../src/ui/hooks/useMyCoaches";
 import { useLanguage } from "../../../src/ui/hooks/useT";
 import { useTrainCounts } from "../../../src/ui/hooks/useTrainCounts";
 import { useChatSession } from "../../../src/ui/hooks/useChatSession";
-import { color } from "../../../src/ui/theme";
 import type { TabSpec } from "../../../src/ui/components/foundation";
 import { screenBackgroundLayout } from "../../../src/ui/components/ScreenBackground";
 import {
@@ -20,6 +19,7 @@ import {
 import { QuickActionsBar } from "../../../src/ui/containers/quickActions/QuickActionsBar";
 import { TabChromeProvider } from "../../../src/ui/navigation/TabChrome";
 import { COACH_TABS } from "../../../src/ui/navigation/coachTabs";
+import { useTabMotion } from "../../../src/ui/navigation/tabMotion";
 
 /** The props Expo Router hands the custom `tabBar` render callback. */
 type NavTabBarProps = Parameters<
@@ -115,12 +115,12 @@ const SELF_REDIRECTING_ROUTES: Record<"athlete" | "coach", readonly string[]> =
 // renders (for example, the state updates driven by a foreground push). Passing
 // fresh objects/functions on every render can repeatedly invalidate the
 // navigator's external store while React is committing that same update.
-const TAB_SCREEN_OPTIONS = {
-  headerShown: false,
-  sceneStyle: { backgroundColor: color.$bg },
-} as const;
+// `useTabMotion` holds the screens' own options to the same rule.
 // PER-167: each tab draws the shared canvas glow (cyan athlete, violet coach).
 const TAB_SCREEN_LAYOUT = screenBackgroundLayout();
+
+const tabsOf = (mode: "athlete" | "coach") =>
+  mode === "coach" ? COACH_TABS : ATHLETE_TABS;
 
 const HOME_OPTIONS = {
   get title() {
@@ -205,14 +205,19 @@ export function NavTabBar({
   props,
   tabs,
   mode,
+  onOpened,
 }: {
   props: NavTabBarProps;
   tabs: TabSpec[];
   mode: "athlete" | "coach";
+  /** Hears each route once it is the open one (`useTabMotion`). */
+  onOpened?: (route: string) => void;
 }) {
   const { state, descriptors, emitter } = props;
   const focusedRoute = state.routes[state.index]!;
   const activeRoute = focusedRoute.name;
+  // Before any redirect the open route makes, which waits for its focus.
+  useLayoutEffect(() => onOpened?.(activeRoute), [onOpened, activeRoute]);
   // Not `props.navigateToTab`: it re-sends the tab's old params, and a tab tap
   // has always cleared them (Train's `?sessionId=`, Clients' `?clientId=`).
   const { navigation } = descriptors[focusedRoute.key]!;
@@ -226,11 +231,14 @@ export function NavTabBar({
   // does NOT auto-redirect away from a now-`href: null` route, so the user
   // would be parked on a hidden screen with nothing highlighted in the bar.
   // Redirect to Home (index) when that happens. (14-navigation review #87.)
+  // A mode switch also picks its own tab in the same step, and the router
+  // queues that: wait for it, or going Home would win over it.
+  const navigating = useIsNavigating();
   useEffect(() => {
-    if (!activeInTabs) {
+    if (!activeInTabs && !navigating) {
       navigation.navigate("index");
     }
-  }, [activeInTabs, navigation]);
+  }, [activeInTabs, navigating, navigation]);
 
   // React Navigation custom-tabBar contract: emit `tabPress` (cancellable)
   // before navigating so screens can register scroll-to-top / stack-reset
@@ -281,24 +289,24 @@ export default function TabsLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mode, count, label, language],
   );
+  const { screenOptions, onOpened } = useTabMotion(tabsOf);
   const renderTabBar = useCallback(
     (props: NavTabBarProps) => (
-      <NavTabBar props={props} tabs={tabs} mode={mode} />
+      <NavTabBar props={props} tabs={tabs} mode={mode} onOpened={onOpened} />
     ),
-    [tabs, mode],
+    [tabs, mode, onOpened],
   );
 
   return (
     // The avatar and bell every tab root's header shows (PER-242).
     <TabChromeProvider>
       <Tabs
-        screenOptions={TAB_SCREEN_OPTIONS}
+        screenOptions={screenOptions}
         screenLayout={TAB_SCREEN_LAYOUT}
         tabBar={renderTabBar}
       >
-        {/* Always-registered athlete tabs. */}
+        {/* In the bar's order: a page comes in from the side its tab is on. */}
         <Tabs.Screen name="index" options={HOME_OPTIONS} />
-        <Tabs.Screen name="you" options={YOU_OPTIONS} />
 
         {/* Athlete-only routes — hidden in coach mode. */}
         <Tabs.Screen
@@ -327,6 +335,9 @@ export default function TabsLayout() {
         {/* PER-129: the old Programs tab, kept so its route still resolves;
             it redirects to Library → Programmes. */}
         <Tabs.Screen name="programs" options={PROGRAMS_HIDDEN_OPTIONS} />
+
+        {/* Last in both bars. */}
+        <Tabs.Screen name="you" options={YOU_OPTIONS} />
       </Tabs>
     </TabChromeProvider>
   );

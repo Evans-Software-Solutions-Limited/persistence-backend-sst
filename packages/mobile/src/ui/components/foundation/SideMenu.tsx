@@ -47,7 +47,7 @@ export const SIDE_MENU_WIDTH = 334;
 export const SIDE_MENU_MS = 250;
 /** Page left showing beside the panel on a narrow phone, to tap to close. */
 const MIN_PAGE_SHOWING = 56;
-const EASE = Easing.bezier(0.2, 0.7, 0.2, 1);
+export const SIDE_MENU_EASE = Easing.bezier(0.2, 0.7, 0.2, 1);
 
 export function sideMenuWidth(windowWidth: number): number {
   return Math.min(SIDE_MENU_WIDTH, windowWidth - MIN_PAGE_SHOWING);
@@ -86,10 +86,10 @@ export function SideMenu({
     if (visible) {
       setMounted(true);
       drag.value = 0;
-      shown.value = withTiming(1, { duration, easing: EASE });
+      shown.value = withTiming(1, { duration, easing: SIDE_MENU_EASE });
       return;
     }
-    shown.value = withTiming(0, { duration, easing: EASE });
+    shown.value = withTiming(0, { duration, easing: SIDE_MENU_EASE });
     const gone = setTimeout(() => setMounted(false), duration);
     return () => clearTimeout(gone);
   }, [visible, duration, shown, drag]);

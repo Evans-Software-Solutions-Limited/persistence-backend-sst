@@ -56,6 +56,7 @@ jest.mock("expo-router", () => {
   Tabs.Screen = TabsScreen;
   return {
     Tabs,
+    unstable_useIsNavigating: () => false,
     useSegments: () => ["(app)", "(tabs)"],
     router: { navigate: mockNavigate, replace: mockReplace },
   };
