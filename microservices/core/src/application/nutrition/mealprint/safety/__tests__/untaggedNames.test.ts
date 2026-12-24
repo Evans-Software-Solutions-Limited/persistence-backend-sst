@@ -842,6 +842,37 @@ describe.each([
 
 describe("pigs in blankets, for diets without meat", () => {
   it.each([
+    "Peppa Pig and George Pasta Shapes",
+    "Peppa Pig in tomato sauce",
+    "Pig in mud cake",
+    "Veggie Percy Pig and Pals",
+    "Percy pig and family",
+  ])("%s has no blanket, so it is only a name", (name) => {
+    offerGerman(false);
+    for (const diet of [
+      "vegetarian",
+      "pescatarian",
+      "halal",
+      "kosher",
+    ] as const) {
+      expect(judge(name, diet).allowed).toBe(true);
+    }
+  });
+
+  it.each([
+    "12 pigs in blackets",
+    "Pigs and blanckets",
+    "Pigs in duvets",
+    "Hot maple pigs in bl",
+    "Pigs in the blankets",
+  ])("%s is a real pig product, however it is spelt", (name) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).toEqual(expect.arrayContaining(MEAT));
+    expect(judge(name, "halal").allowed).toBe(false);
+    expect(judge(name, "kosher").allowed).toBe(false);
+  });
+
+  it.each([
     "Pigs in blankets",
     "Pigs in a blanket",
     "Pig in a blanket",

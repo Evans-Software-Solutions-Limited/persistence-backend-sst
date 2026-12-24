@@ -27,8 +27,8 @@ interface UntaggedWord {
   notBefore?: readonly string[];
   /** Also part of the food when it comes just before: the "pigs" in blankets. */
   opensWith?: string;
-  /** The food's last word, so a claim after it is found: "pigs in a blanket (vegan)". */
-  closesWith?: string;
+  /** Must end with one of these, after "a" or "the": "pigs in a blanket". */
+  closesWith?: readonly string[];
   /** Counts in a meal, whatever comes next: see `isPartOfMeal`. */
   countsInMeal?: boolean;
   /** Doesn't count when the name says it is made of one of these: `isMadeOf`. */
@@ -334,7 +334,13 @@ const ONLY_TASTES_OF = [
 
 /** "pigs in a blanket", "pigs under blankets", "piggy blankets". */
 const PIGS_IN_BLANKETS: readonly UntaggedWord[] = [
-  { word: "pig", onlyBefore: ["and", "in", "under"], closesWith: "blanket" },
+  {
+    word: "pig",
+    onlyBefore: ["and", "in", "under"],
+    // Not "Peppa Pig in tomato sauce". All of these are in the UK catalogue,
+    // "bl" from a name that was cut short.
+    closesWith: ["blanket", "blacket", "blancket", "duvet", "bl"],
+  },
   { word: "piggy", onlyBefore: ["blanket"] },
 ];
 
@@ -1845,15 +1851,32 @@ function foodAt(
     }
   }
 
+  /** Where a food such as "pigs in a blanket" ends, or `null` if it isn't one. */
+  const closingEnd = (closers: readonly string[]) => {
+    const last = ["a", "the"].includes(words[index + 2]?.text)
+      ? index + 3
+      : index + 2;
+    return isOneOf(words[last]?.text, closers) ? last + 1 : null;
+  };
+
   const listed = UNTAGGED_WORDS[axis.key];
   const entry = [
     ...(listed.get(singular) ?? []),
     ...(listed.get(text) ?? []),
   ].find(
-    ({ word, onlyAfter, onlyBefore, notAfter, notBefore, countsInMeal }) =>
+    ({
+      word,
+      onlyAfter,
+      onlyBefore,
+      notAfter,
+      notBefore,
+      countsInMeal,
+      closesWith,
+    }) =>
       isWord(text, word, singular) &&
       (onlyAfter === undefined || isOneOf(before, onlyAfter)) &&
       (onlyBefore === undefined || isOneOf(after, onlyBefore)) &&
+      (closesWith === undefined || closingEnd(closesWith) !== null) &&
       // Before the whole food: the "tofu" in "tofu hot dogs".
       !isOneOf(
         onlyAfter === undefined ? before : words[previous - 1]?.text,
@@ -1870,11 +1893,9 @@ function foodAt(
   const isOpened =
     entry.opensWith !== undefined &&
     isOneOf(words[start - 1]?.text, [entry.opensWith]);
-  let end = entry.onlyBefore === undefined ? index + 1 : index + 2;
-  if (entry.closesWith !== undefined) {
-    const last = ["a", "the"].includes(words[end]?.text) ? end + 1 : end;
-    if (isOneOf(words[last]?.text, [entry.closesWith])) end = last + 1;
-  }
+  const end =
+    closingEnd(entry.closesWith ?? []) ??
+    (entry.onlyBefore === undefined ? index + 1 : index + 2);
   return {
     start: isOpened ? start - 1 : start,
     end,
