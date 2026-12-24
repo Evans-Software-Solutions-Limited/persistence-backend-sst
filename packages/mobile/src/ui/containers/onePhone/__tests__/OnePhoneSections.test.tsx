@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import React from "react";
 import { Text } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
@@ -292,4 +293,15 @@ it("says how many of several partners see my numbers", async () => {
   await waitFor(() =>
     expect(r.getByText("2 of 3 partners can see them")).toBeTruthy(),
   );
+});
+it("rewrites a load error when the language changes", async () => {
+  mockApi!.previousNumbers.mockResolvedValue(refuse("UNAVAILABLE") as never);
+  const r = renderWithTheme(<PreviousNumbersContainer />);
+  await waitFor(() => expect(r.getByText(/^Could not load/)).toBeTruthy());
+  try {
+    act(() => setCurrentLanguage("de"));
+    expect(r.getByText(/^Das konnte nicht geladen werden\./)).toBeTruthy();
+  } finally {
+    act(() => setCurrentLanguage("en"));
+  }
 });

@@ -759,6 +759,8 @@ describe("CoachTodayContainer in German (PER-246)", () => {
     expect(leftAfterGerman(v, ["Swap Thursday?", "Weekly check-in"])).toEqual(
       [],
     );
+    // The feed is fetched again in the new language.
+    await settle();
     expect(v.getByText("Warteschlange")).toBeTruthy();
     expect(v.getByLabelText("Bereiche von „Heute“")).toBeTruthy();
     expect(v.getByText("Strength · noch 1 Workout")).toBeTruthy();

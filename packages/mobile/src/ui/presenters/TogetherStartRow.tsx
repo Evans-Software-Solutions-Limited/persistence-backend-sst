@@ -2,6 +2,7 @@ import { Text, View } from "@tamagui/core";
 import { IconUsers } from "@/ui/components/icons";
 import { TogetherPill } from "./TogetherPill";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /** Reviewed entry.jsx: the same slim activation strip before and during a workout. */
 export function TogetherStartRow({
@@ -11,6 +12,7 @@ export function TogetherStartRow({
   detail: string;
   onStart(): void;
 }) {
+  const t = useT();
   return (
     <View paddingHorizontal={16} testID="together-workout-row">
       <View
@@ -34,13 +36,13 @@ export function TogetherStartRow({
           color="$text3"
         >
           <Text fontFamily="$display" fontWeight="600" color="$text">
-            Train together
+            {t("together:title")}
           </Text>
           {" · "}
           {detail}
         </Text>
         <TogetherPill tone="primary" onPress={onStart} testID="together-start">
-          Start
+          {t("together:start.action")}
         </TogetherPill>
       </View>
     </View>

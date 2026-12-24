@@ -1,4 +1,5 @@
 import React from "react";
+import { setCurrentLanguage } from "@persistence/i18n";
 import { AppState, Share } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, within } from "@testing-library/react-native";
@@ -293,4 +294,39 @@ it("names the best set, or just the count without one", () => {
     "3 sets · best 100 kg × 6",
   );
   expect(bestSetText(row(set(null, 10)), "kg")).toBe("1 set");
+});
+
+it("writes weights and volume the German way in German", async () => {
+  const { OnePhoneSavedPresenter } = jest.requireActual<
+    typeof import("@/ui/presenters/onePhone/OnePhoneSavedPresenter")
+  >("@/ui/presenters/onePhone/OnePhoneSavedPresenter");
+  setCurrentLanguage("de");
+  try {
+    const row = {
+      name: "Squat",
+      sets: [{ weightKg: 82.5, reps: 6 }],
+    } as unknown as Parameters<typeof bestSetText>[0];
+    expect(bestSetText(row, "kg")).toMatch(/82,5 kg/);
+    const r = renderWithTheme(
+      <OnePhoneSavedPresenter
+        model={
+          {
+            name: "Beine",
+            startedAt: at(17, 18, 5),
+            durationSeconds: 60,
+            volumeKg: 4820,
+            exercises: [],
+          } as never
+        }
+        rating={null}
+        partners={[]}
+        now={Date.parse(at(18, 9))}
+        onBack={jest.fn()}
+        onShare={jest.fn()}
+      />,
+    );
+    expect(r.getByText("4.820")).toBeTruthy();
+  } finally {
+    act(() => setCurrentLanguage("en"));
+  }
 });

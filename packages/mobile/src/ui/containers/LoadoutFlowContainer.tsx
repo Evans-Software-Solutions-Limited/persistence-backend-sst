@@ -19,6 +19,8 @@ import {
 import { useLoadoutFlow, type LoadoutContext } from "@/state/loadout-flow";
 import { EquipmentAwareSwapSheet } from "@/ui/components/workouts/EquipmentAwareSwapSheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useAuth } from "@/ui/hooks/useAuth";
+import { savedWorkoutText } from "@/domain/services/builtInWorkouts";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useReferenceLists } from "@/ui/hooks/useReferenceLists";
@@ -158,7 +160,8 @@ function contextEquipmentIds(
 
 export function LoadoutFlowContainer() {
   const t = useT();
-  const { api } = useAdapters();
+  const { api, storage } = useAdapters();
+  const userId = useAuth().session?.userId ?? null;
   const online = useOnlineStatus();
   const gate = useLoadoutGate();
 
@@ -633,6 +636,12 @@ export function LoadoutFlowContainer() {
         }
       }
 
+      // PER-246: the setup is a copy that is kept, so a built-in workout's
+      // name and notes go into it in English.
+      const parentOwner =
+        userId && workoutId
+          ? storage.getCachedWorkoutDetail(userId, workoutId)?.workout.createdBy
+          : null;
       const kept: LoadoutPreview = {
         ...preview,
         rows: preview.rows.filter((row) => {
@@ -649,7 +658,14 @@ export function LoadoutFlowContainer() {
           );
         }),
       };
-      const exercises = buildVariationExercises(kept, manualPicks);
+      const exercises = buildVariationExercises(kept, manualPicks).map(
+        (row) => ({
+          ...row,
+          ...(row.notes
+            ? { notes: savedWorkoutText(row.notes, parentOwner) }
+            : {}),
+        }),
+      );
 
       if (exercises.length === 0) {
         setIsSaving(false);
@@ -658,7 +674,10 @@ export function LoadoutFlowContainer() {
       }
 
       const variationInput = {
-        name: deriveVariationName(preview.parentName, contextLabel(context)),
+        name: deriveVariationName(
+          savedWorkoutText(preview.parentName, parentOwner),
+          contextLabel(context),
+        ),
         sourceGymId,
         // Freeze the exact kit the SERVER resolved for the preview. This is
         // required for saved-gym contexts too: the gym may later change or be

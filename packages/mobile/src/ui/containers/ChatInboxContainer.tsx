@@ -12,16 +12,18 @@ import { useChatThreads } from "@/ui/hooks/useChat";
 import type { ChatStatus } from "@/ui/hooks/useChatSession";
 import { ChatInboxPresenter } from "@/ui/presenters/chat/ChatInboxPresenter";
 import { ChatNewMessagePresenter } from "@/ui/presenters/chat/ChatNewMessagePresenter";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /** The line above the inbox for a connection state (null when fine). */
 export function inboxNotice(status: ChatStatus): string | null {
   switch (status) {
     case "offline":
-      return "You're offline. Showing messages saved on this phone; new ones send when you're back.";
+      return t("together:chat.inbox.offline");
     case "not_configured":
-      return "Messages aren't available yet.";
+      return t("together:chat.notReady");
     case "error":
-      return "Messages couldn't connect. Pull down to try again.";
+      return t("together:chat.inbox.failed");
     default:
       return null;
   }
@@ -34,6 +36,7 @@ export function inboxNotice(status: ChatStatus): string | null {
  * chosen client's thread.
  */
 export function ChatInboxContainer() {
+  const t = useT();
   const router = useRouter();
   const { userId, threads, outbox, status, isRefreshing, refresh } =
     useChatThreads();
@@ -53,14 +56,14 @@ export function ChatInboxContainer() {
         filter,
         query,
         now: new Date(),
-        fallbackName: "Your client",
+        fallbackName: t("together:chat.yourClient"),
       }),
-    [threads, outbox, userId, filter, query],
+    [threads, outbox, userId, filter, query, t],
   );
 
   const targets = useMemo(
-    () => newMessageTargets(threads, "Your client"),
-    [threads],
+    () => newMessageTargets(threads, t("together:chat.yourClient")),
+    [threads, t],
   );
 
   const openThread = (channelId: string) =>

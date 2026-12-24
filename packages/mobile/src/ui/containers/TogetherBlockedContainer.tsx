@@ -8,6 +8,7 @@ import {
   type TogetherBlockedPerson,
 } from "@/ui/presenters/TogetherBlockedPresenter";
 import { loadBlocked } from "./TogetherSettingsContainer";
+import { t } from "@persistence/i18n";
 
 /** Together settings › Blocked people (PER-60). */
 export function TogetherBlockedContainer() {
@@ -28,7 +29,7 @@ export function TogetherBlockedContainer() {
       .catch(() => {
         if (version === generation.current) {
           setPeople([]);
-          setNotice("Could not load blocked people. Check your connection.");
+          setNotice(t("together:blocked.failed"));
         }
       });
   }, [social, userId]);
@@ -52,8 +53,7 @@ export function TogetherBlockedContainer() {
         if (version !== generation.current) return;
         if (result.ok)
           setPeople((list) => list?.filter((p) => p.userId !== target) ?? null);
-        else
-          setNotice("Could not unblock. Check your connection and try again.");
+        else setNotice(t("together:blocked.unblockFailed"));
       })
       .finally(() => {
         if (version === generation.current) setBusy(false);

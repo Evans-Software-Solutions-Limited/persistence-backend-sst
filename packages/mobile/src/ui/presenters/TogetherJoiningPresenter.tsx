@@ -6,10 +6,19 @@ import { IconCheck, iconDefaults } from "@/ui/components/icons";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import { NEARBY_CONNECTION_LABEL } from "./TogetherConnectionChoice";
+import { nearbyConnectionLabel } from "./TogetherConnectionChoice";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /** Canvas row 1 "Joining": connecting, then waiting for a non-partner's host to let you in. */
+type JoiningLine =
+  | "waiting"
+  | "connecting"
+  | "sees"
+  | "found"
+  | "asked"
+  | "checking";
+
 export function TogetherJoiningPresenter(p: {
   hostName?: string;
   hostAvatarUrl?: string | null;
@@ -18,8 +27,14 @@ export function TogetherJoiningPresenter(p: {
   busy?: boolean;
   onCancel(): void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
-  const first = p.hostName?.split(/\s+/)[0] || "the host";
+  const first = p.hostName?.split(/\s+/)[0];
+  /** Named, or "the host" as a whole sentence of its own. */
+  const said = (line: JoiningLine) =>
+    first
+      ? t(`together:joining.${line}`, { name: first })
+      : t(`together:joining.${line}Host`);
   const asking = p.step === "ask";
   const online = p.connection === "online";
   const item = (state: "done" | "active" | "todo", text: string) => (
@@ -27,7 +42,10 @@ export function TogetherJoiningPresenter(p: {
       {state === "done" ? (
         <IconCheck {...iconDefaults({ size: 16 })} color={color.$success} />
       ) : state === "active" ? (
-        <LoadingSpinner size="xs" accessibilityLabel="Searching" />
+        <LoadingSpinner
+          size="xs"
+          accessibilityLabel={t("together:join.searching")}
+        />
       ) : (
         <View
           width={16}
@@ -80,7 +98,9 @@ export function TogetherJoiningPresenter(p: {
         </View>
         {(asking || !online) && (
           <TogetherEyebrow>
-            {asking ? "Not a training partner yet" : NEARBY_CONNECTION_LABEL}
+            {asking
+              ? t("together:joining.notPartner")
+              : nearbyConnectionLabel()}
           </TogetherEyebrow>
         )}
         <Text
@@ -93,9 +113,7 @@ export function TogetherJoiningPresenter(p: {
           textAlign="center"
           accessibilityLiveRegion="polite"
         >
-          {asking
-            ? `Waiting for ${first} to let you in`
-            : `Connecting to ${first}’s phone`}
+          {asking ? said("waiting") : said("connecting")}
         </Text>
         <Text
           fontFamily="$body"
@@ -106,24 +124,19 @@ export function TogetherJoiningPresenter(p: {
           maxWidth={280}
         >
           {asking
-            ? `${first} sees your name and photo, nothing else. You can keep this open or cancel.`
+            ? said("sees")
             : online
-              ? "This usually takes a second or two."
-              : "Keep Wi-Fi on. This can take up to 30 seconds."}
+              ? t("together:joining.soon")
+              : t("together:joining.wifi")}
         </Text>
         {/* Online: no step-by-step states (Brad, build 40). */}
         {!online && (
           <View alignSelf="stretch">
             <Card surface={0}>
               <View gap={8}>
-                {item("done", `Found ${first}’s session`)}
-                {item(
-                  "active",
-                  asking
-                    ? `Asked ${first} to let you in`
-                    : `Checking it is really ${first}`,
-                )}
-                {item("todo", "Start your workout")}
+                {item("done", said("found"))}
+                {item("active", asking ? said("asked") : said("checking"))}
+                {item("todo", t("together:joining.start"))}
               </View>
             </Card>
           </View>
@@ -135,7 +148,7 @@ export function TogetherJoiningPresenter(p: {
         paddingBottom={Math.max(insets.bottom, 30)}
       >
         <TogetherBtn variant="quiet" disabled={p.busy} onPress={p.onCancel}>
-          Cancel
+          {t("cancel")}
         </TogetherBtn>
       </View>
     </View>

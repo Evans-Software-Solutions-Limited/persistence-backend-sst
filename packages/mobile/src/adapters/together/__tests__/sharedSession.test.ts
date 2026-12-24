@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { emptyRowRoom } from "../workoutCheckpoint";
 import { completeTogetherSession } from "@/application/commands/session/complete-together-session.command";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -236,6 +237,31 @@ describe("shared plans, sealed consent and independent projections", () => {
     const before = engines[1].getSnapshot().athletes;
     engines[1].setOwnPlan(plan);
     expect(engines[1].getSnapshot().athletes).toEqual(before);
+  });
+  it("a German phone and an English phone share the same plan, consent and sets, names as typed (PER-246)", async () => {
+    // Each phone reads and writes in its own language: the sender's before a
+    // message leaves, the reader's when it lands.
+    block = async () => setCurrentLanguage("en");
+    try {
+      setCurrentLanguage("de");
+      await engines[1].publishProfile("Jörg");
+      setCurrentLanguage("de");
+      await engines[1].publishOwnActivity();
+      setCurrentLanguage("de");
+      await engines[1].setConsent(id(3), { ...none, numbers: true });
+      setCurrentLanguage("de");
+      await engines[1].publishProgress(command(2));
+    } finally {
+      setCurrentLanguage("en");
+    }
+    const read = engines[2].getSnapshot();
+    expect(read.profiles[id(2)]).toBe("Jörg");
+    expect(read.athletePlans[id(2)]).toEqual(plan);
+    expect(
+      read.athletes.find((a) => a.userId === id(2))!.exercises[id(50)]!.sets,
+    ).toEqual([
+      expect.objectContaining({ reps: 8, weightKg: 72.5, completed: true }),
+    ]);
   });
   it("a row filled keeps its place in the partner's projection (TestFlight 31 Oct)", async () => {
     await engines[1].publishOwnActivity();

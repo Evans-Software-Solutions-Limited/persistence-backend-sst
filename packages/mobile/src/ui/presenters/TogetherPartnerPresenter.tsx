@@ -19,6 +19,8 @@ import {
   togetherToneColor,
   type TogetherAvatarTone,
 } from "./TogetherAthleteAvatar";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 export { togetherPartnerAccess };
 
@@ -129,7 +131,9 @@ export function togetherPartnerExercises(p: {
     return {
       planExerciseId: slot.planExerciseId,
       exerciseId,
-      name: p.exerciseNames[exerciseId] ?? `Exercise ${index + 1}`,
+      name:
+        p.exerciseNames[exerciseId] ??
+        t("together:exerciseNumber", { number: index + 1 }),
       targetSets: slot.targetSets,
       skipped: !!exercise?.skipped,
       rows: [...logged, ...empty],
@@ -171,10 +175,11 @@ export function TogetherPartnerPresenter(p: {
     note?: string;
   };
 }) {
+  const t = useT();
   const access = togetherPartnerAccess(p.snapshot, p.ownerId, p.accountId);
   const editable = p.editable && access.editable;
   const profile = p.snapshot.profiles[p.ownerId]?.trim();
-  const owner = profile || "Training partner";
+  const owner = profile || t("together:partner");
   // Copy uses the first name, never a pronoun (we don't know anyone's).
   const first = profile ? profile.split(/\s+/)[0]! : owner;
   const { drafts, delivery } = p.outbox;
@@ -239,7 +244,7 @@ export function TogetherPartnerPresenter(p: {
     const ring = togetherToneColor(p.tone);
     return (
       <View gap={16} testID="together-partner-view">
-        {bar(`${owner} · numbers private`)}
+        {bar(t("together:view.private", { name: owner }))}
         <View gap={14} testID="together-partner-list">
           <View
             backgroundColor="$surface"
@@ -260,7 +265,7 @@ export function TogetherPartnerPresenter(p: {
               lineHeight={18}
               textAlign="center"
             >
-              {first} keeps numbers private
+              {t("together:view.keepsPrivate", { name: first })}
             </Text>
             <Text
               color="$text3"
@@ -269,7 +274,7 @@ export function TogetherPartnerPresenter(p: {
               lineHeight={17}
               textAlign="center"
             >
-              {`You see ${first}’s progress through the plan, not weights or reps.`}
+              {t("together:view.progressOnly", { name: first })}
             </Text>
           </View>
           {rows.map((row, index) => {
@@ -286,8 +291,8 @@ export function TogetherPartnerPresenter(p: {
                 accessible
                 accessibilityLabel={`${
                   (row.exerciseId && p.exerciseNames[row.exerciseId]) ||
-                  `Exercise ${index + 1}`
-                }, ${current?.skipped ? "skipped" : `${done} of ${total} sets`}`}
+                  t("together:exerciseNumber", { number: index + 1 })
+                }, ${current?.skipped ? t("together:view.skipped") : t("together:count.setsOf", { done, total })}`}
               >
                 <View flexDirection="row" justifyContent="space-between">
                   <Text
@@ -298,7 +303,7 @@ export function TogetherPartnerPresenter(p: {
                     lineHeight={18}
                   >
                     {(row.exerciseId && p.exerciseNames[row.exerciseId]) ||
-                      `Exercise ${index + 1}`}
+                      t("together:exerciseNumber", { number: index + 1 })}
                   </Text>
                   <Text
                     color="$text3"
@@ -306,7 +311,9 @@ export function TogetherPartnerPresenter(p: {
                     fontSize={12}
                     lineHeight={17}
                   >
-                    {current?.skipped ? "Skipped" : `${done} of ${total} sets`}
+                    {current?.skipped
+                      ? t("together:view.skippedTitle")
+                      : t("together:count.setsOf", { done, total })}
                   </Text>
                 </View>
                 <View
@@ -327,7 +334,7 @@ export function TogetherPartnerPresenter(p: {
           })}
           {!rows.length && (
             <Text color="$text3" fontFamily="$body" fontSize={12}>
-              {`Waiting for ${first}’s plan.`}
+              {t("together:view.waitingPlan", { name: first })}
             </Text>
           )}
         </View>
@@ -372,9 +379,15 @@ export function TogetherPartnerPresenter(p: {
   };
   const caption = (e: PartnerExercise) => {
     const n = Math.max(e.targetSets, e.rows.length);
-    const sets = e.skipped ? "Skipped" : `${n} ${n === 1 ? "set" : "sets"}`;
+    const sets = e.skipped
+      ? t("together:view.skippedTitle")
+      : t("together:count.sets", { count: n });
     return p.onePhone
-      ? [`${first}’s sets`, sets, p.onePhone.reps[e.planExerciseId]]
+      ? [
+          t("together:view.sets", { name: first }),
+          sets,
+          p.onePhone.reps[e.planExerciseId],
+        ]
           .filter(Boolean)
           .join(" · ")
       : sets;
@@ -384,10 +397,10 @@ export function TogetherPartnerPresenter(p: {
       {!p.onePhone &&
         bar(
           editable
-            ? `Logging for ${first} · changes ${first}’s record`
+            ? t("together:view.logging", { name: first })
             : projection
-              ? `${owner} · read-only. Fill-in is off.`
-              : `${owner} · waiting for ${first}’s sets`,
+              ? t("together:view.readOnly", { name: owner })
+              : t("together:view.waitingSets", { owner, name: first }),
         )}
       {/* No inset of its own: the cards sit at the same width as your own
           workout (the screen pads both); only the bar lines up with the strip. */}
@@ -464,7 +477,7 @@ export function TogetherPartnerPresenter(p: {
         })}
         {!exercises.length && (
           <Text color="$text3" fontFamily="$body" fontSize={12}>
-            {`Waiting for ${first}’s plan.`}
+            {t("together:view.waitingPlan", { name: first })}
           </Text>
         )}
         {!!p.onePhone?.note && (
@@ -486,7 +499,7 @@ export function TogetherPartnerPresenter(p: {
             lineHeight={17}
             accessibilityLiveRegion="polite"
           >
-            {`That set could not be sent to ${first}. Check the connection and that fill-in is still on, then try again.`}
+            {t("together:view.sendFailed", { name: first })}
           </Text>
         )}
       </View>

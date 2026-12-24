@@ -11,26 +11,38 @@ import type {
   SummaryExerciseRow,
   WorkoutSummaryModel,
 } from "@/domain/services/workoutSummary";
-import type { WeightUnit } from "@/shared/utils";
+import { volumeInUnit, weightInUnit, type WeightUnit } from "@/shared/utils";
+import { displayLocale } from "@/shared/utils/locale";
 import { color } from "@/ui/theme/tokens";
 import {
   TOGETHER_PARTNER_TONES,
   TogetherAthleteAvatar,
 } from "../TogetherAthleteAvatar";
 import { TogetherEyebrow } from "../TogetherEyebrow";
-import { clock, volumeText, weightText } from "../summaryFormat";
+import { clock } from "../summaryFormat";
 import { FlatRow, HAIRLINE, Small } from "./onePhoneKit";
 import { andNames, dayAndTime, personNames, startedWhen } from "./onePhoneCopy";
 import { StatusChip } from "./PickPartnersPresenter";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
+
+/** "4,820", "82.5"; German "4.820", "82,5". */
+const numberText = (value: number) =>
+  value.toLocaleString(displayLocale("en-GB"), { maximumFractionDigits: 1 });
 
 /** "4 sets · best 100 kg × 6": the heaviest set, then the most reps at it. */
 export function bestSetText(row: SummaryExerciseRow, unit: WeightUnit): string {
-  const sets = `${row.sets.length} ${row.sets.length === 1 ? "set" : "sets"}`;
+  const sets = t("together:count.sets", { count: row.sets.length });
   const best = row.sets
     .filter((s) => s.weightKg !== null && s.reps !== null)
     .sort((a, b) => b.weightKg! - a.weightKg! || b.reps! - a.reps!)[0];
   return best
-    ? `${sets} · best ${weightText(best.weightKg!, unit)} ${unit} × ${best.reps}`
+    ? t("together:onePhone.best", {
+        sets,
+        weight: numberText(weightInUnit(best.weightKg!, unit)),
+        unit,
+        reps: best.reps,
+      })
     : sets;
 }
 
@@ -45,37 +57,44 @@ function statusOf(
     case "unsent":
       return {
         line: offline
-          ? "Will send when you’re back online"
-          : "We’ll keep trying. It’s saved on this phone until then.",
-        chip: "Not sent",
+          ? t("together:onePhone.sent.offline")
+          : t("together:onePhone.sent.trying"),
+        chip: t("together:onePhone.sent.notSent"),
         tone: "amber",
       };
     case "waiting":
       return {
         line: partner.expiresAt
-          ? `Removed ${dayAndTime(partner.expiresAt)} if ${first} doesn’t save it`
+          ? t("together:onePhone.sent.removedIf", {
+              date: dayAndTime(partner.expiresAt),
+              name: first,
+            })
           : undefined,
-        chip: "Waiting",
+        chip: t("together:onePhone.sent.waiting"),
         tone: "cyan",
       };
     case "saved":
       return {
         line: partner.resolvedAt
-          ? `Saved ${dayAndTime(partner.resolvedAt)}`
+          ? t("together:onePhone.sent.savedAt", {
+              date: dayAndTime(partner.resolvedAt),
+            })
           : undefined,
-        chip: "Saved",
+        chip: t("together:onePhone.sent.saved"),
         tone: "green",
       };
     case "expired":
       return {
-        line: "Not saved within 2 days",
-        chip: "Expired",
+        line: t("together:onePhone.sent.late"),
+        chip: t("together:onePhone.sent.expired"),
         tone: "grey",
       };
     case "not_saved":
       return {
-        line: partner.declined ? `${first} chose not to save it` : undefined,
-        chip: "Not saved",
+        line: partner.declined
+          ? t("together:onePhone.sent.declined", { name: first })
+          : undefined,
+        chip: t("together:onePhone.sent.notSaved"),
         tone: "grey",
       };
   }
@@ -90,16 +109,17 @@ function footnote(
   const unsent = partners.filter((p) => p.status === "unsent");
   if (unsent.length)
     return offline
-      ? `Your own workout is saved on this phone. ${andNames(
-          unsent.map((p) => personNames(p.displayName).first),
-        )} ${unsent.length === 1 ? "gets" : "get"} theirs once you’re online; their 2 days start then.`
+      ? t("together:onePhone.sent.unsentNote", {
+          count: unsent.length,
+          names: andNames(unsent.map((p) => personNames(p.displayName).first)),
+        })
       : null;
   const only = partners.length === 1 ? partners[0]! : null;
   if (only && shownStatus(only, now) === "waiting") {
     const { first } = personNames(only.displayName);
-    return `You’ll see when ${first} saves it. Their changes to sets and ratings stay private to ${first}.`;
+    return t("together:onePhone.sent.oneNote", { name: first });
   }
-  return "Each partner decides for themselves. You see the outcome, never their edits.";
+  return t("together:onePhone.sent.manyNote");
 }
 
 /** Canvas A12–A14: my own saved workout, and how each partner's half stands. */
@@ -113,26 +133,30 @@ export function OnePhoneSavedPresenter(p: {
   onBack(): void;
   onShare(): void;
 }) {
+  const t = useT();
   const unit = p.weightUnit ?? "kg";
   const m = p.model;
   const offline = !!p.offline;
   const note = footnote(p.partners, p.now, offline);
   const stats: [string, string][] = [
-    [clock(m.durationSeconds), "Time"],
-    [volumeText(m.volumeKg, unit), `${unit} volume`],
-    [p.rating === null ? "—" : String(p.rating), "Effort"],
+    [clock(m.durationSeconds), t("together:onePhone.time")],
+    [
+      numberText(volumeInUnit(m.volumeKg, unit)),
+      t("together:onePhone.volume", { unit }),
+    ],
+    [p.rating === null ? "—" : String(p.rating), t("together:onePhone.effort")],
   ];
   return (
     <ScreenShell
       template="pushed"
       topInset={Platform.OS === "android"}
       onBack={p.onBack}
-      backLabel="Back to history"
+      backLabel={t("together:onePhone.sent.back")}
       testID="one-phone-saved"
       action={
         <HeaderIconButton
           icon={IconShareUp}
-          label="Share"
+          label={t("together:share")}
           onPress={p.onShare}
         />
       }
@@ -202,7 +226,7 @@ export function OnePhoneSavedPresenter(p: {
           ))}
         </View>
         <View paddingTop={6}>
-          <TogetherEyebrow>Trained with · one phone</TogetherEyebrow>
+          <TogetherEyebrow>{t("together:onePhone.sent.with")}</TogetherEyebrow>
         </View>
         <View>
           {p.partners.map((partner, i) => {
@@ -245,7 +269,7 @@ export function OnePhoneSavedPresenter(p: {
         </View>
         {!!note && <Small>{note}</Small>}
         <View paddingTop={8}>
-          <TogetherEyebrow>Exercises</TogetherEyebrow>
+          <TogetherEyebrow>{t("together:onePhone.exercises")}</TogetherEyebrow>
         </View>
         <View>
           {m.exercises.map((row, i) => (

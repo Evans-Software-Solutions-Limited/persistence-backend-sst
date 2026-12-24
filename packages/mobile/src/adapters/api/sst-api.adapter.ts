@@ -7,6 +7,7 @@ import {
 import type { UploadFile } from "@/domain/models/uploadFile";
 import { uploadBody } from "@/shared/utils/localFile";
 import { createOnePhoneApi } from "@/adapters/onePhone/onePhoneApi";
+import { langParam } from "@/adapters/api/langParam";
 import { createCloudApis } from "@/adapters/together/cloudApi";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { MAX_IN_FLIGHT_REQUESTS, RequestLimiter } from "./requestLimiter";
@@ -931,6 +932,7 @@ export class SSTApiAdapter implements ApiPort {
     // Opt-in only — sent (as a BooleanString) solely when true, so athlete /
     // non-trainer requests stay byte-identical to today.
     if (params?.ownerLibraryOnly) queryParams.ownerLibraryOnly = "true";
+    Object.assign(queryParams, langParam());
 
     // Backend list endpoint is double-envelope `{ data, meta }`. We
     // request the raw envelope (skipping `requestEnvelope`'s single-
@@ -951,7 +953,9 @@ export class SSTApiAdapter implements ApiPort {
   }
 
   async getWorkout(id: string): Promise<Result<Workout, ApiError>> {
-    return this.requestEnvelope<Workout>(`/workouts/${id}`);
+    return this.requestEnvelope<Workout>(`/workouts/${id}`, {
+      params: langParam(),
+    });
   }
 
   async getWorkoutHistory(
@@ -965,6 +969,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<Workout, ApiError>> {
     return this.requestEnvelope<Workout>("/workouts", {
       method: "POST",
+      params: langParam(),
       body: data,
     });
   }
@@ -975,6 +980,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<Workout, ApiError>> {
     return this.requestEnvelope<Workout>(`/workouts/${id}`, {
       method: "PATCH",
+      params: langParam(),
       body: data,
     });
   }
@@ -993,7 +999,9 @@ export class SSTApiAdapter implements ApiPort {
   async getSession(id: string, options?: { summary?: boolean }) {
     return this.requestEnvelope<ApiSession>(
       `/sessions/${id}`,
-      options?.summary ? { params: { summary: "true" } } : undefined,
+      options?.summary
+        ? { params: { summary: "true", ...langParam() } }
+        : undefined,
     );
   }
 
@@ -1031,6 +1039,7 @@ export class SSTApiAdapter implements ApiPort {
   async recordSession(payload: RecordSessionInput) {
     return this.requestEnvelope<RecordedApiSession>("/sessions/record", {
       method: "POST",
+      params: langParam(),
       body: payload,
     });
   }
@@ -1113,7 +1122,7 @@ export class SSTApiAdapter implements ApiPort {
       this.buildExerciseQueryParams(filters, offset, limit) ?? {};
     const params: Record<string, string | number | string[] | undefined> = {
       ...baseParams,
-      ...langParam(currentLanguage()),
+      ...langParam(),
       q,
     };
     const result = await this.requestEnvelope<ApiExercisesPage>(
@@ -1287,7 +1296,7 @@ export class SSTApiAdapter implements ApiPort {
 
   async getExercise(id: string): Promise<Result<Exercise, ApiError>> {
     const result = await this.requestEnvelope<ApiExercise>(`/exercises/${id}`, {
-      params: langParam(currentLanguage()),
+      params: langParam(),
     });
     if (!result.ok) return result;
     return ok(this.enrichExerciseLabels(mapApiExerciseToDomain(result.value)));
@@ -1370,6 +1379,7 @@ export class SSTApiAdapter implements ApiPort {
    */
   async getDashboard(): Promise<Result<DashboardPayload, ApiError>> {
     return this.requestEnvelope<DashboardPayload>("/dashboard", {
+      params: langParam(),
       timeoutMs: DASHBOARD_REQUEST_TIMEOUT_MS,
     });
   }
@@ -1627,6 +1637,7 @@ export class SSTApiAdapter implements ApiPort {
     // strands the user on a spinner. Time out at 10s → the screen falls
     // back to its error state (with retry) instead of an indefinite load.
     const res = await this.requestEnvelope<HomePayload>("/users/me/home", {
+      params: langParam(),
       timeoutMs: DASHBOARD_REQUEST_TIMEOUT_MS,
     });
     if (!res.ok) return res;
@@ -1649,6 +1660,7 @@ export class SSTApiAdapter implements ApiPort {
       params: {
         include: params.include.join(","),
         ownerLibraryOnly: params.ownerLibraryOnly ? "true" : undefined,
+        ...langParam(),
       },
       timeoutMs: BOOTSTRAP_REQUEST_TIMEOUT_MS,
       validateResponse: (value) =>
@@ -1770,6 +1782,7 @@ export class SSTApiAdapter implements ApiPort {
       params: {
         ...(limit != null ? { limit } : {}),
         ...(exerciseId ? { exerciseId } : {}),
+        ...langParam(),
       },
     });
     if (!res.ok) return res;
@@ -1788,7 +1801,7 @@ export class SSTApiAdapter implements ApiPort {
     days: number,
   ): Promise<Result<RemoteMuscleVolume, ApiError>> {
     return this.requestEnvelope<RemoteMuscleVolume>("/users/me/muscle-volume", {
-      params: { days: String(days) },
+      params: { days: String(days), ...langParam() },
     });
   }
 
@@ -1796,7 +1809,7 @@ export class SSTApiAdapter implements ApiPort {
     month: string,
   ): Promise<Result<RemoteHistoryMonth, ApiError>> {
     return this.requestEnvelope<RemoteHistoryMonth>("/users/me/history", {
-      params: { month },
+      params: { month, ...langParam() },
     });
   }
 
@@ -1804,7 +1817,7 @@ export class SSTApiAdapter implements ApiPort {
     date: string,
   ): Promise<Result<RemoteHistoryDay, ApiError>> {
     return this.requestEnvelope<RemoteHistoryDay>("/users/me/history", {
-      params: { date },
+      params: { date, ...langParam() },
     });
   }
 
@@ -1812,7 +1825,7 @@ export class SSTApiAdapter implements ApiPort {
     period: RemoteRecap["period"],
   ): Promise<Result<RemoteRecap, ApiError>> {
     return this.requestEnvelope<RemoteRecap>("/users/me/recap", {
-      params: { period },
+      params: { period, ...langParam() },
     });
   }
 
@@ -2013,6 +2026,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<ClientDetail, ApiError>> {
     return this.requestEnvelope<ClientDetail>(
       `/trainers/me/clients/${clientId}`,
+      { params: langParam() },
     );
   }
 
@@ -2934,6 +2948,7 @@ export class SSTApiAdapter implements ApiPort {
       `/workouts/${workoutId}/loadout/preview`,
       {
         method: "POST",
+        params: langParam(),
         body: input,
         // The preview makes a Bedrock call (E2: 2.6 s p50, 3.8 s max) and
         // `createWithRetry` can spend 24 s of the route's 29 s budget on the retry
@@ -2952,7 +2967,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<WorkoutVariationSummary, LoadoutApiError>> {
     return this.requestLoadout<WorkoutVariationSummary>(
       `/workouts/${parentWorkoutId}/variations`,
-      { method: "POST", body: input },
+      { method: "POST", params: langParam(), body: input },
     );
   }
 
@@ -2991,6 +3006,7 @@ export class SSTApiAdapter implements ApiPort {
     }
     if (query.limit != null) params.limit = query.limit;
     if (query.search?.trim()) params.search = query.search.trim();
+    Object.assign(params, langParam());
 
     return this.requestLoadout<SubstitutesResult>("/exercises/substitutes", {
       params,
@@ -3827,7 +3843,7 @@ export class SSTApiAdapter implements ApiPort {
   async getCoachNotifications(): Promise<Result<CoachFeedPage, ApiError>> {
     const result = await this.request<CoachFeedPage>(
       "/trainers/me/notifications",
-      { params: { limit: COACH_FEED_LIMIT } },
+      { params: { limit: COACH_FEED_LIMIT, ...langParam() } },
     );
     if (!result.ok) return result;
     const page = result.value;
@@ -3886,7 +3902,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<CoachTrainingReview, ApiError>> {
     return this.requestEnvelope<CoachTrainingReview>(
       `/trainers/me/clients/${encodeURIComponent(clientId)}/training-review`,
-      { params: { window: "7d" } },
+      { params: { window: "7d", ...langParam() } },
     );
   }
 
@@ -4048,6 +4064,7 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<CoachClientTrainingWeek, ApiError>> {
     return this.requestEnvelope<CoachClientTrainingWeek>(
       `/trainers/me/clients/${encodeURIComponent(clientId)}/training-week`,
+      { params: langParam() },
     );
   }
 
@@ -4138,7 +4155,9 @@ export class SSTApiAdapter implements ApiPort {
   // -- PER-216: coach iPhone You --
 
   async getCoachPractice(): Promise<Result<CoachPractice, ApiError>> {
-    return this.requestEnvelope<CoachPractice>("/trainers/me/practice");
+    return this.requestEnvelope<CoachPractice>("/trainers/me/practice", {
+      params: langParam(),
+    });
   }
 
   // -- PER-191: coach iPhone client tabs --
@@ -4368,10 +4387,6 @@ function referenceListPath(kind: ReferenceListKind): string {
       return "/exercises/categories";
   }
 }
-
-/** English is what the server sends when no language is asked for. */
-const langParam = (language: Language): { lang?: Language } =>
-  language === "en" ? {} : { lang: language };
 
 function mapApiExerciseToDomain(api: ApiExercise): Exercise {
   // A row is system-authored when it has no owner OR carries the system
