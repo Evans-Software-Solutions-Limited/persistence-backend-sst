@@ -15,7 +15,7 @@ import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { coachClientRoutes } from "@/ui/containers/coachClients/routes";
 import { COACH_TAB_HREFS } from "@/ui/navigation/coachTabs";
-import type { QuickActionRow } from "@/ui/presenters/quickActions/QuickActionsPanelPresenter";
+import type { QuickActionRow } from "@/ui/presenters/quickActions/QuickActionsRow";
 import { useT } from "@/ui/hooks/useT";
 
 /** The coach's list (canvas FC6, FC7). `running`: no second session. */

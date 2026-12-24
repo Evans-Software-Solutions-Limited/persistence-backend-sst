@@ -396,8 +396,6 @@
       "move": "MOVE",
       "train": "TRAIN",
       "fuel": "FUEL",
-      "ofGoals": "OF GOALS",
-      "label": "{{percent}}% of goals",
       "steps": "steps"
     }
   },
@@ -716,6 +714,7 @@
     "emptyWorkout": "Empty workout",
     "emptyWorkoutBody": "Add exercises as you go",
     "savedWorkout": "From a saved workout",
+    "seeAllInLibrary": "See all in Library",
     "together": "Train together",
     "togetherNearby": "Nearby or online, up to 4 people",
     "togetherOnline": "Online, up to 4 people",

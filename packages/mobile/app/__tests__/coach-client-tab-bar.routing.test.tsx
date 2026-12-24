@@ -25,7 +25,12 @@ jest.mock("react-native/Libraries/Core/Devtools/getDevServer", () => () => ({
 jest.mock("react-native-reanimated/mock", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { View, Text } = require("react-native");
-  const Animated = { View, Text, call: () => {} };
+  const Animated = {
+    View,
+    Text,
+    call: () => {},
+    createAnimatedComponent: <T,>(component: T) => component,
+  };
   return {
     __esModule: true,
     default: Animated,

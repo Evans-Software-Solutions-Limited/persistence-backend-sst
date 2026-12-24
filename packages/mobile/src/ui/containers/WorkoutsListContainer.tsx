@@ -5,20 +5,15 @@ import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
 
 import { deleteWorkoutCommand } from "@/application/commands/delete-workout.command";
 import type { Workout } from "@/domain/models/workout";
-import {
-  workoutLibrary,
-  workoutLine,
-} from "@/domain/services/workoutLibrary.service";
+import { workoutLine } from "@/domain/services/workoutLibrary.service";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
-import { useCoachPlans } from "@/ui/hooks/useCoachPlans";
-import { useGetHome } from "@/ui/hooks/useGetHome";
-import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
+import { useLibraryWorkouts } from "@/ui/hooks/useLibraryWorkouts";
 import { useStartEmptyWorkout } from "@/ui/hooks/useStartEmptyWorkout";
+import { useStartWorkout } from "@/ui/hooks/useStartWorkout";
 import { useWorkouts } from "@/ui/hooks/useWorkouts";
 import { useWorkoutLibrary } from "@/ui/hooks/useWorkoutLibrary";
 import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
-import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { WorkoutsListPresenter } from "@/ui/presenters/WorkoutsListPresenter";
 import { readShowTemplateWorkouts } from "@/application/queries/show-template-workouts";
 import { useLanguage, useT } from "@/ui/hooks/useT";
@@ -46,9 +41,8 @@ export function WorkoutsListContainer() {
   });
   const markWorkoutsChanged = useWorkoutLibrary((s) => s.markChanged);
   // Free-tier "3 workouts TOTAL, over-limit lock" — client-side gate on the
-  // start-workout entry point. See onStart below.
+  // log-past entry point; `useStartWorkout` has the same one.
   const totalCapGate = useWorkoutTotalCapGate();
-  const loadoutGate = useLoadoutGate();
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTopOnTabPress(scrollRef);
@@ -66,34 +60,7 @@ export function WorkoutsListContainer() {
     }, [rereadCache, storage, userId]),
   );
 
-  // The coaches' programmes name and order what they assigned.
-  const { coaches } = useMyCoaches();
-  const { plans, refresh: refreshPlans } = useCoachPlans({
-    userId,
-    coaches,
-    enabled: coaches.length > 0,
-    home: useGetHome().data,
-  });
-  const library = useMemo(() => {
-    void language; // the row lines are written in the language on screen
-    const allowed = (list: Workout[]) =>
-      list.filter((w) => loadoutGate.allowed || w.variationKind !== "loadout");
-    return workoutLibrary({
-      mine: allowed(workouts.mine.workouts),
-      assigned: allowed(workouts.assigned.workouts),
-      coaches,
-      plans,
-      userId,
-    });
-  }, [
-    loadoutGate.allowed,
-    workouts.mine,
-    workouts.assigned,
-    coaches,
-    plans,
-    userId,
-    language,
-  ]);
+  const { library, refreshPlans } = useLibraryWorkouts(workouts);
   const templates = useMemo(() => {
     void language;
     return (showTemplateWorkouts ? workouts.default.workouts : []).map(
@@ -130,23 +97,7 @@ export function WorkoutsListContainer() {
     router.push(`/(app)/workouts/${workoutId}` as never);
   }, []);
 
-  const onStart = useCallback(
-    (workoutId: string) => {
-      // Free-tier over-limit lock: route to the resolution screen instead
-      // of starting a session. Checked client-side first (the server's
-      // `evaluateWorkoutTotalCapLock` 402 backstop only fires once the
-      // session actually flushes, which is too late for a good UX here).
-      if (totalCapGate.isOverLimit) {
-        totalCapGate.onLocked();
-        return;
-      }
-      // Hands off to 05-active-session via the session route's ?workoutId=
-      // param (the real session-start entry — no `useStartSession` hook
-      // exists; the local active-session machine seeds from the template).
-      router.push(`/(app)/session?workoutId=${workoutId}` as never);
-    },
-    [totalCapGate],
-  );
+  const onStart = useStartWorkout();
 
   const onLogPast = useCallback(() => {
     if (totalCapGate.isOverLimit) {

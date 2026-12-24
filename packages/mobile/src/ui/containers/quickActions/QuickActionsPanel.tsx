@@ -1,25 +1,50 @@
 import { sessionDisplayName } from "@/domain/services/sessionService";
 import { t } from "@persistence/i18n";
 import { router } from "expo-router";
-import { memo, useLayoutEffect, useState, type ComponentProps } from "react";
+import {
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import { firstNameOf } from "@/domain/services/chat.service";
 import { useUserMode } from "@/state/user-mode";
 import type { TabBarMode } from "@/ui/components/foundation/TabBar";
+import { useAuth } from "@/ui/hooks/useAuth";
 import { useModeSwitch } from "@/ui/hooks/useModeSwitch";
 import { useLanguage } from "@/ui/hooks/useT";
+import { useStartWorkout } from "@/ui/hooks/useStartWorkout";
+import { useWorkoutLastUsed } from "@/ui/hooks/useWorkoutLastUsed";
 import type { RunningWorkout } from "@/ui/hooks/useRunningWorkout";
 import {
   QuickActionsPanelPresenter,
-  type QuickActionRow,
   type QuickActionsRunning,
 } from "@/ui/presenters/quickActions/QuickActionsPanelPresenter";
-import { useAthleteQuickActions } from "./useAthleteQuickActions";
+import type { QuickActionRow } from "@/ui/presenters/quickActions/QuickActionsRow";
+import {
+  openLibraryWorkouts,
+  useAthleteQuickActions,
+} from "./useAthleteQuickActions";
 import { useCoachQuickActions } from "./useCoachQuickActions";
+import { useQuickWorkouts } from "./useQuickWorkouts";
+
+/** What the panel shows: the actions, or the workouts to start one from. */
+export type QuickActionsPage = "actions" | "workouts";
+
+/**
+ * How long the workouts ignore a start after they appear, or a refresh moves
+ * them. A tap starts one at once, and may have been meant for what was there.
+ */
+export const DOUBLE_TAP_MS = 350;
 
 export type QuickActionsPanelProps = {
   mode: TabBarMode;
   running: RunningWorkout | null;
   maxHeight: number;
+  page: QuickActionsPage;
+  onPage: (page: QuickActionsPage) => void;
   onClose: () => void;
 };
 
@@ -57,10 +82,27 @@ export function runningBlock(
   };
 }
 
-type PanelView = ComponentProps<typeof QuickActionsPanelPresenter>;
+type PanelView = Omit<
+  ComponentProps<typeof QuickActionsPanelPresenter>,
+  "open"
+>;
 type ReadsProps = QuickActionsPanelProps & {
   onView: (view: PanelView) => void;
 };
+
+/**
+ * Every action closes the panel first, so it's gone when you come back. Only
+ * the first counts: a second tap can land before the panel has gone.
+ */
+function useClosing(onClose: () => void) {
+  const acted = useRef(false);
+  return (action: () => void) => () => {
+    if (acted.current) return;
+    acted.current = true;
+    onClose();
+    action();
+  };
+}
 
 /** Hands on what the panel shows. Draws nothing itself. */
 function Panel({
@@ -72,11 +114,7 @@ function Panel({
   rows: QuickActionRow[];
   onSwitchMode?: () => void;
 }) {
-  // Every action closes the panel first, so it's gone when you come back.
-  const closing = (action: () => void) => () => {
-    p.onClose();
-    action();
-  };
+  const closing = useClosing(p.onClose);
   // `runningBlock` reads the language on screen.
   useLanguage();
   const { running } = p;
@@ -94,7 +132,7 @@ function Panel({
         )
       : null,
     rows: rows.map((row) =>
-      row.onPress ? { ...row, onPress: closing(row.onPress) } : row,
+      row.staysOpen ? row : { ...row, onPress: closing(row.onPress) },
     ),
     modeSwitch: onSwitchMode && {
       to: p.mode === "coach" ? "athlete" : "coach",
@@ -106,13 +144,74 @@ function Panel({
   return null;
 }
 
+/** The saved workouts, in place of the actions. */
+function WorkoutsPanel({
+  lastUsed,
+  onView,
+  ...p
+}: ReadsProps & { lastUsed: ReadonlyMap<string, number> }) {
+  const closing = useClosing(p.onClose);
+  const shownAt = useRef<number | null>(null);
+  const shownRows = useRef<string | null>(null);
+  const settled = (action: () => void) => () => {
+    if (Date.now() - (shownAt.current ?? Infinity) >= DOUBLE_TAP_MS) action();
+  };
+  const start = useStartWorkout();
+  // Until it's ready the actions stay up, rather than flash a loader.
+  const { ready, onCreate, ...workouts } = useQuickWorkouts(lastUsed);
+  const view: PanelView = {
+    mode: p.mode,
+    maxHeight: p.maxHeight,
+    running: null,
+    rows: [],
+    workouts: {
+      ...workouts,
+      rows: workouts.rows.map((row) => ({
+        ...row,
+        onPress: settled(closing(() => start(row.id))),
+      })),
+      onCreate: onCreate && settled(closing(onCreate)),
+      onSeeAll: settled(closing(openLibraryWorkouts)),
+      onBack: () => p.onPage("actions"),
+    },
+  };
+  useLayoutEffect(() => {
+    if (!ready) return;
+    // Only what moves counts, so a refresh with nothing new blocks no tap.
+    const rows = [workouts.state, ...workouts.rows.map((r) => r.id)].join();
+    if (shownRows.current !== rows) {
+      shownRows.current = rows;
+      shownAt.current = Date.now();
+    }
+    onView(view);
+  });
+  return null;
+}
+
+const notShown = () => {};
+
 function AthletePanel(p: ReadsProps) {
+  const userId = useAuth().session?.userId ?? null;
+  const onWorkouts = p.page === "workouts";
+  const lastUsed = useWorkoutLastUsed(userId, onWorkouts);
+  return (
+    <>
+      {/* Stays, so that going back finds its lines already read. */}
+      <AthleteActions {...p} onView={onWorkouts ? notShown : p.onView} />
+      {onWorkouts ? <WorkoutsPanel {...p} lastUsed={lastUsed} /> : null}
+    </>
+  );
+}
+
+function AthleteActions(p: ReadsProps) {
   const { switchMode } = useModeSwitch();
   const coaches = useUserMode((s) => s.isTrainerEligible);
   return (
     <Panel
       {...p}
-      rows={useAthleteQuickActions(p.running !== null)}
+      rows={useAthleteQuickActions(p.running !== null, () =>
+        p.onPage("workouts"),
+      )}
       onSwitchMode={coaches ? () => void switchMode("coach") : undefined}
     />
   );
@@ -142,11 +241,30 @@ export function QuickActionsPanel({
   open,
   ...p
 }: QuickActionsPanelProps & { open: boolean }) {
-  const [view, setView] = useState<PanelView | null>(null);
+  const [shown, setShown] = useState<{
+    opening: number;
+    view: PanelView;
+  } | null>(null);
+  // Opened again while it was leaving, it starts afresh: showing the actions
+  // then isn't going back to them.
+  const opening = useRef(0);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current) opening.current += 1;
+  wasOpen.current = open;
+  const onView = useCallback(
+    (view: PanelView) => setShown({ opening: opening.current, view }),
+    [],
+  );
   return (
     <>
-      {open ? <Reads {...p} onView={setView} /> : null}
-      {view ? <QuickActionsPanelPresenter {...view} /> : null}
+      {open ? <Reads {...p} onView={onView} /> : null}
+      {shown ? (
+        <QuickActionsPanelPresenter
+          key={shown.opening}
+          {...shown.view}
+          open={open}
+        />
+      ) : null}
     </>
   );
 }

@@ -163,6 +163,7 @@
   "Free includes {} — remove {} {} or upgrade to keep them all.": "PER-246: the pieces of a sentence that is stored whole now. What people read is the same.",
   "Only {} sees your answers. {}": "PER-246: the pieces of a sentence that is stored whole now. What people read is the same.",
   "{}. {}, {}, {}, record": "PER-246: the pieces of a sentence that is stored whole now. What people read is the same.",
+  "See all in Library": "PER-242: new with the list of saved workouts in quick actions (Brad, 24 Dec).",
   "Assigned by: Coach": "PER-242: one word for coaches, “coach” instead of “trainer”.",
   "Since {}": "PER-242: a coach's line under the COACHES heading no longer repeats the role."
 }

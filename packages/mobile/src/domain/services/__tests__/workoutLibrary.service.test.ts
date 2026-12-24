@@ -1,6 +1,10 @@
 import type { Workout } from "@/domain/models/workout";
 import type { TodaysTrainingItem } from "@/domain/models/progress";
-import { workoutLibrary, workoutLine } from "../workoutLibrary.service";
+import {
+  recentFirst,
+  workoutLibrary,
+  workoutLine,
+} from "../workoutLibrary.service";
 
 const w = (id: string, createdBy = "t1", extra: Partial<Workout> = {}) =>
   ({
@@ -113,5 +117,29 @@ describe("workoutLibrary", () => {
         ],
       }),
     ).toBe("from Jordan");
+  });
+});
+
+describe("recentFirst", () => {
+  const lib = workoutLibrary({
+    ...base,
+    mine: [w("mine-1", "me"), w("mine-2", "me")],
+    assigned: [w("set-1"), w("set-2")],
+  });
+  const order = (used: [string, number][]) =>
+    recentFirst(lib, new Map(used)).map((x) => x.workout.id);
+
+  it("keeps Library's order when nothing is known", () => {
+    expect(order([])).toEqual(["set-1", "set-2", "mine-1", "mine-2"]);
+  });
+
+  it("puts what was done last first, and the rest in Library's order", () => {
+    expect(
+      order([
+        ["set-2", 10],
+        ["mine-2", 20],
+        ["gone", 30],
+      ]),
+    ).toEqual(["mine-2", "set-2", "set-1", "mine-1"]);
   });
 });

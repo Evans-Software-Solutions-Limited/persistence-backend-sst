@@ -8,9 +8,8 @@ import { fitWord } from "@/shared/utils/fitWord";
 /**
  * <TodayHeroPresenter> — Home's three rings (06-progress-goals STORY-001;
  * PER-247, canvas H1): Move, Train and Fuel straight on the page, with no
- * card, glow or stat row. The centre is the average of the rings that are
- * on, labelled "OF GOALS". Each legend line reads "6,210 / 8,000 steps 78%".
- * Fuel can be "gated": no fill, "--" and no target.
+ * card, glow or stat row, and nothing in the middle. Each legend line reads
+ * "6,210 / 8,000 steps 78%". Fuel can be "gated": no fill, "--" and no target.
  */
 
 export type RingDatumVM = {
@@ -34,31 +33,46 @@ const fmt = (n: number) => n.toLocaleString(displayLocale("en-US"));
 const percent = (pct: number) =>
   Math.round(Math.min(1, Math.max(0, pct)) * 100);
 
-function LegendRow(p: {
+type LegendLine = {
   label: string;
   color: string;
-  ring: RingDatumVM | null;
-}) {
-  const t = useT();
-  const value = p.ring ? fmt(p.ring.current) : "--";
+  value: string;
+  goal: string;
+  pct: string;
+  /** The whole line, as a screen reader says it. */
+  spoken: string;
+};
+
+function legendLine(
+  t: ReturnType<typeof useT>,
+  label: string,
+  color: string,
+  ring: RingDatumVM | null,
+): LegendLine {
+  const value = ring ? fmt(ring.current) : "--";
   // The server sends the unit in English; only "steps" differs in German.
   const unit =
-    p.ring?.unit === "steps" ? t("train:goals.ring.steps") : p.ring?.unit;
-  const goal = p.ring ? `/ ${fmt(p.ring.target)} ${unit}` : "kcal";
-  const pct = `${percent(p.ring?.pct ?? 0)}%`;
+    ring?.unit === "steps" ? t("train:goals.ring.steps") : ring?.unit;
+  const goal = ring ? `/ ${fmt(ring.target)} ${unit}` : "kcal";
+  const pct = `${percent(ring?.pct ?? 0)}%`;
+  const spoken = `${label} ${value} ${goal}, ${pct}`;
+  return { label, color, value, goal, pct, spoken };
+}
+
+function LegendRow({ line }: { line: LegendLine }) {
   return (
     <View
       flexDirection="row"
       alignItems="center"
       gap={6}
       accessible
-      accessibilityLabel={`${p.label} ${value} ${goal}, ${pct}`}
+      accessibilityLabel={line.spoken}
     >
       <View
         width={8}
         height={8}
         borderRadius={9999}
-        style={{ backgroundColor: p.color }}
+        style={{ backgroundColor: line.color }}
       />
       <Text
         width={44}
@@ -69,9 +83,9 @@ function LegendRow(p: {
         lineHeight={12}
         letterSpacing={1.2}
         color="$text3"
-        {...fitWord(p.label)}
+        {...fitWord(line.label)}
       >
-        {p.label}
+        {line.label}
       </Text>
       <Text
         fontFamily="$mono"
@@ -80,7 +94,7 @@ function LegendRow(p: {
         lineHeight={20}
         color="$text"
       >
-        {value}
+        {line.value}
       </Text>
       <Text
         flex={1}
@@ -92,10 +106,10 @@ function LegendRow(p: {
         adjustsFontSizeToFit
         minimumFontScale={0.8}
       >
-        {goal}
+        {line.goal}
       </Text>
       <Text fontFamily="$mono" fontSize={12} lineHeight={16} color="$text3">
-        {pct}
+        {line.pct}
       </Text>
     </View>
   );
@@ -107,10 +121,21 @@ export function TodayHeroPresenter({
 }: TodayHeroProps) {
   const t = useT();
   const fuel = rings.fuel === "gated" ? null : rings.fuel;
-  // Worked out here rather than read from the server's `rings.todayPct`, so
-  // the centre follows the HealthKit overlay. Fuel counts only once it's on.
-  const on = [rings.move.pct, rings.train.pct, ...(fuel ? [fuel.pct] : [])];
-  const today = Math.round((on.reduce((a, b) => a + b, 0) / on.length) * 100);
+  const lines = [
+    legendLine(
+      t,
+      t("train:goals.ring.move"),
+      toneHex("primary").base,
+      rings.move,
+    ),
+    legendLine(
+      t,
+      t("train:goals.ring.train"),
+      toneHex("ember").base,
+      rings.train,
+    ),
+    legendLine(t, t("train:goals.ring.fuel"), toneHex("gold").base, fuel),
+  ];
 
   return (
     <View flexDirection="row" gap={18} alignItems="center" testID={testID}>
@@ -118,55 +143,16 @@ export function TodayHeroPresenter({
         size={RING_SIZE}
         stroke={8}
         glow={false}
-        accessibilityLabel={t("train:goals.ring.label", { percent: today })}
-        rings={[
-          { pct: rings.move.pct, color: toneHex("primary").base },
-          { pct: rings.train.pct, color: toneHex("ember").base },
-          { pct: fuel?.pct ?? 0, color: toneHex("gold").base },
-        ]}
-      >
-        <View alignItems="center" justifyContent="center">
-          <Text
-            fontFamily="$mono"
-            fontWeight="700"
-            fontSize={22}
-            lineHeight={24}
-            letterSpacing={-1}
-            color="$text"
-          >
-            {today}
-            <Text fontFamily="$mono" fontSize={11} color="$text3">
-              %
-            </Text>
-          </Text>
-          <Text
-            fontFamily="$display"
-            fontWeight="600"
-            fontSize={8.5}
-            lineHeight={11}
-            letterSpacing={0.2}
-            color="$text3"
-          >
-            {t("train:goals.ring.ofGoals")}
-          </Text>
-        </View>
-      </MultiRing>
+        accessibilityLabel={lines.map((line) => line.spoken).join(". ")}
+        rings={[rings.move, rings.train, fuel].map((ring, i) => ({
+          pct: ring?.pct ?? 0,
+          color: lines[i]!.color,
+        }))}
+      />
       <View flex={1} gap={9}>
-        <LegendRow
-          label={t("train:goals.ring.move")}
-          color={toneHex("primary").base}
-          ring={rings.move}
-        />
-        <LegendRow
-          label={t("train:goals.ring.train")}
-          color={toneHex("ember").base}
-          ring={rings.train}
-        />
-        <LegendRow
-          label={t("train:goals.ring.fuel")}
-          color={toneHex("gold").base}
-          ring={fuel}
-        />
+        {lines.map((line) => (
+          <LegendRow key={line.color} line={line} />
+        ))}
       </View>
     </View>
   );

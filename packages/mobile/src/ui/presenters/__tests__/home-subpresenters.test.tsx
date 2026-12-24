@@ -20,7 +20,7 @@ describe("relativeDate", () => {
 
 describe("TodayHeroPresenter", () => {
   it("renders a non-gated fuel ring with real values", () => {
-    const { getByTestId, getByLabelText, getByText } = renderWithTheme(
+    const { getByTestId, getByLabelText, queryByText } = renderWithTheme(
       <TodayHeroPresenter
         rings={{
           move: { current: 7420, target: 10000, pct: 0.74, unit: "steps" },
@@ -30,9 +30,14 @@ describe("TodayHeroPresenter", () => {
       />,
     );
     expect(getByTestId("today-hero")).toBeTruthy();
-    // The average of all three: (74 + 42 + 88) / 3.
-    expect(getByLabelText("68% of goals")).toBeTruthy();
-    expect(getByText("OF GOALS")).toBeTruthy();
+    // The rings say what the legend shows, and the middle is empty.
+    expect(
+      getByLabelText(
+        "MOVE 7,420 / 10,000 steps, 74%. TRAIN 8,400 / 20,000 kg, 42%. FUEL 1,840 / 2,100 kcal, 88%",
+      ),
+    ).toBeTruthy();
+    expect(queryByText(/of goals/i)).toBeNull();
+    expect(queryByText(/68/)).toBeNull();
     expect(getByLabelText("MOVE 7,420 / 10,000 steps, 74%")).toBeTruthy();
   });
 
@@ -47,8 +52,12 @@ describe("TodayHeroPresenter", () => {
       />,
     );
     expect(getByTestId("today-hero")).toBeTruthy();
-    // Fuel stays out of the average while it's off, and shows no target.
-    expect(getByLabelText("50% of goals")).toBeTruthy();
+    // Fuel shows no target while it's off.
+    expect(
+      getByLabelText(
+        "MOVE 6,000 / 10,000 steps, 60%. TRAIN 200 / 500 kcal, 40%. FUEL -- kcal, 0%",
+      ),
+    ).toBeTruthy();
     expect(getByText("--")).toBeTruthy();
     expect(getByLabelText("FUEL -- kcal, 0%")).toBeTruthy();
   });
