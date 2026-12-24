@@ -637,9 +637,9 @@
     "trainer": "Kann ich mich mit einem Personal Trainer verbinden?",
     "trainerAnswer": "Ja! Du kannst dich in der App mit einem Personal Trainer verbinden. So kannst du Workouts zugewiesen bekommen und deinen Fortschritt begleiten lassen.",
     "health": "Wie synchronisiere ich meine Gesundheitsdaten?",
-    "healthAnswer": "Öffne Profil > Health & Apps, um Apple Health oder Health Connect zu verbinden. So können wir Schritte, Kalorien und andere Gesundheitswerte synchronisieren.",
+    "healthAnswer": "Öffne Profil > Health-Daten verbinden, um Apple Health oder Health Connect zu verbinden. So können wir Schritte, Kalorien und andere Gesundheitswerte synchronisieren.",
     "subscription": "Wie ändere ich mein Abo?",
-    "subscriptionAnswer": "Öffne Profil > Abo und tippe auf „Abo verwalten“, um dein Abo zu erweitern, zu reduzieren oder zu kündigen.",
+    "subscriptionAnswer": "Öffne Profil > Abo verwalten, um dein Abo zu erweitern, zu reduzieren oder zu kündigen.",
     "title": "Hilfe",
     "faq": "Häufige Fragen",
     "more": "Brauchst du mehr Hilfe?"

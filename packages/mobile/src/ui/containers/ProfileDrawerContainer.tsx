@@ -13,6 +13,7 @@ import { languagesOffered } from "@/application/language";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useSavedFoodMarket } from "@/ui/hooks/useSavedFoodMarket";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
+import { isInTrial } from "@/domain/services/subscriptionService";
 import { computeAge, initialsOf } from "@/shared/utils";
 import { ProfileDrawerPresenter } from "@/ui/presenters/ProfileDrawerPresenter";
 
@@ -148,9 +149,7 @@ export function ProfileDrawerContainer() {
         subscription
           ? {
               tier: subscription.tierName,
-              inTrial:
-                subscription.trialEndsAt != null &&
-                Date.parse(subscription.trialEndsAt) > Date.now(),
+              inTrial: isInTrial(subscription),
             }
           : undefined
       }

@@ -75,6 +75,8 @@ export interface IOSPurchaseFlowPresenterProps {
   monthlyOnlyTiers: ReadonlySet<SubscriptionTierName>;
   subscriptionEndsAt: string | null;
   isCancelledButActive: boolean;
+  /** In a free trial now. Said beside the date, with no number of days. */
+  inTrial?: boolean;
   isFoundingAccess?: boolean;
   currentTierDisplayName: string;
   isProcessing: boolean;
@@ -1001,16 +1003,23 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
                         ? t("account:plan.cycle.annual")
                         : t("account:plan.cycle.monthly")}
                 </Text>
-                {renewal && (
+                {(props.inTrial || renewal) && (
                   <Text style={styles.equivalentText}>
-                    {t(
-                      props.isFoundingAccess
-                        ? "account:plan.manage.until"
-                        : props.isCancelledButActive
-                          ? "account:plan.manage.ends"
-                          : "account:plan.manage.renews",
-                      { date: renewal },
+                    {props.inTrial && (
+                      <Text style={styles.manageTrial}>
+                        {t("account:menu.freeTrial")}
+                      </Text>
                     )}
+                    {props.inTrial && renewal && " · "}
+                    {renewal &&
+                      t(
+                        props.isFoundingAccess
+                          ? "account:plan.manage.until"
+                          : props.isCancelledButActive
+                            ? "account:plan.manage.ends"
+                            : "account:plan.manage.renews",
+                        { date: renewal },
+                      )}
                   </Text>
                 )}
               </View>
@@ -1689,6 +1698,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "right",
   },
+  manageTrial: { color: color.$ember, fontWeight: "700" },
   manageActions: {
     overflow: "hidden",
     marginTop: 18,

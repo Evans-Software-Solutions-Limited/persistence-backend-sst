@@ -637,9 +637,9 @@
     "trainer": "Can I connect with a personal trainer?",
     "trainerAnswer": "Yes! You can connect with a personal trainer through the app. They can assign workouts and track your progress.",
     "health": "How do I sync my health data?",
-    "healthAnswer": "Go to Profile > Health & integrations to connect Apple Health or Health Connect. This allows us to sync steps, calories, and other health metrics.",
+    "healthAnswer": "Go to Profile > Connect to health data to connect Apple Health or Health Connect. This allows us to sync steps, calories, and other health metrics.",
     "subscription": "How do I change my subscription?",
-    "subscriptionAnswer": "Go to Profile > Subscription and tap \"Manage Subscription\" to upgrade, downgrade, or cancel your subscription.",
+    "subscriptionAnswer": "Go to Profile > Manage subscription to upgrade, downgrade, or cancel your subscription.",
     "title": "Help Center",
     "faq": "Frequently Asked Questions",
     "more": "Need More Help?"
