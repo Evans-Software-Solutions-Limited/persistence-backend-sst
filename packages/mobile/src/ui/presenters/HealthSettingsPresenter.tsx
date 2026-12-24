@@ -20,7 +20,7 @@ import { currentLanguage, formatNumber, t } from "@persistence/i18n";
 
 /**
  * <HealthSettingsPresenter> — Apple Health connect / status screen reached
- * from the ProfileDrawer "Health & integrations" row.
+ * from the ProfileDrawer "Health data" row.
  *
  * Ports the legacy permission flow (persistence-mobile/app/health-permissions
  * + components/health/IOSHealthPermissionsContent) onto the V2 design system:

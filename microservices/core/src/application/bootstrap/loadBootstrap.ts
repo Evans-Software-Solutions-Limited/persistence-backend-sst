@@ -12,6 +12,7 @@ import {
 import type { ProfileRepository } from "../repositories/profileRepository";
 import type { WorkoutRepository } from "../repositories/workoutRepository";
 import type { NotificationRepository } from "../repositories/notificationRepository";
+import { forApp } from "../onboarding/pagesForApp";
 import type { OnboardingStateRepository } from "../repositories/onboardingStateRepository";
 import type { ExerciseRepository } from "../repositories/exerciseRepository";
 import type { SubscriptionRepository } from "../repositories/subscriptionRepository";
@@ -92,7 +93,10 @@ const loaders: Record<BootstrapSection, Loader> = {
     return sub;
   },
   tiers: async (d) => (await d.tiers.listActive()).map(mapTierRowToWire),
-  onboarding: (d, r) => d.OnboardingStateRepository.get(r.userId),
+  // No app reads its place in onboarding from here, so it gets the page names
+  // every version knows.
+  onboarding: async (d, r) =>
+    forApp(await d.OnboardingStateRepository.get(r.userId), undefined),
   workouts: async (d, r) => {
     const verdict = await d.assertEntitlement(r.userId, "loadout");
     const list = (type: "mine" | "assigned" | "default") =>

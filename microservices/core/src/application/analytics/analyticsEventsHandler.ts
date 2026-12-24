@@ -4,21 +4,14 @@ import {
   getUser,
   requireAuth,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { ONBOARDING_PAGES } from "../repositories/onboardingStateRepository";
 import { emitEvent } from "./emitEvent";
 import { CLIENT_ANALYTICS_EVENT_NAMES } from "./events";
 
 type ClientAnalyticsEventName = (typeof CLIENT_ANALYTICS_EVENT_NAMES)[number];
 
 const SAFE_PROPERTY_VALUES = {
-  page: new Set([
-    "welcome",
-    "profile",
-    "role",
-    "habits",
-    "nutrition",
-    "train",
-    "recommendation",
-  ]),
+  page: new Set<string>(ONBOARDING_PAGES),
   intentKey: new Set([
     "nutrition_barcode",
     "nutrition_meal_plans",

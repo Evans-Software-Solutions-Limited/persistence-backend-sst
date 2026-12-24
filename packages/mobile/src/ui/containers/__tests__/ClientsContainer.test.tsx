@@ -42,7 +42,7 @@ const mockFetch = jest.fn(async () => ({
 (globalThis as Record<string, unknown>).fetch = mockFetch;
 
 const mockPush = jest.fn();
-const mockNavigate = jest.fn();
+const mockDismissTo = jest.fn();
 const mockSearchParams: { clientId?: string } = {};
 // Capture the focus callback so a test can invoke it manually (wrapped in
 // act) rather than firing it on every render — the container's first-focus
@@ -63,7 +63,7 @@ jest.mock("expo-router", () => ({
   },
   router: {
     push: (...args: unknown[]) => mockPush(...args),
-    navigate: (...args: unknown[]) => mockNavigate(...args),
+    dismissTo: (...args: unknown[]) => mockDismissTo(...args),
     replace: jest.fn(),
     back: jest.fn(),
   },
@@ -176,7 +176,7 @@ function makeTrainerSub(
 
 beforeEach(() => {
   mockPush.mockReset();
-  mockNavigate.mockReset();
+  mockDismissTo.mockReset();
   useUserMode.setState({
     mode: "athlete",
     isTrainerEligible: false,
@@ -237,8 +237,8 @@ describe("ClientsContainer", () => {
 
       fireEvent.press(screen.getByTestId("clients-loading-switch-athlete"));
       expect(useUserMode.getState().mode).toBe("athlete");
-      // Clients → Train, the athlete equivalent tab.
-      expect(mockNavigate).toHaveBeenCalledWith("/(app)/(tabs)/train");
+      // Every switch lands on the first tab.
+      expect(mockDismissTo).toHaveBeenCalledWith("/(app)/(tabs)");
 
       // The coach entitlement answering afterwards must not restore coach.
       await act(async () => {
@@ -308,7 +308,7 @@ describe("ClientsContainer", () => {
         screen.getByTestId("clients-subscription-error-state-secondary"),
       );
       expect(useUserMode.getState().mode).toBe("athlete");
-      expect(mockNavigate).toHaveBeenCalledWith("/(app)/(tabs)/train");
+      expect(mockDismissTo).toHaveBeenCalledWith("/(app)/(tabs)");
     });
   });
 

@@ -5,13 +5,14 @@ import { FLAT_HAIRLINE } from "@/ui/components/composite/Flat";
 import { Btn } from "@/ui/components/foundation";
 import { IconSwap, IconUsers, iconDefaults } from "@/ui/components/icons";
 import { toneHex } from "@/ui/components/foundation/tones";
+import { color } from "@/ui/theme";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <ModeSwitchCardPresenter> — the athlete↔coach mode-switch row inside the
  * ProfileDrawer. Pure presenter; the container wires `onSwitch` to
- * `useModeSwitch().switchMode` (which owns close→switch→tab-remap).
+ * `useModeSwitch().switchMode` (which owns close→switch→Home).
  *
  * Spec: specs/08-profile-settings/design.md § <ModeSwitchCardPresenter>
  *       specs/08-profile-settings/requirements.md STORY-003 (AC 3.1–3.5)
@@ -21,7 +22,8 @@ import { fitWord } from "@/shared/utils/fitWord";
  * parent (ProfileDrawerPresenter), per STORY-003 AC 3.1.
  *
  * PER-242: straight on the panel between two hairlines, in both modes. The
- * box it had (AC 3.2) went with the menu's other tiles.
+ * box it had (AC 3.2) went with the menu's other tiles. The switch to coach is
+ * in the athlete blue all through; in coach mode only its button has a colour.
  */
 
 /**
@@ -55,7 +57,7 @@ export function ModeSwitchCardPresenter({
     ? clientCount != null
       ? t("account:mode.coaching", { number: clientCount })
       : t("account:mode.coachingYours")
-    : t("account:mode.trainer");
+    : t("account:mode.coach");
 
   const sub = isCoach
     ? t("account:mode.athleteHint")
@@ -67,7 +69,7 @@ export function ModeSwitchCardPresenter({
   const button = (
     <Btn
       variant={isCoach ? "soft" : "filled"}
-      tone="trainer"
+      tone={isCoach ? "trainer" : "primary"}
       size="sm"
       icon={
         isCoach ? (
@@ -101,13 +103,13 @@ export function ModeSwitchCardPresenter({
           width={36}
           height={36}
           borderRadius={10}
-          backgroundColor="$accentTrainerDim"
+          backgroundColor={isCoach ? "$surface2" : "$primaryDim"}
           alignItems="center"
           justifyContent="center"
         >
           <IconUsers
             {...iconDefaults({ size: 20 })}
-            color={toneHex("trainer").base}
+            color={isCoach ? color.$text2 : color.$primary}
           />
         </View>
 

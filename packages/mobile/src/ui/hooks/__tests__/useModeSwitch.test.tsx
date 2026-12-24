@@ -8,9 +8,9 @@ import { act, renderHook } from "@testing-library/react-native";
  * Satisfies: specs/14-navigation/requirements.md STORY-003 AC 3.7
  */
 
-const mockNavigate = jest.fn();
+const mockDismissTo = jest.fn();
 jest.mock("expo-router", () => ({
-  router: { navigate: (...args: unknown[]) => mockNavigate(...args) },
+  router: { dismissTo: (...args: unknown[]) => mockDismissTo(...args) },
 }));
 
 // eslint-disable-next-line import/first
@@ -18,7 +18,7 @@ import { useDrawer } from "@/state/drawer";
 // eslint-disable-next-line import/first
 import { useUserMode } from "@/state/user-mode";
 // eslint-disable-next-line import/first
-import { equivalentTab, useModeSwitch } from "@/ui/hooks/useModeSwitch";
+import { useModeSwitch } from "@/ui/hooks/useModeSwitch";
 
 // Captured once, pristine — QA-17's test below swaps in a fake `switchTo`
 // with a controllable persist delay, then restores this original so it
@@ -26,7 +26,7 @@ import { equivalentTab, useModeSwitch } from "@/ui/hooks/useModeSwitch";
 const ORIGINAL_SWITCH_TO = useUserMode.getState().switchTo;
 
 beforeEach(() => {
-  mockNavigate.mockReset();
+  mockDismissTo.mockReset();
   useDrawer.setState({ open: true });
   useUserMode.setState({
     mode: "athlete",
@@ -35,83 +35,42 @@ beforeEach(() => {
   });
 });
 
-describe("equivalentTab", () => {
-  it("maps athlete tabs to their coach equivalents", () => {
-    expect(equivalentTab("index", "coach")).toBe("index");
-    expect(equivalentTab("train", "coach")).toBe("clients");
-    expect(equivalentTab("fuel", "coach")).toBe("programs");
-    expect(equivalentTab("you", "coach")).toBe("you");
-  });
-
-  it("maps coach tabs to their athlete equivalents", () => {
-    expect(equivalentTab("index", "athlete")).toBe("index");
-    expect(equivalentTab("clients", "athlete")).toBe("train");
-    expect(equivalentTab("programs", "athlete")).toBe("fuel");
-    expect(equivalentTab("you", "athlete")).toBe("you");
-  });
-
-  it("falls back to Home (index) for an unmapped route", () => {
-    expect(equivalentTab("session", "coach")).toBe("index");
-    expect(equivalentTab("whatever", "athlete")).toBe("index");
-  });
-});
-
 describe("useModeSwitch", () => {
-  it("switching to coach: closes drawer, sets mode, navigates to the equivalent tab", async () => {
-    const { result } = renderHook(() => useModeSwitch());
+  it.each(["coach", "athlete"] as const)(
+    "switching to %s closes the menu, sets the mode and lands on the first tab",
+    async (next) => {
+      useUserMode.setState({ mode: next === "coach" ? "athlete" : "coach" });
+      const { result } = renderHook(() => useModeSwitch());
 
-    await act(async () => {
-      await result.current.switchMode("coach", "train");
-    });
+      await act(async () => {
+        await result.current.switchMode(next);
+      });
 
-    expect(useDrawer.getState().open).toBe(false);
-    expect(useUserMode.getState().mode).toBe("coach");
-    expect(mockNavigate).toHaveBeenCalledWith("/(app)/(tabs)/clients");
-  });
-
-  it("switching to athlete from a coach-only tab lands on its equivalent", async () => {
-    useUserMode.setState({ mode: "coach" });
-    const { result } = renderHook(() => useModeSwitch());
-
-    await act(async () => {
-      await result.current.switchMode("athlete", "programs");
-    });
-
-    expect(useUserMode.getState().mode).toBe("athlete");
-    expect(mockNavigate).toHaveBeenCalledWith("/(app)/(tabs)/fuel");
-  });
-
-  it("defaults the active route to the tabs index (directory route) when none is supplied", async () => {
-    const { result } = renderHook(() => useModeSwitch());
-
-    await act(async () => {
-      await result.current.switchMode("coach");
-    });
-
-    // The shared "index" tab resolves to the tabs directory route, not a
-    // `/index` child (Expo Router convention; matches AuthGate / Success).
-    expect(mockNavigate).toHaveBeenCalledWith("/(app)/(tabs)");
-  });
+      expect(useDrawer.getState().open).toBe(false);
+      expect(useUserMode.getState().mode).toBe(next);
+      expect(mockDismissTo.mock.calls).toEqual([["/(app)/(tabs)"]]);
+    },
+  );
 
   it("ineligible coach switch is a no-op: drawer stays, no navigation", async () => {
     useUserMode.setState({ isTrainerEligible: false });
     const { result } = renderHook(() => useModeSwitch());
 
     await act(async () => {
-      await result.current.switchMode("coach", "train");
+      await result.current.switchMode("coach");
     });
 
     expect(useUserMode.getState().mode).toBe("athlete");
     expect(useDrawer.getState().open).toBe(true);
-    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(mockDismissTo).not.toHaveBeenCalled();
   });
 
   // QA-17 (device-QA batch, BRIEF-7): navigation must not be deferred behind
   // the AsyncStorage persist. Fake `switchTo` mirrors the real store's shape
   // (flip `mode` synchronously, THEN await a persist) but with a persist that
   // stays pending until the test resolves it, so a regression back to
-  // `await switchTo(next)` before computing the target/path would show up as
-  // `router.navigate` NOT having been called yet at the synchronous checkpoint.
+  // `await switchTo(next)` before navigating would show up as
+  // `router.dismissTo` NOT having been called yet at the synchronous checkpoint.
   it("navigates in the same tick as the mode flip, without waiting for the persist", async () => {
     let resolvePersist: () => void = () => {};
     const persistPending = new Promise<void>((resolve) => {
@@ -127,13 +86,13 @@ describe("useModeSwitch", () => {
     let switchPromise!: Promise<void>;
 
     act(() => {
-      switchPromise = result.current.switchMode("coach", "train");
+      switchPromise = result.current.switchMode("coach");
     });
 
     // Synchronous checkpoint — the persist promise is still pending, but the
     // mode flip and the navigate call have already happened.
     expect(useUserMode.getState().mode).toBe("coach");
-    expect(mockNavigate).toHaveBeenCalledWith("/(app)/(tabs)/clients");
+    expect(mockDismissTo).toHaveBeenCalledWith("/(app)/(tabs)");
 
     resolvePersist();
     await act(async () => {

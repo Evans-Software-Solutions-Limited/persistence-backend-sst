@@ -336,7 +336,7 @@ describe("CoachYouContainer (C2c)", () => {
     const { adapters } = makeAdapters();
     await renderYou(adapters);
     act(() => last().onOpenAthleteMode());
-    expect(mockSwitchMode).toHaveBeenCalledWith("athlete", "index");
+    expect(mockSwitchMode).toHaveBeenCalledWith("athlete");
     act(() => last().onOpenNotifications());
     expect(mockRouterPush).toHaveBeenLastCalledWith({
       pathname: "/(app)/coach-notifications/settings",
