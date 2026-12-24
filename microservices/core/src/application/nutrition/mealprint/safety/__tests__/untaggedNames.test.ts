@@ -732,6 +732,44 @@ describe("sausages and hot dogs, for halal and kosher", () => {
   });
 });
 
+describe.each([
+  "bolognese",
+  "bolognaise",
+  "bolognase",
+  "bolognause",
+  "bolongnese",
+  "bolongese",
+  "bolonaise",
+  "boognese",
+  "booognese",
+])("the spelling %s", (spelling) => {
+  it.each<[string, DietaryPattern[]]>([
+    ["$", MEAT],
+    ["Spaghetti $", ["gluten_free", ...MEAT]],
+    ["Beef $ sauce", MEAT],
+    ["$ soup", MEAT],
+    ["$ sauce with rice", MEAT],
+    ["$ sauce, rice", MEAT],
+    ["$ sauce (chips)", MEAT],
+    ["Rice with $ sauce", MEAT],
+    ["Jacket potato & $ sauce", MEAT],
+    ["$ sauce", []],
+    ["Dolmio $ sauce", []],
+    ["M&S $ sauce", []],
+    ["Tomato & basil $ sauce", []],
+    ["$ sauce with onion & garlic", []],
+    ["$ pasta sauce", ["gluten_free"]],
+    ["Lentil $", []],
+    ["Vegan $", []],
+    ["Meat free $", []],
+  ])("%s breaks %j", (shape, diets) => {
+    offerGerman(false);
+    expect(brokenDiets(shape.replace("$", spelling))).toEqual(
+      [...diets].sort(),
+    );
+  });
+});
+
 describe("a sauce to cook with, or a meal", () => {
   const DISHES: [string, DietaryPattern[]][] = [
     ["Shawarma", MEAT],

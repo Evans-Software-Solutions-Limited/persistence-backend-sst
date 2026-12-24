@@ -1655,6 +1655,11 @@ const isOneOf = (
 /** Amounts say nothing, and would come between "meat free" and "8 sausages". */
 const tidied = (name: string): string =>
   name
+    // Every spelling found in the UK catalogue.
+    .replace(
+      /\b(?:bologn(?:ai|a|au)se|bolon(?:gne|ge|ai)se|booo?gnese)\b/giu,
+      "bolognese",
+    )
     .replace(/\s*&\s*|\s+'?n'?\s+/giu, " and ")
     .replace(/(?<=\p{L})\s*[+/]\s*(?=\p{L})/gu, " and ")
     // Neither is a claim: "kosher-style hot dog", "kosher salt sausages".
