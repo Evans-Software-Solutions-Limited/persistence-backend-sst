@@ -11,7 +11,10 @@
  * Spec: specs/09-notifications-social/requirements.md STORY-002, STORY-006
  */
 
-import type { Notification } from "@/domain/models/notification";
+import type {
+  Notification,
+  NotificationRemovals,
+} from "@/domain/models/notification";
 import type { StoragePort } from "@/domain/ports/storage.port";
 
 /**
@@ -112,4 +115,63 @@ export function optimisticUnread(
     return pageAfterReads.filter((n) => n.readAt === null).length;
   }
   return Math.max(0, serverUnread - ids.size);
+}
+
+/** True when the user removed what this row holds now (PER-242). */
+function isRemoved(n: Notification, { upTo, ids }: NotificationRemovals) {
+  const created = parseUtc(n.createdAt);
+  return [upTo, ids.get(n.id)].some(
+    (seen) => seen != null && created <= parseUtc(seen),
+  );
+}
+
+/** Leaves out what the user removed. Use it on every page before it is kept. */
+export function withoutRemoved(
+  items: Notification[],
+  storage: StoragePort,
+): Notification[] {
+  const removals = storage.getNotificationRemovals();
+  return items.filter((n) => !isRemoved(n, removals));
+}
+
+/**
+ * A page as the user left it: removed rows gone, queued reads applied, and the
+ * unread count and cursor to match. The server may not know about either yet.
+ */
+export function settlePage<
+  Page extends {
+    notifications: Notification[];
+    unreadCount: number;
+    nextCursor?: string | null;
+  },
+>(page: Page, storage: StoragePort, now = new Date().toISOString()): Page {
+  const removals = storage.getNotificationRemovals();
+  const { ids: readIds } = pendingReadState(storage);
+  const isGone = (n: Notification) => isRemoved(n, removals);
+  const notifications = applyPendingReads(
+    page.notifications.filter((n) => !isGone(n)),
+    storage,
+    now,
+  );
+  // Still in the server's count, though the user removed them.
+  const goneUnread = page.notifications.filter(
+    (n) => n.readAt === null && isGone(n) && !readIds.has(n.id),
+  );
+  const isCleared = (n: Notification) =>
+    removals.upTo !== null &&
+    isRemoved(n, { upTo: removals.upTo, ids: new Map() });
+  return {
+    ...page,
+    notifications,
+    // Pages are newest first, so past a cleared row there is nothing to show,
+    // and every unread row that is left is on this page.
+    unreadCount: goneUnread.some(isCleared)
+      ? notifications.filter((n) => n.readAt === null).length
+      : optimisticUnread(
+          page.unreadCount - goneUnread.length,
+          notifications,
+          storage,
+        ),
+    ...(page.notifications.some(isCleared) ? { nextCursor: null } : {}),
+  };
 }

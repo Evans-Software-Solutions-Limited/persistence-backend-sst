@@ -1,6 +1,6 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import { ok } from "@/shared/errors";
@@ -33,6 +33,13 @@ MockPresenter.mockImplementation((props) => (
       }
     />
     <Pressable testID="mark-all" onPress={() => props.onMarkAllRead()} />
+    <Pressable
+      testID="remove"
+      onPress={() =>
+        props.groups[0] && props.onRemove(props.groups[0].notifications[0])
+      }
+    />
+    <Pressable testID="clear-all" onPress={() => props.onClearAll()} />
     <Pressable testID="refresh" onPress={() => props.onRefresh()} />
     <Pressable testID="load-more" onPress={() => props.onLoadMore()} />
     <Pressable testID="back" onPress={() => props.onBack()} />
@@ -610,6 +617,173 @@ describe("NotificationsListContainer", () => {
     // Still just the fresh page — the stale older page was NOT spliced in.
     expect(getByTestId("item-count").props.children).toBe("1");
     jest.restoreAllMocks();
+  });
+
+  describe("removing (PER-242)", () => {
+    const at = (minute: number) =>
+      `2026-06-07T09:${String(minute).padStart(2, "0")}:00.000Z`;
+    const read = "2026-06-07T11:00:00.000Z";
+    const rows = (from: number, to: number) =>
+      Array.from({ length: from - to + 1 }, (_, i) =>
+        makeNotification({
+          id: `n${from - i}`,
+          title: `n${from - i}`,
+          createdAt: at(from - i),
+          readAt: read,
+        }),
+      );
+    const setup = async (count: number, cursor: string | null = null) => {
+      const api = new InMemoryApiAdapter();
+      const storage = new InMemoryStorageAdapter();
+      api.notifications = rows(count, 1);
+      api.notificationsNextCursor = cursor;
+      const ui = renderContainer(api, storage);
+      const count$ = () => ui.getByTestId("item-count").props.children;
+      await waitFor(() => expect(count$()).toBe(String(count)));
+      return { api, storage, ui, count$ };
+    };
+    /** Press Clear all and return its buttons, without answering. */
+    const askToClear = (ui: ReturnType<typeof renderContainer>) => {
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      fireEvent.press(ui.getByTestId("clear-all"));
+      const call = alert.mock.calls.at(-1);
+      alert.mockRestore();
+      return call;
+    };
+
+    it("goes at once, is queued, and doesn't come back on a push or refresh", async () => {
+      const { api, storage, ui, count$ } = await setup(12);
+      fireEvent.press(ui.getByTestId("remove"));
+      expect(count$()).toBe("11");
+      expect(ui.getByTestId("first-title").props.children).toBe("n11");
+      expect(storage.getPendingMutations()).toMatchObject([
+        { endpoint: "/notifications/n12/dismiss", method: "POST" },
+      ]);
+      const calls = api.getNotificationsCalls.length;
+      act(() => ui.notifications.emitReceived());
+      fireEvent.press(ui.getByTestId("refresh"));
+      await waitFor(() =>
+        expect(api.getNotificationsCalls.length).toBe(calls + 2),
+      );
+      await settle();
+      expect(count$()).toBe("11");
+    });
+
+    it("stays away when the page was asked for before it was removed", async () => {
+      const { api, storage, ui, count$ } = await setup(12);
+      let answer!: () => void;
+      const late = api.notifications;
+      api.getNotifications = () =>
+        new Promise((resolve) => {
+          answer = () =>
+            resolve(
+              ok({ notifications: late, nextCursor: null, unreadCount: 0 }),
+            );
+        });
+      fireEvent.press(ui.getByTestId("refresh"));
+      fireEvent.press(ui.getByTestId("remove"));
+      // Sent and settled while that page is still on its way.
+      storage.markMutationCompleted(storage.getPendingMutations()[0]!.id);
+      await act(async () => answer());
+      expect(count$()).toBe("11");
+    });
+
+    it("stays away after a restart, and out of older pages", async () => {
+      const first = await setup(12);
+      fireEvent.press(first.ui.getByTestId("remove"));
+      first.ui.unmount();
+      const ui = renderContainer(first.api, first.storage);
+      const count$ = () => ui.getByTestId("item-count").props.children;
+      expect(count$()).toBe("11");
+      first.api.notificationsNextCursor = "older";
+      fireEvent.press(ui.getByTestId("refresh"));
+      await settle();
+      expect(count$()).toBe("11");
+      first.api.getNotifications = async () =>
+        ok({
+          notifications: [
+            first.api.notifications[0]!,
+            makeNotification({ id: "older", createdAt: at(0) }),
+          ],
+          nextCursor: null,
+          unreadCount: 0,
+        });
+      fireEvent.press(ui.getByTestId("load-more"));
+      await waitFor(() => expect(count$()).toBe("12"));
+    });
+
+    it("fetches older rows when removing leaves the screen short", async () => {
+      const { api, ui, count$ } = await setup(10, "older");
+      api.notifications = [
+        makeNotification({ id: "older", createdAt: at(0), readAt: read }),
+      ];
+      api.notificationsNextCursor = null;
+      fireEvent.press(ui.getByTestId("remove"));
+      await waitFor(() =>
+        expect(api.getNotificationsCalls).toContainEqual({ cursor: "older" }),
+      );
+      await waitFor(() => expect(count$()).toBe("10"));
+    });
+
+    it("lowers the unread count for an unread row", async () => {
+      const storage = new InMemoryStorageAdapter();
+      storage.cacheNotifications([
+        makeNotification({ id: "a", readAt: null, createdAt: at(2) }),
+        makeNotification({ id: "b", readAt: null, createdAt: at(1) }),
+      ]);
+      const api = new InMemoryApiAdapter();
+      api.getNotifications = () => new Promise(() => {});
+      const ui = renderContainer(api, storage);
+      fireEvent.press(ui.getByTestId("remove"));
+      expect(ui.getByTestId("unread").props.children).toBe("1");
+    });
+
+    it("Clear all asks first, and Cancel changes nothing", async () => {
+      const { storage, ui, count$ } = await setup(12);
+      const [title, body, buttons] = askToClear(ui)!;
+      expect(title).toBe("Clear all your notifications?");
+      expect(body).toBeUndefined();
+      expect(buttons!.map((b) => b.text)).toEqual(["Cancel", "Clear all"]);
+      expect(count$()).toBe("12");
+      expect(storage.getPendingMutations()).toEqual([]);
+    });
+
+    it("Clear all keeps what arrived while the question was showing", async () => {
+      const { api, storage, ui, count$ } = await setup(12, "older");
+      const [, , buttons] = askToClear(ui)!;
+      api.notifications = [
+        makeNotification({
+          id: "new",
+          title: "new",
+          createdAt: at(30),
+          readAt: null,
+        }),
+        ...api.notifications,
+      ];
+      act(() => ui.notifications.emitReceived());
+      await waitFor(() => expect(count$()).toBe("13"));
+      act(() => buttons![1]!.onPress!());
+      expect(count$()).toBe("1");
+      expect(ui.getByTestId("first-title").props.children).toBe("new");
+      expect(JSON.parse(storage.getPendingMutations().at(-1)!.payload)).toEqual(
+        { seenAt: at(12) },
+      );
+      // The older pages were cleared too.
+      const calls = api.getNotificationsCalls.length;
+      fireEvent.press(ui.getByTestId("load-more"));
+      await settle();
+      expect(api.getNotificationsCalls.length).toBe(calls);
+      expect(count$()).toBe("1");
+    });
+
+    it("Clear all with nothing to clear asks nothing", async () => {
+      const ui = renderContainer(
+        new InMemoryApiAdapter(),
+        new InMemoryStorageAdapter(),
+      );
+      await settle();
+      expect(askToClear(ui)).toBeUndefined();
+    });
   });
 
   it("back navigates back", async () => {

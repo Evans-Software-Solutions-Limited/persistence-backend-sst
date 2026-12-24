@@ -17,6 +17,7 @@ import type {
 import type { ApiPort, GetNotificationsParams } from "@/domain/ports/api.port";
 import type { StoragePort } from "@/domain/ports/storage.port";
 import { ok, type Result, type ApiError } from "@/shared/errors";
+import { withoutRemoved } from "../pending-reads";
 
 export type NotificationsListQueryResult = {
   /** Cached notifications, newest-first (capped at the LRU bound). */
@@ -56,6 +57,8 @@ export async function refreshNotifications(
 ): Promise<Result<NotificationsPage, ApiError>> {
   const result = await api.getNotifications(params);
   if (!result.ok) return result;
-  storage.cacheNotifications(result.value.notifications);
+  storage.cacheNotifications(
+    withoutRemoved(result.value.notifications, storage),
+  );
   return ok(result.value);
 }

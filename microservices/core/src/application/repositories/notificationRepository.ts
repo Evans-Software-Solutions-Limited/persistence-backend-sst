@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { notifications } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import {
@@ -357,6 +357,17 @@ async function inReadersLanguage<
   });
 }
 
+/**
+ * Still showing, and from `seenAt` or before. The app only knows `createdAt` to
+ * the millisecond and Postgres keeps microseconds, so that whole millisecond
+ * counts.
+ */
+const notDismissedUpTo = (seenAt: Date) =>
+  and(
+    isNull(notifications.dismissedAt),
+    lt(notifications.createdAt, new Date(seenAt.getTime() + 1)),
+  );
+
 export class NotificationRepository {
   static readonly key = "NotificationRepository";
 
@@ -420,7 +431,10 @@ export class NotificationRepository {
     const db = getDb();
     const { limit, cursor, unreadOnly } = filters;
 
-    const conditions = [eq(notifications.userId, userId)];
+    const conditions = [
+      eq(notifications.userId, userId),
+      isNull(notifications.dismissedAt),
+    ];
     if (unreadOnly) {
       conditions.push(eq(notifications.isRead, false));
     }
@@ -500,7 +514,11 @@ export class NotificationRepository {
       .select({ total: sql<number>`count(*)::int` })
       .from(notifications)
       .where(
-        and(eq(notifications.userId, userId), eq(notifications.isRead, false)),
+        and(
+          eq(notifications.userId, userId),
+          eq(notifications.isRead, false),
+          isNull(notifications.dismissedAt),
+        ),
       );
     return result[0]?.total ?? 0;
   }
@@ -556,7 +574,7 @@ export class NotificationRepository {
 
   /**
    * The user's newest notification of `type` about one entity, read or not,
-   * or null. Scoped to `userId`. Used to fold a burst of events into one row.
+   * removed or not, or null. Scoped to `userId`. Used to fold a burst of events into one row.
    */
   async latestForEntity(
     userId: string,
@@ -584,8 +602,8 @@ export class NotificationRepository {
 
   /**
    * Update an UNREAD notification of the user's in place and move it to the
-   * top of their list (`created_at` now). Null when it was read meanwhile
-   * (or isn't theirs), so the caller can write a new row instead.
+   * top of their list (`created_at` now). Null when it was read or removed
+   * meanwhile (or isn't theirs), so the caller can write a new row instead.
    */
   async refreshUnread(
     userId: string,
@@ -611,6 +629,7 @@ export class NotificationRepository {
           eq(notifications.id, notificationId),
           eq(notifications.userId, userId),
           eq(notifications.isRead, false),
+          isNull(notifications.dismissedAt),
         ),
       )
       .returning();
@@ -641,5 +660,49 @@ export class NotificationRepository {
       .returning({ id: notifications.id });
 
     return result.length;
+  }
+
+  /**
+   * Hide one notification from the user's list and unread count. The row is
+   * kept: form requests, invites and coach messages look for it before they
+   * send again.
+   *
+   * `seenAt` is the `createdAt` the user was looking at. A message row that has
+   * been bumped since then holds something they haven't seen, so it stays.
+   * False when it isn't theirs or doesn't exist. Safe to repeat.
+   */
+  async dismiss(
+    userId: string,
+    notificationId: string,
+    seenAt: Date,
+  ): Promise<boolean> {
+    const db = getDb();
+    const mine = and(
+      eq(notifications.id, notificationId),
+      eq(notifications.userId, userId),
+    );
+    const [row] = await db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(mine);
+    if (!row) return false;
+    await db
+      .update(notifications)
+      .set({ dismissedAt: new Date() })
+      .where(and(mine, notDismissedUpTo(seenAt)));
+    return true;
+  }
+
+  /**
+   * Hide everything the user had up to `seenAt`, the newest `createdAt` on
+   * their screen. Anything that arrived later stays. Returns how many it hid.
+   */
+  async dismissAll(userId: string, seenAt: Date): Promise<number> {
+    const hidden = await getDb()
+      .update(notifications)
+      .set({ dismissedAt: new Date() })
+      .where(and(eq(notifications.userId, userId), notDismissedUpTo(seenAt)))
+      .returning({ id: notifications.id });
+    return hidden.length;
   }
 }

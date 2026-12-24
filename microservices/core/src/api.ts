@@ -80,7 +80,7 @@ import { handleStreamWebhook } from "./application/chat/streamWebhookHandler";
 import { subscriptionsRoutes } from "./application/subscriptionsRoutes";
 import { notificationsListHandler } from "./application/notifications/list/notificationsListHandler";
 import { notificationsUpdateAllHandler } from "./application/notifications/updateAll/notificationsUpdateAllHandler";
-import { notificationsUpdateHandler } from "./application/notifications/update/notificationsUpdateHandler";
+import { notificationChangeRoutes } from "./application/notifications/notificationChangeRoutes";
 import { preferencesGetHandler } from "./application/notifications/preferences/get/preferencesGetHandler";
 import { preferencesSetHandler } from "./application/notifications/preferences/set/preferencesSetHandler";
 // Device push-token routes (register + unregister) grouped into one sub-app —
@@ -210,13 +210,13 @@ const app = new Elysia()
   .use(subscriptionsRoutes)
   .use(jobsRoutes)
   // M7 — notifications. `notificationsUpdateAllHandler` MUST be
-  // registered BEFORE `notificationsUpdateHandler` so the literal
+  // registered BEFORE `notificationChangeRoutes` so the literal
   // PATCH /notifications/all isn't captured as `:id = "all"` by the
   // single-row handler. Regression test:
   // application/notifications/updateAll/__tests__/notificationsUpdateAllHandler.test.ts
   .use(notificationsListHandler)
   .use(notificationsUpdateAllHandler)
-  .use(notificationsUpdateHandler)
+  .use(notificationChangeRoutes)
   .use(preferencesGetHandler)
   .use(preferencesSetHandler)
   .use(devicesRoutes)
