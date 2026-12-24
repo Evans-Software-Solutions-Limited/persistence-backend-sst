@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import {
   Pressable,
   ScrollView,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type ScrollViewInstance,
   type TextInputInstance,
 } from "react-native";
@@ -17,11 +19,13 @@ import {
   IconClipboard,
   IconDumbbell,
   IconApple,
+  IconLanguage,
   IconPlus,
   IconSend,
   IconWifiOff,
   IconX,
 } from "@/ui/components/icons";
+import { TranslationLine } from "@/ui/components/translation/TranslationLine";
 import type { ChatLink } from "@/domain/models/chat";
 import {
   clockTime,
@@ -29,6 +33,7 @@ import {
   type TimelineItem,
   refusedText,
 } from "@/domain/services/chat.service";
+import type { MessageTranslation } from "@/ui/hooks/useChatTranslations";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -46,6 +51,12 @@ import { t } from "@persistence/i18n";
  * coach, cyan for the athlete). The coach also gets a row of quick replies
  * above the composer. The canvas draws no athlete thread, so the athlete's
  * own bubbles stay in the athlete accent (cyan).
+ *
+ * PER-246 (M1–M5): a message from someone who writes in another language has
+ * a quiet line under its text: "Translated from German · Show original", or
+ * "Couldn’t translate yet · Try again" under the original. Holding a
+ * translated bubble opens its options. A message with no translation has no
+ * line and looks as it always has.
  */
 export type ChatThreadPresenterProps = {
   backLabel: string;
@@ -79,6 +90,14 @@ export type ChatThreadPresenterProps = {
   onOpenLink(link: ChatLink): void;
   /** C6d quick-reply chips above the composer (coach). Empty hides the row. */
   quickReplies?: readonly QuickReply[];
+  /** PER-246: the lines under translated messages. Absent: there are none. */
+  translations?: {
+    byId: ReadonlyMap<string, MessageTranslation>;
+    onToggleOriginal(id: string): void;
+    onTryAgain(id: string): void;
+    /** Long press on a translated message. */
+    onOptions(id: string): void;
+  };
 };
 
 export type QuickReply = {
@@ -154,6 +173,10 @@ function Bubble(p: {
   onRetry(): void;
   onDiscard(): void;
   onOpenLink(link: ChatLink): void;
+  translation: MessageTranslation | null;
+  onToggleOriginal(): void;
+  onTryAgain(): void;
+  onOptions(): void;
 }) {
   const t = useT();
   const { message } = p.item;
@@ -182,63 +205,106 @@ function Bubble(p: {
   const ownInk = p.role === "coach" ? "$accentTrainerInk" : "$primaryInk";
   const otherBg = "$surface2";
   const failed = p.item.status === "failed";
+  const translated =
+    p.translation?.kind === "translated" ? p.translation : null;
+  const showsOriginal = translated?.showsOriginal === true;
+  const text = translated && !showsOriginal ? translated.text : message.text;
+  const bubble = (
+    <View
+      paddingVertical={10}
+      paddingHorizontal={14}
+      borderRadius={18}
+      borderBottomRightRadius={p.own ? 6 : 18}
+      borderBottomLeftRadius={p.own ? 18 : 6}
+      backgroundColor={p.own ? ownBg : otherBg}
+      testID={`chat-bubble-${message.id}`}
+      opacity={p.item.status === "sent" ? 1 : 0.75}
+      gap={8}
+    >
+      {message.attachments.map((a, i) =>
+        a.type === "image" ? (
+          <Image
+            key={`img-${i}`}
+            source={{ uri: a.url }}
+            style={{ width: 200, height: 200, borderRadius: 12 }}
+            contentFit="cover"
+            accessibilityLabel={t("together:chat.photo")}
+            testID={`chat-image-${message.id}`}
+          />
+        ) : (
+          <LinkCard
+            key={`link-${i}`}
+            link={a.link}
+            own={p.own}
+            onPress={() => p.onOpenLink(a.link)}
+          />
+        ),
+      )}
+      {text ? (
+        <Text
+          fontFamily="$body"
+          fontSize={14}
+          lineHeight={20}
+          color={p.own ? ownInk : "$text"}
+        >
+          {text}
+        </Text>
+      ) : null}
+      {p.translation ? (
+        <TranslationLine
+          ruled
+          testID={`chat-translation-${message.id}`}
+          actionTestID={`chat-translation-action-${message.id}`}
+          line={p.translation}
+          onToggleOriginal={p.onToggleOriginal}
+          onTryAgain={p.onTryAgain}
+          onOptions={p.onOptions}
+        />
+      ) : null}
+      <Text
+        fontFamily="$mono"
+        fontSize={10}
+        opacity={0.65}
+        textAlign="right"
+        color={p.own ? ownInk : "$text"}
+        testID={`chat-status-${message.id}`}
+      >
+        {statusLine(p.item)}
+      </Text>
+    </View>
+  );
   return (
     <View
       alignSelf={p.own ? "flex-end" : "flex-start"}
       maxWidth="78%"
       testID={`chat-message-${message.id}`}
     >
-      <View
-        paddingVertical={10}
-        paddingHorizontal={14}
-        borderRadius={18}
-        borderBottomRightRadius={p.own ? 6 : 18}
-        borderBottomLeftRadius={p.own ? 18 : 6}
-        backgroundColor={p.own ? ownBg : otherBg}
-        testID={`chat-bubble-${message.id}`}
-        opacity={p.item.status === "sent" ? 1 : 0.75}
-        gap={8}
-      >
-        {message.attachments.map((a, i) =>
-          a.type === "image" ? (
-            <Image
-              key={`img-${i}`}
-              source={{ uri: a.url }}
-              style={{ width: 200, height: 200, borderRadius: 12 }}
-              contentFit="cover"
-              accessibilityLabel={t("together:chat.photo")}
-              testID={`chat-image-${message.id}`}
-            />
-          ) : (
-            <LinkCard
-              key={`link-${i}`}
-              link={a.link}
-              own={p.own}
-              onPress={() => p.onOpenLink(a.link)}
-            />
-          ),
-        )}
-        {message.text ? (
-          <Text
-            fontFamily="$body"
-            fontSize={14}
-            lineHeight={20}
-            color={p.own ? ownInk : "$text"}
-          >
-            {message.text}
-          </Text>
-        ) : null}
-        <Text
-          fontFamily="$mono"
-          fontSize={10}
-          opacity={0.65}
-          textAlign="right"
-          color={p.own ? ownInk : "$text"}
-          testID={`chat-status-${message.id}`}
+      {translated ? (
+        // Not one element to a screen reader: the text, any link card and the
+        // line's button inside stay reachable on their own.
+        <Pressable
+          accessible={false}
+          onLongPress={p.onOptions}
+          testID={`chat-translated-${message.id}`}
         >
-          {statusLine(p.item)}
-        </Text>
-      </View>
+          {/* M2: a dashed outline, 2px out, while the original shows. */}
+          <View
+            borderWidth={1.5}
+            borderStyle="dashed"
+            borderColor={
+              showsOriginal ? "rgba(34,211,238,0.45)" : "transparent"
+            }
+            borderRadius={21.5}
+            borderBottomLeftRadius={9.5}
+            padding={2}
+            margin={-3.5}
+          >
+            {bubble}
+          </View>
+        </Pressable>
+      ) : (
+        bubble
+      )}
       {failed ? (
         <View
           flexDirection="row"
@@ -318,6 +384,23 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
   const scroll = useRef<ScrollViewInstance>(null);
   const input = useRef<TextInputInstance>(null);
   const c = p.composer;
+  const lines = p.translations;
+  // A line that opens, swaps or arrives changes the height of an older
+  // message: keep the reader's place unless they are at the newest one.
+  const newest = p.items[p.items.length - 1]?.message.id ?? null;
+  const shownNewest = useRef(newest);
+  const atEnd = useRef(true);
+  const onContentSizeChange = () => {
+    const isNew = shownNewest.current !== newest;
+    shownNewest.current = newest;
+    if (lines?.byId.size && !isNew && !atEnd.current) return;
+    scroll.current?.scrollToEnd({ animated: false });
+  };
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    atEnd.current =
+      contentOffset.y + layoutMeasurement.height >= contentSize.height - 40;
+  };
   // Nothing to send: no text, photo or link waiting in the composer.
   const canSend =
     c.text.trim().length > 0 || c.imageUri !== null || c.link !== null;
@@ -382,9 +465,9 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             flexGrow: 1,
             justifyContent: "flex-end",
           }}
-          onContentSizeChange={() =>
-            scroll.current?.scrollToEnd({ animated: false })
-          }
+          onContentSizeChange={onContentSizeChange}
+          onScroll={onScroll}
+          scrollEventThrottle={64}
           // The viewport shrinks as the keyboard rises (and as the composer
           // grows); keep the newest message in view instead of leaving it
           // under the composer, like every chat app does.
@@ -413,6 +496,10 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
               onRetry={() => p.onRetry(item.message.id)}
               onDiscard={() => p.onDiscard(item.message.id)}
               onOpenLink={p.onOpenLink}
+              translation={lines?.byId.get(item.message.id) ?? null}
+              onToggleOriginal={() => lines?.onToggleOriginal(item.message.id)}
+              onTryAgain={() => lines?.onTryAgain(item.message.id)}
+              onOptions={() => lines?.onOptions(item.message.id)}
             />
           ))}
         </ScrollView>

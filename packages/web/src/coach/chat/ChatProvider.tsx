@@ -58,13 +58,16 @@ export const ChatTransportContext =
 interface State {
   status: ChatStatus;
   me: string | null;
+  /** PER-246: translation was on at the last connect. */
+  translates: boolean;
   summaries: Record<string, ThreadSummary>;
   messages: Record<string, ChatMessage[]>;
   pending: Record<string, PendingMessage[]>;
 }
 
 type Action =
-  | { type: "status"; status: ChatStatus; me?: string }
+  | { type: "status"; status: ChatStatus; me?: string; translates?: boolean }
+  | { type: "translates"; on: boolean }
   | { type: "summaries"; list: ThreadSummary[] }
   | {
       type: "loaded";
@@ -82,10 +85,40 @@ type Action =
     }
   | { type: "read"; channelId: string };
 
+/**
+ * A message that changed after it was sent (PER-246: its translation was
+ * saved, or its text edited). It replaces the copy we hold and nothing else:
+ * one we don't hold isn't added, and nothing becomes unread.
+ */
+function withChange(s: State, channelId: string, changed: ChatMessage): State {
+  const summary = s.summaries[channelId];
+  const held = s.messages[channelId];
+  return {
+    ...s,
+    summaries:
+      summary?.lastMessage?.id === changed.id
+        ? { ...s.summaries, [channelId]: { ...summary, lastMessage: changed } }
+        : s.summaries,
+    messages: held
+      ? {
+          ...s.messages,
+          [channelId]: held.map((m) => (m.id === changed.id ? changed : m)),
+        }
+      : s.messages,
+  };
+}
+
 function reducer(s: State, a: Action): State {
   switch (a.type) {
     case "status":
-      return { ...s, status: a.status, me: a.me ?? s.me };
+      return {
+        ...s,
+        status: a.status,
+        me: a.me ?? s.me,
+        translates: a.translates ?? s.translates,
+      };
+    case "translates":
+      return { ...s, translates: a.on };
     case "summaries":
       return {
         ...s,
@@ -105,6 +138,7 @@ function reducer(s: State, a: Action): State {
       };
     case "event": {
       const e = a.event;
+      if (e.type === "updated") return withChange(s, e.channelId, e.message);
       const prev = s.summaries[e.channelId] ?? {
         channelId: e.channelId,
         lastMessage: null,
@@ -220,6 +254,14 @@ export interface ChatContextValue {
   send(channelId: string, input: SendInput): Promise<void>;
   retry(channelId: string, id: string): Promise<void>;
   discard(channelId: string, id: string): void;
+  /** PER-246: translated messages can be shown. */
+  translates: boolean;
+  /** "Try again" under a message that has no translation yet. */
+  retryTranslation(
+    channelId: string,
+    id: string,
+    language: string,
+  ): Promise<void>;
 }
 
 const ChatContext = createContext<ChatContextValue | null>(null);
@@ -258,6 +300,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, {
     status: "connecting",
     me: null,
+    translates: false,
     summaries: {},
     messages: {},
     pending: {},
@@ -309,16 +352,30 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         // Unmounted (signed out) while the token was fetched: don't connect.
         if (cancelled) return;
         let initial: string | null = first.token;
-        await transport.connect(first.apiKey, first.userId, async () => {
-          if (initial) {
-            const token = initial;
-            initial = null;
-            return token;
-          }
-          return (await api.chatToken()).token;
-        });
+        await transport.connect(
+          first.apiKey,
+          first.userId,
+          async () => {
+            if (initial) {
+              const token = initial;
+              initial = null;
+              return token;
+            }
+            const next = await api.chatToken();
+            // Translation can be switched on or off while the page is open.
+            await transport.setTranslationKey(next.translationKey ?? null);
+            dispatch({ type: "translates", on: transport.translates() });
+            return next.token;
+          },
+          first.translationKey,
+        );
         if (cancelled) return;
-        dispatch({ type: "status", status: "ready", me: first.userId });
+        dispatch({
+          type: "status",
+          status: "ready",
+          me: first.userId,
+          translates: transport.translates(),
+        });
         dispatch({
           type: "summaries",
           list: await transport.queryThreads(first.userId),
@@ -343,6 +400,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const me = state.me;
   const ready = state.status === "ready";
+  const { translates } = state;
 
   const openThread = useCallback(
     (channelId: string) => {
@@ -361,7 +419,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         if (open.current === channelId) open.current = null;
       };
     },
-    [ready, me, transport],
+    // Switched on with a thread open: read it again, now with its translations.
+    [ready, me, transport, translates],
   );
 
   const deliver = useCallback(
@@ -458,6 +517,43 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "settled", channelId, id, message: null });
   }, []);
 
+  // Read after the wait below: the message may have been edited meanwhile.
+  const held = useRef(state.messages);
+  useEffect(() => {
+    held.current = state.messages;
+  }, [state.messages]);
+  const retryTranslation = useCallback(
+    async (channelId: string, id: string, language: string) => {
+      try {
+        const answer = await api.retryChatTranslation(channelId, id);
+        const message = held.current[channelId]?.find((m) => m.id === id);
+        if (!message) return;
+        const translation =
+          answer.status === "not_needed"
+            ? {
+                status: "not_needed" as const,
+                language,
+                sourceLanguage: null,
+                text: null,
+              }
+            : await transport.checkTranslation(message, answer.translation);
+        if (!translation) return;
+        dispatch({
+          type: "event",
+          event: {
+            type: "updated",
+            channelId,
+            message: { ...message, translation },
+          },
+          open: open.current,
+        });
+      } catch {
+        // The line stays, with "Try again" on it.
+      }
+    },
+    [api, transport],
+  );
+
   const value = useMemo<ChatContextValue>(
     () => ({
       status: state.status,
@@ -474,6 +570,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       send,
       retry,
       discard,
+      translates: state.translates,
+      retryTranslation,
     }),
     [
       state,
@@ -484,6 +582,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       send,
       retry,
       discard,
+      retryTranslation,
     ],
   );
 

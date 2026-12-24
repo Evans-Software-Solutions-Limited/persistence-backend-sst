@@ -25,6 +25,8 @@ import { useT } from "@/ui/hooks/useT";
 
 export type QuestionInputProps = {
   question: Question;
+  /** What to call each option on screen, in order. The answer is the option. */
+  optionLabels?: readonly string[];
   value: AnswerValue;
   onChange(value: AnswerValue): void;
   /** A pose for a progress-photos question (PER-154); none otherwise. */
@@ -359,7 +361,7 @@ export function QuestionInput(p: QuestionInputProps) {
           {(q.options ?? []).map((o, i) => (
             <Choice
               key={o}
-              label={o}
+              label={p.optionLabels?.[i] ?? o}
               multi={multi}
               selected={picked.includes(o)}
               onPress={() => {

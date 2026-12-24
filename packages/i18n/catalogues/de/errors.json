@@ -114,6 +114,12 @@
   "chat_not_available": "Du hast keine Coaching-Unterhaltungen.",
   "chat_not_configured": "Nachrichten sind noch nicht verfügbar.",
   "chat_unavailable": "Nachrichten sind gerade nicht verfügbar. Versuche es gleich noch einmal.",
+  "message_not_found": "Diese Nachricht wurde nicht gefunden.",
+  "message_changed": "Diese Nachricht wurde gerade bearbeitet.",
+  "translation_limit_reached": "Du hast das Limit für Übersetzungen für heute erreicht. Versuche es morgen noch einmal.",
+  "translation_failed": "Diese Nachricht konnte nicht übersetzt werden.",
+  "report_failed": "Deine Meldung konnte nicht gesendet werden.",
+  "translation_not_available": "Die Übersetzung ist gerade nicht verfügbar.",
   "PROGRAM_EMPTY": "Füge dem Programm Workouts hinzu, bevor du es zuweist.",
   "PROGRAM_HAS_LIVE_ASSIGNMENTS": "Hebe erst alle Zuweisungen an Kunden auf, bevor du dieses Programm löschst.",
   "already_assigned": {

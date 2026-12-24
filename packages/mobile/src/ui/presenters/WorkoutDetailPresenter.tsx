@@ -1,3 +1,4 @@
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
 import { IconEdit } from "@/ui/components/icons";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
@@ -341,6 +342,10 @@ function HeroCard({
   equipmentLabel: string | null;
 }) {
   const t = useT();
+  const description = useCoachText()({
+    original: workout.description ?? "",
+    translation: workout.translations?.description,
+  });
   const exerciseCount = workout.exercises.length;
   const totalSets = workout.exercises.reduce(
     (sum, we) => sum + (we.targetSets ?? 0),
@@ -383,7 +388,9 @@ function HeroCard({
       </View>
 
       {workout.description ? (
-        <Text style={styles.heroDescription}>{workout.description}</Text>
+        <CoachText shown={description} coachName={null}>
+          <Text style={styles.heroDescription}>{description.texts[0]}</Text>
+        </CoachText>
       ) : null}
 
       <View style={styles.statRow}>

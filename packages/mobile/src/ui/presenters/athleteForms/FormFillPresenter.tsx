@@ -1,3 +1,5 @@
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
+import type { ShownCoachText } from "@/domain/services/coachText.service";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -38,6 +40,8 @@ export type FormFillQuestion = {
 export type FormFillPresenterProps = {
   state: "loading" | "form" | "closed" | "waiting" | "missing";
   formTitle: string;
+  /** The coach's name, for the options of a translated question. */
+  coachName?: string | null;
   questions: readonly FormFillQuestion[];
   /** How many questions have an answer ("3 of 8 answered"). */
   answered: number;
@@ -137,37 +141,50 @@ function FilledForYou(p: {
 function QuestionBlock(p: {
   index: number;
   item: FormFillQuestion;
+  /** Its prompt, help and options as shown, in that order. */
+  shown: ShownCoachText;
+  coachName: string | null;
   onChange(index: number, value: AnswerValue): void;
   onAddPhoto(index: number, pose?: ProgressPhotoPose): void;
   onLayout(index: number, y: number): void;
 }) {
   const { index, item } = p;
+  const [prompt = "", help = "", ...optionLabels] = p.shown.texts;
   return (
     <View
       marginTop={28}
       onLayout={(e) => p.onLayout(index, e.nativeEvent.layout.y)}
       testID={`form-fill-q${index}`}
     >
-      <Text
-        fontFamily="$display"
-        fontWeight="800"
-        fontSize={20}
-        lineHeight={26}
-        letterSpacing={-0.4}
-        color="$text"
-        marginBottom={4}
-        accessibilityRole="header"
-      >
-        {item.question.prompt}
-      </Text>
-      {item.question.help ? (
-        <Text fontFamily="$body" fontSize={13.5} lineHeight={19} color="$text2">
-          {item.question.help}
+      <CoachText shown={p.shown} coachName={p.coachName}>
+        <Text
+          fontFamily="$display"
+          fontWeight="800"
+          fontSize={20}
+          lineHeight={26}
+          letterSpacing={-0.4}
+          color="$text"
+          marginBottom={4}
+          accessibilityRole="header"
+        >
+          {prompt}
         </Text>
-      ) : null}
+        {help ? (
+          <Text
+            fontFamily="$body"
+            fontSize={13.5}
+            lineHeight={19}
+            color="$text2"
+          >
+            {help}
+          </Text>
+        ) : null}
+      </CoachText>
       <View marginTop={14}>
         <QuestionInput
-          question={item.question}
+          // Its options stay the coach's own: they are what an answer sends.
+          question={{ ...item.question, prompt }}
+          optionLabels={optionLabels}
           value={item.value}
           onChange={(v) => p.onChange(index, v)}
           onAddPhoto={(pose) => p.onAddPhoto(index, pose)}
@@ -233,6 +250,17 @@ function Message(p: { title: string; onClose(): void; testID: string }) {
 
 function FormPage(p: FormFillPresenterProps) {
   const t = useT();
+  const read = useCoachText();
+  const shown = p.questions.map(({ question: q }) =>
+    read(
+      { original: q.prompt, translation: q.translations?.prompt },
+      { original: q.help ?? "", translation: q.translations?.help },
+      ...(q.options ?? []).map((original, i) => ({
+        original,
+        translation: q.translations?.options?.[i],
+      })),
+    ),
+  );
   const total = p.questions.length;
   const progress = total > 0 ? p.answered / total : 0;
   const insets = useSafeAreaInsets();
@@ -313,13 +341,21 @@ function FormPage(p: FormFillPresenterProps) {
           })}
         </Text>
         {p.filled.length > 0 ? (
-          <FilledForYou rows={p.filled} onOpen={scrollToQuestion} />
+          <FilledForYou
+            rows={p.filled.map((r) => ({
+              ...r,
+              prompt: shown[r.index]?.texts[0] ?? r.prompt,
+            }))}
+            onOpen={scrollToQuestion}
+          />
         ) : null}
         {p.questions.map((item, index) => (
           <QuestionBlock
             key={item.question.id}
             index={index}
             item={item}
+            shown={shown[index]!}
+            coachName={p.coachName ?? null}
             onChange={p.onChange}
             onAddPhoto={p.onAddPhoto}
             onLayout={onQuestionLayout}

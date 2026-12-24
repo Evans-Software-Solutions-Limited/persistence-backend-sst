@@ -263,5 +263,14 @@
   "Note updated for {}": "The same words as before in nutrition/SendPlanContainer.tsx, which was on no list (PER-246).",
   "This plan or client isn’t available any more.": "The same words as before in nutrition/SendPlanContainer.tsx, which was on no list (PER-246).",
   "This plan isn’t with this client any more.": "The same words as before in nutrition/SendPlanContainer.tsx, which was on no list (PER-246).",
-  "We couldn’t send that. Try again.": "The same words as before in nutrition/SendPlanContainer.tsx, which was on no list (PER-246)."
+  "We couldn’t send that. Try again.": "The same words as before in nutrition/SendPlanContainer.tsx, which was on no list (PER-246).",
+  "Translated from German": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
+  "Translated from English": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
+  "Translated": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
+  "Original · German": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
+  "Original · English": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
+  "Original": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
+  "Show original": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
+  "Show translation": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
+  "Couldn’t translate yet": "PER-246: New with chat translation (canvas M1 to M5 and W1)."
 }

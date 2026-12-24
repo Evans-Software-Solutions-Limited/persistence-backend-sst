@@ -215,7 +215,11 @@ import type {
   RemoteRecap,
 } from "@/domain/models/trainingReads";
 import type { InvitePreview, MyCoaching } from "@/domain/models/myCoaching";
-import type { ChatChannel, ChatToken } from "@/domain/models/chat";
+import type {
+  ChatChannel,
+  ChatToken,
+  ChatTranslationAnswer,
+} from "@/domain/models/chat";
 import type {
   AthleteFormRequests,
   FormAnswerUpload,
@@ -4803,6 +4807,50 @@ export class InMemoryApiAdapter implements ApiPort {
   async getChatToken(): Promise<Result<ChatToken, ApiError>> {
     this.getChatTokenCalls += 1;
     return this.chatTokenResults.shift() ?? this.mayFail({ ...this.chatToken });
+  }
+
+  /** Answers for `retryChatTranslation`, in order; then a failure. */
+  public chatTranslationResults: Result<ChatTranslationAnswer, ApiError>[] = [];
+  public chatTranslationCalls: { channelId: string; messageId: string }[] = [];
+
+  async retryChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<ChatTranslationAnswer, ApiError>> {
+    this.chatTranslationCalls.push({ channelId, messageId });
+    return (
+      this.chatTranslationResults.shift() ??
+      fail({
+        kind: "api",
+        code: "server",
+        status: 502,
+        message: "We couldn't translate that message.",
+      })
+    );
+  }
+
+  /** Answers for `reportChatTranslation`, in order; then success. */
+  public chatTranslationReportResults: Result<void, ApiError>[] = [];
+  public chatTranslationReports: { channelId: string; messageId: string }[] =
+    [];
+
+  async reportChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<void, ApiError>> {
+    this.chatTranslationReports.push({ channelId, messageId });
+    return this.chatTranslationReportResults.shift() ?? ok(undefined);
+  }
+
+  /** Answers for `reportTranslation`, in order; then success. */
+  public translationReportResults: Result<void, ApiError>[] = [];
+  public translationReports: string[][] = [];
+
+  async reportTranslation(
+    ids: readonly string[],
+  ): Promise<Result<void, ApiError>> {
+    this.translationReports.push([...ids]);
+    return this.translationReportResults.shift() ?? ok(undefined);
   }
 
   public chatChannels: ChatChannel[] = [];

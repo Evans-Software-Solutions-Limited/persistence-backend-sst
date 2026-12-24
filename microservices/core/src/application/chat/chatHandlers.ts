@@ -25,6 +25,7 @@ import {
 import { chatTranslationRoutes } from "./chatTranslationHandler";
 import { ensureMessagePushTemplatesOnce } from "./chatPushTemplates";
 import { recipientLanguage } from "../notifications/text/recipientLanguage";
+import { translationOn } from "../translation/translationSwitch";
 import { rateLimitExceeded } from "../leads/rateLimit";
 import {
   RATE_LIMITED_BODY,
@@ -124,8 +125,11 @@ export const chatRoutes = new Elysia()
           userId,
           token,
           expiresAt: expiresAt.toISOString(),
-          // PER-246: proves a translation on a message is ours.
-          translationKey: client.translationKeys.publicKeyText,
+          // PER-246: proves a translation on a message is ours. Null while
+          // translation is off: the apps then show every message as written.
+          translationKey: translationOn()
+            ? client.translationKeys.publicKeyText
+            : null,
         },
       };
     }),

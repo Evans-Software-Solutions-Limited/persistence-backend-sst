@@ -53,6 +53,7 @@ import type {
   RecipeShare,
   ChatChannel,
   ChatToken,
+  ChatTranslationAnswer,
   WorkoutSummary,
   BodyTrendPoint,
   ResourceShares,
@@ -772,6 +773,15 @@ export const coachApi = {
   // coaches and athletes call these, and the API authorizes them itself.
   chatToken: async () =>
     (await coachFetch<Data<ChatToken>>("/chat/token", json("POST"))).data,
+
+  /** PER-246: ask again for a message's translation. */
+  retryChatTranslation: async (channelId: string, messageId: string) =>
+    (
+      await coachFetch<Data<ChatTranslationAnswer>>(
+        `/chat/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}/translation`,
+        json("POST"),
+      )
+    ).data,
 
   chatChannels: async () =>
     (await coachFetch<Data<ChatChannel[]>>("/chat/channels")).data,

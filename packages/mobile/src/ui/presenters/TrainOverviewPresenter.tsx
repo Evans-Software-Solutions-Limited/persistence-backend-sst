@@ -225,7 +225,11 @@ export function TrainOverviewPresenter({
       {mealPlan}
 
       {coach && coaching?.visibleBriefs.length ? (
-        <PlanNotes coachMention={coach} notes={coaching.visibleBriefs} />
+        <PlanNotes
+          coachMention={coach}
+          coachName={coaching.coachName}
+          notes={coaching.visibleBriefs}
+        />
       ) : coaching ? (
         <CoachingEmpty
           title={t("train:workout.overview.noBriefsTitle")}

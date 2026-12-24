@@ -7,6 +7,8 @@ import {
 import { rateLimitExceeded } from "../leads/rateLimit";
 import { getStreamClient } from "./chatChannels";
 import { safeTranslationFailure } from "./chatTranslationWorker";
+import { translationOn } from "../translation/translationSwitch";
+import { reportChatTranslation } from "./reportChatTranslation";
 import { translateChatMessage } from "./translateChatMessage";
 
 /**
@@ -27,25 +29,67 @@ import { translateChatMessage } from "./translateChatMessage";
  * `message_changed`, 429 `rate_limited` or
  * `translation_limit_reached`, 502 `translation_failed`,
  * 503 `translation_not_available`.
+ *
+ * "Report translation": see `reportChatTranslation.ts` for what is kept.
+ *
+ *   POST /chat/channels/:channelId/messages/:messageId/translation/report
+ *     → 204, also when the same person reports it again
+ *
+ * At most 30 reports a minute each. Errors: 404 `message_not_found` (also for
+ * someone else's chat), 429 `rate_limited`, 502 `report_failed`,
+ * 503 `translation_not_available`.
  */
 export const TRY_AGAIN_PER_MINUTE = 30;
+export const REPORTS_PER_MINUTE = 30;
 
+// Written as whole bodies so `errorTexts.test.ts` checks each has its text.
 const ERRORS = {
-  not_found: [404, "message_not_found", "We couldn't find that message."],
-  changed: [409, "message_changed", "That message has just been edited."],
-  limit_reached: [
-    429,
-    "translation_limit_reached",
-    "You've reached today's limit for translations. Try again tomorrow.",
-  ],
-  too_fast: [429, "rate_limited", "Too many tries. Wait a minute."],
-  unusable: [502, "translation_failed", "We couldn't translate that message."],
-  not_available: [
-    503,
-    "translation_not_available",
-    "Translation isn't available right now.",
-  ],
+  not_found: {
+    status: 404,
+    code: "message_not_found",
+    message: "We couldn't find that message.",
+  },
+  changed: {
+    status: 409,
+    code: "message_changed",
+    message: "That message has just been edited.",
+  },
+  limit_reached: {
+    status: 429,
+    code: "translation_limit_reached",
+    message:
+      "You've reached today's limit for translations. Try again tomorrow.",
+  },
+  too_fast: {
+    status: 429,
+    code: "rate_limited",
+    message: "Too many attempts. Try again later.",
+  },
+  unusable: {
+    status: 502,
+    code: "translation_failed",
+    message: "We couldn't translate that message.",
+  },
+  report_failed: {
+    status: 502,
+    code: "report_failed",
+    message: "We couldn't send that report.",
+  },
+  not_available: {
+    status: 503,
+    code: "translation_not_available",
+    message: "Translation isn't available right now.",
+  },
 } as const;
+
+const refuse = (
+  set: { status?: number | string },
+  kind: keyof typeof ERRORS,
+) => {
+  const { status, code, message } = ERRORS[kind];
+  set.status = status;
+  return { code, message };
+};
 
 export const chatTranslationRoutes = new Elysia()
   .derive(async ({ headers }) => ({
@@ -55,11 +99,7 @@ export const chatTranslationRoutes = new Elysia()
   .post(
     "/chat/channels/:channelId/messages/:messageId/translation",
     async (ctx) => {
-      const fail = (kind: keyof typeof ERRORS) => {
-        const [status, code, message] = ERRORS[kind];
-        ctx.set.status = status;
-        return { code, message };
-      };
+      const fail = (kind: keyof typeof ERRORS) => refuse(ctx.set, kind);
       const userId = getUser(ctx).sub;
       if (
         rateLimitExceeded(
@@ -98,6 +138,38 @@ export const chatTranslationRoutes = new Elysia()
           `[chat-translation] try again failed: ${safeTranslationFailure(err)}`,
         );
         return fail("unusable");
+      }
+    },
+  )
+  .post(
+    "/chat/channels/:channelId/messages/:messageId/translation/report",
+    async (ctx) => {
+      const reporterId = getUser(ctx).sub;
+      if (
+        rateLimitExceeded(
+          `chat-translation-report:${reporterId}`,
+          REPORTS_PER_MINUTE,
+          60_000,
+        )
+      ) {
+        return refuse(ctx.set, "too_fast");
+      }
+      const stream = getStreamClient();
+      if (!stream || !translationOn()) return refuse(ctx.set, "not_available");
+      try {
+        const outcome = await reportChatTranslation(stream, {
+          reporterId,
+          channelId: ctx.params.channelId,
+          messageId: ctx.params.messageId,
+        });
+        return outcome === "reported"
+          ? new Response(null, { status: 204 })
+          : refuse(ctx.set, "not_found");
+      } catch (err) {
+        console.error(
+          `[chat-translation] report failed: ${safeTranslationFailure(err)}`,
+        );
+        return refuse(ctx.set, "report_failed");
       }
     },
   );

@@ -89,3 +89,37 @@ export const chatPushDevices = pgTable(
 );
 
 export type ChatPushDevice = typeof chatPushDevices.$inferSelect;
+
+// ─── Reported translations (PER-246) ─────────────────────────────────────────
+// Migration: 20261224100000_chat_translation_reports.sql. A reader said the
+// translation of a chat message is wrong. It only points at the message: the
+// text stays in Stream.
+
+export const chatTranslationReports = pgTable(
+  "chat_translation_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    /** The chat. */
+    relationshipId: uuid("relationship_id")
+      .notNull()
+      .references(() => ptClientRelationships.id, { onDelete: "cascade" }),
+    /** Stream's id for the message. */
+    messageId: text("message_id").notNull(),
+    /** The language it was translated into. */
+    language: text("language").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("chat_translation_reports_once_uq").on(
+      t.messageId,
+      t.reporterId,
+    ),
+    index("chat_translation_reports_reporter_idx").on(t.reporterId),
+    index("chat_translation_reports_relationship_idx").on(t.relationshipId),
+  ],
+);

@@ -251,6 +251,7 @@ import {
   pushProviderName,
   type ChatChannel,
   type ChatToken,
+  type ChatTranslationAnswer,
 } from "@/domain/models/chat";
 import type {
   AthleteFormRequests,
@@ -3831,6 +3832,35 @@ export class SSTApiAdapter implements ApiPort {
 
   async getChatToken(): Promise<Result<ChatToken, ApiError>> {
     return this.requestEnvelope<ChatToken>("/chat/token", { method: "POST" });
+  }
+
+  async retryChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<ChatTranslationAnswer, ApiError>> {
+    return this.requestEnvelope<ChatTranslationAnswer>(
+      `/chat/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}/translation`,
+      { method: "POST" },
+    );
+  }
+
+  async reportChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<void, ApiError>> {
+    return this.request<void>(
+      `/chat/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(messageId)}/translation/report`,
+      { method: "POST" },
+    );
+  }
+
+  async reportTranslation(
+    ids: readonly string[],
+  ): Promise<Result<void, ApiError>> {
+    return this.request<void>("/translations/report", {
+      method: "POST",
+      body: { ids },
+    });
   }
 
   async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {

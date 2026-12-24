@@ -25,6 +25,20 @@ export type ChatAttachment =
   | { type: "image"; url: string }
   | { type: "link"; link: ChatLink };
 
+/**
+ * Our translation of a message for the person reading it (PER-246). Only ever
+ * set once its signature has been checked.
+ */
+export interface ChatTranslation {
+  /** `not_needed` and `too_long` have no `text`: only the original shows. */
+  status: "translated" | "not_needed" | "too_long";
+  /** The language it is for. */
+  language: string;
+  /** What the message was written in, when known. */
+  sourceLanguage: string | null;
+  text: string | null;
+}
+
 export interface ChatMessage {
   id: string;
   userId: string;
@@ -32,6 +46,12 @@ export interface ChatMessage {
   createdAt: string;
   attachments: ChatAttachment[];
   system?: boolean;
+  /**
+   * The sender's app language (PER-246). Missing on a message read while
+   * translation was off: nobody knows whether it needs translating.
+   */
+  senderLanguage?: "de" | "en";
+  translation?: ChatTranslation;
 }
 
 /** Stream's read state and last message for one channel. */

@@ -1587,6 +1587,41 @@ input.pick {
   display: flex;
   gap: 12px;
 }
+/* PER-246 (W1): the quiet line under a translated message. */
+.persistence-coach .chat-translation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font: 500 11.5px/16px var(--font);
+  color: var(--muted);
+}
+.persistence-coach .chat-translation .dot {
+  opacity: 0.5;
+}
+.persistence-coach .chat-translation button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: #22d3ee;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* A 44px touch target without a taller line. */
+.persistence-coach .chat-translation button::after {
+  content: "";
+  position: absolute;
+  inset: -14px -8px;
+}
+.persistence-coach .chat-translation button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .persistence-coach .chat-time {
   font-size: 10px;
   opacity: 0.65;

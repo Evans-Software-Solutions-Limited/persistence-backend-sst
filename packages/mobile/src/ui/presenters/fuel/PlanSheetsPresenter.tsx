@@ -1,3 +1,5 @@
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
+import type { CoachTextTranslation } from "@/domain/models/coachText";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
@@ -228,6 +230,8 @@ export type CoachPlanSheetProps = {
   coachInitials: string;
   planName: string;
   note: string | null;
+  /** PER-246: the note in the reader's language, when it has one. */
+  noteTranslation?: CoachTextTranslation;
   comparison: TargetComparison;
   planned: { proteinG: number; carbsG: number; fatG: number };
   macros: readonly MacroVsTarget[];
@@ -241,6 +245,10 @@ export type CoachPlanSheetProps = {
 export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
   const t = useT();
   const testID = p.testID ?? "coach-plan-sheet";
+  const note = useCoachText()({
+    original: p.note ?? "",
+    translation: p.noteTranslation,
+  });
   return (
     <BottomSheet
       visible={p.visible}
@@ -299,14 +307,16 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
             paddingVertical={2}
             testID={`${testID}-note`}
           >
-            <Text
-              fontFamily="$body"
-              fontSize={14}
-              lineHeight={20}
-              color="$text2"
-            >
-              {t("fuel:planSheets.quote", { note: p.note })}
-            </Text>
+            <CoachText shown={note} coachName={p.coachName}>
+              <Text
+                fontFamily="$body"
+                fontSize={14}
+                lineHeight={20}
+                color="$text2"
+              >
+                {t("fuel:planSheets.quote", { note: note.texts[0] })}
+              </Text>
+            </CoachText>
           </View>
         ) : null}
         <PlanTargetSummaryPresenter

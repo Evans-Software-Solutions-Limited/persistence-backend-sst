@@ -10,6 +10,8 @@
  *       specs/04-workout-management/requirements.md STORY-001..009
  */
 
+import type { CoachTranslations } from "./coachText";
+
 export type WorkoutVisibility = "private" | "friends" | "public";
 
 export type WorkoutListType = "mine" | "assigned" | "default";
@@ -87,7 +89,7 @@ export type Workout = {
   exercises: WorkoutExercise[];
   createdAt: string;
   updatedAt: string;
-};
+} & CoachTranslations<"name" | "description">;
 
 /**
  * Per-workout completed-session history for the CALLING user, feeding the

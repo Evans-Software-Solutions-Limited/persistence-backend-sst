@@ -97,7 +97,11 @@ import type {
   SetupMealPlan,
   SetupResource,
 } from "@/domain/models/coachClientProfiles";
-import type { ChatChannel, ChatToken } from "@/domain/models/chat";
+import type {
+  ChatChannel,
+  ChatToken,
+  ChatTranslationAnswer,
+} from "@/domain/models/chat";
 import type { Result, ApiError } from "@/shared/errors";
 import type { ReferralsPort } from "@/domain/ports/referrals.port";
 import type { CoachPractice } from "@/domain/models/coachPractice";
@@ -2059,6 +2063,24 @@ export interface ApiPort extends ReferralsPort {
    * `chat_not_available` (no active or frozen channel).
    */
   getChatToken(): Promise<Result<ChatToken, ApiError>>;
+  /**
+   * PER-246: ask again for a message's translation. `translation` is
+   * unchecked: `ChatTransportPort.checkTranslation` says whether it is ours.
+   */
+  retryChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<ChatTranslationAnswer, ApiError>>;
+  /** PER-246: say a message's translation reads wrong. Sends no text. */
+  reportChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<void, ApiError>>;
+  /**
+   * PER-246: say translated text reads wrong. `ids` are every translation its
+   * line stands for: one report. Sends no text.
+   */
+  reportTranslation(ids: readonly string[]): Promise<Result<void, ApiError>>;
   /**
    * `GET /chat/channels`: the caller's coaching channels. Coaches see active
    * and frozen; athletes active only.

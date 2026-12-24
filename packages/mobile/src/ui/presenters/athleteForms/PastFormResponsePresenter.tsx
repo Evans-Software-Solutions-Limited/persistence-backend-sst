@@ -1,3 +1,5 @@
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
+import type { ReactNode } from "react";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,7 +10,10 @@ import { useT } from "@/ui/hooks/useT";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconCamera } from "@/ui/components/icons";
 import { PhotoImage } from "@/ui/presenters/progressPhotos/PhotoTile";
-import type { PastResponseView } from "@/domain/services/athleteFormHistory.service";
+import type {
+  PastAnswer,
+  PastResponseView,
+} from "@/domain/services/athleteFormHistory.service";
 
 /**
  * PER-154 — a past response, opened from the Coach tab's "Done and missed"
@@ -74,6 +79,48 @@ function Photo(p: {
             ? t("train:forms.past.photoFailed")
             : t("train:forms.past.loadingPhoto")}
       </Text>
+    </View>
+  );
+}
+
+function Answer(p: {
+  answer: PastAnswer;
+  coachName: string | null;
+  photo: ReactNode;
+  first: boolean;
+  testID: string;
+}) {
+  const { translated } = p.answer;
+  const shown = useCoachText()(
+    translated?.prompt ?? { original: p.answer.prompt },
+    ...(translated?.picked ?? []),
+  );
+  const [prompt, ...picked] = shown.texts;
+  return (
+    <View
+      paddingVertical={14}
+      borderTopWidth={p.first ? 1 : 0}
+      borderBottomWidth={1}
+      borderColor="$border"
+      gap={6}
+      testID={p.testID}
+    >
+      <CoachText shown={shown} coachName={p.coachName}>
+        <Text fontFamily="$body" fontSize={12.5} lineHeight={17} color="$text3">
+          {prompt}
+        </Text>
+      </CoachText>
+      {p.photo ?? (
+        <Text
+          fontFamily="$body"
+          fontWeight="500"
+          fontSize={15}
+          lineHeight={21}
+          color="$text"
+        >
+          {picked.length > 0 ? picked.join(", ") : p.answer.text}
+        </Text>
+      )}
     </View>
   );
 }
@@ -185,37 +232,18 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
           ) : null}
           <View marginTop={18}>
             {view.answers.map((a, i) => (
-              <View
+              <Answer
                 key={a.questionId}
-                paddingVertical={14}
-                borderTopWidth={i === 0 ? 1 : 0}
-                borderBottomWidth={1}
-                borderColor="$border"
-                gap={6}
+                answer={a}
+                coachName={view.coachName}
+                photo={
+                  a.photoMediaId ? (
+                    <Photo photo={p.photos[a.photoMediaId]} online={p.online} />
+                  ) : null
+                }
+                first={i === 0}
                 testID={`past-answer-${i}`}
-              >
-                <Text
-                  fontFamily="$body"
-                  fontSize={12.5}
-                  lineHeight={17}
-                  color="$text3"
-                >
-                  {a.prompt}
-                </Text>
-                {a.photoMediaId ? (
-                  <Photo photo={p.photos[a.photoMediaId]} online={p.online} />
-                ) : (
-                  <Text
-                    fontFamily="$body"
-                    fontWeight="500"
-                    fontSize={15}
-                    lineHeight={21}
-                    color="$text"
-                  >
-                    {a.text}
-                  </Text>
-                )}
-              </View>
+              />
             ))}
           </View>
         </ScrollView>
