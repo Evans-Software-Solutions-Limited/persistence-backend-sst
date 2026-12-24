@@ -201,7 +201,7 @@ export const OFFLINE_PLANS_COPY = {
   },
 } as const;
 
-function StickyActions({ children }: { children: React.ReactNode }) {
+export function StickyActions({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -219,9 +219,14 @@ function StickyActions({ children }: { children: React.ReactNode }) {
 }
 
 export function OnboardingWelcomePresenter({
+  hasHealthStep = false,
+  onBack,
   onContinue,
   onSkip,
 }: {
+  hasHealthStep?: boolean;
+  /** Left out when this is the first page. */
+  onBack?: () => void;
   onContinue: () => void;
   onSkip: () => void;
 }) {
@@ -232,6 +237,14 @@ export function OnboardingWelcomePresenter({
       t("account:onboarding.step.profile"),
       t("account:onboarding.step.profileBody"),
     ],
+    ...(hasHealthStep
+      ? [
+          [
+            t("account:onboarding.step.health"),
+            t("account:onboarding.step.healthBody"),
+          ],
+        ]
+      : []),
     [t("account:onboarding.step.role"), t("account:onboarding.step.roleBody")],
     [
       t("account:onboarding.step.habits"),
@@ -242,7 +255,7 @@ export function OnboardingWelcomePresenter({
       t("account:onboarding.step.nutritionBody"),
     ],
     [t("account:onboarding.step.plan"), t("account:onboarding.step.planBody")],
-  ] as const;
+  ];
   return (
     <View flex={1} paddingTop={insets.top} testID="onboarding-welcome">
       <View
@@ -250,8 +263,17 @@ export function OnboardingWelcomePresenter({
         paddingHorizontal={16}
         flexDirection="row"
         alignItems="center"
-        justifyContent="flex-end"
+        justifyContent={onBack ? "space-between" : "flex-end"}
       >
+        {onBack ? (
+          <IconBtn
+            icon={<IconBack size={18} />}
+            tone="ghost"
+            onPress={onBack}
+            accessibilityLabel={t("back")}
+            testID="onboarding-welcome-back"
+          />
+        ) : null}
         <Btn
           variant="ghost"
           tone="primary"
@@ -301,7 +323,9 @@ export function OnboardingWelcomePresenter({
           color="$text2"
           marginTop={10}
         >
-          {t("account:onboarding.intro")}
+          {hasHealthStep
+            ? t("account:onboarding.introWithHealth")
+            : t("account:onboarding.intro")}
         </Text>
         <View marginTop={24} gap={12}>
           {steps.map(([title, description], index) => (
@@ -367,6 +391,7 @@ export function OnboardingWelcomePresenter({
 }
 
 export function OnboardingRolePresenter({
+  step,
   path,
   band,
   trainsSelf,
@@ -377,6 +402,8 @@ export function OnboardingRolePresenter({
   onContinue,
   onSkip,
 }: {
+  /** Which step this is, when it isn't the usual one. */
+  step?: string;
   path: OnboardingPath | null;
   band: CoachClientBand | null;
   trainsSelf: boolean | null;
@@ -458,7 +485,7 @@ export function OnboardingRolePresenter({
       <HeaderBar
         large
         titleNumberOfLines={2}
-        eyebrow={t("account:onboarding.stepTwo")}
+        eyebrow={step ?? t("account:onboarding.stepTwo")}
         title={t("account:onboarding.role.title")}
         leading={
           <IconBtn
@@ -622,6 +649,7 @@ export function OnboardingRolePresenter({
 }
 
 export function OnboardingIntentPresenter({
+  step,
   kind,
   value,
   onChange,
@@ -629,6 +657,8 @@ export function OnboardingIntentPresenter({
   onContinue,
   onSkip,
 }: {
+  /** Which step this is, when it isn't the usual one. */
+  step?: string;
   kind: "nutrition" | "training";
   value: OnboardingIntentKey;
   onChange: (intent: OnboardingIntentKey) => void;
@@ -648,9 +678,10 @@ export function OnboardingIntentPresenter({
         large
         titleNumberOfLines={nutrition ? 2 : 1}
         eyebrow={
-          nutrition
+          step ??
+          (nutrition
             ? t("account:onboarding.stepFour")
-            : t("account:onboarding.stepFive")
+            : t("account:onboarding.stepFive"))
         }
         title={
           nutrition

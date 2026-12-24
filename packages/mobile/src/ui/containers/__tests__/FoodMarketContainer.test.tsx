@@ -84,13 +84,13 @@ it("shows both markets, with the UK picked for an account that has none", async 
   const view = renderWithTheme(<FoodMarketContainer />);
   await settle();
   for (const text of [
-    "Food market",
+    "Country",
     "United Kingdom",
     "Foods sold in the UK",
     "Germany",
     "Foods sold in Germany",
     "Food search looks here first, and Mealprint plans meals with these foods.",
-    "Your own foods always show, and you can scan products from either country.",
+    "Your own foods always show, and you can scan products from any country.",
   ])
     expect(view.getByText(text)).toBeTruthy();
   expect(checked(view.getByTestId("food-market-en-GB"))).toBe(true);

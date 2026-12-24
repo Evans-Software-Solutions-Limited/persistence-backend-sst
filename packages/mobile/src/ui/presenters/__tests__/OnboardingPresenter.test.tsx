@@ -129,6 +129,45 @@ describe("OnboardingOfflinePlansPresenter", () => {
   });
 });
 
+describe("the health step in the journey (PER-242)", () => {
+  it("lists it on the welcome page, which can go back to language", () => {
+    const onBack = jest.fn();
+    const leave = { onContinue: jest.fn(), onSkip: jest.fn() };
+    const plain = renderWithTheme(<OnboardingWelcomePresenter {...leave} />);
+    expect(plain.queryByText("Health data")).toBeNull();
+    expect(plain.getByText(/^Five short steps/)).toBeTruthy();
+    expect(plain.queryByLabelText("Back")).toBeNull();
+    plain.unmount();
+
+    const view = renderWithTheme(
+      <OnboardingWelcomePresenter {...leave} hasHealthStep onBack={onBack} />,
+    );
+    expect(view.getByText("Health data")).toBeTruthy();
+    expect(view.getByText(/^Six short steps/)).toBeTruthy();
+    fireEvent.press(view.getByLabelText("Back"));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("numbers the role and question pages as told", () => {
+    const leave = {
+      onBack: jest.fn(),
+      onContinue: jest.fn(),
+      onSkip: jest.fn(),
+      onChange: jest.fn(),
+    };
+    const view = renderWithTheme(
+      <OnboardingIntentPresenter
+        {...leave}
+        step="Step 5 of 6"
+        kind="nutrition"
+        value="nutrition_barcode"
+      />,
+    );
+    expect(view.getByText("Step 5 of 6")).toBeTruthy();
+    expect(view.queryByText("Step 4 of 5")).toBeNull();
+  });
+});
+
 describe("onboarding choices", () => {
   it("lets the welcome screen continue or skip setup", () => {
     const onContinue = jest.fn();

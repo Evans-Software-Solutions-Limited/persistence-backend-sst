@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
-import { followAccountLanguage } from "@/application/language";
+import { followAccountLanguage, pickedLanguage } from "@/application/language";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 import { useProfilePage } from "./useProfilePage";
@@ -20,7 +20,7 @@ export function useAccountLanguage(): void {
 
   useEffect(() => {
     if (!userId) return;
-    const language = followAccountLanguage(saved);
+    const language = followAccountLanguage(saved, pickedLanguage(userId));
     if (language) updateProfileCommand({ storage, userId }, { language });
   }, [saved, storage, userId]);
 }

@@ -83,6 +83,8 @@ type Snapshot = {
 
 export type EditProfileContainerProps = {
   onboarding?: boolean;
+  /** Which onboarding step this is, when it isn't the usual one. */
+  step?: string;
   onComplete?: () => void;
   onBack?: () => void;
   onSkip?: () => void;
@@ -90,6 +92,7 @@ export type EditProfileContainerProps = {
 
 export function EditProfileContainer({
   onboarding = false,
+  step,
   onComplete,
   onBack: onBackOverride,
   onSkip,
@@ -329,7 +332,7 @@ export function EditProfileContainer({
       onBack={handleBack}
       onboarding={onboarding}
       title={onboarding ? t("account:profile.makeYours") : undefined}
-      eyebrow={onboarding ? t("account:profile.stepOne") : undefined}
+      eyebrow={onboarding ? (step ?? t("account:profile.stepOne")) : undefined}
       subtitle={onboarding ? t("account:profile.intro") : undefined}
       saveLabel={onboarding ? t("account:onboarding.continue") : undefined}
       onSkip={onboarding ? onSkip : undefined}

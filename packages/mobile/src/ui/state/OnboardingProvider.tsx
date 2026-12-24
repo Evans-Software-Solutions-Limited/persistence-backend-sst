@@ -10,8 +10,15 @@ import {
 } from "react";
 
 import {
+  canAskForHealth,
+  offersLanguageStep,
+} from "@/application/onboardingOffers";
+import {
   DEFAULT_ATHLETE_ONBOARDING_INTENTS,
+  ONBOARDING_PAGES,
   onboardingPagesFor,
+  pageAfter,
+  pageBefore,
   type CoachClientBand,
   type OnboardingAnalyticsEventName,
   type OnboardingIntentKey,
@@ -28,7 +35,7 @@ function makeInitialState(userId: string): OnboardingState {
   return {
     userId,
     version: 1,
-    currentPage: "welcome",
+    currentPage: offersLanguageStep() ? "language" : "welcome",
     completedPages: [],
     skippedPages: [],
     status: "in_progress",
@@ -55,6 +62,19 @@ function isUnreachableError(error: unknown): boolean {
   return code === "network" || code === "timeout";
 }
 
+/**
+ * A saved journey this app can open: a page it doesn't have, or a language step
+ * with nothing to choose, opens on the welcome page.
+ */
+function openable(state: OnboardingState): OnboardingState {
+  const { currentPage } = state;
+  const opens =
+    currentPage === "language"
+      ? offersLanguageStep()
+      : ONBOARDING_PAGES.includes(currentPage);
+  return opens ? state : { ...state, currentPage: "welcome" };
+}
+
 function normalizeRemoteState(
   userId: string,
   remote: OnboardingState | null,
@@ -72,7 +92,7 @@ function normalizeRemoteState(
   ) {
     return makeInitialState(userId);
   }
-  return remote;
+  return remote && openable(remote);
 }
 
 function withoutServerFields(state: OnboardingState): OnboardingUpdateInput {
@@ -87,6 +107,13 @@ export type OnboardingContextValue = {
    * background refresh is in flight. A cached offline mirror clears it.
    */
   isLoading: boolean;
+  /**
+   * Moves on from the health page when this phone has nothing to ask. Nobody
+   * saw the step, so it is neither skipped nor counted.
+   */
+  passHealth: () => Promise<void>;
+  /** This journey counts the health data step (PER-242). */
+  hasHealthStep: boolean;
   loadError: unknown | null;
   retryLoad: () => void;
   goBack: () => Promise<OnboardingPage>;
@@ -112,7 +139,7 @@ export type OnboardingContextValue = {
 const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
-  const { api, storage } = useAdapters();
+  const { api, health, storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
   const userIdRef = useRef(userId);
@@ -195,7 +222,11 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     }
 
     setLoadFailure(null);
-    const cached = storage.getCachedOnboarding(userId);
+    const readCached = () => {
+      const state = storage.getCachedOnboarding(userId);
+      return state && openable(state);
+    };
+    const cached = readCached();
     if (cached) setState(cached);
 
     void (async () => {
@@ -227,7 +258,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         const liveState =
           stateRef.current?.userId === userId ? stateRef.current : null;
         if (!isProvisionalRef.current) {
-          const localNow = liveState ?? storage.getCachedOnboarding(userId);
+          const localNow = liveState ?? readCached();
           if (localNow) {
             setState(localNow);
             setLoadFailure({ userId, error: remote.error });
@@ -292,7 +323,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         ? hasProvisionalEditsRef.current
           ? liveState
           : null
-        : (liveState ?? storage.getCachedOnboarding(userId));
+        : (liveState ?? readCached());
       // A real answer supersedes any provisional seed, so local writes may
       // reach the mirror and the server again from here.
       isProvisionalRef.current = false;
@@ -368,7 +399,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
 
   const persist = useCallback(
     async (derive: (current: OnboardingState) => OnboardingState) => {
-      if (!userId) return null;
+      // A caller from before an account switch must not write to either account.
+      if (!userId || userIdRef.current !== userId) return null;
       const requestUserId = userId;
       const requestEpoch = identityRef.current.epoch;
       const current =
@@ -437,59 +469,92 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     [api],
   );
 
-  // Path-aware: a coach's journey leaves out the athlete question pages.
-  const nextPage = (page: OnboardingPage): OnboardingPage | null => {
-    const pages = onboardingPagesFor(stateRef.current?.path ?? null);
-    const index = pages.indexOf(page);
-    // Off this path (a coach restored onto an athlete question page): the
-    // plan page is next, never the start.
-    if (index === -1) return pages[pages.length - 1];
-    return pages[index + 1] ?? null;
-  };
+  /**
+   * Where Continue, Skip or Back leads from `page`; null past either end. The
+   * phone is asked about health data only when that page is next, and each time,
+   * because the answer changes once someone connects it. Otherwise the answer
+   * comes at once, so quick taps still save in order.
+   */
+  const pageFrom = useCallback(
+    (
+      page: OnboardingPage,
+      move: typeof pageAfter,
+    ): OnboardingPage | null | Promise<OnboardingPage | null> => {
+      const { epoch } = identityRef.current;
+      const to = (askForHealth: boolean) =>
+        move(
+          page,
+          onboardingPagesFor(stateRef.current?.path ?? null, {
+            language: offersLanguageStep(),
+            // Connect was used here. Android doesn't say when it was refused, so
+            // the journey remembers it was asked.
+            health:
+              askForHealth &&
+              !stateRef.current?.completedPages?.includes("health"),
+          }),
+        );
+      const next = to(true);
+      if (next !== "health") return next;
+      return canAskForHealth(health).then((askForHealth) =>
+        // Another account signed in meanwhile: this journey isn't theirs.
+        identityRef.current.epoch === epoch ? to(askForHealth) : page,
+      );
+    },
+    [health],
+  );
 
   const completePage = useCallback(
     async (page: OnboardingPage) => {
-      const next = nextPage(page);
-      await persist((current) => ({
+      const found = pageFrom(page, pageAfter);
+      const next = found instanceof Promise ? await found : found;
+      if (next === page) return page;
+      const saved = await persist((current) => ({
         ...current,
         currentPage: next ?? current.currentPage,
         completedPages: current.completedPages.includes(page)
           ? current.completedPages
           : [...current.completedPages, page],
       }));
+      if (!saved) return page;
       track("onboarding_page_completed", { page });
       return next;
     },
-    [persist, track],
+    [pageFrom, persist, track],
   );
 
   const skipPage = useCallback(
     async (page: OnboardingPage) => {
-      const next = nextPage(page);
-      await persist((current) => ({
+      const found = pageFrom(page, pageAfter);
+      const next = found instanceof Promise ? await found : found;
+      if (next === page) return page;
+      const saved = await persist((current) => ({
         ...current,
         currentPage: next ?? current.currentPage,
         skippedPages: current.skippedPages.includes(page)
           ? current.skippedPages
           : [...current.skippedPages, page],
       }));
+      if (!saved) return page;
       track("onboarding_page_skipped", { page });
       return next;
     },
-    [persist, track],
+    [pageFrom, persist, track],
   );
+
+  const passHealth = useCallback(async () => {
+    if (stateRef.current?.currentPage !== "health") return;
+    await persist((current) => ({ ...current, currentPage: "role" }));
+  }, [persist]);
 
   const goBack = useCallback(async () => {
     const current = stateRef.current?.currentPage ?? "welcome";
-    const pages = onboardingPagesFor(stateRef.current?.path ?? null);
-    // A page that is not on this path (a coach restored onto `train`, say)
-    // goes back to the last page that is.
-    const index = pages.indexOf(current);
+    const found = pageFrom(current, pageBefore);
     const previous =
-      index === -1 ? pages[pages.length - 2] : pages[Math.max(0, index - 1)];
+      (found instanceof Promise ? await found : found) ?? current;
+    if (previous === current) return current;
     await persist((value) => ({ ...value, currentPage: previous }));
     return previous;
-  }, [persist]);
+  }, [pageFrom, persist]);
 
   const dismissJourney = useCallback(async () => {
     await persist((current) => ({
@@ -540,6 +605,21 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     [persist, track],
   );
 
+  // Whether to count the health step. One already passed still counts, so the
+  // numbers don't change part-way.
+  const inJourney = state?.userId === userId && state.status === "in_progress";
+  const [asksForHealth, setAsksForHealth] = useState(false);
+  useEffect(() => {
+    if (!inJourney) return;
+    let current = true;
+    void canAskForHealth(health).then((asks) => {
+      if (current) setAsksForHealth(asks);
+    });
+    return () => {
+      current = false;
+    };
+  }, [health, inJourney, userId]);
+
   const value = useMemo<OnboardingContextValue>(() => {
     // Never expose another account's cached state or load failure during the
     // passive-effect window after an auth identity changes.
@@ -555,11 +635,17 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       // A read failure is not pending either; AuthGate fails open on it.
       isLoading:
         userId !== null && visibleLoadError === null && visibleState === null,
+      hasHealthStep:
+        asksForHealth ||
+        visibleState?.currentPage === "health" ||
+        !!visibleState?.completedPages?.includes("health") ||
+        !!visibleState?.skippedPages?.includes("health"),
       loadError: visibleLoadError,
       retryLoad,
       goBack,
       completePage,
       skipPage,
+      passHealth,
       dismissJourney,
       completeJourney,
       setPath,
@@ -568,12 +654,14 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     };
   }, [
     state,
+    asksForHealth,
     loadFailure,
     retryLoad,
     userId,
     goBack,
     completePage,
     skipPage,
+    passHealth,
     dismissJourney,
     completeJourney,
     setPath,

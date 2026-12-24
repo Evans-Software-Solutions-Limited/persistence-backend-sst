@@ -52,16 +52,32 @@ export function showLanguage(language: Language): void {
   });
 }
 
+let pick: { userId: string; language: Language } | null = null;
+
+export function rememberPick(userId: string, language: Language): void {
+  pick = { userId, language };
+}
+
+export const pickedLanguage = (userId: string): Language | null =>
+  pick?.userId === userId ? pick.language : null;
+
 /**
  * Follows the signed-in account. Returns the language to save to it when it
  * has none yet, or null. `saved` is undefined when the server or an older
- * cache didn't say, which is not the same as none: nothing changes.
+ * cache didn't say, which is not the same as none: nothing changes. `picked` is
+ * the language chosen for this account since the app started.
  */
 export function followAccountLanguage(
   saved: string | null | undefined,
+  picked: Language | null = null,
 ): Language | null {
   const offered = languagesOffered();
   if (saved === undefined || offered.length < 2) return null;
+  // An answer from before the pick was saved must not replace it.
+  if (saved === null && picked) {
+    if (picked !== currentLanguage()) showLanguage(picked);
+    return picked;
+  }
   const { use, save } = languageOnOpen(saved, deviceLocales(), offered);
   if (use !== currentLanguage()) showLanguage(use);
   return save ? use : null;

@@ -46,6 +46,8 @@ export type HabitSetupPresenterProps = {
   isCoach?: boolean;
   /** Journey mode keeps the real editor/save path but adopts onboarding chrome. */
   onboarding?: boolean;
+  /** Which onboarding step this is, when it isn't the usual one. */
+  step?: string;
   /** Display unit for the WATER category's target (device-QA #5/#7) — "l"
    *  (default) is unchanged; "cups" (imperial) displays/steps it in cups.
    *  Forwarded to every `<HabitCardPresenter>`; every other category
@@ -91,6 +93,7 @@ export function HabitSetupPresenter({
   skipped,
   isCoach = false,
   onboarding = false,
+  step,
   volumeUnit = "l",
   canSave,
   saving,
@@ -310,7 +313,7 @@ export function HabitSetupPresenter({
     <View flex={1} paddingTop={insets.top} testID={testID}>
       <HeaderBar
         large
-        eyebrow={t("train:habits.setup.step")}
+        eyebrow={step ?? t("train:habits.setup.step")}
         title={title}
         sub={intro ?? t("train:habits.setup.intro")}
         leading={

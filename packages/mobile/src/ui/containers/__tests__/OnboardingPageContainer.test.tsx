@@ -33,6 +33,7 @@ let mockSetupProps: {
   onSkip: () => void;
 } | null = null;
 let mockWelcomeContinue: (() => void) | null = null;
+let mockWelcomeBack: (() => void) | undefined;
 const mockSetPath = jest.fn();
 const mockSetIntentChoice = jest.fn();
 let mockConfirmationProps: {
@@ -54,6 +55,38 @@ let mockSubscriptionData:
   | undefined = { tierName: "free" };
 let mockSubscriptionIsError = false;
 let mockIsOnline = true;
+
+const mockExtra: { appVariant?: string } = {};
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: {
+    get expoConfig() {
+      return { extra: mockExtra };
+    },
+  },
+}));
+let mockHasHealthStep = false;
+const mockPassHealth = jest.fn();
+type MockLeave = {
+  active?: boolean;
+  onNothingToAsk?: () => void;
+  onContinue?: () => void;
+  onBack?: () => void;
+  onSkip: () => void;
+};
+let mockLeave: MockLeave | null = null;
+jest.mock("@/ui/containers/onboarding/OnboardingLanguageContainer", () => ({
+  OnboardingLanguageContainer: (props: MockLeave) => {
+    mockLeave = props;
+    return null;
+  },
+}));
+jest.mock("@/ui/containers/onboarding/OnboardingHealthContainer", () => ({
+  OnboardingHealthContainer: (props: MockLeave) => {
+    mockLeave = props;
+    return null;
+  },
+}));
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({
@@ -84,11 +117,14 @@ jest.mock("@/ui/presenters/OnboardingPresenter", () => {
     OnboardingWelcomePresenter: ({
       onSkip,
       onContinue,
+      onBack,
     }: {
       onSkip: () => void;
       onContinue: () => void;
+      onBack?: () => void;
     }) => {
       mockWelcomeContinue = onContinue;
+      mockWelcomeBack = onBack;
       return React.createElement(Pressable, {
         onPress: onSkip,
         testID: "onboarding-welcome-skip",
@@ -165,9 +201,11 @@ jest.mock("@/ui/state/OnboardingProvider", () => ({
       ...mockStateOverrides,
     },
     isLoading: false,
+    hasHealthStep: mockHasHealthStep,
     goBack: mockGoBack,
     completePage: mockCompletePage,
     skipPage: mockSkipPage,
+    passHealth: mockPassHealth,
     dismissJourney: mockDismissJourney,
     completeJourney: mockCompleteJourney,
     setPath: mockSetPath,
@@ -219,6 +257,9 @@ describe("OnboardingPageContainer recommendation", () => {
     mockConfirmationProps = null;
     mockOfflinePlansProps = null;
     mockCurrentPage = "recommendation";
+    mockHasHealthStep = false;
+    mockExtra.appVariant = "production";
+    mockLeave = null;
     mockStateOverrides = {};
     mockIsFocused = true;
     mockSkipPage.mockResolvedValue(null);
@@ -230,6 +271,127 @@ describe("OnboardingPageContainer recommendation", () => {
     mockSubscriptionIsError = false;
     mockIsOnline = true;
     mockRefetch.mockReset();
+  });
+
+  it("starts at language where there is one to choose (PER-242)", async () => {
+    mockExtra.appVariant = "staging";
+    const onHardwareBack = jest.spyOn(BackHandler, "addEventListener");
+    mockCurrentPage = "language";
+    mockCompletePage.mockResolvedValue("welcome");
+    mockSkipPage.mockResolvedValue("welcome");
+    render(<OnboardingPageContainer page="language" />);
+    // The first page has no Back, so Android's leaves the app.
+    expect(onHardwareBack).not.toHaveBeenCalled();
+    await act(async () => mockLeave?.onContinue?.());
+    expect(mockCompletePage).toHaveBeenCalledWith("language");
+    await act(async () => mockLeave?.onSkip());
+    expect(mockSkipPage).toHaveBeenCalledWith("language");
+    expect(mockPush.mock.calls).toEqual([
+      ["/(onboarding)/welcome"],
+      ["/(onboarding)/welcome"],
+    ]);
+
+    mockCurrentPage = "welcome";
+    mockGoBack.mockResolvedValue("language");
+    render(<OnboardingPageContainer page="welcome" />);
+    expect(onHardwareBack).toHaveBeenCalled();
+    await act(async () => mockWelcomeBack?.());
+    expect(mockDismissTo).toHaveBeenCalledWith("/(onboarding)/language");
+    onHardwareBack.mockRestore();
+  });
+
+  it("starts at welcome, with no Back, when language is skipped (PER-242)", () => {
+    const onHardwareBack = jest.spyOn(BackHandler, "addEventListener");
+    mockCurrentPage = "welcome";
+    render(<OnboardingPageContainer page="welcome" />);
+    expect(mockWelcomeBack).toBeUndefined();
+    expect(onHardwareBack).not.toHaveBeenCalled();
+    onHardwareBack.mockRestore();
+  });
+
+  it("resumes on health, and Not now or Back leaves it (PER-242)", async () => {
+    mockCurrentPage = "health";
+    render(<OnboardingPageContainer page="profile" />);
+    expect(mockReplace).toHaveBeenCalledWith("/(onboarding)/health");
+
+    render(<OnboardingPageContainer page="health" />);
+    mockSkipPage.mockResolvedValue("role");
+    await act(async () => mockLeave?.onSkip());
+    expect(mockSkipPage).toHaveBeenCalledWith("health");
+    expect(mockPush).toHaveBeenCalledWith("/(onboarding)/role");
+    mockGoBack.mockResolvedValue("profile");
+    await act(async () => mockLeave?.onBack?.());
+    expect(mockDismissTo).toHaveBeenCalledWith("/(onboarding)/profile");
+  });
+
+  it("lets the health page move on only while it is on screen (PER-242)", () => {
+    mockCurrentPage = "health";
+    render(<OnboardingPageContainer page="health" />);
+    expect(mockLeave?.active).toBe(true);
+    mockLeave?.onNothingToAsk?.();
+    expect(mockPassHealth).toHaveBeenCalledTimes(1);
+
+    // Under a later page: first on top of it, then back in focus too early.
+    mockIsFocused = false;
+    render(<OnboardingPageContainer page="health" />);
+    expect(mockLeave?.active).toBe(false);
+    mockIsFocused = true;
+    mockCurrentPage = "recommendation";
+    render(<OnboardingPageContainer page="health" />);
+    expect(mockLeave?.active).toBe(false);
+  });
+
+  it.each(["onComplete", "onSkip", "onBack"] as const)(
+    "sends an account that signed in during %s to its own page (PER-242)",
+    async (leave) => {
+      mockCurrentPage = "profile";
+      let answer!: (page: OnboardingPage) => void;
+      const moved = new Promise((resolve) => (answer = resolve));
+      for (const mock of [mockCompletePage, mockSkipPage, mockGoBack])
+        mock.mockReturnValue(moved);
+      const view = render(<OnboardingPageContainer page="profile" />);
+      act(() => mockSetupProps?.[leave]());
+      // The next account's journey arrives before the phone answers.
+      mockCurrentPage = "welcome";
+      view.rerender(<OnboardingPageContainer page="profile" />);
+      expect(mockReplace).not.toHaveBeenCalled();
+      await act(async () => answer("profile"));
+      expect(mockReplace).toHaveBeenCalledWith("/(onboarding)/welcome");
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(mockDismissTo).not.toHaveBeenCalled();
+    },
+  );
+
+  it("opens the next page once when Continue is tapped twice (PER-242)", async () => {
+    mockCurrentPage = "profile";
+    let answer!: (page: OnboardingPage) => void;
+    mockCompletePage.mockReturnValue(
+      new Promise((resolve) => (answer = resolve)),
+    );
+    render(<OnboardingPageContainer page="profile" />);
+    act(() => {
+      mockSetupProps?.onComplete();
+      mockSetupProps?.onComplete();
+      mockSetupProps?.onSkip();
+      mockSetupProps?.onBack();
+    });
+    await act(async () => answer("health"));
+    expect(mockCompletePage).toHaveBeenCalledTimes(1);
+    expect(mockSkipPage).not.toHaveBeenCalled();
+    expect(mockGoBack).not.toHaveBeenCalled();
+    expect(mockPush.mock.calls).toEqual([["/(onboarding)/health"]]);
+  });
+
+  it.each([
+    ["profile", "Step 1 of 6"],
+    ["habits", "Step 4 of 6"],
+  ] as const)("counts the health step on %s (PER-242)", (page, step) => {
+    mockCurrentPage = page;
+    render(<OnboardingPageContainer page={page} />);
+    expect(mockSetupProps).toMatchObject({ step: undefined });
+    mockHasHealthStep = true;
+    render(<OnboardingPageContainer page={page} />);
+    expect(mockSetupProps).toMatchObject({ step });
   });
 
   it("continues from welcome to the next saved page", async () => {

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { Alert, BackHandler } from "react-native";
 
+import { offersLanguageStep } from "@/application/onboardingOffers";
 import {
+  onboardingStep,
   type CoachClientBand,
   type OnboardingIntentKey,
   type OnboardingPage,
@@ -12,6 +14,8 @@ import { recommendOnboardingPlan } from "@/domain/services/onboardingRecommendat
 import { getOnboardingBenefits } from "@/domain/services/onboardingBenefits";
 import { EditProfileContainer } from "@/ui/containers/EditProfileContainer";
 import { HabitSetupContainer } from "@/ui/containers/HabitSetupContainer";
+import { OnboardingHealthContainer } from "@/ui/containers/onboarding/OnboardingHealthContainer";
+import { OnboardingLanguageContainer } from "@/ui/containers/onboarding/OnboardingLanguageContainer";
 import { SubscriptionSelectionContainer } from "@/ui/containers/SubscriptionSelectionContainer";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
@@ -31,8 +35,10 @@ import { t } from "@persistence/i18n";
 import { useLanguage } from "@/ui/hooks/useT";
 
 export const ONBOARDING_ROUTES: Record<OnboardingPage, string> = {
+  language: "/(onboarding)/language",
   welcome: "/(onboarding)/welcome",
   profile: "/(onboarding)/profile",
+  health: "/(onboarding)/health",
   role: "/(onboarding)/role",
   habits: "/(onboarding)/habits",
   nutrition: "/(onboarding)/nutrition",
@@ -68,6 +74,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
   const [isFocused, setIsFocused] = useState(false);
   const viewedRef = useRef<OnboardingPage | null>(null);
   const navigationInFlightRef = useRef(false);
+  const [staysPut, setStaysPut] = useState(0);
 
   const state = onboarding.state;
 
@@ -107,7 +114,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
         );
       }
     }
-  }, [state, onboarding, page, router, isFocused, isEntitled]);
+  }, [state, onboarding, page, router, isFocused, isEntitled, staysPut]);
 
   // Re-check the entitlement on arrival at the recommendation page, in case
   // it landed mid-journey (e.g. the user confirmed their email — and the
@@ -125,20 +132,36 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, isFocused]);
 
+  // This journey didn't move: another account signed in while it was leaving.
+  // Checks again which page the one signed in now belongs on.
+  const stay = useCallback(() => {
+    navigationInFlightRef.current = false;
+    setStaysPut((n) => n + 1);
+  }, []);
   const goTo = (next: OnboardingPage | null) => {
-    if (next) router.push(ONBOARDING_ROUTES[next] as Href);
+    if (next === page) stay();
+    else if (next) router.push(ONBOARDING_ROUTES[next] as Href);
   };
 
+  // Leaving a page can wait on the phone's health answer: a second tap
+  // meanwhile must not open the next page twice.
+  const leavingRef = useRef(false);
   const complete = async () => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
     navigationInFlightRef.current = true;
     try {
       goTo(await onboarding.completePage(page));
     } catch (error) {
       navigationInFlightRef.current = false;
       throw error;
+    } finally {
+      leavingRef.current = false;
     }
   };
   const skip = async () => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
     navigationInFlightRef.current = true;
     try {
       const next = await onboarding.skipPage(page);
@@ -150,25 +173,35 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     } catch (error) {
       navigationInFlightRef.current = false;
       throw error;
+    } finally {
+      leavingRef.current = false;
     }
   };
   const back = useCallback(async () => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
     navigationInFlightRef.current = true;
     try {
       const previous = await onboarding.goBack();
       // Pop to a previously visited onboarding page so the native stack uses
       // its reverse transition. On a resumed journey where that page is not in
       // this process's history, dismissTo safely falls back to replace.
-      router.dismissTo(ONBOARDING_ROUTES[previous] as Href);
+      if (previous === page) stay();
+      else router.dismissTo(ONBOARDING_ROUTES[previous] as Href);
     } catch (error) {
       navigationInFlightRef.current = false;
       throw error;
+    } finally {
+      leavingRef.current = false;
     }
-  }, [onboarding, router]);
+  }, [onboarding, page, router, stay]);
 
+  // Nothing is before the first page: no Back there, and Android leaves the app.
+  const isFirstPage =
+    page === "language" || (page === "welcome" && !offersLanguageStep());
   useFocusEffect(
     useCallback(() => {
-      if (page === "welcome") return;
+      if (isFirstPage) return;
       const backHandlerSubscription = BackHandler.addEventListener(
         "hardwareBackPress",
         () => {
@@ -177,7 +210,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
         },
       );
       return () => backHandlerSubscription.remove();
-    }, [back, page]),
+    }, [back, isFirstPage]),
   );
 
   const confirmDismissJourney = () => {
@@ -260,9 +293,26 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     );
   }
 
+  // The steps say "of 5" themselves; only the health step changes the count.
+  const { hasHealthStep } = onboarding;
+  const step = hasHealthStep
+    ? t("account:onboarding.stepOf", onboardingStep(page, true))
+    : undefined;
+
+  if (page === "language") {
+    return (
+      <OnboardingLanguageContainer
+        onContinue={() => void complete()}
+        onSkip={() => void skip()}
+      />
+    );
+  }
+
   if (page === "welcome") {
     return (
       <OnboardingWelcomePresenter
+        hasHealthStep={hasHealthStep}
+        onBack={isFirstPage ? undefined : () => void back()}
         onContinue={() => void complete()}
         onSkip={confirmDismissJourney}
       />
@@ -273,7 +323,20 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     return (
       <EditProfileContainer
         onboarding
+        step={step}
         onComplete={() => void complete()}
+        onBack={() => void back()}
+        onSkip={() => void skip()}
+      />
+    );
+  }
+
+  if (page === "health") {
+    return (
+      <OnboardingHealthContainer
+        // It stays mounted under the pages after it.
+        active={isFocused && state.currentPage === page}
+        onNothingToAsk={() => void onboarding.passHealth()}
         onBack={() => void back()}
         onSkip={() => void skip()}
       />
@@ -302,6 +365,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     };
     return (
       <OnboardingRolePresenter
+        step={step}
         path={state.path}
         band={state.coachClientBand}
         trainsSelf={state.coachTrainsSelf ?? null}
@@ -319,6 +383,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     return (
       <HabitSetupContainer
         onboarding
+        step={step}
         onComplete={() => void complete()}
         onBack={() => void back()}
         onSkip={() => void skip()}
@@ -338,6 +403,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     const value = selected ?? options[options.length - 1].intent;
     return (
       <OnboardingIntentPresenter
+        step={step}
         kind={kind}
         value={value}
         onChange={(intent) => void onboarding.setIntentChoice(kind, intent)}

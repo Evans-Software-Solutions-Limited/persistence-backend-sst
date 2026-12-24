@@ -70,13 +70,13 @@
     "offline": "Du bist offline. Die App ist schon auf Deutsch. Übungsnamen folgen, sobald du wieder online bist."
   },
   "foodMarket": {
-    "title": "Lebensmittel-Land",
+    "title": "Land",
     "uk": "Vereinigtes Königreich",
     "ukSub": "Lebensmittel, die es im Vereinigten Königreich gibt",
     "germany": "Deutschland",
     "germanySub": "Lebensmittel, die es in Deutschland gibt",
     "note": "Die Lebensmittelsuche schaut zuerst hier, und Mealprint plant Mahlzeiten mit diesen Lebensmitteln.",
-    "footer": "Deine eigenen Lebensmittel siehst du immer, und du kannst Produkte aus beiden Ländern scannen.",
+    "footer": "Deine eigenen Lebensmittel siehst du immer, und du kannst Produkte aus jedem Land scannen.",
     "switchedUk": "Die Suche schaut jetzt zuerst im Vereinigten Königreich",
     "switchedGermany": "Die Suche schaut jetzt zuerst in Deutschland",
     "offline": "Du bist offline. Die Lebensmittelsuche ändert sich, sobald du wieder online bist.",
@@ -243,6 +243,8 @@
     "step": {
       "profile": "Dein Profil",
       "profileBody": "Name, Geburtsdatum und deine Einheiten",
+      "health": "Gesundheitsdaten",
+      "healthBody": "Schritte, Schlaf und Gewicht von deinem Handy",
       "role": "So nutzt du die App",
       "roleBody": "Für dein eigenes Training oder als Coach",
       "habits": "Deine täglichen Gewohnheiten",
@@ -290,7 +292,20 @@
       "manage": "Programme erstellen und Kunden betreuen",
       "summaries": "Wöchentliche KI-Zusammenfassungen zu jedem Kunden",
       "covered": "Dein aktuelles Abo deckt diese Auswahl schon ab"
-    }
+    },
+    "languageAndCountry": "Sprache und Land",
+    "country": {
+      "title": "Wo wohnst du?",
+      "note": "Die Suche zeigt zuerst Lebensmittel von hier, und Mealprint plant Mahlzeiten damit. Barcodes kannst du aus jedem Land scannen."
+    },
+    "health": {
+      "title": "Gesundheitsdaten verbinden",
+      "body": "Deine Schritte, dein Schlaf und dein Gewicht kommen aus {{provider}}. So musst du weniger selbst eintragen.",
+      "connect": "Verbinden",
+      "notNow": "Nicht jetzt"
+    },
+    "stepOf": "Schritt {{step}} von {{total}}",
+    "introWithHealth": "Sechs kurze Schritte, etwa drei Minuten. Du kannst alles später ändern."
   },
   "auth": {
     "brand": "PERSISTENCE",
