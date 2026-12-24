@@ -24,6 +24,8 @@ interface UntaggedWord {
   notAfter?: readonly string[];
   /** Doesn't count directly before one of these: "pizza base". */
   notBefore?: readonly string[];
+  /** Also part of the food when it comes just before: the "pigs" in blankets. */
+  opensWith?: string;
 }
 
 interface UntaggedAxis {
@@ -37,6 +39,19 @@ interface UntaggedAxis {
   claims: readonly string[];
   /** Words that still belong to the claim after an excused one: "vegan cream cheese". */
   forms: readonly string[];
+  /**
+   * Foods named after what is in them, so a claim before the filling is about
+   * the whole thing: "gluten free cheese and onion sandwich".
+   */
+  dishes?: readonly string[];
+  /**
+   * What may stand between the claim and a dish, besides `DESCRIPTIONS`.
+   *
+   * ⚠ Only things nobody sells with this claim. Nobody labels ham gluten free,
+   * so "gluten free ham sandwich" is about the sandwich. Sausages are, so a
+   * "gluten free sausage sandwich" may have ordinary bread.
+   */
+  fillings?: readonly string[];
 }
 
 const PLANT_BASED = [
@@ -128,16 +143,32 @@ const GELATINE_SWEETS: readonly (string | UntaggedWord)[] = [
 
 const PLANT_MILKS = ["almond", "coconut", "oat", "soy", "soya"];
 
+/** One word by the time it is read: see `tidied`. */
+const PLANT_MILK =
+  /^(?:almond|cashew|coconut|hazelnut|hemp|oat|pea|plant|rice|soya?)milk$/u;
+
+/** Dairy unless made with a plant milk: "oat milk latte". */
+const MILK_DRINKS = ["cappuccino", "kefir", "latte", "milkshake"];
+
+/** "breaded fish fillets, gluten free": the coating is named before the food. */
+const COATINGS = ["battered", "breaded", "tempura"];
+
 const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
   meat: {
     words: [
       ...GELATINE_SWEETS,
       { word: "broth", onlyAfter: ["bone"] },
       { word: "stock", onlyAfter: ["bone"] },
-      { word: "dog", onlyAfter: ["hot"], notBefore: BURGER_EXTRAS },
+      {
+        word: "dog",
+        onlyAfter: ["hot"],
+        notAfter: FILLINGS_WITHOUT_MEAT,
+        notBefore: BURGER_EXTRAS,
+      },
       { word: "pudding", onlyAfter: ["black", "white"] },
       { word: "pie", onlyAfter: ["cottage", "shepherd"] },
-      { word: "blanket", onlyAfter: ["in"] },
+      { word: "blanket", onlyAfter: ["in"], opensWith: "pig" },
+      { word: "egg", onlyAfter: ["scotch"] },
       {
         word: "burger",
         notAfter: FILLINGS_WITHOUT_MEAT,
@@ -162,7 +193,11 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       "jambon",
       "jamon",
       { word: "hamburger", notBefore: BURGER_EXTRAS },
-      { word: "hotdog", notBefore: BURGER_EXTRAS },
+      {
+        word: "hotdog",
+        notAfter: FILLINGS_WITHOUT_MEAT,
+        notBefore: BURGER_EXTRAS,
+      },
       { word: "iberico", notBefore: ["cheese"] },
       { word: "jerky", notAfter: FILLINGS_WITHOUT_MEAT },
       { word: "kiev", notAfter: FILLINGS_WITHOUT_MEAT },
@@ -185,30 +220,59 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       "sirloin",
       "saucisson",
       "scratching",
-      "suet",
+      { word: "suet", notAfter: ["veg", "vegetable"] },
       "tenderloin",
       "tripe",
     ],
     claims: MEAT_FREE,
+    // Every shape a meat substitute is sold in: "vegan chicken nuggets".
     forms: [
+      "biltong",
+      "bolognese",
+      "bratwurst",
       "burger",
+      "cheeseburger",
+      "doner",
+      "dog",
+      "drumstick",
+      "frankfurter",
+      "hamburger",
+      "hotdog",
       "jerky",
       "kebab",
+      "kiev",
+      "kofta",
       "meatball",
+      "meatloaf",
       "mince",
+      "nugget",
       "pate",
+      "ragu",
       "rasher",
       "rib",
       "sausage",
       "steak",
       "wing",
     ],
+    dishes: [
+      "bolognese",
+      "burger",
+      "kebab",
+      "kofta",
+      "meatball",
+      "nugget",
+      "pie",
+      "sausage",
+      "sushi",
+    ],
+    fillings: ["battered", "breaded", "lentil", "orzo", "spaghetti"],
   },
   pork: {
     words: [
       ...GELATINE_SWEETS,
       { word: "pudding", onlyAfter: ["black", "white"] },
-      { word: "blanket", onlyAfter: ["in"] },
+      { word: "blanket", onlyAfter: ["in"], opensWith: "pig" },
+      { word: "egg", onlyAfter: ["scotch"] },
       { word: "iberico", notBefore: ["cheese"] },
       { word: "serrano", notBefore: ["chilli", "pepper"] },
       "bratwurst",
@@ -260,6 +324,8 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
     ],
     claims: [...PLANT_BASED, "vegetarian", "vegetarisch", "veggie"],
     forms: [],
+    dishes: ["sushi"],
+    fillings: ["hosomaki"],
   },
   shellfish: {
     words: [
@@ -342,6 +408,33 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
     ],
     claims: [...PLANT_BASED, "dairyfree", "milchfrei"],
     forms: ["cheese", "cheesecake", "cream", "yoghurt", "yogurt"],
+    dishes: [
+      "cheesecake",
+      "ice cream",
+      "lasagne",
+      "lasagna",
+      "pizza",
+      "salad cream",
+    ],
+    fillings: [
+      "almond",
+      "arrabiata",
+      "artichoke",
+      "bean",
+      "biscuit",
+      "brownie",
+      "cookie",
+      "dough",
+      "giardiniera",
+      "jackfruit",
+      "peanut",
+      "pecan",
+      "rainbow",
+      "salad",
+      "sourdough",
+      "swirl",
+      "takeaway",
+    ],
   },
   egg: {
     words: [
@@ -371,7 +464,26 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       "trifle",
     ],
     claims: [...PLANT_BASED, "eggfree", "eifrei"],
-    forms: ["cake"],
+    forms: ["aioli", "cake"],
+    dishes: [
+      "brownie",
+      "cake",
+      "cupcake",
+      "mayo",
+      "mayonnaise",
+      "muffin",
+      "sponge",
+    ],
+    fillings: [
+      "biscuit",
+      "chipotle",
+      "cookie",
+      "dijon",
+      "dough",
+      "mustard",
+      "sriracha",
+      "syrup",
+    ],
   },
   gluten: {
     words: [
@@ -421,6 +533,7 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       "cheeseburger",
       "conchiglie",
       "cookie",
+      "creamcracker",
       "crispbread",
       "croquette",
       "crouton",
@@ -505,14 +618,95 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       "dough",
       "flatbread",
       "flour",
+      "goujon",
       "fusilli",
       "loaf",
       "noodle",
       "pasta",
       "penne",
       "roll",
-      "sandwich",
       "sponge",
+      "waffle",
+    ],
+    dishes: [
+      "biscuit",
+      "bun",
+      "burger",
+      "cake",
+      "calzone",
+      "cannelloni",
+      "cookie",
+      "cracker",
+      "crispbread",
+      "croquette",
+      "enchilada",
+      "flatbread",
+      "fusilli",
+      "goujon",
+      "kiev",
+      "lasagne",
+      "macaroni",
+      "noodle",
+      "nugget",
+      "pancake",
+      "panini",
+      "pasta",
+      "pastry",
+      "pasty",
+      "penne",
+      "pie",
+      "pizza",
+      "quesadilla",
+      "quiche",
+      "roll",
+      "samosa",
+      "sandwich",
+      "shortbread",
+      "spaghetti",
+      "sub",
+      "tart",
+      "tartlet",
+      "toastie",
+      "wrap",
+    ],
+    fillings: [
+      "bacon",
+      "beef",
+      "brie",
+      "brioche",
+      "butter",
+      "buttermilk",
+      "cauliflower",
+      "cheddar",
+      "cheese",
+      "chestnut",
+      "chicken",
+      "cod",
+      "corn",
+      "egg",
+      "fajita",
+      "feta",
+      "fish",
+      "galaxy",
+      "ham",
+      "lamb",
+      "lentil",
+      "maize",
+      "mince",
+      "mozzarella",
+      "pepperoni",
+      "pork",
+      "prawn",
+      "quinoa",
+      "ranger",
+      "rice",
+      "salad",
+      "salmon",
+      "steak",
+      "trillionaire",
+      "tuna",
+      "turkey",
+      "wine",
     ],
   },
 };
@@ -565,31 +759,76 @@ const STAND_INS = ["alternative", "analogue", "replacement", "substitute"];
  * ⚠ Never add a food that is itself sold as free-from: "vegan mayo chicken" and
  * "gluten free oat biscuits" say nothing about the chicken or the biscuits.
  */
-const DESCRIPTIONS: ReadonlySet<string> = new Set(
-  `butterfly artisan baby back baked bbq best big black blue brown cajun chargrilled chunky
-  classic clotted cocktail cold condensed cooked creamy crispy  crunchy
-  crusty curried crushed cut dark deep deluxe double dried extra farmhouse fiery
-  firm flavour flavoured fresh fried frozen fruity giant golden grated grilled
-  ground handmade homemade hot ice iced irish italian jumbo juicy katsu large
-  light little long luxury mature medium mexican mild mini minced mixed
-  multigrain multiseed natural new organic original peppered plain premium
-   pulled quick red reduced roast roasted rustic salted savoury scottish
-  sea seeded short shredded single skinny sliced small smoked smokey smoky smooth
-  soft sour southern spiced spicy sticky stonebaked streaky strong style sweet
-  tasty tex thai thick thin tiger toasted traditional ultimate vintage warm
-  whipped white whole wholegrain wholemeal
-  apple apricot aubergine banana basil beetroot berry blackberry blackcurrant
-  blueberry butternut caramel carrot cherry chilli chive chocolate cinnamon
-  coconut coffee courgette cranberry cumin fruit garlic ginger grape herb kale
-  lavender leek lemon lime mango maple mint mushroom olive onion orange paprika
-  passion peach pear pepper pineapple pistachio plum potato pumpkin raisin
-  raspberry rhubarb rosemary sage salt spinach squash strawberry sultana tomato
-   turmeric vanilla vegetable veg yuzu
-  chip chunk katsu mac macaroni margherita quarter pounder caterpillar victoria
-  topped puff rolled shortcrust hoisin peri shawarma  tikka caramelised cumberland lincolnshire korean buffalo ripple pound green marble multi grain english cornish jaffa`
-    .split(/\s+/u)
-    .map(singularise),
-);
+const wordSet = (list: string): ReadonlySet<string> =>
+  new Set(list.trim().split(/\s+/u).map(singularise));
+
+const LOOKS = wordSet(`
+  all artisan asian baby back baked bbq best big black blue braised brown buffalo butterfly
+  cajun caramelised caterpillar chargrilled chip chunk chunky classic clotted cocktail
+  cold condensed cooked cornish creamy crisp crispy cross crunchy crusty cumberland curried
+  crushed cut dark deep deluxe double dried english extra farmhouse fiery fillet firm
+  flavour flavoured fresh fried frozen fruity giant golden grain grated green grilled ground
+  hand handmade hoisin homemade hot ice iced incredible irish italia italian jaffa jumbo juicy
+  karahi katsu korean large light lincolnshire little long luxury mac macaroni marble
+  margherita mature medium merguez mexican mild mini minced mixed multi multigrain
+  multiseed natural new organic original peppered peri plain popcorn pound pounder premium puff
+  pulled quarter quick ready red reduced ripple roast roasted rolled rustic salted savoury
+  scotch scottish sea seed seeded shawarma short shortcrust shredded single skinny sliced
+  slow small smash smoked smokey smokin smoky smooth snack soft sour southern spiced spicy
+  spring sticky stonebaked streaky stretched strong style super sweet tandoori tasty tex
+  thai thick thin tiger tikka toasted topped traditional triple ultimate victoria vintage
+  warm whipped white whole wholegrain wholemeal`);
+
+const FLAVOURS = wordSet(`
+  apple apricot aubergine banana basil beetroot berry blackberry blackcurrant blueberry
+  butternut caramel carrot cherry chilli chive chocolate choc cinnamon coconut coffee
+  courgette cranberry cumin fruit garlic ginger grape herb kale lavender leek lemon lime
+  madagascan mango maple mint mushroom olive onion orange paprika passion peach pear pepper
+  pineapple pistachio plum potato puree pumpkin raisin raspberry rhubarb rosemary sage salt
+  spinach squash strawberry sultana tomato turmeric vanilla vegetable veg yuzu`);
+
+const isDescription = (text: string): boolean =>
+  LOOKS.has(singularise(text)) || FLAVOURS.has(singularise(text));
+
+/** Sold with a claim of their own: "vegan cookies and vanilla ice cream" is two foods. */
+const SOLD_ALONE = [
+  "biscuit",
+  "brownie",
+  "chocolate",
+  "choc",
+  "cookie",
+  "dough",
+  "peanut",
+];
+
+/** Looks in "chocolate chip cookie", but a food in "gluten free chip sandwich". */
+const SNACKS = ["chip", "crisp", "mac", "macaroni", "popcorn", "snack"];
+const HOLDS_SNACKS = [
+  "bun",
+  "burger",
+  "panini",
+  "roll",
+  "sandwich",
+  "sub",
+  "toastie",
+  "wrap",
+];
+
+/** What a food is cut or shaped into, before a claim that ends the name: "ham slices, vegan". */
+const SHAPES = [
+  "bar",
+  "base",
+  "bite",
+  "dipper",
+  "loaf",
+  "mix",
+  "pie",
+  "piece",
+  "roll",
+  "sheet",
+  "slice",
+  "strip",
+];
 
 /** One "vegan" or "gluten and dairy free" in the name. */
 interface Claim {
@@ -613,13 +852,22 @@ const isOneOf = (text: string | undefined, list: readonly string[]): boolean =>
   text !== undefined && list.some((entry) => isWord(text, entry));
 
 /** Amounts say nothing, and would come between "meat free" and "8 sausages". */
-const withoutAmounts = (name: string): string =>
+const tidied = (name: string): string =>
   name
+    .replace(/\s*&\s*|\s+'?n'?\s+/giu, " and ")
+    // One food each. Salad cream is sold gluten free, so "cream" can't be a filling.
+    .replace(/\bcream\s+cracker/giu, "creamcracker")
+    .replace(/\bbutter\s+and\s+(?=jelly\b)/giu, "butter ")
+    // One word, so the "milk" in "oat milk latte" isn't read as dairy.
+    .replace(
+      /\b(almond|cashew|coconut|hazelnut|hemp|oat|pea|plant|rice|soya?)[\s-]+milk\b/giu,
+      "$1milk",
+    )
     .replace(
       /(?<![\p{L}\p{N}])\d[\d.,/]*\s?(?:g|kg|ml|cl|l|oz|lb|pk|pack|x)?(?![\p{L}\p{N}])/giu,
       " ",
     )
-    .replace(/\b(mac|macaroni)\s*(?:and|'?n'?|&)\s*(?=cheese\b)/giu, "$1 ");
+    .replace(/\b(mac|macaroni)\s*and\s*(?=cheese\b)/giu, "$1 ");
 
 /** The word before `index`, stepping over a possessive: "shepherd's pie". */
 function indexBefore(words: readonly NameWord[], index: number): number {
@@ -654,12 +902,20 @@ function foodAt(
         isWord(text, word) &&
         (onlyAfter === undefined || isOneOf(before, onlyAfter)) &&
         (onlyBefore === undefined || isOneOf(after, onlyBefore)) &&
-        !isOneOf(before, notAfter ?? []) &&
+        // Before the whole food: the "tofu" in "tofu hot dogs".
+        !isOneOf(
+          onlyAfter === undefined ? before : words[previous - 1]?.text,
+          notAfter ?? [],
+        ) &&
         !isOneOf(after, notBefore ?? []),
     );
   if (entry === undefined) return null;
+  const start = entry.onlyAfter === undefined ? index : previous;
+  const isOpened =
+    entry.opensWith !== undefined &&
+    isOneOf(words[start - 1]?.text, [entry.opensWith]);
   return {
-    start: entry.onlyAfter === undefined ? index : previous,
+    start: isOpened ? start - 1 : start,
     end: entry.onlyBefore === undefined ? index + 1 : index + 2,
     text,
   };
@@ -669,9 +925,9 @@ const ALL_CLAIMS: ReadonlySet<string> = new Set(
   Object.values(UNTAGGED_AXES).flatMap(({ claims }) => claims),
 );
 
-/** "vegan", "vegans", "vegane". */
+/** "vegan", "vegans", "vegane", "vegana". */
 const claimWord = (text: string): string | undefined =>
-  [text, singularise(text), text.replace(/e[mnrs]?$/u, "")].find((word) =>
+  [text, singularise(text), text.replace(/(?:a|e[mnrs]?)$/u, "")].find((word) =>
     ALL_CLAIMS.has(word),
   );
 
@@ -693,7 +949,12 @@ function claimAt(words: readonly NameWord[], start: number): Claim | null {
   if (named !== undefined) {
     const index = start + named.split(" ").length;
     return FREE_FROM_GROUPS.has(group(index))
-      ? { start, end: index + 1, says: [`${group(index)}free`] }
+      ? {
+          start,
+          // "Free from gluten free bread": a range called "Free From".
+          end: index + (words[index + 1]?.text === "free" ? 2 : 1),
+          says: [`${group(index)}free`],
+        }
       : null;
   }
 
@@ -725,45 +986,165 @@ function findClaims(words: readonly NameWord[]): Claim[] {
   return claims;
 }
 
-/** Is there a claim directly before the food, with only descriptions between? */
+/** Is this food one of `list`? An entry of two words needs both: "ice cream". */
+function isDish(
+  words: readonly NameWord[],
+  food: Food,
+  list: readonly string[],
+): boolean {
+  return list.some((entry) => {
+    const [last, before] = entry.split(" ").reverse();
+    return (
+      isWord(food.text, last) &&
+      (before === undefined || isOneOf(words[food.end - 2]?.text, [before]))
+    );
+  });
+}
+
+/**
+ * Is there a claim before the food, with only words about that food between?
+ * "Gluten free white bread", "gluten free cheese and onion sandwich".
+ */
 function isClaimedBefore(
   words: readonly NameWord[],
   food: Food,
   axis: NameAxis,
   claims: readonly Claim[],
 ): boolean {
-  const { claims: accepted, forms } = UNTAGGED_AXES[axis.key];
+  const {
+    claims: accepted,
+    forms,
+    dishes = [],
+    fillings = [],
+  } = UNTAGGED_AXES[axis.key];
   const isForm = isOneOf(food.text, forms);
+  const isNamedByFilling = isDish(words, food, dishes);
+  const isPart = (text: string) =>
+    FLAVOURS.has(singularise(text)) || isOneOf(text, fillings);
+
+  let isJoined = false;
+  let hasPassedFood = false;
   let index = food.start;
-  while (index > 0 && words[index].isCompound) {
+  const isJoinedTo = (at: number) =>
+    words[at].isCompound ||
+    // "Wheat free, gluten free, dairy free pudding". Only from the start of the
+    // name: in "burger vegan, gluten free cheese" it is the burger that is vegan.
+    (claims.some(({ start }) => start === at) &&
+      claims.some(({ end }) => end === at) &&
+      claims[0].start === 0 &&
+      claims.every(
+        ({ start }, position) =>
+          position === 0 || start > at || start === claims[position - 1].end,
+      ));
+  while (index > 0 && isJoinedTo(index)) {
     const claim = claims.find(({ end }) => end === index);
     if (claim?.says.some((said) => accepted.includes(said))) return true;
-    if (claim !== undefined) index = claim.start;
-    else if (DESCRIPTIONS.has(singularise(words[index - 1].text))) index -= 1;
-    else if (isForm && foodAt(words, index - 1, axis) !== null) index -= 1;
-    else return false;
+
+    const { text } = words[index - 1];
+    if (claim !== undefined) {
+      index = claim.start;
+    } else if (
+      (isJoined && isOneOf(text, SOLD_ALONE)) ||
+      ((isJoined || isOneOf(food.text, HOLDS_SNACKS)) && isOneOf(text, SNACKS))
+    ) {
+      return false;
+    } else if (
+      isDescription(text) ||
+      (isNamedByFilling && isOneOf(text, fillings))
+    ) {
+      index -= 1;
+    } else if (
+      // "cheese and onion sandwich", not "cheese and sandwich", and not
+      // "vegan bacon and onion sausages": the bacon may be all that is vegan.
+      text === "and" &&
+      isNamedByFilling &&
+      !hasPassedFood &&
+      index < food.start &&
+      words.slice(index, food.start).some(({ text: part }) => isPart(part))
+    ) {
+      isJoined = true;
+      index -= 1;
+    } else if (isForm && !isJoined && foodAt(words, index - 1, axis) !== null) {
+      hasPassedFood = true;
+      index -= 1;
+    } else if (text === "no" && hasPassedFood) {
+      // "vegan no beef burger".
+      index -= 1;
+    } else {
+      return false;
+    }
   }
   return false;
 }
 
-/** "Penne (gluten free)". In "chicken, vegan mayo" the claim is about the mayo. */
+/**
+ * Does a claim after the food end its part of the name? "Penne (gluten free)",
+ * "ham slices, vegan". In "chicken, vegan mayo" the claim is about the mayo.
+ */
 function isClaimedAfter(
   words: readonly NameWord[],
   food: Food,
   axis: NameAxis,
   claims: readonly Claim[],
 ): boolean {
-  const said: string[] = [];
+  const { claims: accepted, forms, fillings = [] } = UNTAGGED_AXES[axis.key];
+  const claimFrom = (start: number) =>
+    claims.find((entry) => entry.start === start);
+  const mayStandBetween = (text: string) =>
+    LOOKS.has(singularise(text)) ||
+    isOneOf(text, SHAPES) ||
+    isOneOf(text, forms) ||
+    (isOneOf(food.text, COATINGS) &&
+      (isOneOf(text, fillings) || isOneOf(text, ["goujon"])));
+
   let index = food.end;
-  let claim = claims.find(({ start }) => start === index);
+  while (
+    claimFrom(index) === undefined &&
+    words[index]?.isCompound === true &&
+    mayStandBetween(words[index].text)
+  ) {
+    index += 1;
+  }
+
+  // "chicken style vegan burger" says twice that it isn't chicken.
+  const isImitation =
+    words[food.end]?.text === "style" && index === food.end + 1;
+  const said: string[] = [];
+  let claim = claimFrom(index);
   while (claim !== undefined) {
     said.push(...claim.says);
     index = claim.end;
-    claim = claims.find(({ start }) => start === index);
+    claim =
+      claimFrom(index) ??
+      (words[index]?.text === "and" ? claimFrom(index + 1) : undefined);
+  }
+  // A bar is one thing: "peanut butter fudge plant based protein bar".
+  if (words[index]?.text === "protein" && words[index + 1]?.text === "bar") {
+    index += 2;
   }
   return (
-    words[index]?.isCompound !== true &&
-    said.some((name) => UNTAGGED_AXES[axis.key].claims.includes(name))
+    (isImitation || words[index]?.isCompound !== true) &&
+    said.some((name) => accepted.includes(name))
+  );
+}
+
+/** Is it a milky drink made with a plant milk? "Oat milk latte", "latte with oat milk". */
+function isPlantMilkDrink(words: readonly NameWord[], food: Food): boolean {
+  if (!isOneOf(food.text, MILK_DRINKS)) return false;
+  const isPlantMilk = (index: number) =>
+    PLANT_MILK.test(words[index]?.text ?? "");
+
+  let index = food.start;
+  while (
+    index > 0 &&
+    words[index].isCompound &&
+    isDescription(words[index - 1].text)
+  ) {
+    index -= 1;
+  }
+  if (words[index].isCompound && isPlantMilk(index - 1)) return true;
+  return isPlantMilk(
+    words[food.end]?.text === "with" ? food.end + 1 : food.end,
   );
 }
 
@@ -788,7 +1169,7 @@ export function matchUntaggedName(
   name: string,
   axes: readonly NameAxis[],
 ): string | null {
-  const words = nameWords(withoutAmounts(name));
+  const words = nameWords(tidied(name));
   const claims = findClaims(words);
   // The "milk" in "milk free" is not a food.
   const isInClaim = (index: number) =>
@@ -801,6 +1182,7 @@ export function matchUntaggedName(
       if (
         food !== null &&
         !isDenied(words, food, axis) &&
+        !isPlantMilkDrink(words, food) &&
         !isClaimedBefore(words, food, axis, claims) &&
         !isClaimedAfter(words, food, axis, claims)
       ) {

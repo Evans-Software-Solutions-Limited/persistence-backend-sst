@@ -188,6 +188,95 @@ describe("a claim excuses only the food beside it", () => {
   });
 });
 
+describe("a claim covers a whole dish named after its filling", () => {
+  it.each<[string, DietaryPattern]>([
+    ["Gluten Free Cheese & Onion Sandwich", "gluten_free"],
+    ["Gluten free ham and cheese panini", "gluten_free"],
+    ["Gluten free steak & red wine pie", "gluten_free"],
+    ["Gluten free chicken fajita pizza", "gluten_free"],
+    ["Gluten free breaded chicken goujons", "gluten_free"],
+    ["Gluten free cream crackers", "gluten_free"],
+    ["Free From Gluten Free Egg Salad Sandwich", "gluten_free"],
+    ["Wheat free, gluten free, dairy free Christmas pudding", "gluten_free"],
+    ["Breaded chicken goujons gluten free", "gluten_free"],
+    ["Tortilla chips, gluten free and wheat free", "gluten_free"],
+    ["Vegan strawberry & yuzu ice cream", "vegan"],
+    ["Vegan salted caramel & biscuit ice cream", "vegan"],
+    ["Vegan salad cream", "dairy_free"],
+    ["Vegana sourdough pizza", "vegan"],
+    ["Squash, spinach and feta pie vegan", "vegan"],
+    ["Peanut butter fudge plant-based protein bar", "vegan"],
+    ["Meat free sage & onion sausages", "vegetarian"],
+    ["Meat free no beef mince", "vegetarian"],
+    ["Bacon rashers meat free", "vegetarian"],
+    ["Chicken style vegan burger", "vegetarian"],
+    // Meat substitutes, in every shape.
+    ["Vegan chicken nuggets", "vegan"],
+    ["Vegan chicken kiev", "vegan"],
+    ["Vegan beef bolognese", "vegan"],
+    ["Vegan beef ragu", "vegan"],
+    ["Vegan chicken drumsticks", "vegan"],
+    ["Vegan beef hot dogs", "vegan"],
+    ["Vegan pigs in blankets", "vegan"],
+    ["No pigs in blankets", "halal"],
+    ["Vegan scotch eggs", "vegan"],
+    ["Tofu hot dogs", "vegetarian"],
+    ["Vegetable hot dogs", "vegetarian"],
+    ["Vegetable suet", "vegan"],
+    // Plant milks.
+    ["Oat milk latte", "vegan"],
+    ["Almond milk latte", "dairy_free"],
+    ["Soya milk cappuccino", "vegan"],
+    ["Coconut milk kefir", "dairy_free"],
+    ["Oat milk vanilla latte", "vegan"],
+    ["Latte with oat milk", "vegan"],
+    ["Peanut butter and jelly", "vegetarian"],
+  ])("%s is allowed for %s", (name, diet) => {
+    offerGerman(false);
+    expect(judge(name, diet).allowed).toBe(true);
+  });
+
+  it.each<[string, DietaryPattern]>([
+    // The filling may be all that the claim is about.
+    ["Gluten free sausage sandwich", "gluten_free"],
+    ["Gluten free stuffing sandwich", "gluten_free"],
+    ["Gluten free mayo chicken sandwich", "gluten_free"],
+    ["Gluten free salad cream sandwich", "gluten_free"],
+    ["Gluten free chip sandwich", "gluten_free"],
+    ["Gluten free crisps and cheese sandwich", "gluten_free"],
+    ["Gluten free pasta and cheese sandwich", "gluten_free"],
+    ["Vegan cheese and ham sandwich", "vegetarian"],
+    ["Vegan cheese burger", "vegetarian"],
+    ["Vegan ham pizza", "vegan"],
+    ["Vegan bacon and onion sausages", "vegetarian"],
+    ["Vegan cookies and vanilla ice cream", "vegan"],
+    // Two foods.
+    ["Gluten free chicken and garlic bread", "gluten_free"],
+    ["Gluten free ham and toasted sandwich", "gluten_free"],
+    ["Vegan mushrooms and smoked sausages", "vegetarian"],
+    ["Vegan ham and cheese", "vegan"],
+    ["Gluten free cheese sandwich with toast", "gluten_free"],
+    ["Bread and butter gluten free", "gluten_free"],
+    ["Chicken mayo (vegan)", "vegetarian"],
+    ["Chicken pieces, vegan mayo", "vegetarian"],
+    ["Burger vegan, gluten free cheese", "vegan"],
+    ["Chicken Thai style vegan noodles", "vegetarian"],
+    ["Yogurt and vegan protein bar", "vegan"],
+    ["Free from dairy free bread", "gluten_free"],
+    ["Goat milk latte", "dairy_free"],
+    ["Oat milk and cow's milk latte", "dairy_free"],
+    ["Oat milk white chocolate latte", "vegan"],
+    ["Oat milk latte with cream", "vegan"],
+    ["Ice cream and jelly", "vegetarian"],
+    ["Pigs in blankets", "vegetarian"],
+    ["Scotch egg", "vegetarian"],
+    ["Scotch egg", "halal"],
+  ])("%s stays blocked for %s", (name, diet) => {
+    offerGerman(false);
+    expect(judge(name, diet).allowed).toBe(false);
+  });
+});
+
 describe("tagged foods and allergies are unchanged", () => {
   it.each([false, true])("only ever adds blocks (German on: %s)", (isOn) => {
     offerGerman(isOn);
