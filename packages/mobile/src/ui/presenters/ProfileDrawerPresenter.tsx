@@ -420,7 +420,8 @@ export function ProfileDrawerPresenter({
               flexDirection="row"
               alignItems="center"
               gap={12}
-              paddingVertical={12}
+              // As tall as the card it was: 12 and its 1pt edge.
+              paddingVertical={13}
               minHeight={52}
             >
               <View flex={1}>
