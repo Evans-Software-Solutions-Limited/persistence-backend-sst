@@ -29,6 +29,8 @@ interface UntaggedWord {
   opensWith?: string;
   /** One of these must come later in the name: "pigs in puff pastry blankets". */
   closesWith?: readonly string[];
+  /** Counts only when the name also has one of these: "natural casings". */
+  alongside?: readonly string[];
   /** Counts in a meal, whatever comes next: see `isPartOfMeal`. */
   countsInMeal?: boolean;
   /** Doesn't count when the name says it is made of one of these: `isMadeOf`. */
@@ -255,6 +257,7 @@ const NOT_PORK = [
   "merguez",
   "mutton",
   "ostrich",
+  "ox",
   "reindeer",
   "sheep",
   "steak",
@@ -349,6 +352,31 @@ const PIGS_IN_BLANKETS: readonly UntaggedWord[] = ["pig", "piggy"].map(
 /** What a sausage is filled into. */
 const CASINGS = ["casing", "skin"];
 
+/** Animal gut or collagen, usually pork. Pastry casings are something else. */
+const SAUSAGE_CASINGS: readonly UntaggedWord[] = [
+  {
+    word: "casing",
+    alongside: [
+      "sausage",
+      "natural",
+      "collagen",
+      "hog",
+      "pig",
+      "pork",
+      "sheep",
+      "lamb",
+      "beef",
+      "ox",
+      "goat",
+      // "Halal casings" come from an animal too.
+      "halal",
+      "kosher",
+    ],
+    // After "sausage", that word already decides: "lamb sausage casings".
+    notAfter: ["sausage", "pastry", "pie", "shortcrust", "tart", "tartlet"],
+  },
+];
+
 /** Usually pork in the UK and Germany, but often made of something else. */
 const PORK_UNLESS_SAID: readonly UntaggedWord[] = [
   {
@@ -357,14 +385,7 @@ const PORK_UNLESS_SAID: readonly UntaggedWord[] = [
     notBefore: ["flavour", "seasoning"],
     unlessMadeOf: NOT_PORK,
   },
-  // Natural casings are usually pork, "for sausages" or not.
-  { word: "casing", notAfter: ["sausage"], unlessMadeOf: NOT_PORK },
-  {
-    word: "skin",
-    onlyBefore: ["for"],
-    closesWith: ["sausage"],
-    unlessMadeOf: NOT_PORK,
-  },
+  ...SAUSAGE_CASINGS.map((casing) => ({ ...casing, unlessMadeOf: NOT_PORK })),
   { word: "sausagemeat", unlessMadeOf: NOT_PORK },
   ...[
     { word: "dog", onlyAfter: ["corn", "hot"] },
@@ -525,6 +546,7 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       { word: "pie", onlyAfter: ["cottage", "shepherd"] },
       { word: "blanket", onlyAfter: ["in"], opensWith: "pig" },
       ...PIGS_IN_BLANKETS,
+      ...SAUSAGE_CASINGS,
       { word: "egg", onlyAfter: ["scotch"] },
       {
         word: "burger",
@@ -697,6 +719,7 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
     claims: MEAT_FREE,
     // Every shape a meat substitute is sold in: "vegan chicken nuggets".
     forms: [
+      "casing",
       "banger",
       "carne",
       "chipolata",
@@ -1728,6 +1751,12 @@ const tidied = (name: string): string =>
       /\b(?:bologn(?:ai|a|au)se|bolon(?:gne|ge|ai)se|booo?gnese)\b/giu,
       "bolognese",
     )
+    // "vegan casings for homemade sausages" are vegan sausage casings.
+    .replace(
+      /\b(casings?|skins?)\s+for\s+((?:[\p{L}-]+\s+){0,3}?)sausages?\b/giu,
+      (_, casing: string, kind: string) =>
+        `sausage ${casing}${kind === "" ? "" : ` for ${kind}`}`,
+    )
     .replace(/\s*&\s*|\s+'?n'?\s+/giu, " and ")
     .replace(/(?<=\p{L})\s*[+/]\s*(?=\p{L})/gu, " and ")
     // Neither is a claim: "kosher-style hot dog", "kosher salt sausages".
@@ -1891,11 +1920,14 @@ function foodAt(
       notBefore,
       countsInMeal,
       closesWith,
+      alongside,
     }) =>
       isWord(text, word, singular) &&
       (onlyAfter === undefined || isOneOf(before, onlyAfter)) &&
       (onlyBefore === undefined || isOneOf(after, onlyBefore)) &&
       (closesWith === undefined || closingEnd(closesWith) !== null) &&
+      (alongside === undefined ||
+        words.some((other) => isOneOf(other.text, alongside))) &&
       // Before the whole food: the "tofu" in "tofu hot dogs".
       !isOneOf(
         onlyAfter === undefined ? before : words[previous - 1]?.text,
@@ -2157,7 +2189,7 @@ function isClaimedAfter(
     isOneOf(text, SHAPES) ||
     isOneOf(text, forms) ||
     // "sausage casings (halal)".
-    (food.unlessMadeOf !== undefined && isOneOf(text, CASINGS)) ||
+    (isOneOf(food.text, ["sausage"]) && isOneOf(text, CASINGS)) ||
     (isOneOf(food.text, COATINGS) &&
       (isOneOf(text, fillings) || isOneOf(text, ["goujon"])));
 

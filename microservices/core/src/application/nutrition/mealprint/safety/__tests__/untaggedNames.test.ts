@@ -541,73 +541,113 @@ describe("sausages and hot dogs, for halal and kosher", () => {
     (["halal", "kosher"] as const).filter((diet) => !judge(name, diet).allowed);
 
   // Foods that only start with a meat's name.
-  describe.each(["casing", "casings", "skin", "skins"])(
-    "sausage %s",
-    (casing) => {
-      it.each([
-        "Sausage $",
-        "Natural sausage $",
-        "Natural hog $",
-        "Hog $",
-        "Hog sausage $",
-        "Pork sausage $",
-        "Collagen sausage $",
-        "Beef flavour sausage $",
-        "Goats cheese sausage $",
-        "Natural $ for sausages",
-      ])("%s may be pork", (shape) => {
-        offerGerman(false);
-        expect(brokenByPork(shape.replace("$", casing))).toEqual([
-          "halal",
-          "kosher",
-        ]);
-      });
+  describe("sausage casings, and other casings and skins", () => {
+    const DIETS = [
+      "vegetarian",
+      "vegan",
+      "pescatarian",
+      "halal",
+      "kosher",
+    ] as const;
+    type Diet = (typeof DIETS)[number];
+    const EVERY_DIET: readonly Diet[] = DIETS;
+    const NO_MEAT: readonly Diet[] = ["vegetarian", "vegan", "pescatarian"];
+    const NONE: readonly Diet[] = [];
 
-      it.each([
-        "Lamb sausage $",
-        "Sheep sausage $",
-        "Natural sheep sausage $",
-        "Beef collagen sausage $",
-        "Halal sausage $",
-        "Halal beef collagen sausage $",
-        "Vegan sausage $",
-        "Sausage $ (halal)",
-        "Sausage $, vegan",
-        "Sausage $ (lamb)",
-        "Lamb $ for sausages",
-      ])("%s is not pork", (shape) => {
-        offerGerman(false);
-        expect(brokenByPork(shape.replace("$", casing))).toEqual([]);
-      });
-    },
-  );
-
-  it("judges skinless sausages like any others", () => {
-    offerGerman(false);
-    for (const meat of ["", "Pork ", "Chicken ", "Vegan "]) {
-      expect(brokenByPork(`Skinless ${meat}sausages`)).toEqual(
-        brokenByPork(`${meat}sausages`),
-      );
-    }
-  });
-
-  it.each([
-    "Beef collagen sausages",
-    "Sheeps cheese sausages",
-    "Natural casings",
-  ])("%s may be pork", (name) => {
-    offerGerman(false);
-    expect(brokenByPork(name)).toEqual(["halal", "kosher"]);
-  });
-
-  it.each([
-    "Potato skins",
-    "Potato skins for dipping",
-    "Chicken skin",
-    "Skinless chicken breast",
-  ])("%s has nothing to do with sausages", (name) => {
-    offerGerman(false);
-    expect(brokenByPork(name)).toEqual([]);
+    // "$" is read as each of "casing", "casings", "skin" and "skins".
+    it.each<[string, readonly Diet[]]>([
+      ["Sausage $", EVERY_DIET],
+      ["Natural sausage $", EVERY_DIET],
+      ["Natural casings", EVERY_DIET],
+      ["Casings, natural", EVERY_DIET],
+      ["Collagen casings", EVERY_DIET],
+      ["Collagen sausage $", EVERY_DIET],
+      ["Hog casings", EVERY_DIET],
+      ["Natural hog casings", EVERY_DIET],
+      ["Hog skins", EVERY_DIET],
+      ["Hog sausage $", EVERY_DIET],
+      ["Pig casings", EVERY_DIET],
+      ["Pork casings", EVERY_DIET],
+      ["Pork sausage $", EVERY_DIET],
+      ["Natural $ for sausages", EVERY_DIET],
+      ["$ for sausages", EVERY_DIET],
+      ["Goats cheese sausage $", EVERY_DIET],
+      ["Beef flavour sausage $", EVERY_DIET],
+      ["Beef collagen sausages", EVERY_DIET],
+      ["Sheeps cheese sausages", EVERY_DIET],
+      ["Casings, natural beef", EVERY_DIET],
+      ["Skinless sausages", EVERY_DIET],
+      ["Skinless pork sausages", EVERY_DIET],
+      ["$ for homemade sausages", EVERY_DIET],
+      ["Vegan $ for pork sausages", EVERY_DIET],
+      ["Lamb $ for pork sausages", EVERY_DIET],
+      ["Ox casings", NO_MEAT],
+      ["Natural ox casings", NO_MEAT],
+      ["Ox sausage $", NO_MEAT],
+      ["Beef casings", NO_MEAT],
+      ["Beef collagen casings", NO_MEAT],
+      ["Beef collagen sausage $", NO_MEAT],
+      ["Natural beef casings", NO_MEAT],
+      ["Lamb casings", NO_MEAT],
+      ["Lamb sausage $", NO_MEAT],
+      ["Lamb $ for sausages", NO_MEAT],
+      ["Sheep casings", NO_MEAT],
+      ["Natural sheep casings", NO_MEAT],
+      ["Sheep sausage $", NO_MEAT],
+      ["Goat casings", NO_MEAT],
+      ["Sausage $ (lamb)", NO_MEAT],
+      ["Natural casings (sheep)", NO_MEAT],
+      ["Sheep sausages", NO_MEAT],
+      ["Ox sausages", NO_MEAT],
+      ["Halal casings", NO_MEAT],
+      ["Halal natural casings", NO_MEAT],
+      ["Halal sausage $", NO_MEAT],
+      ["Halal collagen casings", NO_MEAT],
+      ["Halal beef collagen sausage $", NO_MEAT],
+      ["Sausage $ (halal)", NO_MEAT],
+      ["Natural casings, halal", NO_MEAT],
+      ["Collagen casings (kosher)", NO_MEAT],
+      ["Pastry casings for beef pies", NO_MEAT],
+      ["Chicken skin", NO_MEAT],
+      ["Skinless chicken sausages", NO_MEAT],
+      ["Skinless chicken breast", NO_MEAT],
+      ["Kosher casings", NO_MEAT],
+      ["Chicken skins, vegan", NO_MEAT],
+      ["Vegan casings", NONE],
+      ["Vegan sausage $", NONE],
+      ["Vegetarian sausage skins", NONE],
+      ["Vegan natural casings", NONE],
+      ["Sausage $, vegan", NONE],
+      ["Natural casings (vegan)", NONE],
+      ["Vegan $ for sausages", NONE],
+      ["$ for sausages (vegan)", NONE],
+      ["Vegan collagen casings", NONE],
+      ["Pastry casings", NONE],
+      ["Shortcrust pastry casings", NONE],
+      ["Natural pastry casings", NONE],
+      ["Pie casings", NONE],
+      ["Tartlet casings", NONE],
+      ["Butter tart casings", ["vegan"]],
+      ["Casings", NONE],
+      ["Potato skins", NONE],
+      ["Potato skins for dipping", NONE],
+      ["Skinless vegan sausages", NONE],
+      ["Sausage skins, vegetarian", NONE],
+      ["Collagen casings (vegan)", NONE],
+      ["Vegan $ for homemade sausages", NONE],
+    ])("%s breaks %j", (row, broken) => {
+      offerGerman(false);
+      const forms = row.includes("$")
+        ? ["casing", "casings", "skin", "skins"]
+        : [""];
+      for (const form of forms) {
+        const name = row.replace("$", form);
+        expect({
+          name,
+          broken: DIETS.filter((diet) => !judge(name, diet).allowed),
+        }).toEqual({ name, broken });
+      }
+    });
   });
 
   it.each([
