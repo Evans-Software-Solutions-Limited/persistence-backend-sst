@@ -34,6 +34,8 @@ function makeProps(
     error: null,
     onTap: jest.fn(),
     onMarkAllRead: jest.fn(),
+    onRemove: jest.fn(),
+    onClearAll: jest.fn(),
     onRefresh: jest.fn(),
     onLoadMore: jest.fn(),
     onBack: jest.fn(),
@@ -133,6 +135,35 @@ describe("NotificationsListPresenter", () => {
     );
     fireEvent.press(getByTestId("notification-row-a"));
     expect(onTap).toHaveBeenCalledWith(expect.objectContaining({ id: "a" }));
+  });
+
+  it("removes the row it was swiped on, by swipe or by screen reader", () => {
+    const props = makeProps();
+    const { getByTestId } = renderWithTheme(
+      <NotificationsListPresenter {...props} />,
+    );
+    const [a, b] = GROUPS.map((g) => g.notifications[0]);
+    fireEvent.press(
+      getByTestId("notification-swipe-b-remove", {
+        includeHiddenElements: true,
+      }),
+    );
+    expect(props.onRemove).toHaveBeenLastCalledWith(b);
+    fireEvent(getByTestId("notification-row-a"), "accessibilityAction", {
+      nativeEvent: { actionName: "remove" },
+    });
+    expect(props.onRemove).toHaveBeenLastCalledWith(a);
+  });
+
+  it("offers Clear all only when there is something to clear", () => {
+    const props = makeProps({ unreadCount: 0 });
+    const { getByText, queryByText, rerender } = renderWithTheme(
+      <NotificationsListPresenter {...props} />,
+    );
+    fireEvent.press(getByText("Clear all"));
+    expect(props.onClearAll).toHaveBeenCalledTimes(1);
+    rerender(<NotificationsListPresenter {...props} groups={[]} />);
+    expect(queryByText("Clear all")).toBeNull();
   });
 
   it("fires onRefresh from pull-to-refresh", () => {

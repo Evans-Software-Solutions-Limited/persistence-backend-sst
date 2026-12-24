@@ -22,6 +22,7 @@ import {
   IconUsers,
   iconDefaults,
 } from "@/ui/components/icons";
+import { useSwipeRowAccessibility } from "@/ui/components/composite/SwipeToRemove";
 import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 
@@ -143,6 +144,7 @@ function NotificationRowPresenterBase({
   now,
 }: NotificationRowProps) {
   const t = useT();
+  const swipeActions = useSwipeRowAccessibility();
   const unread = isUnread(notification);
   const { Icon, tone } = notificationVisual(notification.type);
   const visual = TONE_VISUAL[tone];
@@ -153,6 +155,7 @@ function NotificationRowPresenterBase({
     <Pressable
       testID={`notification-row-${notification.id}`}
       onPress={() => onPress(notification)}
+      {...swipeActions}
       accessibilityRole="button"
       // Fold unread into the label rather than `accessibilityState.selected`
       // (which screen readers announce as multi-select, the wrong semantic).

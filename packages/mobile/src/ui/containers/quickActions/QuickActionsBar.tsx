@@ -7,6 +7,11 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import {
   useSafeAreaFrame,
   useSafeAreaInsets,
@@ -16,7 +21,12 @@ import {
   type TabBarMode,
   type TabSpec,
 } from "@/ui/components/foundation/TabBar";
+import {
+  SIDE_MENU_EASE,
+  SIDE_MENU_MS,
+} from "@/ui/components/foundation/SideMenu";
 import { useQuickActions } from "@/state/quick-actions";
+import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
 import { useRunningWorkout } from "@/ui/hooks/useRunningWorkout";
 import { tabBarBottomGap, tabBarHeight } from "@/ui/navigation/tabBarGeometry";
 import { P_OVERHANG, PButton } from "@/ui/presenters/quickActions/PButton";
@@ -24,6 +34,10 @@ import { QuickActionsPanel } from "./QuickActionsPanel";
 
 /** Between the panel and the top of P, and the panel and the status bar. */
 const PANEL_GAP = 12;
+/** How far below its place the panel starts, on its way up out of P. */
+const PANEL_RISE = 48;
+/** The panel and P's mark move as the side menu does. */
+export const QUICK_ACTIONS_MS = SIDE_MENU_MS;
 
 // The clock re-renders this container every second; the bar needn't follow.
 const Bar = memo(TabBar);
@@ -38,6 +52,10 @@ const Bar = memo(TabBar);
  * equal negative margin, so touches land inside this view without moving the
  * page. Order matters: scrim, panel, bar, P. The canvas dims the page but
  * keeps the bar lit.
+ *
+ * Closing is instant for touches and screen readers: that room goes at once
+ * and nothing leaving can be pressed. The scrim and panel are only still
+ * drawn, over the page, until they have faded.
  */
 export function QuickActionsBar({
   tabs,
@@ -59,6 +77,32 @@ export function QuickActionsBar({
   const running = useRunningWorkout();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
+
+  const { reduced } = useReducedMotionGate();
+  const duration = reduced ? 0 : QUICK_ACTIONS_MS;
+  const [drawn, setDrawn] = useState(false);
+  /** 0 = closed, 1 = the panel is up. */
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.value = withTiming(open ? 1 : 0, {
+      duration,
+      easing: SIDE_MENU_EASE,
+    });
+    if (open) {
+      setDrawn(true);
+      return;
+    }
+    const gone = setTimeout(() => setDrawn(false), duration);
+    return () => clearTimeout(gone);
+  }, [open, duration, shown]);
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
+  const panelStyle = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [
+      { translateY: (1 - shown.value) * PANEL_RISE },
+      { scale: 0.9 + shown.value * 0.1 },
+    ],
+  }));
 
   // Going anywhere else, or switching mode, closes the panel.
   const segmentsKey = (useSegments() as readonly string[]).join("/");
@@ -112,41 +156,58 @@ export function QuickActionsBar({
         style,
       ]}
     >
-      {open ? (
+      {open || drawn ? (
         <>
-          <Pressable
-            testID="quick-actions-scrim"
-            onPress={close}
-            // P is the close button a screen reader uses.
-            accessible={false}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: "rgba(5,6,10,0.70)",
-            }}
-          />
-          <View
-            pointerEvents="box-none"
-            style={{
-              position: "absolute",
-              left: 12,
-              right: 12,
-              bottom: panelBottom,
-            }}
+          <Animated.View
+            testID="quick-actions-scrim-frame"
+            pointerEvents={open ? "auto" : "none"}
+            style={[
+              {
+                position: "absolute",
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: screenHeight,
+                backgroundColor: "rgba(5,6,10,0.70)",
+              },
+              scrimStyle,
+            ]}
+          >
+            <Pressable
+              testID="quick-actions-scrim"
+              onPress={close}
+              // P is the close button a screen reader uses.
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ flex: 1 }}
+            />
+          </Animated.View>
+          <Animated.View
+            testID="quick-actions-panel-frame"
+            pointerEvents={open ? "box-none" : "none"}
+            accessibilityElementsHidden={!open}
+            importantForAccessibility={open ? "auto" : "no-hide-descendants"}
+            style={[
+              {
+                position: "absolute",
+                left: 12,
+                right: 12,
+                bottom: panelBottom,
+                transformOrigin: "50% 100%",
+              },
+              panelStyle,
+            ]}
           >
             <QuickActionsPanel
+              open={open}
               mode={mode}
               running={running}
               activeTab={active}
               maxHeight={screenHeight - insets.top - PANEL_GAP - panelBottom}
               onClose={close}
             />
-          </View>
+          </Animated.View>
         </>
       ) : null}
       <Bar
@@ -170,6 +231,7 @@ export function QuickActionsBar({
           mode={mode}
           open={open}
           elapsed={running?.elapsed ?? null}
+          shown={shown}
           onPress={() => setOpen((v) => !v)}
         />
       </View>
