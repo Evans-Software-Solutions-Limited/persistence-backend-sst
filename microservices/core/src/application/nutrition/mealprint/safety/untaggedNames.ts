@@ -386,6 +386,13 @@ const PORK_UNLESS_SAID: readonly UntaggedWord[] = [
     unlessMadeOf: NOT_PORK,
   },
   ...SAUSAGE_CASINGS.map((casing) => ({ ...casing, unlessMadeOf: NOT_PORK })),
+  // For names `tidied` can't reorder: "skins for making 30 chicken sausages".
+  {
+    word: "skin",
+    onlyBefore: ["for"],
+    closesWith: ["sausage"],
+    unlessMadeOf: NOT_PORK,
+  },
   { word: "sausagemeat", unlessMadeOf: NOT_PORK },
   ...[
     { word: "dog", onlyAfter: ["corn", "hot"] },
