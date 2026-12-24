@@ -110,12 +110,19 @@ production listing. No dismiss path or data deletion is introduced.
 Public `GET /app-policy` returns independent iOS/Android minimum versions.
 `APP_MIN_IOS_VERSION` and `APP_MIN_ANDROID_VERSION` (deployment environment/repo
 variables) default to 1.1.3. Raise each only once its compatible update is available
-in that distribution. A malformed policy returns 503 and cannot replace a valid
-cache. Cached policy is scoped by API environment. Offline launches apply the
-cached floor plus the bundled native minimum; network failure does not disable
-an otherwise compatible authorized LAN session. Foreground rechecks cannot lower
-an accepted in-memory requirement using stale cache. A valid fresh server policy
-can roll back its remote floor, but never below the bundled native requirement.
+in that distribution. A malformed policy returns 503.
+
+The gate asks on every fresh open and every return to the app (PER-164, Brad,
+24 Dec 2026). It sends the phone's OS version (`X-App-Platform`, `X-OS-Version`),
+so the server never requires a release the phone can't install.
+
+- **Fresh open:** a required update always shows, even with a workout running. The
+  workout stays on the phone and comes back after the update.
+- **App already open:** a workout on it is never interrupted. The first return to
+  the app after it ends shows the update.
+- **No answer from the server** (offline, over 3 seconds, or an error): the person is
+  let in, and the next return asks again. No policy is cached.
+- The bundled native minimum and missing native modules always block, offline too.
 
 **Existing 1.1.2 binaries cannot enforce code they do not contain.** They need a
 separately reviewed bootstrap OTA compatible with their original runtime (or a

@@ -152,6 +152,12 @@ jest.mock("../../src/ui/hooks/useActiveWorkoutRehydration", () => ({
   useActiveWorkoutRehydration: () => mockUseActiveWorkoutRehydration(),
 }));
 
+// Same rationale; covered in src/ui/hooks/__tests__/useWorkoutInProgress.test.tsx.
+const mockUseWorkoutInProgress = jest.fn<void, []>();
+jest.mock("../../src/ui/hooks/useWorkoutInProgress", () => ({
+  useWorkoutInProgress: () => mockUseWorkoutInProgress(),
+}));
+
 // Mock usePurchasesIdentity — same rationale: the real hook calls
 // useAdapters/useAuth and throws without the provider plumbing (its own
 // behaviour is covered in
@@ -1113,6 +1119,18 @@ describe("UserModeBootstrap (mode-eligibility wiring)", () => {
     render(<RootLayout />);
 
     expect(mockUseUserModeEligibility).toHaveBeenCalled();
+  });
+});
+
+describe("WorkoutInProgressBootstrap (required update wiring)", () => {
+  it("invokes `useWorkoutInProgress()` on mount", () => {
+    mockUseWorkoutInProgress.mockClear();
+    mockUseAuth.mockReturnValue({ session: null, isLoading: true });
+    mockUseSegments.mockReturnValue([]);
+
+    render(<RootLayout />);
+
+    expect(mockUseWorkoutInProgress).toHaveBeenCalled();
   });
 });
 

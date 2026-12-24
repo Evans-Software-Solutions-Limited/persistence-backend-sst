@@ -11,8 +11,9 @@ import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { AppUpdateGate } from "../AppUpdateGate";
 import { Sentry, isSentryEnabled } from "@/lib/sentry";
-import { readPolicy, fetchPolicy } from "@/adapters/appUpdate/loadPolicy";
+import { fetchPolicy } from "@/adapters/appUpdate/loadPolicy";
 import { restoreLanguage } from "@/application/language";
+import { provideWorkoutInProgress } from "@/state/workout-in-progress";
 import { RequiredUpdatePresenter } from "../../presenters/RequiredUpdatePresenter";
 jest.mock("@/lib/sentry", () => ({
   isSentryEnabled: jest.fn(() => true),
@@ -35,7 +36,6 @@ jest.mock("expo", () => ({
 }));
 jest.mock("@/adapters/api", () => ({ getApiBaseUrl: () => "https://stage" }));
 jest.mock("@/adapters/appUpdate/loadPolicy", () => ({
-  readPolicy: jest.fn(),
   fetchPolicy: jest.fn(),
 }));
 jest.mock("@/ui/theme", () => ({
@@ -52,6 +52,11 @@ const initialDev = __DEV__,
 const policy = { iosMinimumVersion: "1.1.3", androidMinimumVersion: "1.1.3" };
 let foreground: (state: AppStateStatus) => void;
 let remove: jest.Mock;
+/** Leaves the app and comes back to it. */
+const comeBack = async () => {
+  await act(async () => foreground("background"));
+  await act(async () => foreground("active"));
+};
 const show = () =>
   renderWithTheme(
     <AppUpdateGate>
@@ -73,7 +78,6 @@ beforeEach(() => {
     TogetherNearby: {},
   };
   jest.mocked(restoreLanguage).mockResolvedValue(undefined);
-  jest.mocked(readPolicy).mockResolvedValue(null);
   jest.mocked(fetchPolicy).mockResolvedValue(policy);
   remove = jest.fn();
   jest.spyOn(AppState, "addEventListener").mockImplementation((_, fn) => {
@@ -141,19 +145,53 @@ it.each(["old", "missing-native", "missing-metadata"])(
     );
   },
 );
-it("keeps a cached update floor enforced offline and rechecks on foreground without trusting JS manifest version", async () => {
-  jest
-    .mocked(readPolicy)
-    .mockResolvedValue({ ...policy, iosMinimumVersion: "2.0.0" });
+it("lets the person in when the server can't be reached, and asks again on each return", async () => {
   jest.mocked(fetchPolicy).mockRejectedValue(new Error("offline"));
   const r = show();
-  await waitFor(() => expect(r.getByText(/Version 2.0.0/)).toBeTruthy());
-  expect(r.queryByText("Private workout")).toBeNull();
+  await waitFor(() => expect(r.getByText("Private workout")).toBeTruthy());
   await act(async () => foreground("background"));
   expect(fetchPolicy).toHaveBeenCalledTimes(1);
   await act(async () => foreground("active"));
   expect(fetchPolicy).toHaveBeenCalledTimes(2);
+  expect(r.getByText("Private workout")).toBeTruthy();
+  jest
+    .mocked(fetchPolicy)
+    .mockResolvedValue({ ...policy, iosMinimumVersion: "2.0.0" });
+  await comeBack();
+  expect(r.getByText(/Version 2.0.0/)).toBeTruthy();
 });
+it("lets someone in who loses their connection on the update screen", async () => {
+  jest
+    .mocked(fetchPolicy)
+    .mockResolvedValueOnce({ ...policy, iosMinimumVersion: "2.0.0" })
+    .mockRejectedValue(new Error("offline"));
+  const r = show();
+  await waitFor(() => expect(r.getByText(/Version 2.0.0/)).toBeTruthy());
+  await comeBack();
+  expect(r.getByText("Private workout")).toBeTruthy();
+});
+it("ignores a brief interruption such as the share sheet", async () => {
+  const r = show();
+  await waitFor(() => expect(r.getByText("Private workout")).toBeTruthy());
+  await act(async () => foreground("inactive"));
+  await act(async () => foreground("active"));
+  expect(fetchPolicy).toHaveBeenCalledTimes(1);
+});
+it.each(["old", "missing-native"])(
+  "still blocks a %s binary offline",
+  async (kind) => {
+    if (kind === "old")
+      mockNative.ExpoApplication = {
+        nativeApplicationVersion: "1.1.2",
+        applicationId: "com.bradleyevans96.persistence",
+      };
+    else delete mockNative.TogetherLan;
+    jest.mocked(fetchPolicy).mockRejectedValue(new Error("offline"));
+    const r = show();
+    await waitFor(() => expect(r.getByText(/Version 1.1.3/)).toBeTruthy());
+    expect(r.queryByText("Private workout")).toBeNull();
+  },
+);
 it("allows compatible offline launches and blocks an accepted higher foreground policy", async () => {
   jest.mocked(fetchPolicy).mockRejectedValueOnce(new Error("offline"));
   const r = show();
@@ -161,7 +199,7 @@ it("allows compatible offline launches and blocks an accepted higher foreground 
   jest
     .mocked(fetchPolicy)
     .mockResolvedValue({ ...policy, iosMinimumVersion: "1.2.0" });
-  await act(async () => foreground("active"));
+  await comeBack();
   expect(r.queryByText("Private workout")).toBeNull();
   expect(r.getByText(/Version 1.2.0/)).toBeTruthy();
 });
@@ -169,7 +207,7 @@ it("bounds network waiting and abandons late responses after unmount", async () 
   jest.useFakeTimers();
   let signal!: AbortSignal;
   jest.mocked(fetchPolicy).mockImplementation(
-    (_, __, s) =>
+    (_, s) =>
       new Promise((_, reject) => {
         signal = s;
         s.addEventListener("abort", () => reject(new Error("aborted")));
@@ -180,8 +218,8 @@ it("bounds network waiting and abandons late responses after unmount", async () 
   await act(async () => jest.advanceTimersByTime(3000));
   expect(signal.aborted).toBe(true);
   expect(r.getByText("Private workout")).toBeTruthy();
-  act(() => foreground("active"));
-  await act(async () => {});
+  await comeBack();
+  expect(signal.aborted).toBe(false);
   r.unmount();
   expect(signal.aborted).toBe(true);
   expect(remove).toHaveBeenCalledTimes(1);
@@ -208,7 +246,7 @@ it("supports Android and surfaces store failure with a repeatable update action"
   fireEvent.press(r.getByText("Check again"));
   await waitFor(() => expect(r.getByText("Private workout")).toBeTruthy());
 });
-it("does not open a production store for internal variants and ignores late cached reads after unmount", async () => {
+it("does not open a production store for internal variants and stops a check overtaken by unmount", async () => {
   mockNative.ExpoApplication = {
     nativeApplicationVersion: "1.1.2",
     applicationId: "com.bradleyevans96.persistence.staging",
@@ -219,8 +257,8 @@ it("does not open a production store for internal variants and ignores late cach
   void act(() => controls.onUpdate());
   expect(Linking.openURL).not.toHaveBeenCalled();
   r.unmount();
-  let finish!: (v: typeof policy) => void;
-  jest.mocked(readPolicy).mockReturnValue(
+  let finish!: () => void;
+  jest.mocked(restoreLanguage).mockReturnValue(
     new Promise((r) => {
       finish = r;
     }),
@@ -228,7 +266,7 @@ it("does not open a production store for internal variants and ignores late cach
   const next = show();
   next.unmount();
   const count = jest.mocked(fetchPolicy).mock.calls.length;
-  await act(async () => finish(policy));
+  await act(async () => finish());
   expect(fetchPolicy).toHaveBeenCalledTimes(count);
 });
 it.each(["development", "web"])(
@@ -242,26 +280,9 @@ it.each(["development", "web"])(
       });
     const r = show();
     expect(r.getByText("Private workout")).toBeTruthy();
-    expect(readPolicy).not.toHaveBeenCalled();
     expect(fetchPolicy).not.toHaveBeenCalled();
   },
 );
-
-it("never lowers an accepted in-memory requirement using stale cache on an offline foreground or retry", async () => {
-  jest.mocked(readPolicy).mockResolvedValue(policy);
-  jest
-    .mocked(fetchPolicy)
-    .mockResolvedValueOnce({ ...policy, iosMinimumVersion: "2.0.0" });
-  const r = show();
-  await waitFor(() => expect(r.getByText(/Version 2.0.0/)).toBeTruthy());
-  jest.mocked(fetchPolicy).mockRejectedValue(new Error("offline"));
-  await act(async () => foreground("active"));
-  expect(r.queryByText("Private workout")).toBeNull();
-  fireEvent.press(r.getByText("Check again"));
-  await act(async () => {});
-  expect(r.getByText(/Version 2.0.0/)).toBeTruthy();
-  expect(readPolicy).toHaveBeenCalledTimes(1);
-});
 
 it("reports the exact missing modules once while retaining the mandatory gate", async () => {
   delete mockNative.TogetherNearby;
@@ -296,11 +317,10 @@ it.each(["disabled", "failed"])(
       expect(Sentry.captureMessage).not.toHaveBeenCalled();
   },
 );
-it("recovers from an erroneous cached 9.9.9 floor on a valid server rollback without reinstalling", async () => {
+it("lets people back in once the server corrects a wrong minimum", async () => {
   jest
-    .mocked(readPolicy)
-    .mockResolvedValue({ ...policy, iosMinimumVersion: "9.9.9" });
-  jest.mocked(fetchPolicy).mockRejectedValueOnce(new Error("offline"));
+    .mocked(fetchPolicy)
+    .mockResolvedValueOnce({ ...policy, iosMinimumVersion: "9.9.9" });
   const r = show();
   await waitFor(() => expect(r.getByText("Update app")).toBeTruthy());
   jest.mocked(fetchPolicy).mockResolvedValue(policy);
@@ -326,4 +346,83 @@ it("still opens when the language can't be restored", async () => {
   jest.mocked(restoreLanguage).mockRejectedValue(new Error("no locale"));
   const r = show();
   await waitFor(() => expect(r.getByText("Private workout")).toBeTruthy());
+});
+
+describe("a workout in progress (PER-164)", () => {
+  const raised = { ...policy, iosMinimumVersion: "1.2.0" };
+  let open: boolean | "unreadable";
+  let mounts: number;
+  /** The app below the gate: it answers for its own workouts while it runs. */
+  function App() {
+    React.useEffect(() => {
+      mounts += 1;
+      return provideWorkoutInProgress(() => {
+        if (open === "unreadable") throw new Error("no such table");
+        return open;
+      });
+    }, []);
+    return <Text>Private workout</Text>;
+  }
+  const launch = async () => {
+    const r = renderWithTheme(
+      <AppUpdateGate>
+        <App />
+      </AppUpdateGate>,
+    );
+    await act(async () => {});
+    return r;
+  };
+  beforeEach(() => {
+    open = true;
+    mounts = 0;
+  });
+
+  it("never swaps the open app during a workout, then asks on the first return after it", async () => {
+    const r = await launch();
+    jest.mocked(fetchPolicy).mockResolvedValue(raised);
+    await comeBack();
+    await comeBack();
+    expect(fetchPolicy).toHaveBeenCalledTimes(3);
+    expect(r.getByText("Private workout")).toBeTruthy();
+    // It ends, and its summary is read in peace.
+    open = false;
+    r.rerender(
+      <AppUpdateGate>
+        <App />
+      </AppUpdateGate>,
+    );
+    expect(r.getByText("Private workout")).toBeTruthy();
+    expect(mounts).toBe(1);
+    await comeBack();
+    expect(r.queryByText("Private workout")).toBeNull();
+    expect(r.getByText(/Version 1.2.0/)).toBeTruthy();
+  });
+
+  it("goes by whether a workout is open when the answer arrives", async () => {
+    open = false;
+    const r = await launch();
+    let answer!: (p: typeof policy) => void;
+    jest
+      .mocked(fetchPolicy)
+      .mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await comeBack();
+    open = true;
+    await act(async () => answer(raised));
+    expect(r.getByText("Private workout")).toBeTruthy();
+  });
+
+  it("asks on a fresh open, whatever was running before", async () => {
+    jest.mocked(fetchPolicy).mockResolvedValue(raised);
+    const r = await launch();
+    expect(r.getByTestId("required-app-update")).toBeTruthy();
+    expect(mounts).toBe(0);
+  });
+
+  it("asks when the workout can't be read", async () => {
+    const r = await launch();
+    open = "unreadable";
+    jest.mocked(fetchPolicy).mockResolvedValue(raised);
+    await comeBack();
+    expect(r.getByTestId("required-app-update")).toBeTruthy();
+  });
 });

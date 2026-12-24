@@ -3,22 +3,48 @@ import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 import Constants from "expo-constants";
 import { Sentry, isSentryEnabled } from "@/lib/sentry";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { restoreLanguage } from "@/application/language";
 import { getApiBaseUrl } from "@/adapters/api";
-import { fetchPolicy, readPolicy } from "@/adapters/appUpdate/loadPolicy";
+import { fetchPolicy } from "@/adapters/appUpdate/loadPolicy";
 import {
   requiredVersion,
   storeUrl,
   updateRequired,
   type AppVersionPolicy,
 } from "@/adapters/appUpdate/policy";
+import { workoutInProgress } from "@/state/workout-in-progress";
 import { ThemeProvider } from "@/ui/theme";
 import { RequiredUpdatePresenter } from "@/ui/presenters/RequiredUpdatePresenter";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { t } from "@persistence/i18n";
 
-/** Gate precedes AppProviders: unsupported binaries never initialize Together. */
+/** What this phone has installed, and whether its native modules are there. */
+function readBinary() {
+  const native = requireOptionalNativeModule<{
+    nativeApplicationVersion: string | null;
+    applicationId: string | null;
+  }>("ExpoApplication");
+  return {
+    installed: native?.nativeApplicationVersion,
+    applicationId: native?.applicationId ?? null,
+    nativeReady:
+      !!requireOptionalNativeModule("TogetherLan") &&
+      !!requireOptionalNativeModule("TogetherNearby"),
+  };
+}
+
+/**
+ * Gate precedes AppProviders: unsupported binaries never initialize Together.
+ *
+ * The server's minimum is asked for on every open and every return (PER-164):
+ * - A fresh open always shows a required update. A workout in progress is kept
+ *   on the phone and comes back once the app is updated.
+ * - An app already open is never swapped out from under a workout. The first
+ *   return after the workout ends shows the update.
+ * - With no answer from the server the person is let in: they couldn't
+ *   download the update either.
+ * The bundled floor and missing native modules block regardless.
+ */
 export function AppUpdateGate({ children }: { children: ReactNode }) {
   const bootstrapped = useRef(false);
   const reportedNativeFailure = useRef(false);
@@ -47,6 +73,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
       }
     }
     let alive = true;
+    let away = false;
     let running: Promise<void> | undefined;
     let controller: AbortController | undefined;
     const environment = getApiBaseUrl();
@@ -57,22 +84,22 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
           // The app that restores the language is below this gate, and never
           // starts when an update is required.
           await restoreLanguage().catch(() => {});
-          const cached = await readPolicy(AsyncStorage, environment);
           if (!alive) return;
-          if (cached) setPolicy(cached);
           bootstrapped.current = true;
         }
         controller = new AbortController();
         const timer = setTimeout(() => controller?.abort(), 3000);
         try {
-          const next = await fetchPolicy(
-            AsyncStorage,
-            environment,
-            controller.signal,
+          const next = await fetchPolicy(environment, controller.signal);
+          const { installed, nativeReady } = readBinary();
+          const required = updateRequired(
+            installed,
+            requiredVersion(next, Platform.OS as "ios" | "android"),
+            nativeReady,
           );
-          if (alive) setPolicy(next);
+          if (alive && !(required && workoutInProgress())) setPolicy(next);
         } catch {
-          /* Offline uses the cached policy plus the bundled binary floor. */
+          if (alive) setPolicy(null);
         } finally {
           clearTimeout(timer);
           if (alive) setReady(true);
@@ -83,7 +110,12 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
     };
     check();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") check();
+      if (state === "background") away = true;
+      if (state !== "active" || !away) return;
+      // iOS's brief "inactive" (the share sheet, a system prompt) is not a
+      // return to the app.
+      away = false;
+      check();
     });
     return () => {
       alive = false;
@@ -92,13 +124,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
     };
   }, [release, retry]);
   if (!release) return children;
-  const native = requireOptionalNativeModule<{
-    nativeApplicationVersion: string | null;
-    applicationId: string | null;
-  }>("ExpoApplication");
-  const nativeReady =
-    !!requireOptionalNativeModule("TogetherLan") &&
-    !!requireOptionalNativeModule("TogetherNearby");
+  const { installed, applicationId, nativeReady } = readBinary();
   const platform = Platform.OS as "ios" | "android",
     minimum = requiredVersion(policy, platform);
   // The manifest can identify the distribution's store listing, never its
@@ -107,7 +133,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
     platform === "ios"
       ? Constants.expoConfig?.ios?.bundleIdentifier
       : Constants.expoConfig?.android?.package;
-  const url = storeUrl(platform, native?.applicationId ?? manifestId ?? null);
+  const url = storeUrl(platform, applicationId ?? manifestId ?? null);
   if (!ready)
     return (
       <ThemeProvider>
@@ -118,8 +144,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
         </View>
       </ThemeProvider>
     );
-  if (!updateRequired(native?.nativeApplicationVersion, minimum, nativeReady))
-    return children;
+  if (!updateRequired(installed, minimum, nativeReady)) return children;
   return (
     <ThemeProvider>
       <RequiredUpdatePresenter

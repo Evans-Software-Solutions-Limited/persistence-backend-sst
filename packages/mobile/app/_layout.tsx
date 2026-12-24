@@ -25,6 +25,7 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppProviders } from "../src/providers";
 import { useActiveWorkoutRehydration } from "../src/ui/hooks/useActiveWorkoutRehydration";
+import { useWorkoutInProgress } from "../src/ui/hooks/useWorkoutInProgress";
 import { useAuth } from "../src/ui/hooks/useAuth";
 import { useProfilePage } from "../src/ui/hooks/useProfilePage";
 import { usePendingInvite } from "../src/state/pending-invite";
@@ -171,6 +172,12 @@ function PushNotificationsBootstrap() {
  */
 function ActiveWorkoutBootstrap() {
   useActiveWorkoutRehydration();
+  return null;
+}
+
+/** Tells the update gate above not to interrupt an open workout (PER-164). */
+function WorkoutInProgressBootstrap() {
+  useWorkoutInProgress();
   return null;
 }
 
@@ -570,6 +577,7 @@ function RootLayout() {
               <PushNotificationsBootstrap />
               <UserModeBootstrap />
               <ActiveWorkoutBootstrap />
+              <WorkoutInProgressBootstrap />
               <PurchasesIdentityBootstrap />
               <ReferenceListBootstrap />
               <ChatDeviceReleaseBootstrap />
