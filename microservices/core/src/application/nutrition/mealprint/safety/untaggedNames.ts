@@ -8,6 +8,7 @@
  */
 
 import {
+  NAME_AXES,
   NAME_TOKENS,
   singularise,
   type NameAxis,
@@ -26,6 +27,11 @@ interface UntaggedWord {
   notBefore?: readonly string[];
   /** Also part of the food when it comes just before: the "pigs" in blankets. */
   opensWith?: string;
+  /**
+   * Counts after one of these, whatever comes next. "Bolognese sauce" is a jar,
+   * but "spaghetti with bolognese sauce" is a meal, and usually has the meat.
+   */
+  servedAfter?: readonly string[];
 }
 
 interface UntaggedAxis {
@@ -134,6 +140,7 @@ const GELATINE_SWEETS: readonly (string | UntaggedWord)[] = [
   {
     word: "jelly",
     notAfter: [
+      "agar",
       "butter",
       "chilli",
       "cranberry",
@@ -282,12 +289,20 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       { word: "pate", notAfter: FILLINGS_WITHOUT_MEAT },
       { word: "wing", notAfter: FILLINGS_WITHOUT_MEAT },
       "biltong",
-      { word: "bolognese", notAfter: FILLINGS_WITHOUT_MEAT },
+      {
+        word: "bolognese",
+        notAfter: FILLINGS_WITHOUT_MEAT,
+        notBefore: COOKING_AIDS,
+        servedAfter: ["and", "in", "on", "with"],
+      },
       "bratwurst",
       "bresaola",
       "boeuf",
       "cheeseburger",
-      "collagen",
+      { word: "collagen", notAfter: [...NAME_TOKENS.seafood, "marine"] },
+      // "bovine and marine collagen": the word before "collagen" is only half of it.
+      { word: "bovine", onlyBefore: ["and", "fish", "marine"] },
+      { word: "porcine", onlyBefore: ["and", "fish", "marine"] },
       "doner",
       "drumstick",
       "goose",
@@ -505,6 +520,7 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
   seafood: {
     words: [
       "sole",
+      { word: "collagen", onlyAfter: ["marine"] },
       { word: "sauce", onlyAfter: ["worcester", "worcestershire"] },
       {
         word: "sushi",
@@ -1393,6 +1409,7 @@ const isOneOf = (text: string | undefined, list: readonly string[]): boolean =>
 const tidied = (name: string): string =>
   name
     .replace(/\s*&\s*|\s+'?n'?\s+/giu, " and ")
+    .replace(/(?<=\p{L})\s*[+/]\s*(?=\p{L})/gu, " and ")
     // One food each. Salad cream is sold gluten free, so "cream" can't be a filling.
     .replace(/\bcream\s+cracker/giu, "creamcracker")
     .replace(/\bbutter\s+and\s+(?=jelly\b)/giu, "butter ")
@@ -1436,7 +1453,7 @@ function foodAt(
   const entry = UNTAGGED_AXES[axis.key].words
     .map((word) => (typeof word === "string" ? { word } : word))
     .find(
-      ({ word, onlyAfter, onlyBefore, notAfter, notBefore }) =>
+      ({ word, onlyAfter, onlyBefore, notAfter, notBefore, servedAfter }) =>
         isWord(text, word) &&
         (onlyAfter === undefined || isOneOf(before, onlyAfter)) &&
         (onlyBefore === undefined || isOneOf(after, onlyBefore)) &&
@@ -1445,7 +1462,10 @@ function foodAt(
           onlyAfter === undefined ? before : words[previous - 1]?.text,
           notAfter ?? [],
         ) &&
-        !isOneOf(after, notBefore ?? []),
+        (!isOneOf(after, notBefore ?? []) ||
+          words
+            .slice(0, index)
+            .some(({ text: earlier }) => isOneOf(earlier, servedAfter ?? []))),
     );
   if (entry === undefined) return null;
   const start = entry.onlyAfter === undefined ? index : previous;
@@ -1539,6 +1559,57 @@ function isDish(
   });
 }
 
+const isFood = (words: readonly NameWord[], index: number): boolean =>
+  Object.values(NAME_AXES).some(
+    (axis) =>
+      UNTAGGED_AXES[axis.key] !== undefined &&
+      foodAt(words, index, axis) !== null,
+  );
+
+/**
+ * The claim that shares its food with the claim at `start`: "vegan & gluten free
+ * brownies", "wheat free, gluten free, dairy free pudding". `null` when the
+ * earlier claims may be about something else: in "burger vegan and gluten free
+ * cheese" it is the burger that is vegan.
+ */
+function claimSharing(
+  words: readonly NameWord[],
+  start: number,
+  claims: readonly Claim[],
+): Claim | null {
+  const previousTo = (at: number) =>
+    claims.find(
+      ({ end }) =>
+        end === at || (end === at - 1 && words[at - 1].text === "and"),
+    );
+  if (!claims.some((claim) => claim.start === start)) return null;
+  const previous = previousTo(start);
+  if (previous === undefined) return null;
+
+  let first = start;
+  let hasPunctuation = false;
+  for (
+    let claim: Claim | undefined = previous;
+    claim !== undefined;
+    claim = previousTo(first)
+  ) {
+    hasPunctuation ||= words
+      .slice(claim.end, first + 1)
+      .some(({ isCompound }) => !isCompound);
+    first = claim.start;
+  }
+  if (first === 0) return previous;
+  if (hasPunctuation) return null;
+
+  const before = words[first - 1].text;
+  const isAboutTheWordBefore =
+    words[first].isCompound &&
+    (isFood(words, first - 1) ||
+      isDescription(before) ||
+      isOneOf(before, SHAPES));
+  return isAboutTheWordBefore ? null : previous;
+}
+
 /**
  * Is there a claim before the food, with only words about that food between?
  * "Gluten free white bread", "gluten free cheese and onion sandwich".
@@ -1563,18 +1634,11 @@ function isClaimedBefore(
   let isJoined = false;
   let hasPassedFood = false;
   let index = food.start;
-  const isJoinedTo = (at: number) =>
-    words[at].isCompound ||
-    // "Wheat free, gluten free, dairy free pudding". Only from the start of the
-    // name: in "burger vegan, gluten free cheese" it is the burger that is vegan.
-    (claims.some(({ start }) => start === at) &&
-      claims.some(({ end }) => end === at) &&
-      claims[0].start === 0 &&
-      claims.every(
-        ({ start }, position) =>
-          position === 0 || start > at || start === claims[position - 1].end,
-      ));
-  while (index > 0 && isJoinedTo(index)) {
+  while (index > 0) {
+    const shared = claimSharing(words, index, claims);
+    if (shared !== null) index = shared.end;
+    else if (!words[index].isCompound) return false;
+
     const claim = claims.find(({ end }) => end === index);
     if (claim?.says.some((said) => accepted.includes(said))) return true;
 

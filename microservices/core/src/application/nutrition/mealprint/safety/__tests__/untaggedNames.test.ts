@@ -425,6 +425,74 @@ describe("a claim covers a whole dish named after its filling", () => {
   });
 });
 
+describe("several claims about one food", () => {
+  it.each([
+    "Vegan & gluten free brownies",
+    "Vegan and gluten free brownies",
+    "Gluten free & vegan pizza",
+    "Vegan, gluten free brownies",
+    "Vegan/gluten free brownies",
+    "Gluten free / vegan pizza",
+    "Vegan + gluten free brownies",
+    "Vegan, dairy free & gluten free brownies",
+    "Vegan, dairy free, gluten free brownies",
+    "Vegan dairy free gluten free brownies",
+    "Tesco vegan & gluten free brownies",
+    "Rice, vegan & gluten free brownies",
+    "Brownies vegan & gluten free",
+    "Brownies (vegan/gluten free)",
+  ])("%s breaks nothing", (name) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).toEqual([]);
+  });
+
+  it.each<[string, DietaryPattern]>([
+    ["Egg and gluten free toast", "vegan"],
+    ["Egg & gluten free toast", "vegan"],
+    ["Egg/gluten free toast", "vegan"],
+    ["Cheese + gluten free crackers", "vegan"],
+    ["Burger vegan and gluten free cheese", "dairy_free"],
+    ["Burger vegan/gluten free cheese", "dairy_free"],
+    ["Burger vegan, gluten free cheese", "dairy_free"],
+    ["Tesco burger, vegan, gluten free cheese", "dairy_free"],
+    ["Chocolate vegan and gluten free cheese", "dairy_free"],
+    ["Not vegan and gluten free brownies", "vegan"],
+    ["Vegan and brownies", "vegan"],
+    ["Dairy free & wheat free bread", "gluten_free"],
+    ["Vegan & gluten free mayo chicken", "vegetarian"],
+  ])("%s stays blocked for %s", (name, diet) => {
+    offerGerman(false);
+    expect(judge(name, diet).allowed).toBe(false);
+  });
+});
+
+describe("words that need the one beside them", () => {
+  it.each<[string, DietaryPattern[]]>([
+    ["Bolognese sauce", []],
+    ["Dolmio bolognese sauce", []],
+    ["Bolognese", MEAT],
+    ["Beef bolognese sauce", MEAT],
+    ["Bolognese sauce with beef", MEAT],
+    ["Rice with bolognese sauce", MEAT],
+    ["Rice in a rich bolognese sauce", MEAT],
+    ["Marine collagen", FISH],
+    ["Fish collagen", FISH],
+    ["Collagen", MEAT],
+    ["Bovine collagen", MEAT],
+    ["Beef and fish collagen", MEAT],
+    ["Bovine & marine collagen", MEAT],
+    ["Marine and bovine collagen", MEAT],
+    ["Porcine/marine collagen", MEAT],
+    ["Agar jelly", []],
+    ["Agar agar jelly", []],
+    ["Jelly", PORK],
+    ["Agar and gelatine jelly", PORK],
+  ])("%s breaks %j", (name, diets) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).toEqual([...diets].sort());
+  });
+});
+
 describe("tagged foods and allergies are unchanged", () => {
   it.each([false, true])("only ever adds blocks (German on: %s)", (isOn) => {
     offerGerman(isOn);
