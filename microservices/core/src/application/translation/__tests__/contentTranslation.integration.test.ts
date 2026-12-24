@@ -58,6 +58,7 @@ import {
   translateContent,
 } from "../translateContent";
 import {
+  MAX_IDS_PER_REPORT,
   REPORTS_PER_MINUTE,
   translationReportRoutes,
 } from "../translationReportHandler";
@@ -150,11 +151,15 @@ const app = new Elysia()
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
-async function call(path: string, user: string, method = "GET") {
+async function call(path: string, user: string, method = "GET", body?: object) {
   const res = await app.handle(
     new Request(`http://localhost${path}`, {
       method,
-      headers: { authorization: `Bearer ${user}` },
+      headers: {
+        authorization: `Bearer ${user}`,
+        ...(body ? { "content-type": "application/json" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
     }),
   );
   const raw = await res.text();
@@ -185,6 +190,14 @@ const moves = [randomUUID(), randomUUID()] as const;
 
 const insert = (table: PgTable, values: object | object[]) =>
   db.insert(table).values(values as never);
+
+/** Cora has used up today's translations. */
+const limitReached = () =>
+  Array.from({ length: DAILY_LIMIT }, () => ({
+    userId: cora,
+    endpoint: CONTENT_TRANSLATION_ENDPOINT,
+    createdAt: new Date(),
+  }));
 
 const EVERYTHING = [
   "/workouts?type=assigned",
@@ -553,6 +566,20 @@ describe("what a client reads", () => {
     expect(one.assignment.translations.note.text).toBe("EN(Für dich, Emma)");
   });
 
+  it("says which language a kept list of plans was translated into, and nothing while off", async () => {
+    const into = async () =>
+      (await call("/nutrition/meal-plans?since=2026-06-01T00:00:00.000Z", emma))
+        .body.data;
+    expect((await into()).translatedInto).toBe("en");
+    await db
+      .update(schema.profiles)
+      .set({ language: "de" })
+      .where(eq(schema.profiles.id, emma));
+    expect((await into()).translatedInto).toBe("de");
+    vi.stubEnv("TRANSLATION_ENABLED", "");
+    expect(await into()).not.toHaveProperty("translatedInto");
+  });
+
   it("covers resource titles", async () => {
     const { data } = (await read("/users/me/resources")).body;
     expect(data.resources[0]).toMatchObject({ title: "Dehnübungen" });
@@ -576,6 +603,180 @@ describe("what a client reads", () => {
       "EN(Morgen Beine, nimm es leicht)",
     );
     expect(asked).toEqual(["Morgen Beine, nimm es leicht"]);
+  });
+
+  describe("a plan saved on the phone before it was translated", () => {
+    const PLANS = "/nutrition/meal-plans";
+    /** As the app does it: the `asOf` of one read is the `since` of the next. */
+    const plans = async (since?: string) => {
+      const { status, body } = await call(
+        since ? `${PLANS}?since=${encodeURIComponent(since)}` : PLANS,
+        emma,
+      );
+      expect(status).toBe(200);
+      return body.data as {
+        asOf: string;
+        fromCoaches: Json[];
+        translationsPending?: true;
+      };
+    };
+    const note = (d: { fromCoaches: Json[] }) =>
+      d.fromCoaches[0]?.translations?.note?.text;
+    const translatedAt = (at: string) =>
+      db.update(schema.contentTranslations).set({ createdAt: new Date(at) });
+
+    // Nothing else about the plan is new, so only a translation can bring it.
+    beforeEach(async () => {
+      await pg.exec(`
+        update profiles set updated_at = '2026-01-01';
+        update nutrition_plans set updated_at = '2026-01-01';
+        update nutrition_plan_assignments set updated_at = '2026-01-01';
+        update pt_client_relationships set updated_at = '2026-01-01';
+      `);
+    });
+
+    it("arrives with the next changes-only read", async () => {
+      const full = await plans();
+      expect(full.fromCoaches[0].note).toBe("Für dich, Emma");
+      expect(full.fromCoaches[0].translations).toBeUndefined();
+
+      // The worker hasn't got to it: nothing changed, and nothing is lost.
+      const early = await plans(full.asOf);
+      expect(early.fromCoaches).toEqual([]);
+
+      await drain();
+      const next = await plans(early.asOf);
+      expect(next.fromCoaches[0].note).toBe("Für dich, Emma");
+      expect(note(next)).toBe("EN(Für dich, Emma)");
+      expect(next.fromCoaches[0].plan.translations.name.text).toBe(
+        "EN(Aufbauplan)",
+      );
+    });
+
+    it("says so while one is still to come, and stops when all have", async () => {
+      expect(await plans()).toMatchObject({ translationsPending: true });
+      // The coach's daily limit is used up: the job ends with nothing saved.
+      await insert(schema.aiUsageLog, limitReached());
+      await drain();
+      expect(await rows()).toEqual([]);
+      const full = await plans();
+      expect(full).toMatchObject({ translationsPending: true });
+      // Only a full read asks again: this one has nothing to ask about.
+      jobs = [];
+      expect(await plans(full.asOf)).not.toHaveProperty("translationsPending");
+      expect(jobs).toEqual([]);
+
+      await db.delete(schema.aiUsageLog);
+      await plans();
+      await drain();
+      expect(await plans()).not.toHaveProperty("translationsPending");
+      vi.stubEnv("TRANSLATION_ENABLED", "");
+      expect(await plans()).not.toHaveProperty("translationsPending");
+    });
+
+    describe("when Claude's answer can't be used", () => {
+      /**
+       * To the app's next full read, exactly 24 hours after the last one. The
+       * worker saved its answer five minutes after that one.
+       */
+      const aDayPasses = () =>
+        pg.exec(
+          "update content_translations set created_at = created_at - interval '24 hours' + interval '5 minutes'",
+        );
+      /** What a read says, and what the job it queued asked Claude for. */
+      const readAndWork = async () => {
+        asked = [];
+        const read = await plans();
+        await drain();
+        return { pending: read.translationsPending, asked: asked.toSorted() };
+      };
+
+      it("is still to come during the day's wait, and is asked for after it", async () => {
+        claude = () => ({ source: "??", text: "" });
+        const first = await readAndWork();
+        expect(first.pending).toBe(true);
+        expect(first.asked).not.toEqual([]);
+
+        // A full read inside the wait: the app keeps its date, Claude isn't asked.
+        expect(await readAndWork()).toEqual({ pending: true, asked: [] });
+
+        await aDayPasses();
+        claude = (text) => ({ source: "de", text: `EN(${text})` });
+        expect(await readAndWork()).toEqual({
+          pending: true,
+          asked: first.asked,
+        });
+        const done = await plans();
+        expect(done).not.toHaveProperty("translationsPending");
+        expect(done.fromCoaches[0].plan.translations.name.text).toBe(
+          "EN(Aufbauplan)",
+        );
+      });
+
+      it("stops after a second failure, and the original stays", async () => {
+        claude = () => ({ source: "??", text: "" });
+        const first = await readAndWork();
+        await aDayPasses();
+        expect(await readAndWork()).toEqual({
+          pending: true,
+          asked: first.asked,
+        });
+        for (let day = 0; day < 3; day++) {
+          await aDayPasses();
+          expect(await readAndWork()).toEqual({
+            pending: undefined,
+            asked: [],
+          });
+        }
+        const { plan } = (await plans()).fromCoaches[0];
+        expect(plan.name).toBe("Aufbauplan");
+        expect(plan).not.toHaveProperty("translations");
+      });
+
+      it("starts afresh when the coach changes the text", async () => {
+        claude = () => ({ source: "??", text: "" });
+        await readAndWork();
+        await aDayPasses();
+        await readAndWork();
+        await db.update(schema.nutritionPlans).set({ name: "Neuer Plan" });
+        expect(await readAndWork()).toEqual({
+          pending: true,
+          asked: ["Neuer Plan"],
+        });
+      });
+    });
+
+    it("isn't missed when it is saved while the full read is being answered", async () => {
+      setContentTranslationQueueForTests({
+        send: async (job) => void (await work(job)),
+      });
+      const full = await plans();
+      // Saved before the answer left, but after it was put together.
+      expect(await rows()).not.toHaveLength(0);
+      expect(full.fromCoaches[0].translations).toBeUndefined();
+      expect(note(await plans(full.asOf))).toBe("EN(Für dich, Emma)");
+    });
+
+    it("isn't missed when it is dated the same instant as `since`, or by a clock running behind", async () => {
+      const full = await plans();
+      await drain();
+      for (const behindMs of [0, 1, 60_000]) {
+        await translatedAt(
+          new Date(Date.parse(full.asOf) + behindMs).toISOString(),
+        );
+        expect(note(await plans(full.asOf)), `${behindMs}`).toBe(
+          "EN(Für dich, Emma)",
+        );
+      }
+      // `since` is two minutes behind the read it came from, so anything
+      // older than that was already there to be read.
+      expect(Date.now() - Date.parse(full.asOf)).toBeGreaterThanOrEqual(
+        120_000,
+      );
+      await translatedAt("2026-06-01T00:00:00.000Z");
+      expect((await plans(full.asOf)).fromCoaches).toEqual([]);
+      expect(note(await plans())).toBe("EN(Für dich, Emma)");
+    });
   });
 
   it("sends a phone that syncs changes the translation made since", async () => {
@@ -936,7 +1137,9 @@ describe("when the original, the account or the coaching goes", () => {
     const [{ translations }] = (
       await call("/notifications", emma)
     ).body.rows.filter((n: Json) => n.translations);
-    await call(`/translations/${translations.message.id}/report`, emma, "POST");
+    await call("/translations/report", emma, "POST", {
+      ids: [translations.message.id],
+    });
     await db
       .update(schema.profiles)
       .set({ deletedAt: new Date("2026-01-01") })
@@ -1024,14 +1227,7 @@ describe("the switch, the limit and failures", () => {
   });
 
   it("leaves the original when the limit is reached", async () => {
-    await insert(
-      schema.aiUsageLog,
-      Array.from({ length: DAILY_LIMIT }, () => ({
-        userId: cora,
-        endpoint: CONTENT_TRANSLATION_ENDPOINT,
-        createdAt: new Date(),
-      })),
-    );
+    await insert(schema.aiUsageLog, limitReached());
     const { body } = await read(`/workouts/${id.workout}`);
     expect(body.data.name).toBe("Beintag");
     expect(body.data.translations).toBeUndefined();
@@ -1173,8 +1369,8 @@ describe("the switch, the limit and failures", () => {
 });
 
 describe("reporting a translation", () => {
-  const report = (translationId: string, user: string) =>
-    call(`/translations/${translationId}/report`, user, "POST");
+  const report = (ids: string | string[], user: string) =>
+    call("/translations/report", user, "POST", { ids: [ids].flat() });
   const reports = () => db.select().from(schema.contentTranslationReports);
 
   it("records who and which, once, and changes nothing else", async () => {
@@ -1199,12 +1395,33 @@ describe("reporting a translation", () => {
     });
     expect(await reports()).toEqual([]);
     const res = await app.handle(
-      new Request(`http://localhost/translations/${randomUUID()}/report`, {
+      new Request("http://localhost/translations/report", {
         method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids: [randomUUID()] }),
       }),
     );
     expect(res.status).toBe(401);
     expect((await report("not-an-id", emma)).status).toBe(422);
+    expect((await report([], emma)).status).toBe(422);
+    const tooMany = Array.from({ length: MAX_IDS_PER_REPORT + 1 }, randomUUID);
+    expect((await report(tooMany, emma)).status).toBe(422);
+  });
+
+  it("takes everything one line stands for as one report", async () => {
+    const { body } = await read(`/workouts/${id.workout}`);
+    const { name, description } = body.data.translations;
+    const ids = [name.id, description.id];
+    // One already reported, one repeated, one edited away since.
+    await report(name.id, emma);
+    for (let i = 1; i < REPORTS_PER_MINUTE; i++)
+      expect((await report([...ids, name.id, randomUUID()], emma)).status).toBe(
+        204,
+      );
+    expect((await reports()).map((r) => r.translationId).sort()).toEqual(
+      ids.sort(),
+    );
+    expect((await report(ids, emma)).status).toBe(429);
   });
 
   it("limits how fast one person can report", async () => {

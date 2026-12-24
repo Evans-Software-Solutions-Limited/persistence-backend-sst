@@ -3854,6 +3854,15 @@ export class SSTApiAdapter implements ApiPort {
     );
   }
 
+  async reportTranslation(
+    ids: readonly string[],
+  ): Promise<Result<void, ApiError>> {
+    return this.request<void>("/translations/report", {
+      method: "POST",
+      body: { ids },
+    });
+  }
+
   async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {
     return this.requestEnvelope<ChatChannel[]>("/chat/channels");
   }

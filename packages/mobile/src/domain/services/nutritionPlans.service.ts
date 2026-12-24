@@ -6,6 +6,8 @@
  * hooks and presenters share one calculation.
  */
 import { t } from "@persistence/i18n";
+import type { ApiPort } from "@/domain/ports/api.port";
+import { type ApiError, ok, type Result } from "@/shared/errors";
 import type {
   Food,
   FuelToday,
@@ -286,6 +288,55 @@ export function newCoachPlans(cache: NutritionPlansCache): PlanFromCoach[] {
 
 // -- Merging reads -------------------------------------------------------------
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * What to send as `?since=`. A changes-only read can't say that a translation
+ * stopped being offered (coaching ended), so while any are saved everything is
+ * read again. It can't ask again for one that never came either (the coach's
+ * daily limit, a failure), so that is a full read once a day.
+ */
+function plansReadSince(
+  cache: NutritionPlansCache | null,
+  now: number,
+): string | null {
+  if (cache?.translationsDueAt && now >= cache.translationsDueAt) return null;
+  const translated = cache?.fromCoaches.some(
+    (c) =>
+      c.translations ||
+      c.plan.translations ||
+      c.plan.meals.some((m) => m.translations),
+  );
+  return translated ? null : (cache?.asOf ?? null);
+}
+
+/**
+ * Read the plans, only what changed where that is enough. Translation switched
+ * on or off, or into another language, doesn't change a plan, so an unchanged
+ * one would keep what it was saved with: then everything is read again. That
+ * full read is also what has the server translate it.
+ */
+export async function readPlans(
+  api: Pick<ApiPort, "getNutritionPlans">,
+  cache: NutritionPlansCache | null,
+  now = Date.now(),
+): Promise<
+  Result<{ response: NutritionPlansResponse; isDelta: boolean }, ApiError>
+> {
+  const since = plansReadSince(cache, now);
+  let isDelta = since !== null;
+  let result = await api.getNutritionPlans(since);
+  if (
+    isDelta &&
+    result.ok &&
+    result.value.translatedInto !== cache?.translatedInto
+  ) {
+    isDelta = false;
+    result = await api.getNutritionPlans(null);
+  }
+  return result.ok ? ok({ response: result.value, isDelta }) : result;
+}
+
 /**
  * Apply a `GET /nutrition/meal-plans` answer. A full read (no `since`)
  * replaces the cache; a delta read upserts what changed and drops
@@ -295,15 +346,24 @@ export function mergePlansResponse(
   cache: NutritionPlansCache | null,
   response: NutritionPlansResponse,
   isDelta: boolean,
+  now = Date.now(),
 ): NutritionPlansCache {
   const conflictPlanIds = cache?.conflictPlanIds ?? [];
   // PER-197: counts come in full on every read; an older server sends none,
   // so the last known counts stay.
   const clientCounts = response.clientCounts ?? cache?.clientCounts;
+  // Only a full read can say that nothing is missing, or put the day off.
+  const dueAt =
+    (isDelta && cache?.translationsDueAt) ||
+    (response.translationsPending ? now + DAY_MS : undefined);
   const aliases = {
+    ...(dueAt ? { translationsDueAt: dueAt } : {}),
     ...(cache?.aliases ? { aliases: cache.aliases } : {}),
     ...(cache?.ownRevisions ? { ownRevisions: cache.ownRevisions } : {}),
     ...(clientCounts ? { clientCounts } : {}),
+    ...(response.translatedInto
+      ? { translatedInto: response.translatedInto }
+      : {}),
   };
   if (!isDelta || !cache) {
     return {

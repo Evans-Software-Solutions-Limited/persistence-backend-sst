@@ -1,0 +1,1779 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Form question: off, it is exactly as before 1`] = `
+<RCTScrollView
+  bottomOffset={140}
+  contentContainerStyle={
+    {
+      "paddingBottom": 24,
+      "paddingHorizontal": 20,
+      "paddingTop": 12,
+    }
+  }
+  keyboardShouldPersistTaps="handled"
+  testID="form-fill"
+>
+  <View>
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={
+        {
+          "max": 1,
+          "min": 0,
+          "now": 1,
+        }
+      }
+      style={
+        [
+          {
+            "borderBottomLeftRadius": 9999,
+            "borderBottomRightRadius": 9999,
+            "borderTopLeftRadius": 9999,
+            "borderTopRightRadius": 9999,
+            "height": 4,
+            "marginBottom": 18,
+          },
+          {
+            "backgroundColor": "#232735",
+          },
+        ]
+      }
+    >
+      <View
+        style={
+          {
+            "backgroundColor": "#A78BFA",
+            "borderBottomLeftRadius": 9999,
+            "borderBottomRightRadius": 9999,
+            "borderTopLeftRadius": 9999,
+            "borderTopRightRadius": 9999,
+            "height": 4,
+            "width": "100%",
+          }
+        }
+        testID="form-fill-progress"
+      />
+    </View>
+    <Text
+      style={
+        [
+          {
+            "fontFamily": "Geist_600SemiBold",
+            "fontSize": 11,
+            "letterSpacing": 2.6,
+            "lineHeight": 14,
+            "textTransform": "uppercase",
+          },
+          {
+            "color": "#A78BFA",
+          },
+        ]
+      }
+      testID="form-fill-eyebrow"
+    >
+      Wochen-Check-in · 1 of 1 answered
+    </Text>
+    <View
+      style={
+        {
+          "marginTop": 16,
+        }
+      }
+      testID="form-fill-filled"
+    >
+      <Text
+        style={
+          [
+            {
+              "fontFamily": "Geist_600SemiBold",
+              "fontSize": 11,
+              "letterSpacing": 2.6,
+              "lineHeight": 14,
+              "marginBottom": 8,
+              "textTransform": "uppercase",
+            },
+            {
+              "color": "#8A8A98",
+            },
+          ]
+        }
+      >
+        Filled for you
+      </Text>
+      <View
+        accessibilityLabel="Wie war dein Schlaf?, 7 h · from Body. Change it"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        collapsable={false}
+        focusable={true}
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
+        testID="form-fill-filled-0"
+      >
+        <View
+          style={
+            [
+              {
+                "borderBottomWidth": 1,
+                "borderStyle": "solid",
+                "flexDirection": "row",
+                "gap": 12,
+                "justifyContent": "space-between",
+                "paddingBottom": 8,
+                "paddingTop": 8,
+              },
+              {
+                "borderBottomColor": "rgba(255,255,255,0.06)",
+              },
+            ]
+          }
+          testID="form-fill-filled-row-0"
+        >
+          <Text
+            style={
+              [
+                {
+                  "flexShrink": 1,
+                  "fontFamily": "Geist",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                },
+                {
+                  "color": "#8A8A98",
+                },
+              ]
+            }
+          >
+            Wie war dein Schlaf?
+          </Text>
+          <Text
+            style={
+              [
+                {
+                  "flexShrink": 1,
+                  "fontFamily": "GeistMono_600SemiBold",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                  "textAlign": "right",
+                },
+                {
+                  "color": "#67E8F9",
+                },
+              ]
+            }
+            testID="form-fill-filled-value-0"
+          >
+            7 h · from Body
+          </Text>
+        </View>
+      </View>
+    </View>
+    <View
+      onLayout={[Function]}
+      style={
+        {
+          "marginTop": 28,
+        }
+      }
+      testID="form-fill-q0"
+    >
+      <Text
+        accessibilityRole="header"
+        style={
+          [
+            {
+              "fontFamily": "Geist_800ExtraBold",
+              "fontSize": 20,
+              "letterSpacing": -0.4,
+              "lineHeight": 26,
+              "marginBottom": 4,
+            },
+            {
+              "color": "#F4F4F8",
+            },
+          ]
+        }
+      >
+        Wie war dein Schlaf?
+      </Text>
+      <Text
+        style={
+          [
+            {
+              "fontFamily": "Geist",
+              "fontSize": 13.5,
+              "lineHeight": 19,
+            },
+            {
+              "color": "#C2C2CE",
+            },
+          ]
+        }
+      >
+        Denk an die ganze Woche.
+      </Text>
+      <View
+        style={
+          {
+            "marginTop": 14,
+          }
+        }
+      >
+        <View
+          style={
+            {
+              "gap": 8,
+            }
+          }
+          testID="form-fill-answer-0-choices"
+        >
+          <View
+            accessibilityLabel="Gut"
+            accessibilityRole="radio"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": true,
+              }
+            }
+            accessibilityValue={
+              {
+                "max": undefined,
+                "min": undefined,
+                "now": undefined,
+                "text": undefined,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            focusable={true}
+            onBlur={[Function]}
+            onClick={[Function]}
+            onFocus={[Function]}
+            onResponderGrant={[Function]}
+            onResponderMove={[Function]}
+            onResponderRelease={[Function]}
+            onResponderTerminate={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
+            testID="form-fill-answer-0-choice-0"
+          >
+            <View
+              style={
+                [
+                  {
+                    "alignItems": "center",
+                    "borderBottomLeftRadius": 14,
+                    "borderBottomRightRadius": 14,
+                    "borderBottomWidth": 1,
+                    "borderLeftWidth": 1,
+                    "borderRightWidth": 1,
+                    "borderStyle": "solid",
+                    "borderTopLeftRadius": 14,
+                    "borderTopRightRadius": 14,
+                    "borderTopWidth": 1,
+                    "flexDirection": "row",
+                    "gap": 12,
+                    "minHeight": 52,
+                    "paddingLeft": 14,
+                    "paddingRight": 14,
+                  },
+                  {
+                    "backgroundColor": "rgba(167,139,250,0.14)",
+                    "borderBottomColor": "rgba(167,139,250,0.5)",
+                    "borderLeftColor": "rgba(167,139,250,0.5)",
+                    "borderRightColor": "rgba(167,139,250,0.5)",
+                    "borderTopColor": "rgba(167,139,250,0.5)",
+                  },
+                ]
+              }
+            >
+              <View
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "borderBottomWidth": 1.5,
+                      "borderLeftWidth": 1.5,
+                      "borderRightWidth": 1.5,
+                      "borderStyle": "solid",
+                      "borderTopWidth": 1.5,
+                      "height": 20,
+                      "justifyContent": "center",
+                      "width": 20,
+                    },
+                    {
+                      "borderBottomLeftRadius": 9999,
+                      "borderBottomRightRadius": 9999,
+                      "borderTopLeftRadius": 9999,
+                      "borderTopRightRadius": 9999,
+                    },
+                    {
+                      "backgroundColor": "#A78BFA",
+                      "borderBottomColor": "#A78BFA",
+                      "borderLeftColor": "#A78BFA",
+                      "borderRightColor": "#A78BFA",
+                      "borderTopColor": "#A78BFA",
+                    },
+                  ]
+                }
+              >
+                <View>
+                  <View
+                    d="M20 6 9 17l-5-5"
+                    fill="none"
+                    stroke="#1E1B4B"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                  />
+                </View>
+              </View>
+              <Text
+                style={
+                  [
+                    {
+                      "flex": 1,
+                      "fontFamily": "Geist",
+                      "fontSize": 15,
+                    },
+                    {
+                      "color": "#F4F4F8",
+                    },
+                  ]
+                }
+              >
+                Gut
+              </Text>
+            </View>
+          </View>
+          <View
+            accessibilityLabel="Schlecht"
+            accessibilityRole="radio"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": false,
+              }
+            }
+            accessibilityValue={
+              {
+                "max": undefined,
+                "min": undefined,
+                "now": undefined,
+                "text": undefined,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            focusable={true}
+            onBlur={[Function]}
+            onClick={[Function]}
+            onFocus={[Function]}
+            onResponderGrant={[Function]}
+            onResponderMove={[Function]}
+            onResponderRelease={[Function]}
+            onResponderTerminate={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
+            testID="form-fill-answer-0-choice-1"
+          >
+            <View
+              style={
+                [
+                  {
+                    "alignItems": "center",
+                    "borderBottomLeftRadius": 14,
+                    "borderBottomRightRadius": 14,
+                    "borderBottomWidth": 1,
+                    "borderLeftWidth": 1,
+                    "borderRightWidth": 1,
+                    "borderStyle": "solid",
+                    "borderTopLeftRadius": 14,
+                    "borderTopRightRadius": 14,
+                    "borderTopWidth": 1,
+                    "flexDirection": "row",
+                    "gap": 12,
+                    "minHeight": 52,
+                    "paddingLeft": 14,
+                    "paddingRight": 14,
+                  },
+                  {
+                    "backgroundColor": "#12141D",
+                    "borderBottomColor": "rgba(255,255,255,0.10)",
+                    "borderLeftColor": "rgba(255,255,255,0.10)",
+                    "borderRightColor": "rgba(255,255,255,0.10)",
+                    "borderTopColor": "rgba(255,255,255,0.10)",
+                  },
+                ]
+              }
+            >
+              <View
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "borderBottomWidth": 1.5,
+                      "borderLeftWidth": 1.5,
+                      "borderRightWidth": 1.5,
+                      "borderStyle": "solid",
+                      "borderTopWidth": 1.5,
+                      "height": 20,
+                      "justifyContent": "center",
+                      "width": 20,
+                    },
+                    {
+                      "borderBottomLeftRadius": 9999,
+                      "borderBottomRightRadius": 9999,
+                      "borderTopLeftRadius": 9999,
+                      "borderTopRightRadius": 9999,
+                    },
+                    [
+                      {
+                        "backgroundColor": "transparent",
+                      },
+                      {
+                        "borderBottomColor": "rgba(255,255,255,0.16)",
+                        "borderLeftColor": "rgba(255,255,255,0.16)",
+                        "borderRightColor": "rgba(255,255,255,0.16)",
+                        "borderTopColor": "rgba(255,255,255,0.16)",
+                      },
+                    ],
+                  ]
+                }
+              />
+              <Text
+                style={
+                  [
+                    {
+                      "flex": 1,
+                      "fontFamily": "Geist",
+                      "fontSize": 15,
+                    },
+                    {
+                      "color": "#F4F4F8",
+                    },
+                  ]
+                }
+              >
+                Schlecht
+              </Text>
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+  </View>
+</RCTScrollView>
+`;
+
+exports[`Meal plan note: off, it is exactly as before 1`] = `
+<View
+  style={
+    {
+      "borderLeftColor": "#A78BFA",
+      "borderLeftWidth": 2,
+      "borderStyle": "solid",
+      "paddingBottom": 2,
+      "paddingLeft": 12,
+      "paddingTop": 2,
+    }
+  }
+  testID="coach-plan-sheet-note"
+>
+  <Text
+    style={
+      [
+        {
+          "fontFamily": "Geist",
+          "fontSize": 14,
+          "lineHeight": 20,
+        },
+        {
+          "color": "#C2C2CE",
+        },
+      ]
+    }
+  >
+    “Iss vor dem Training.”
+  </Text>
+</View>
+`;
+
+exports[`Past form answer: off, it is exactly as before 1`] = `
+<RCTScrollView
+  contentContainerStyle={
+    {
+      "paddingBottom": 58,
+      "paddingHorizontal": 20,
+      "paddingTop": 12,
+    }
+  }
+  testID="past-response"
+>
+  <View>
+    <Text
+      style={
+        [
+          {
+            "fontFamily": "Geist_600SemiBold",
+            "fontSize": 11,
+            "letterSpacing": 2.6,
+            "lineHeight": 14,
+            "textTransform": "uppercase",
+          },
+          {
+            "color": "#A78BFA",
+          },
+        ]
+      }
+      testID="past-response-sent"
+    >
+      Sent 22 Nov 10:14
+    </Text>
+    <Text
+      accessibilityRole="header"
+      style={
+        [
+          {
+            "fontFamily": "Geist_800ExtraBold",
+            "fontSize": 26,
+            "letterSpacing": -0.6,
+            "lineHeight": 32,
+            "marginTop": 8,
+          },
+          {
+            "color": "#F4F4F8",
+          },
+        ]
+      }
+    >
+      Wochen-Check-in
+    </Text>
+    <View
+      style={
+        {
+          "backgroundColor": "rgba(167,139,250,0.08)",
+          "borderBottomColor": "rgba(167,139,250,0.24)",
+          "borderBottomLeftRadius": 14,
+          "borderBottomRightRadius": 14,
+          "borderBottomWidth": 1,
+          "borderLeftColor": "rgba(167,139,250,0.24)",
+          "borderLeftWidth": 1,
+          "borderRightColor": "rgba(167,139,250,0.24)",
+          "borderRightWidth": 1,
+          "borderStyle": "solid",
+          "borderTopColor": "rgba(167,139,250,0.24)",
+          "borderTopLeftRadius": 14,
+          "borderTopRightRadius": 14,
+          "borderTopWidth": 1,
+          "gap": 4,
+          "marginTop": 16,
+          "paddingBottom": 14,
+          "paddingLeft": 14,
+          "paddingRight": 14,
+          "paddingTop": 14,
+        }
+      }
+      testID="past-response-reply"
+    >
+      <Text
+        style={
+          [
+            {
+              "fontFamily": "Geist_600SemiBold",
+              "fontSize": 12.5,
+            },
+            {
+              "color": "#A78BFA",
+            },
+          ]
+        }
+      >
+        Jordan replied
+      </Text>
+      <Text
+        style={
+          [
+            {
+              "fontFamily": "Geist",
+              "fontSize": 15,
+              "lineHeight": 21,
+            },
+            {
+              "color": "#F4F4F8",
+            },
+          ]
+        }
+      >
+        Weiter so.
+      </Text>
+    </View>
+    <View
+      style={
+        {
+          "marginTop": 18,
+        }
+      }
+    >
+      <View
+        style={
+          [
+            {
+              "borderBottomWidth": 1,
+              "borderStyle": "solid",
+              "gap": 6,
+              "paddingBottom": 14,
+              "paddingTop": 14,
+            },
+            {
+              "borderBottomColor": "rgba(255,255,255,0.06)",
+              "borderLeftColor": "rgba(255,255,255,0.06)",
+              "borderRightColor": "rgba(255,255,255,0.06)",
+              "borderTopColor": "rgba(255,255,255,0.06)",
+            },
+            {
+              "borderStyle": "solid",
+              "borderTopWidth": 1,
+            },
+          ]
+        }
+        testID="past-answer-0"
+      >
+        <Text
+          style={
+            [
+              {
+                "fontFamily": "Geist",
+                "fontSize": 12.5,
+                "lineHeight": 17,
+              },
+              {
+                "color": "#8A8A98",
+              },
+            ]
+          }
+        >
+          Wie war dein Schlaf?
+        </Text>
+        <Text
+          style={
+            [
+              {
+                "fontFamily": "Geist_500Medium",
+                "fontSize": 15,
+                "lineHeight": 21,
+              },
+              {
+                "color": "#F4F4F8",
+              },
+            ]
+          }
+        >
+          Gut
+        </Text>
+      </View>
+    </View>
+  </View>
+</RCTScrollView>
+`;
+
+exports[`Plan note: off, it is exactly as before 1`] = `
+<View
+  style={
+    {
+      "gap": 6,
+    }
+  }
+  testID="train-visible-briefs"
+>
+  <View
+    style={
+      {
+        "alignItems": "baseline",
+        "flexDirection": "row",
+        "gap": 8,
+        "justifyContent": "space-between",
+      }
+    }
+  >
+    <Text
+      accessibilityRole="header"
+      style={
+        [
+          {
+            "flex": 1,
+            "fontFamily": "Geist_700Bold",
+            "fontSize": 18,
+            "letterSpacing": -0.3,
+            "lineHeight": 22,
+          },
+          {
+            "color": "#F4F4F8",
+          },
+        ]
+      }
+    >
+      Notes from Jordan
+      <Text
+        style={
+          [
+            {
+              "fontFamily": "GeistMono_500Medium",
+              "fontSize": 12,
+              "letterSpacing": 0,
+            },
+            {
+              "color": "#8A8A98",
+            },
+          ]
+        }
+      >
+         1
+      </Text>
+    </Text>
+  </View>
+  <View
+    style={[]}
+  >
+    <View
+      style={
+        {
+          "alignItems": "center",
+          "borderStyle": "solid",
+          "borderTopColor": "rgba(255,255,255,0.07)",
+          "borderTopWidth": 0,
+          "flexDirection": "row",
+          "gap": 12,
+          "minHeight": 52,
+          "paddingBottom": 12,
+          "paddingTop": 12,
+        }
+      }
+    >
+      <View
+        accessibilityLabel="Gute Arbeit am Montag.. 23 Nov"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": false,
+            "expanded": false,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        collapsable={false}
+        focusable={true}
+        hitSlop={
+          {
+            "bottom": 12,
+            "top": 12,
+          }
+        }
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
+        style={
+          {
+            "alignItems": "center",
+            "flex": 1,
+            "flexDirection": "row",
+            "opacity": 1,
+          }
+        }
+        testID="train-note-b1"
+      >
+        <View
+          style={
+            {
+              "alignItems": "center",
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 12,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#1A1D29",
+                "borderBottomLeftRadius": 10,
+                "borderBottomRightRadius": 10,
+                "borderTopLeftRadius": 10,
+                "borderTopRightRadius": 10,
+                "flexShrink": 0,
+                "height": 36,
+                "justifyContent": "center",
+                "width": 36,
+              }
+            }
+          >
+            <View>
+              <View
+                d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"
+                fill="none"
+                stroke="#C2C2CE"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.75}
+              />
+              <View
+                d="M15 3v5a1 1 0 0 0 1 1h5"
+                fill="none"
+                stroke="#C2C2CE"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.75}
+              />
+            </View>
+          </View>
+          <View
+            style={
+              {
+                "flex": 1,
+                "minWidth": 0,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                }
+              }
+            >
+              <Text
+                numberOfLines={2}
+                style={
+                  {
+                    "color": "#F4F4F8",
+                    "flexShrink": 1,
+                    "fontFamily": "Geist_600SemiBold",
+                    "fontSize": 14,
+                    "lineHeight": 18,
+                  }
+                }
+                suppressHighlighting={true}
+              >
+                Gute Arbeit am Montag.
+              </Text>
+            </View>
+            <Text
+              numberOfLines={2}
+              style={
+                {
+                  "color": "#8A8A98",
+                  "fontFamily": "Geist",
+                  "fontSize": 12,
+                  "lineHeight": 17,
+                }
+              }
+              suppressHighlighting={true}
+            >
+              23 Nov
+            </Text>
+          </View>
+        </View>
+        <View>
+          <View
+            d="m9 18 6-6-6-6"
+            fill="none"
+            stroke="#8A8A98"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.75}
+          />
+        </View>
+      </View>
+    </View>
+  </View>
+</View>
+`;
+
+exports[`Programme: off, it is exactly as before 1`] = `
+<RCTScrollView
+  contentContainerStyle={
+    {
+      "paddingBottom": 120,
+      "paddingTop": 16,
+    }
+  }
+  refreshControl={
+    <RefreshControlMock
+      onRefresh={[Function]}
+      refreshing={false}
+    />
+  }
+  testID="athlete-program-scroll"
+>
+  <RCTRefreshControl />
+  <View>
+    <View
+      style={
+        {
+          "gap": 16,
+          "paddingLeft": 16,
+          "paddingRight": 16,
+        }
+      }
+    >
+      <View
+        accessibilityLabel="Active programme: Aufbau"
+        style={
+          {
+            "backgroundColor": "#1A1D29",
+            "borderBottomColor": "rgba(255,255,255,0.06)",
+            "borderBottomLeftRadius": 16,
+            "borderBottomRightRadius": 16,
+            "borderBottomWidth": 1,
+            "borderLeftColor": "$primary",
+            "borderLeftWidth": 3,
+            "borderRightColor": "rgba(255,255,255,0.06)",
+            "borderRightWidth": 1,
+            "borderStyle": "solid",
+            "borderTopColor": "rgba(255,255,255,0.06)",
+            "borderTopLeftRadius": 16,
+            "borderTopRightRadius": 16,
+            "borderTopWidth": 1,
+            "elevation": 4,
+            "paddingBottom": 16,
+            "paddingLeft": 16,
+            "paddingRight": 16,
+            "paddingTop": 16,
+            "position": "relative",
+            "shadowColor": "rgb(0,0,0)",
+            "shadowOffset": {
+              "height": 8,
+              "width": 0,
+            },
+            "shadowOpacity": 1,
+            "shadowRadius": 12,
+          }
+        }
+        testID="athlete-program-card"
+      >
+        <View
+          style={
+            {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "justifyContent": "space-between",
+              "marginBottom": 12,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "flex": 1,
+                "paddingRight": 12,
+              }
+            }
+          >
+            <Text
+              style={
+                [
+                  {
+                    "fontFamily": "Geist_600SemiBold",
+                    "fontSize": 10.5,
+                    "letterSpacing": 1.7,
+                    "marginBottom": 4,
+                    "textTransform": "uppercase",
+                  },
+                  {
+                    "color": "#8A8A98",
+                  },
+                ]
+              }
+            >
+              Active programme
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={
+                {
+                  "color": "#F4F4F8",
+                  "fontFamily": "Geist_700Bold",
+                  "fontSize": 17,
+                }
+              }
+              suppressHighlighting={true}
+            >
+              Aufbau
+            </Text>
+          </View>
+        </View>
+        <View
+          style={
+            [
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 8,
+              },
+              {
+                "marginBottom": 6,
+              },
+            ]
+          }
+        >
+          <Text
+            style={
+              [
+                {
+                  "fontFamily": "Geist Mono",
+                  "fontSize": 12,
+                },
+                {
+                  "color": "#C2C2CE",
+                },
+              ]
+            }
+          >
+            Week 2 / 8
+          </Text>
+          <Text
+            style={
+              [
+                {
+                  "fontFamily": "Geist Mono",
+                  "fontSize": 12,
+                },
+                {
+                  "color": "#8A8A98",
+                },
+              ]
+            }
+          >
+            · 6 weeks remaining
+          </Text>
+        </View>
+        <View
+          style={
+            {
+              "flexDirection": "row",
+              "gap": 3,
+            }
+          }
+          testID="athlete-program-card-bar"
+        >
+          <View
+            style={
+              {
+                "backgroundColor": "#22D3EE",
+                "borderBottomLeftRadius": 2,
+                "borderBottomRightRadius": 2,
+                "borderTopLeftRadius": 2,
+                "borderTopRightRadius": 2,
+                "flex": 1,
+                "height": 6,
+                "opacity": 0.5,
+              }
+            }
+          />
+          <View
+            style={
+              {
+                "backgroundColor": "#22D3EE",
+                "borderBottomLeftRadius": 2,
+                "borderBottomRightRadius": 2,
+                "borderTopLeftRadius": 2,
+                "borderTopRightRadius": 2,
+                "flex": 1,
+                "height": 6,
+                "opacity": 1,
+              }
+            }
+          />
+          <View
+            style={
+              {
+                "backgroundColor": "#232735",
+                "borderBottomLeftRadius": 2,
+                "borderBottomRightRadius": 2,
+                "borderTopLeftRadius": 2,
+                "borderTopRightRadius": 2,
+                "flex": 1,
+                "height": 6,
+                "opacity": 1,
+              }
+            }
+          />
+          <View
+            style={
+              {
+                "backgroundColor": "#232735",
+                "borderBottomLeftRadius": 2,
+                "borderBottomRightRadius": 2,
+                "borderTopLeftRadius": 2,
+                "borderTopRightRadius": 2,
+                "flex": 1,
+                "height": 6,
+                "opacity": 1,
+              }
+            }
+          />
+          <View
+            style={
+              {
+                "backgroundColor": "#232735",
+                "borderBottomLeftRadius": 2,
+                "borderBottomRightRadius": 2,
+                "borderTopLeftRadius": 2,
+                "borderTopRightRadius": 2,
+                "flex": 1,
+                "height": 6,
+                "opacity": 1,
+              }
+            }
+          />
+          <View
+            style={
+              {
+                "backgroundColor": "#232735",
+                "borderBottomLeftRadius": 2,
+                "borderBottomRightRadius": 2,
+                "borderTopLeftRadius": 2,
+                "borderTopRightRadius": 2,
+                "flex": 1,
+                "height": 6,
+                "opacity": 1,
+              }
+            }
+          />
+          <View
+            style={
+              {
+                "backgroundColor": "#232735",
+                "borderBottomLeftRadius": 2,
+                "borderBottomRightRadius": 2,
+                "borderTopLeftRadius": 2,
+                "borderTopRightRadius": 2,
+                "flex": 1,
+                "height": 6,
+                "opacity": 1,
+              }
+            }
+          />
+          <View
+            style={
+              {
+                "backgroundColor": "#232735",
+                "borderBottomLeftRadius": 2,
+                "borderBottomRightRadius": 2,
+                "borderTopLeftRadius": 2,
+                "borderTopRightRadius": 2,
+                "flex": 1,
+                "height": 6,
+                "opacity": 1,
+              }
+            }
+          />
+        </View>
+      </View>
+      <Text
+        style={
+          [
+            {
+              "fontFamily": "Geist",
+              "fontSize": 13.5,
+              "lineHeight": 20,
+            },
+            {
+              "color": "#C2C2CE",
+            },
+          ]
+        }
+        testID="athlete-program-description"
+      >
+        Acht Wochen, vier Tage.
+      </Text>
+      <View
+        style={[]}
+      >
+        <Text
+          style={
+            [
+              {
+                "fontFamily": "Geist_600SemiBold",
+                "fontSize": 10.5,
+                "letterSpacing": 1.7,
+                "marginBottom": 10,
+                "paddingLeft": 2,
+                "paddingRight": 2,
+                "textTransform": "uppercase",
+              },
+              {
+                "color": "#8A8A98",
+              },
+            ]
+          }
+        >
+          Workouts in this plan
+        </Text>
+        <View
+          style={
+            {
+              "backgroundColor": "#1A1D29",
+              "borderBottomColor": "rgba(255,255,255,0.06)",
+              "borderBottomLeftRadius": 16,
+              "borderBottomRightRadius": 16,
+              "borderBottomWidth": 1,
+              "borderLeftColor": "rgba(255,255,255,0.06)",
+              "borderLeftWidth": 1,
+              "borderRightColor": "rgba(255,255,255,0.06)",
+              "borderRightWidth": 1,
+              "borderStyle": "solid",
+              "borderTopColor": "rgba(255,255,255,0.06)",
+              "borderTopLeftRadius": 16,
+              "borderTopRightRadius": 16,
+              "borderTopWidth": 1,
+              "elevation": 4,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "paddingRight": 0,
+              "paddingTop": 0,
+              "position": "relative",
+              "shadowColor": "rgb(0,0,0)",
+              "shadowOffset": {
+                "height": 8,
+                "width": 0,
+              },
+              "shadowOpacity": 1,
+              "shadowRadius": 12,
+            }
+          }
+          testID="athlete-program-workouts"
+        >
+          <View
+            accessibilityLabel="Open Brusttag"
+            accessibilityRole="button"
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": undefined,
+              }
+            }
+            accessibilityValue={
+              {
+                "max": undefined,
+                "min": undefined,
+                "now": undefined,
+                "text": undefined,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            focusable={true}
+            onBlur={[Function]}
+            onClick={[Function]}
+            onFocus={[Function]}
+            onResponderGrant={[Function]}
+            onResponderMove={[Function]}
+            onResponderRelease={[Function]}
+            onResponderTerminate={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
+            style={
+              {
+                "opacity": 1,
+              }
+            }
+            testID="athlete-program-workout-w-1"
+          >
+            <View
+              style={
+                [
+                  {
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "gap": 12,
+                    "paddingBottom": 14,
+                    "paddingLeft": 16,
+                    "paddingRight": 16,
+                    "paddingTop": 14,
+                  },
+                  {
+                    "borderBottomColor": "rgba(255,255,255,0.06)",
+                    "borderLeftColor": "rgba(255,255,255,0.06)",
+                    "borderRightColor": "rgba(255,255,255,0.06)",
+                    "borderTopColor": "rgba(255,255,255,0.06)",
+                  },
+                  {
+                    "borderStyle": "solid",
+                    "borderTopWidth": 0,
+                  },
+                ]
+              }
+            >
+              <View>
+                <View
+                  d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"
+                  fill="none"
+                  stroke="#22D3EE"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                />
+                <View
+                  d="m2.5 21.5 1.4-1.4"
+                  fill="none"
+                  stroke="#22D3EE"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                />
+                <View
+                  d="m20.1 3.9 1.4-1.4"
+                  fill="none"
+                  stroke="#22D3EE"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                />
+                <View
+                  d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"
+                  fill="none"
+                  stroke="#22D3EE"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                />
+                <View
+                  d="m9.6 14.4 4.8-4.8"
+                  fill="none"
+                  stroke="#22D3EE"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                />
+              </View>
+              <View
+                style={
+                  {
+                    "flex": 1,
+                  }
+                }
+              >
+                <Text
+                  numberOfLines={1}
+                  style={
+                    {
+                      "color": "#F4F4F8",
+                      "fontFamily": "Geist_600SemiBold",
+                      "fontSize": 15,
+                    }
+                  }
+                  suppressHighlighting={true}
+                >
+                  Brusttag
+                </Text>
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "flexDirection": "row",
+                      "gap": 4,
+                      "marginTop": 2,
+                    }
+                  }
+                >
+                  <View>
+                    <View
+                      cx="12"
+                      cy="12"
+                      fill="none"
+                      r="10"
+                      stroke="#8A8A98"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                    />
+                    <View
+                      d="M12 6v6l4 2"
+                      fill="none"
+                      stroke="#8A8A98"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                    />
+                  </View>
+                  <Text
+                    style={
+                      [
+                        {
+                          "fontFamily": "Geist",
+                          "fontSize": 11.5,
+                        },
+                        {
+                          "color": "#8A8A98",
+                        },
+                      ]
+                    }
+                  >
+                    45 min
+                  </Text>
+                </View>
+              </View>
+              <View>
+                <View
+                  d="m9 18 6-6-6-6"
+                  fill="none"
+                  stroke="#8A8A98"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                />
+              </View>
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+  </View>
+</RCTScrollView>
+`;
+
+exports[`Workout: off, it is exactly as before 1`] = `
+<View
+  colors={
+    [
+      "rgba(34,211,238,0.16)",
+      "#1A1D29",
+    ]
+  }
+  end={
+    {
+      "x": 1,
+      "y": 1,
+    }
+  }
+  start={
+    {
+      "x": 0,
+      "y": 0,
+    }
+  }
+  style={
+    {
+      "borderColor": "#22D3EE44",
+      "borderRadius": 16,
+      "borderWidth": 1,
+      "padding": 16,
+    }
+  }
+  testID="workout-detail-hero"
+>
+  <View
+    style={
+      {
+        "alignItems": "center",
+        "flexDirection": "row",
+        "gap": 13,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "alignItems": "center",
+          "backgroundColor": "#22D3EE",
+          "borderRadius": 14,
+          "elevation": 10,
+          "height": 48,
+          "justifyContent": "center",
+          "shadowColor": "#22D3EE",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0,
+          },
+          "shadowOpacity": 0.25,
+          "shadowRadius": 24,
+          "width": 48,
+        }
+      }
+    >
+      <View />
+    </View>
+    <View
+      style={
+        {
+          "flex": 1,
+          "minWidth": 0,
+        }
+      }
+    >
+      <Text
+        style={
+          {
+            "color": "#22D3EE",
+            "fontSize": 10,
+            "fontWeight": "700",
+            "letterSpacing": 0.8,
+            "marginBottom": 3,
+          }
+        }
+        testID="workout-detail-eyebrow"
+      >
+        WORKOUT
+      </Text>
+      <Text
+        style={
+          {
+            "color": "#F4F4F8",
+            "fontSize": 24,
+            "fontWeight": "600",
+            "lineHeight": 32,
+          }
+        }
+      >
+        Brusttag
+      </Text>
+    </View>
+  </View>
+  <Text
+    style={
+      {
+        "color": "#C2C2CE",
+        "fontSize": 12.5,
+        "fontWeight": "400",
+        "lineHeight": 19,
+        "marginTop": 12,
+      }
+    }
+  >
+    Schwere Brusteinheit
+  </Text>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "marginTop": 14,
+      }
+    }
+  >
+    <View
+      style={
+        [
+          {
+            "alignItems": "center",
+            "flex": 1,
+          },
+          {
+            "alignItems": "flex-start",
+            "paddingLeft": 2,
+          },
+        ]
+      }
+    >
+      <View
+        style={
+          {
+            "alignItems": "flex-end",
+            "flexDirection": "row",
+            "gap": 3,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#F4F4F8",
+              "fontSize": 21,
+              "fontWeight": "700",
+            }
+          }
+        >
+          45
+        </Text>
+        <Text
+          style={
+            {
+              "color": "#8A8A98",
+              "fontSize": 11,
+              "marginBottom": 2,
+            }
+          }
+        >
+          min
+        </Text>
+      </View>
+      <Text
+        style={
+          {
+            "color": "#8A8A98",
+            "fontSize": 8.5,
+            "fontWeight": "700",
+            "letterSpacing": 0.6,
+            "marginTop": 3,
+          }
+        }
+      >
+        DURATION
+      </Text>
+    </View>
+    <View
+      style={
+        {
+          "backgroundColor": "#232735",
+          "marginVertical": 2,
+          "width": 1,
+        }
+      }
+    />
+    <View
+      style={
+        [
+          {
+            "alignItems": "center",
+            "flex": 1,
+          },
+          false,
+        ]
+      }
+    >
+      <View
+        style={
+          {
+            "alignItems": "flex-end",
+            "flexDirection": "row",
+            "gap": 3,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#F4F4F8",
+              "fontSize": 21,
+              "fontWeight": "700",
+            }
+          }
+        >
+          0
+        </Text>
+      </View>
+      <Text
+        style={
+          {
+            "color": "#8A8A98",
+            "fontSize": 8.5,
+            "fontWeight": "700",
+            "letterSpacing": 0.6,
+            "marginTop": 3,
+          }
+        }
+      >
+        EXERCISES
+      </Text>
+    </View>
+    <View
+      style={
+        {
+          "backgroundColor": "#232735",
+          "marginVertical": 2,
+          "width": 1,
+        }
+      }
+    />
+    <View
+      style={
+        [
+          {
+            "alignItems": "center",
+            "flex": 1,
+          },
+          false,
+        ]
+      }
+    >
+      <View
+        style={
+          {
+            "alignItems": "flex-end",
+            "flexDirection": "row",
+            "gap": 3,
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "color": "#F4F4F8",
+              "fontSize": 21,
+              "fontWeight": "700",
+            }
+          }
+        >
+          0
+        </Text>
+      </View>
+      <Text
+        style={
+          {
+            "color": "#8A8A98",
+            "fontSize": 8.5,
+            "fontWeight": "700",
+            "letterSpacing": 0.6,
+            "marginTop": 3,
+          }
+        }
+      >
+        TOTAL SETS
+      </Text>
+    </View>
+  </View>
+</View>
+`;

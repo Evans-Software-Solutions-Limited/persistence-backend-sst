@@ -3,7 +3,7 @@ import {
   and,
   eq,
   exists,
-  gt,
+  gte,
   inArray,
   isNull,
   ne,
@@ -54,8 +54,16 @@ export interface CoachText extends ContentRef {
   texts: (string | null | undefined)[];
 }
 
-/** A failed text is tried again after this long, if someone still reads it. */
-export const RETRY_UNUSABLE_AFTER_MS = 24 * 60 * 60 * 1000;
+/**
+ * A failed text is tried once more after this long, if someone still reads it.
+ * If that fails too it is stored as `not_needed`, so no text costs more than
+ * two calls (`translateContent.ts`).
+ *
+ * Shorter than a day on purpose. The app comes back 24 hours after its read
+ * (`translationsDueAt`), but this wait starts when the worker saves, a little
+ * later. At 24 hours that visit would always be just too early.
+ */
+export const RETRY_UNUSABLE_AFTER_MS = 20 * 60 * 60 * 1000;
 /** Parent rows queued by one read. A later read queues the rest. */
 export const MAX_QUEUED_PER_READ = 50;
 
@@ -105,11 +113,30 @@ export async function translatedCoaches(
   return coaches.size > 0 ? { language, coaches } : null;
 }
 
+/**
+ * `{ translatedInto }` for a list an app keeps and refreshes with `?since=`:
+ * when it changes, what the app saved may be missing translations, or hold
+ * ones no longer offered, so it reads everything again. `{}` while off.
+ */
+export async function translatedInto(
+  readerId: string,
+): Promise<{ translatedInto?: Language }> {
+  if (!translationOn() || !languagesOffered()) return {};
+  return { translatedInto: (await recipientLanguages([readerId]))(readerId) };
+}
+
 export class Translations {
   private readonly found: Map<string, ShownTranslation>;
 
-  constructor(found: Map<string, ShownTranslation> = new Map()) {
+  /** Some of it should be translated and isn't yet, whatever the reason. */
+  readonly pending: boolean;
+
+  constructor(
+    found: Map<string, ShownTranslation> = new Map(),
+    pending = false,
+  ) {
     this.found = found;
+    this.pending = pending;
   }
 
   static key = (id: string, hash: string) => `${id}|${hash}`;
@@ -159,10 +186,12 @@ export async function translationsFor(
         ),
       );
     const known = new Set<string>();
+    const failedOnce = new Set<string>();
     const found = new Map<string, ShownTranslation>();
     for (const row of rows) {
       const key = Translations.key(row.entityId, row.sourceHash);
       if (settled(row)) known.add(key);
+      if (row.status === "unusable") failedOnce.add(key);
       if (row.text !== null) {
         found.set(key, {
           id: row.id,
@@ -190,19 +219,25 @@ export async function translationsFor(
         })
         .catch(() => console.warn("[content-translation] not queued"));
     }
-    return new Translations(found);
+    // One waiting for its second try is still to come: the app must come back.
+    const waiting = theirs.some(({ id, texts }) =>
+      texts.some(
+        (t) => t && failedOnce.has(Translations.key(id, sourceHash(t))),
+      ),
+    );
+    return new Translations(found, missing.size > 0 || waiting);
   } catch (err) {
     // The originals must still be shown. No message: a query error can quote.
     console.error(
       `[content-translation] lookup failed: ${err instanceof Error ? err.name : "unknown error"}`,
     );
-    return new Translations();
+    return new Translations(new Map(), true);
   }
 }
 
 /**
- * For `?since=` reads: also send a row whose translation was made after
- * `since`, or an offline app would keep only the original. Undefined (no
+ * For `?since=` reads: also send a row whose translation was made at or
+ * after `since`, or an offline app would keep only the original. Undefined (no
  * change to the query) while translation is off.
  */
 export function translatedSince(
@@ -218,7 +253,7 @@ export function translatedSince(
         and(
           or(...ids.map((id) => eq(contentTranslations.entityId, id))),
           eq(contentTranslations.status, "translated"),
-          gt(contentTranslations.createdAt, since),
+          gte(contentTranslations.createdAt, since),
         ),
       ),
   );

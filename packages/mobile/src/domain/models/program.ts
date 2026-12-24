@@ -11,6 +11,8 @@
  *   specs/19-programs/{requirements,design,tasks}.md
  */
 
+import type { CoachTranslations } from "./coachText";
+
 /** A workout slotted into a programme's cycle (duplicates allowed). */
 export type ProgramWorkoutEntry = {
   id: string;
@@ -105,7 +107,7 @@ export type AthleteProgramDetail = {
   /** 1-based calendar week the athlete is currently in. */
   week: number;
   workouts: ProgramWorkoutEntry[];
-};
+} & CoachTranslations<"name" | "description">;
 
 /**
  * Raw DB row returned by `POST /trainers/me/programs/:id/assign`

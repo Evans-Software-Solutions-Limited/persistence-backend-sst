@@ -22,6 +22,7 @@ import { MealOptionsSheetContainer } from "../../src/ui/containers/MealOptionsSh
 import { QuickLogSheetContainer } from "../../src/ui/containers/QuickLogSheetContainer";
 import { FoodViewSheetContainer } from "../../src/ui/containers/FoodViewSheetContainer";
 import { PlanSheetsContainer } from "../../src/ui/containers/PlanSheetsContainer";
+import { CoachTranslationSheetContainer } from "../../src/ui/containers/CoachTranslationSheetContainer";
 import { DiscardWorkoutConfirmationContainer } from "../../src/ui/containers/DiscardWorkoutConfirmationContainer";
 import { ExerciseFiltersProvider } from "../../src/ui/hooks/useExerciseFilters";
 import { useAutoRetryOnUpgrade } from "../../src/ui/hooks/useAutoRetryOnUpgrade";
@@ -548,6 +549,9 @@ export default function AppLayout() {
       */}
       <AddRecipeMenuContainer />
       <DiscardWorkoutConfirmationContainer />
+      {/* PER-246: options for a coach's translated text. Last, so it opens
+          over the sheet showing a coach's meal plan. */}
+      <CoachTranslationSheetContainer />
     </ExerciseFiltersProvider>
   );
 }

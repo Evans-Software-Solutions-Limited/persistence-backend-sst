@@ -4,6 +4,7 @@ import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { ProgrammeCard } from "@/ui/components/composite";
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconChevronR, IconClock, IconDumbbell } from "@/ui/components/icons";
 import type { AthleteProgramDetail } from "@/domain/models/program";
@@ -41,6 +42,11 @@ export function AthleteProgramPresenter({
   onBack,
   onOpenWorkout,
 }: AthleteProgramPresenterProps) {
+  const read = useCoachText();
+  const description = read({
+    original: program?.description ?? "",
+    translation: program?.translations?.description,
+  });
   const t = useT();
   if (isLoading && program === null) {
     return (
@@ -101,15 +107,17 @@ export function AthleteProgramPresenter({
           ) : null}
 
           {program?.description ? (
-            <Text
-              fontFamily="$body"
-              fontSize={13.5}
-              lineHeight={20}
-              color="$text2"
-              testID="athlete-program-description"
-            >
-              {program.description}
-            </Text>
+            <CoachText shown={description} coachName={null}>
+              <Text
+                fontFamily="$body"
+                fontSize={13.5}
+                lineHeight={20}
+                color="$text2"
+                testID="athlete-program-description"
+              >
+                {description.texts[0]}
+              </Text>
+            </CoachText>
           ) : null}
 
           <View>

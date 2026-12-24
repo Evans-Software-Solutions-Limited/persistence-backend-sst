@@ -1,3 +1,4 @@
+import type { CoachTranslations } from "./coachText";
 import { MEAL_PLAN_LIMITS } from "@persistence/form-limits";
 /**
  * List meal plans (PER-133, Design D, canvas N2 / N5 / N23).
@@ -76,7 +77,7 @@ export type PlanMeal = {
   sortOrder: number;
   totals: PlanMacros;
   items: PlanItem[];
-};
+} & CoachTranslations<"name">;
 
 export type NutritionPlan = {
   /** Server uuid, or `local-…` for a plan created offline. */
@@ -92,7 +93,7 @@ export type NutritionPlan = {
   updatedAt: string;
   totals: PlanMacros;
   meals: PlanMeal[];
-};
+} & CoachTranslations<"name" | "notes">;
 
 export type PlanAssignmentStatus = "sent" | "added" | "dismissed" | "removed";
 
@@ -117,7 +118,7 @@ export type PlanFromCoach = {
    * opened" until then). Absent from an older server, which can't take it.
    */
   openedAt?: string | null;
-};
+} & CoachTranslations<"note">;
 
 /** `GET /nutrition/meal-plans?since=` → `data`. */
 export type NutritionPlansResponse = {
@@ -130,6 +131,13 @@ export type NutritionPlansResponse = {
    * Always in full, even on a `?since=` read. Absent from older servers.
    */
   clientCounts?: Record<string, number>;
+  /**
+   * PER-246: the language coaches' text was translated into for this read.
+   * Absent while translation is off.
+   */
+  translatedInto?: string;
+  /** PER-246: some of `fromCoaches` should be translated and isn't yet. */
+  translationsPending?: boolean;
 };
 
 /** The phone's copy of the person's plans (one row per user). */
@@ -138,6 +146,13 @@ export type NutritionPlansCache = {
   fromCoaches: PlanFromCoach[];
   /** The last full or delta read's `asOf`; null until read once. */
   asOf: string | null;
+  /** The last read's `translatedInto`. */
+  translatedInto?: string;
+  /**
+   * When to read in full again for a translation that hasn't come (this
+   * phone's clock, ms). A changes-only read never asks for it again.
+   */
+  translationsDueAt?: number;
   /**
    * Plans whose queued edit lost a revision race (409): the server's copy
    * was kept. The Plan screen says so once, then forgets.

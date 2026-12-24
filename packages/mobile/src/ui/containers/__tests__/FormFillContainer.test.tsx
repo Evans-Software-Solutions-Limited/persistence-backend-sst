@@ -18,6 +18,7 @@ import type {
 import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { translatedQuestion } from "@/ui/components/translation/__tests__/coachTextScreens";
 import { renderWithTheme, settleDelay } from "../../../../__tests__/test-utils";
 import {
   CHECK_ANSWERS,
@@ -228,6 +229,42 @@ describe("FormFillContainer (C4f)", () => {
     expect(JSON.parse(call![1].body)).toEqual({
       answers: { energy: 4, weight: 82 },
     });
+    await settleDelay(SAVE_DELAY_MS);
+  });
+
+  it("a translated question: read in the client's language, answered with the coach's own option (PER-246)", async () => {
+    jest.useFakeTimers();
+    const translated = request("req-1", {
+      version: { id: "v", version: 1, questions: [translatedQuestion] },
+    });
+    // Offline, from the phone: saved translations still show.
+    const utils = setup({ requests: [translated], online: false });
+    await act(async () => {});
+    expect(utils.getByText("How did you sleep?")).toBeTruthy();
+    expect(utils.getByText("Think of the whole week.")).toBeTruthy();
+    expect(utils.queryByText("Gut")).toBeNull();
+    // An option with no translation shows as written.
+    expect(utils.getByText("Schlecht")).toBeTruthy();
+    fireEvent.press(utils.getByText("Well"));
+    await act(async () => {});
+    expect(
+      utils.getByTestId("form-fill-answer-0-choice-0").props.accessibilityState,
+    ).toMatchObject({ selected: true });
+
+    fireEvent.press(utils.getByText("Show original"));
+    expect(utils.getByText("Wie war dein Schlaf?")).toBeTruthy();
+    expect(utils.getByText("Gut")).toBeTruthy();
+    expect(
+      utils.getByTestId("form-fill-answer-0-choice-0").props.accessibilityState,
+    ).toMatchObject({ selected: true });
+
+    fireEvent.press(utils.getByTestId("form-fill-send"));
+    await act(async () => {});
+    await waitFor(() => expect(utils.local()?.sentAt).not.toBeNull());
+    const call = fetchMock.mock.calls.find((c) =>
+      String(c[0]).includes("/users/me/form-requests/req-1/response"),
+    );
+    expect(JSON.parse(call![1].body)).toEqual({ answers: { mood: "Gut" } });
     await settleDelay(SAVE_DELAY_MS);
   });
 

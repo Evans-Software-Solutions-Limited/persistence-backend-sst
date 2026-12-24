@@ -261,6 +261,7 @@ export function PlanSheetsContainer() {
           coachInitials={initials(coach.coach.name)}
           planName={coach.plan.name}
           note={coach.note}
+          noteTranslation={coach.translations?.note}
           comparison={compareWithTarget(coach.plan.totals, target)}
           planned={coach.plan.totals}
           macros={macrosVsTarget(coach.plan.totals, target)}
