@@ -155,7 +155,9 @@ export async function translateContent(
     const have = new Set(stored.filter(settled).map((r) => r.sourceHash));
     const todo = [
       ...new Set(
-        originals.texts.filter((t): t is string => !!t && wanted.sends(t)),
+        originals.texts.filter(
+          (t): t is string => !!t && wanted.sends(t, authorId),
+        ),
       ),
     ].filter((t) => !have.has(sourceHash(t)));
 

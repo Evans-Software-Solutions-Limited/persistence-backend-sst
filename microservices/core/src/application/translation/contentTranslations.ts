@@ -81,8 +81,8 @@ export const settled = (row: { status: string; createdAt: Date }): boolean =>
 interface Wanted {
   language: Language;
   authors: Set<string>;
-  /** Whether a text of theirs has anything to translate. */
-  sends: (text: string) => boolean;
+  /** Whether a text by this author has anything to translate. */
+  sends: (text: string, authorId: string) => boolean;
 }
 
 /**
@@ -126,16 +126,24 @@ export async function translatedAuthors(
     rows.map((r) => r.id).filter((id) => languageOf(id) !== language),
   );
   if (authors.size === 0) return null;
-  if (readerIs === "client") return { language, authors, sends: hasWords };
+  if (readerIs === "client") {
+    return { language, authors, sends: (text) => hasWords(text) };
+  }
   const people = await getDb()
-    .select({ name: profiles.fullName })
+    .select({ id: profiles.id, name: profiles.fullName })
     .from(profiles)
     .where(inArray(profiles.id, [readerId, ...authors]));
-  const names = people.flatMap((p) => (p.name ? [p.name] : []));
+  // This author's name and the coach's only: "Gut" is a name for Lena Gut, and
+  // a word for everyone else.
+  const names = (authorId: string) =>
+    people.flatMap((p) =>
+      p.name && (p.id === authorId || p.id === readerId) ? [p.name] : [],
+    );
   return {
     language,
     authors,
-    sends: (text) => hasWords(text) && !isBareAnswer(text, names),
+    sends: (text, authorId) =>
+      hasWords(text) && !isBareAnswer(text, names(authorId)),
   };
 }
 
@@ -243,12 +251,12 @@ async function lookUp(
       }
     }
     const missing = new Map<string, ContentRef>();
-    for (const { entity, id, texts } of theirs) {
+    for (const { entity, id, authorId, texts } of theirs) {
       if (
         texts.some(
           (t) =>
             t &&
-            wanted.sends(t) &&
+            wanted.sends(t, authorId!) &&
             !known.has(Translations.key(id, sourceHash(t))),
         )
       ) {

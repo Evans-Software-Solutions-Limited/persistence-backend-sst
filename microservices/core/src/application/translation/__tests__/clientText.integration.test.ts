@@ -399,6 +399,36 @@ describe("what a coach reads", () => {
     expect(asked.toSorted()).toEqual(["3. März wieder gesund", "Knie"]);
   });
 
+  it("goes by the writer's own name, not another client's on the same page", async () => {
+    // Ella is Cora's client too, and both leave the note "Gut".
+    await db
+      .update(schema.ptClientRelationships)
+      .set({ trainerId: cora })
+      .where(eq(schema.ptClientRelationships.id, rel.ella));
+    await db
+      .update(schema.coachEvents)
+      .set({ trainerId: cora })
+      .where(eq(schema.coachEvents.id, event.ella));
+    await db
+      .update(schema.profiles)
+      .set({ fullName: "Ella Gut" })
+      .where(eq(schema.profiles.id, ella));
+    await db.update(schema.workoutSessions).set({ userNotes: "Gut" });
+    for (const who of ["emma", "ella"] as const) {
+      await db
+        .update(schema.coachEvents)
+        .set({ payload: { sessionId: session[who], note: "Gut" } })
+        .where(eq(schema.coachEvents.id, event[who]));
+    }
+    const { data } = (await read(FEED, cora)).body;
+    const seen = Object.fromEntries(
+      data.map((e: Json) => [e.id, e.translations?.note?.text]),
+    );
+    expect(seen).toEqual({ [event.emma]: "EN(Gut)", [event.ella]: undefined });
+    expect(asked).toEqual(["Gut"]);
+    expect(jobs).toEqual([]);
+  });
+
   it("keeps the translations on the answer a review sends back", async () => {
     await read(answersPath(emma), cora);
     const { body } = await call(
