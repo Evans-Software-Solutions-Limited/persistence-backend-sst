@@ -33,7 +33,8 @@ import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 import { displayLocale } from "@/shared/utils/locale";
-import { planName } from "@/ui/components/subscription/planText";
+import { planLines, planName } from "@/ui/components/subscription/planText";
+import { fitWord } from "@/shared/utils/fitWord";
 
 type Role = "user" | "trainer";
 export type SubscriptionRailScreen = "persona" | "plans" | "manage";
@@ -454,10 +455,11 @@ function PaidCta({
  * nothing on its own, so it is left out unless it is all the plan lists.
  */
 export function compactFeatureLine(tier: CatalogTier): string {
-  const own = tier.features.filter(
-    (feature) => !feature.startsWith("Everything in"),
+  const { features } = planLines(tier);
+  const own = features.filter(
+    (_, i) => !tier.features[i]?.startsWith("Everything in"),
   );
-  return (own.length > 0 ? own : tier.features).join(" · ");
+  return (own.length > 0 ? own : features).join(" · ");
 }
 
 /**
@@ -518,6 +520,7 @@ function TierCard({
   const saving = annualSaving(pricing);
   const equivalent = monthlyEquivalent(pricing);
   const annual = cadence === "annual" && pricing.annual !== null;
+  const lines = planLines(tier);
 
   return (
     <View
@@ -571,7 +574,7 @@ function TierCard({
           <Text style={styles.tierName}>
             {planName(tier.id as SubscriptionTierName)}
           </Text>
-          <Text style={styles.tierTagline}>{tier.tagline}</Text>
+          <Text style={styles.tierTagline}>{lines.tagline}</Text>
         </View>
         <View style={styles.tierPriceWrap}>
           <Price tier={tier} pricing={pricing} cadence={cadence} compact />
@@ -629,7 +632,7 @@ function TierCard({
         <>
           <SuiteLine included={tier.suite} />
           <View style={styles.features}>
-            {tier.features.map((feature) => (
+            {lines.features.map((feature) => (
               <View key={feature} style={styles.featureRow}>
                 <Ionicons
                   name="checkmark"
@@ -1038,7 +1041,10 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
                 size={19}
                 color={color.$text3}
               />
-              <Text style={styles.manageRowLabel}>
+              <Text
+                style={styles.manageRowLabel}
+                {...fitWord(t("account:plan.manage.fixedTerm"))}
+              >
                 {t("account:plan.manage.fixedTerm")}
               </Text>
               <Text style={styles.manageRowDetail}>

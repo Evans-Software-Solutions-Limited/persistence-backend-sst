@@ -273,7 +273,7 @@ describe("coach client services in German", () => {
     expect(NOTE_FILTERS.map((f) => f.label)).toEqual([
       "Alle",
       "Privat",
-      "Kurznachrichten",
+      "Briefings",
     ]);
     expect(NOTE_PILL.session).toBe("Einheit");
     expect(

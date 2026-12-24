@@ -4,6 +4,7 @@ import type { TabBarIcon, TabBarMode } from "@/ui/components/foundation/TabBar";
 import { IconChevronR, IconSwap } from "@/ui/components/icons";
 import { color } from "@/ui/theme";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 export type QuickActionRow = {
   id: string;
@@ -300,6 +301,7 @@ export function QuickActionsPanelPresenter({
             letterSpacing={-0.5}
             color="$text"
             accessibilityRole="header"
+            {...fitWord(t("train:quickActions.panel"))}
           >
             {t("train:quickActions.panel")}
           </Text>

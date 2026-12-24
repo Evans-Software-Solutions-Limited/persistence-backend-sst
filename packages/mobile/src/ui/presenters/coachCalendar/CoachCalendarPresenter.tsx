@@ -16,6 +16,7 @@ import {
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { AgendaPillView, type PillKind } from "./calendarKit";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <CoachCalendarPresenter> — the coach's calendar on iPhone: canvas C4b, a
@@ -299,6 +300,7 @@ function FormsRow(p: {
             fontSize={13}
             color="$text3"
             paddingTop={1}
+            {...fitWord(t("coach:calendar.due"))}
           >
             {t("coach:calendar.due")}
           </Text>

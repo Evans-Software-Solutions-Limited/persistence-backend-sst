@@ -5,6 +5,7 @@ import type { SubscriptionTier } from "@/domain/models/subscription";
 import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { plainNumber } from "@/shared/utils/locale";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * Dual-column trainer-tier card (Standard / Pro). Ported 1:1 from
@@ -220,7 +221,14 @@ export function TrainerSubscriptionCard({
                   )}
                 </View>
                 <View style={styles.subscribeButton}>
-                  <Text style={styles.subscribeButtonText}>
+                  <Text
+                    style={styles.subscribeButtonText}
+                    {...fitWord(
+                      standardYearlyUnavailable
+                        ? t("coach:plan.noYearly")
+                        : t("coach:plan.subscribe"),
+                    )}
+                  >
                     {standardYearlyUnavailable
                       ? t("coach:plan.noYearly")
                       : t("coach:plan.subscribe")}
@@ -284,7 +292,14 @@ export function TrainerSubscriptionCard({
                   )}
                 </View>
                 <View style={styles.subscribeButton}>
-                  <Text style={styles.subscribeButtonText}>
+                  <Text
+                    style={styles.subscribeButtonText}
+                    {...fitWord(
+                      proYearlyUnavailable
+                        ? t("coach:plan.noYearly")
+                        : t("coach:plan.subscribe"),
+                    )}
+                  >
                     {proYearlyUnavailable
                       ? t("coach:plan.noYearly")
                       : t("coach:plan.subscribe")}

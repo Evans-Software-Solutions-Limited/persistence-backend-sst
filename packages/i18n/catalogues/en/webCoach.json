@@ -315,6 +315,7 @@
     "endFailed": "We couldn't end coaching. Try again.",
     "tabOverview": "Overview",
     "tabPhotos": "Photos",
+    "tabMessages": "Messages",
     "tabSettings": "Settings",
     "tabNew_one": "{{tab}}, {{count}} new",
     "tabNew_other": "{{tab}}, {{count}} new",

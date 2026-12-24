@@ -14,6 +14,7 @@ import { LoadoutScaffold } from "./LoadoutScaffold";
 import { color, radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * <LoadoutReviewStep> — the adapted plan, with a reason on every row (T-2.6,
@@ -145,7 +146,11 @@ export function LoadoutReviewStep({
       footer={
         <>
           <TouchableOpacity
-            style={[styles.footerSecondary, isSaving && styles.ctaBusy]}
+            style={[
+              styles.footerSecondary,
+              buttonHeight(50),
+              isSaving && styles.ctaBusy,
+            ]}
             onPress={onSave}
             disabled={isSaving}
             testID="loadout-review-save"
@@ -159,7 +164,11 @@ export function LoadoutReviewStep({
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.footerPrimary, isSaving && styles.ctaBusy]}
+            style={[
+              styles.footerPrimary,
+              buttonHeight(50),
+              isSaving && styles.ctaBusy,
+            ]}
             onPress={onSaveAndStart}
             disabled={isSaving}
             testID="loadout-review-save-start"

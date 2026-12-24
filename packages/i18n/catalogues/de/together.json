@@ -3,7 +3,7 @@
     "inbox": {
       "unreadSuffix": ", {{number}} ungelesen",
       "endedSuffix": ", Coaching beendet",
-      "ended": "Coaching beendet · {{preview}}",
+      "ended": "Beendet · {{preview}}",
       "search": "Nachrichten durchsuchen",
       "all": "Alle",
       "unread": "Ungelesen",
@@ -114,8 +114,8 @@
       "about": "{{name}} bewertet die eigene Belastung. Die Sätze gehen dann zum Prüfen und Speichern an {{name}}. Im Verlauf landet erst etwas, wenn das bestätigt ist.",
       "ready": "Ich bin {{name}}: Workout bewerten",
       "skip": "Bewertung von {{name}} überspringen",
-      "canChange": "{{name}} kann das vor dem Speichern noch ändern",
-      "partnerNote": "Bewertet als Nächstes auf diesem Handy",
+      "canChange": "{{name}} kann das noch ändern",
+      "partnerNote": "Bewertet als Nächstes hier",
       "groupNote": "Gib danach das Handy weiter, damit alle ihre eigene Belastung bewerten.",
       "nextRating": "Weiter: Bewertung von {{name}}",
       "title": "Bewertung von {{name}}",
@@ -278,7 +278,7 @@
     "addDetailYours": "Zeig deinen QR-Code oder scanne einen",
     "nameOnly": "Nur Name und Foto",
     "sent": "Einladung gesendet",
-    "wants": "Möchte Trainingspartner werden",
+    "wants": "Möchte mit dir trainieren",
     "inviteName": "{{name}} als Trainingspartner einladen",
     "invite": "Einladen",
     "back": "Zurück",
@@ -428,7 +428,7 @@
     "days": "noch {{number}} T.",
     "daysHours": "noch {{days}} T. {{hours}} Std."
   },
-  "partner": "Trainingspartner",
+  "partner": "Partner",
   "names": {
     "and": "{{names}} und {{last}}"
   },
@@ -571,17 +571,17 @@
     "action": "Beitreten",
     "ask": "Beitritt anfragen",
     "verified": "Bestätigter Partner · In der Nähe",
-    "letsYouIn": "In der Nähe · {{name}} lässt dich herein",
-    "hostLetsYouIn": "In der Nähe · der Host lässt dich herein",
+    "letsYouIn": "In der Nähe · {{name}} lässt dich rein",
+    "hostLetsYouIn": "In der Nähe · der Host lässt dich rein",
     "release": "Loslassen, um neu zu suchen",
     "enter": "Gib den geteilten Code ein oder scanne den QR-Code.",
     "code": "Session-Code",
     "scan": "QR-Code scannen",
-    "list": "Sessions, denen du beitreten kannst",
+    "list": "Offene Sessions",
     "searching": "Suche läuft",
     "searchingFor": "Suche in der Nähe · {{time}}",
     "again": "Erneut suchen",
-    "pull": "Zum Aktualisieren nach unten ziehen",
+    "pull": "Zum Laden ziehen",
     "stops": "Stoppt nach 30 Sekunden von selbst.",
     "none": "Gerade trainiert keiner deiner Partner",
     "noneBody": "Hier erscheinen Sessions deiner Trainingspartner, während sie trainieren. Zieh nach unten, um zu aktualisieren, oder nimm den Code vom Host.",
@@ -640,7 +640,7 @@
     "waiting_other": "{{count}} Personen warten darauf, dass du sie hereinlässt"
   },
   "consent": {
-    "title": "Diesem Workout beitreten",
+    "title": "Workout beitreten",
     "plan": "Der Plan",
     "ifYouJoin": "Wenn du beitrittst",
     "seen": "Die anderen sehen deinen Namen, dein Foto und die Sätze, die du hier einträgst",
@@ -656,12 +656,12 @@
   "continue": "Weiter",
   "radio": {
     "join": "WLAN ist aus. Schalte es in den Einstellungen ein. Du musst keinem Netzwerk beitreten.",
-    "settings": "Einstellungen öffnen",
+    "settings": "Einstellungen",
     "host": "WLAN ist aus. Schalte es ein, um in der Nähe zu hosten. Du musst keinem Netzwerk beitreten."
   },
   "request": {
-    "wants": "{{name}} möchte beitreten",
-    "notPartner": "Kein Trainingspartner",
+    "wants": "{{name}} fragt an",
+    "notPartner": "Kein Partner",
     "no": "Nein",
     "letIn": "Hereinlassen"
   },
@@ -686,7 +686,7 @@
   "leave": {
     "endTitle": "Live-Session beenden?",
     "endBody": "Alle behalten ihr eigenes Workout und machen allein weiter. Niemand Neues kann beitreten.",
-    "keep": "Weiterlaufen lassen",
+    "keep": "Offen lassen",
     "stay": "Bleiben",
     "end": "Session beenden",
     "action": "Verlassen",
@@ -728,11 +728,11 @@
   },
   "status": {
     "active": "Gemeinsames Training",
-    "reconnecting": "Neu verbinden · deine Sätze bleiben auf diesem Gerät",
+    "reconnecting": "Verbinde neu · Sätze bleiben hier",
     "ended": "Teilen beendet · mach mit deinem Workout weiter",
     "paused": "Teilen pausiert · deine Sätze bleiben auf diesem Gerät",
-    "inSync": "Synchron · {{number}} im Training",
-    "waiting": "Warten auf andere · {{number}} von 4"
+    "inSync": "Live · {{number}}",
+    "waiting": "Warten · {{number}} von 4"
   },
   "myWorkout": "Mein Workout",
   "lobby": {
@@ -896,7 +896,7 @@
     "keep": "Weiter trainieren",
     "bodyNearby": "Die Person behält ihr eigenes Workout. Sie bekommt keine Aktualisierungen der Session mehr."
   },
-  "end": "Beenden",
+  "end": "Ende",
   "open": "Öffnen",
   "yourPartner": "deinem Partner",
   "titleCaps": "GEMEINSAM TRAINIEREN",

@@ -13,6 +13,7 @@ import type { Question } from "@/domain/models/coachForms";
 import { QUESTION_TYPE_LABELS } from "@/domain/services/coachForms.service";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { useT } from "@/ui/hooks/useT";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * PER-125 shared pieces for the iPhone add-client boards (C11f–s, C11i).
@@ -222,7 +223,7 @@ export function GhostButton(p: {
       style={p.full ? { flex: 1 } : undefined}
     >
       <View
-        height={p.height ?? 40}
+        {...buttonHeight(p.height ?? 40)}
         paddingHorizontal={12}
         borderRadius={14}
         borderWidth={1}

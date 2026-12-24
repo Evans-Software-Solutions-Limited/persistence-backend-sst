@@ -33,6 +33,7 @@ import type { WeightUnit } from "@/shared/utils";
 import { formatDurationInput } from "@/shared/utils/activityUnits";
 import { useT } from "@/ui/hooks/useT";
 import type { Translate } from "@persistence/i18n";
+import { fitWord } from "@/shared/utils/fitWord";
 
 export type SessionExerciseCardProps = {
   exercise: SessionExercise;
@@ -259,7 +260,10 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
       </View>
 
       <View style={styles.columnHeaders}>
-        <Text style={[styles.columnHeader, styles.columnHeaderSet]}>
+        <Text
+          style={[styles.columnHeader, styles.columnHeaderSet]}
+          {...fitWord(t("train:session.card.columnSet"))}
+        >
           {t("train:session.card.columnSet")}
         </Text>
         <Text style={[styles.columnHeader, styles.columnHeaderPrevious]}>

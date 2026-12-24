@@ -13,6 +13,7 @@ import { BottomSheet } from "@/ui/components/foundation";
 import { color, radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * <EquipmentScanSheetPresenter> — photo → confirmed equipment draft (T-3.4,
@@ -208,7 +209,7 @@ function CaptureStage({
 
       {!hasCameraPermission ? (
         <TouchableOpacity
-          style={styles.primaryCta}
+          style={[styles.primaryCta, buttonHeight(50)]}
           onPress={onRequestPermission}
           testID="loadout-scan-permission"
           accessibilityRole="button"
@@ -219,7 +220,11 @@ function CaptureStage({
         </TouchableOpacity>
       ) : (
         <TouchableOpacity
-          style={[styles.primaryCta, offline && styles.ctaDisabled]}
+          style={[
+            styles.primaryCta,
+            buttonHeight(50),
+            offline && styles.ctaDisabled,
+          ]}
           onPress={onTakePhoto}
           disabled={offline}
           testID="loadout-scan-capture-photo"
@@ -234,7 +239,11 @@ function CaptureStage({
       )}
 
       <TouchableOpacity
-        style={[styles.softCta, offline && styles.ctaDisabled]}
+        style={[
+          styles.softCta,
+          buttonHeight(50),
+          offline && styles.ctaDisabled,
+        ]}
         onPress={onPickFromLibrary}
         disabled={offline}
         testID="loadout-scan-library"
@@ -246,7 +255,7 @@ function CaptureStage({
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={styles.ghostCta}
+        style={[styles.ghostCta, buttonHeight(44)]}
         onPress={onPickManually}
         testID="loadout-scan-manual"
         accessibilityRole="button"
@@ -362,7 +371,11 @@ function DraftStage({
       ) : null}
 
       <TouchableOpacity
-        style={[styles.primaryCta, selectedCount === 0 && styles.ctaDisabled]}
+        style={[
+          styles.primaryCta,
+          buttonHeight(50),
+          selectedCount === 0 && styles.ctaDisabled,
+        ]}
         onPress={onUseDraft}
         disabled={selectedCount === 0}
         testID="loadout-scan-use"
@@ -377,7 +390,7 @@ function DraftStage({
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={styles.ghostCta}
+        style={[styles.ghostCta, buttonHeight(44)]}
         onPress={onPickManually}
         testID="loadout-scan-draft-manual"
         accessibilityRole="button"
@@ -410,7 +423,7 @@ function ErrorStage({
 
       {copy.upgrade ? (
         <TouchableOpacity
-          style={styles.primaryCta}
+          style={[styles.primaryCta, buttonHeight(50)]}
           onPress={onUpgrade}
           testID="loadout-scan-upgrade"
           accessibilityRole="button"
@@ -423,7 +436,7 @@ function ErrorStage({
 
       {copy.retryable ? (
         <TouchableOpacity
-          style={styles.primaryCta}
+          style={[styles.primaryCta, buttonHeight(50)]}
           onPress={onRetry}
           testID="loadout-scan-retry"
           accessibilityRole="button"
@@ -433,7 +446,7 @@ function ErrorStage({
       ) : null}
 
       <TouchableOpacity
-        style={styles.ghostCta}
+        style={[styles.ghostCta, buttonHeight(44)]}
         onPress={onPickManually}
         testID="loadout-scan-error-manual"
         accessibilityRole="button"

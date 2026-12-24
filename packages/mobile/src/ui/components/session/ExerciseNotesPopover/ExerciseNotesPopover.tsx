@@ -32,6 +32,7 @@ import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useT } from "@/ui/hooks/useT";
 import { color } from "@/ui/theme/tokens";
+import { fitWord } from "@/shared/utils/fitWord";
 
 export type ExerciseNotesPopoverProps = {
   visible: boolean;
@@ -127,7 +128,12 @@ export function ExerciseNotesPopover({
                   activeOpacity={0.7}
                   testID="exercise-notes-cancel"
                 >
-                  <Text style={styles.cancelButtonText}>{t("cancel")}</Text>
+                  <Text
+                    style={styles.cancelButtonText}
+                    {...fitWord(t("cancel"))}
+                  >
+                    {t("cancel")}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={handleSave}
@@ -135,7 +141,10 @@ export function ExerciseNotesPopover({
                   activeOpacity={0.7}
                   testID="exercise-notes-save"
                 >
-                  <Text style={styles.saveButtonText}>
+                  <Text
+                    style={styles.saveButtonText}
+                    {...fitWord(t("train:session.notes.save"))}
+                  >
                     {t("train:session.notes.save")}
                   </Text>
                 </TouchableOpacity>

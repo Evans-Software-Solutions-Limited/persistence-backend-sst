@@ -31,6 +31,7 @@ import {
   type PhotosPose,
 } from "./ClientPhotosTabPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * C3.4c on iPhone: pose tabs and both dates show as soon as it opens
@@ -340,6 +341,7 @@ function ModeSwitch(p: {
                 fontWeight="600"
                 fontSize={13}
                 color={on ? p.accent.bright : "$text2"}
+                {...fitWord(t(MODE_LABEL[m]))}
               >
                 {t(MODE_LABEL[m])}
               </Text>

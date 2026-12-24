@@ -27,7 +27,7 @@ const TAB_KEYS = {
   Photos: "webCoach:clientPage.tabPhotos",
   Body: "webCoach:say.body",
   Habits: "webCoach:say.habits",
-  Messages: "webCoach:say.messages",
+  Messages: "webCoach:clientPage.tabMessages",
   Resources: "webCoach:say.resources",
   Notes: "webCoach:say.notes",
   Settings: "webCoach:clientPage.tabSettings",

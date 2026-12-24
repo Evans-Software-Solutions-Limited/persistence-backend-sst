@@ -20,6 +20,7 @@ import {
   type MuscleLabel,
   type NewExerciseInput,
 } from "./exerciseForm";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <ExerciseFormFields> — the shared, controlled field set for creating /
@@ -353,6 +354,7 @@ export function ExerciseFormFields({
                     fontWeight="600"
                     fontSize={12.5}
                     color={active ? tone.base : "$text2"}
+                    {...fitWord(t(LEVEL_TEXT_KEYS[l.id]))}
                   >
                     {t(LEVEL_TEXT_KEYS[l.id])}
                   </Text>

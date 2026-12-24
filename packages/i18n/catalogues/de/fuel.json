@@ -125,7 +125,7 @@
       "snap": "Snap",
       "search": "Suche",
       "quickLog": "Schnell",
-      "suggest": "Vorschlag",
+      "suggest": "Ideen",
       "locked": "{{label}} (gesperrt)",
       "snapOffline": "Snap braucht eine Verbindung",
       "suggestLocked": "Mahlzeit von Mealprint vorschlagen lassen (Premium+)",
@@ -224,7 +224,7 @@
     },
     "activityHead": {
       "title": "Aktivität",
-      "sub": "Wie viel du dich in einer normalen Woche bewegst",
+      "sub": "Bewegung in einer normalen Woche",
       "adjust": "{{sub}} · TDEE passt sich entsprechend an"
     },
     "slider": {
@@ -236,7 +236,7 @@
     },
     "macros": {
       "title": "Makros",
-      "sub": "Wähle eine Vorgabe oder passe selbst an",
+      "sub": "Vorgabe wählen oder anpassen",
       "percentage": "{{macro}} in Prozent"
     },
     "water": {
@@ -257,7 +257,7 @@
     },
     "manual": {
       "title": "Tägliche Kalorien",
-      "sub": "Deine Makros folgen weiter der Aufteilung unten",
+      "sub": "Makros folgen der Aufteilung",
       "input": "Tägliches Kalorienziel",
       "range": "Gib zwischen {{min}} und {{max}} kcal ein."
     },
@@ -582,7 +582,7 @@
     "anythingSpecific": "Etwas Bestimmtes?",
     "anythingSpecificA11y": "Etwas Bestimmtes? (optional)",
     "steerMeal": "Ein Hinweis – „etwas Süßes“",
-    "steerDay": "Eiweißreiches Frühstück, leichtes Abendessen …",
+    "steerDay": "Viel Eiweiß früh, abends leicht …",
     "target": "Ziel",
     "setTargetTitle": "Lege ein Kalorienziel fest, um einen ganzen Tag zu planen",
     "setTargetBody": "Mealprint passt jede Mahlzeit an deine Kalorien und Makros an. Das dauert eine Minute, und du kommst direkt hierher zurück.",
@@ -663,10 +663,10 @@
     "title_one": "Mealprint · {{count}} Idee",
     "title_other": "Mealprint · {{count}} Ideen",
     "somethingElse": "Etwas anderes zeigen",
-    "ideaSpoken": "{{name}}, {{kcal}} kcal. Prüfen und erfassen"
+    "ideaSpoken": "{{name}}, {{kcal}} kcal. Prüfen & erfassen"
   },
   "mealprintReview": {
-    "title": "Prüfen und erfassen",
+    "title": "Prüfen",
     "backToIdeas": "Zurück zu den Ideen",
     "added": "Erfasst ✓",
     "log": "{{number}} kcal erfassen",
@@ -772,10 +772,10 @@
     "pickAny": "Wähle alles Zutreffende",
     "dislikesTitle": "Was du lieber nicht isst",
     "dislikesSub": "Pilze, Oliven, alles, was du einfach nicht magst",
-    "dislikesPlaceholder": "Etwas, das du nicht magst",
+    "dislikesPlaceholder": "Magst du nicht …",
     "likesTitle": "Wovon du mehr willst",
     "likesSub": "Mealprint bevorzugt diese",
-    "likesPlaceholder": "Etwas, das du magst",
+    "likesPlaceholder": "Magst du gern …",
     "meals": "Mahlzeiten",
     "usesMeals_one": "Nutzt deine {{count}} Mahlzeit",
     "usesMeals_other": "Nutzt deine {{count}} Mahlzeiten",
@@ -809,7 +809,7 @@
   "mealsAdd": {
     "title": "{{name}} ergänzen",
     "tabRecent": "Zuletzt",
-    "tabSaved": "Eigene Mahlzeiten",
+    "tabSaved": "Eigene",
     "tabRecipes": "Rezepte",
     "emptyRecent": "An früheren Tagen wurde noch nichts erfasst.",
     "emptySaved": "Noch keine eigenen Mahlzeiten.",
@@ -866,7 +866,7 @@
       "imported": "Importiert · {{portions}}",
       "importedFrom": "Importiert · {{host}} · {{portions}}",
       "myRecipe": "Mein Rezept · {{portions}}",
-      "chipSaved": "Eigene Mahlzeiten",
+      "chipSaved": "Eigene",
       "chipRecipes": "Rezepte",
       "chipFoods": "Lebensmittel",
       "eyebrowSaved": "Eigene Mahlzeiten · am häufigsten",
