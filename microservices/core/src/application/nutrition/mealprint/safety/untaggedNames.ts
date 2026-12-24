@@ -27,11 +27,8 @@ interface UntaggedWord {
   notBefore?: readonly string[];
   /** Also part of the food when it comes just before: the "pigs" in blankets. */
   opensWith?: string;
-  /**
-   * Counts after one of these, whatever comes next. "Bolognese sauce" is a jar,
-   * but "spaghetti with bolognese sauce" is a meal, and usually has the meat.
-   */
-  servedAfter?: readonly string[];
+  /** Counts in a meal, whatever comes next: see `isPartOfMeal`. */
+  countsInMeal?: boolean;
   /** Doesn't count when the name says it is made of one of these: `isMadeOf`. */
   unlessMadeOf?: readonly string[];
 }
@@ -169,6 +166,9 @@ const COOKING_AIDS = [
   "soup",
   "spice",
 ];
+
+/** "bolognese sauce", "bolognese cooking paste". */
+const SAUCE_JARS = ["cooking", "flavour", "mix", "paste", "sauce", "seasoning"];
 
 /** "chicken chipolatas": not pork, and the meat group knows chicken by itself. */
 const OTHER_MEATS = [
@@ -448,8 +448,9 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       {
         word: "bolognese",
         notAfter: FILLINGS_WITHOUT_MEAT,
-        notBefore: COOKING_AIDS,
-        servedAfter: ["and", "in", "on", "with"],
+        // Not `COOKING_AIDS`: a bolognese soup or kit is a meal.
+        notBefore: SAUCE_JARS,
+        countsInMeal: true,
       },
       "bratwurst",
       "bresaola",
@@ -1587,6 +1588,37 @@ function indexBefore(words: readonly NameWord[], index: number): number {
   return words[index - 1]?.text === "s" ? index - 2 : index - 1;
 }
 
+/**
+ * Is this sauce part of a meal, which usually has the meat? "Spaghetti with
+ * bolognese sauce", "bolognese sauce & pasta". Not "bolognese sauce with garlic",
+ * "tomato & basil bolognese sauce" or "M&S bolognese sauce".
+ */
+function isPartOfMeal(words: readonly NameWord[], index: number): boolean {
+  const isServedWith = words.slice(0, index).some(({ text }, at) => {
+    if (text !== "and") return ["in", "on", "with"].includes(text);
+    const before = words[at - 1]?.text ?? "";
+    return before.length > 1 && !isDescription(before);
+  });
+  if (isServedWith) return true;
+
+  // Each part after the sauce must end in a flavour: "with roasted garlic".
+  let isInPart = true;
+  return words.slice(index + 1).some(({ text, isCompound }, offset) => {
+    const isJoin = ["and", "on", "with"].includes(text);
+    isInPart = isJoin || (isInPart && isCompound);
+    const next = words[index + offset + 2];
+    const isLast =
+      next?.isCompound !== true || ["and", "on", "with"].includes(next.text);
+    return (
+      isInPart &&
+      isLast &&
+      !isJoin &&
+      !isDescription(text) &&
+      !isOneOf(text, [...SAUCE_JARS, "jar", "veggie"])
+    );
+  });
+}
+
 function foodAt(
   words: readonly NameWord[],
   index: number,
@@ -1611,7 +1643,7 @@ function foodAt(
   const entry = UNTAGGED_AXES[axis.key].words
     .map((word) => (typeof word === "string" ? { word } : word))
     .find(
-      ({ word, onlyAfter, onlyBefore, notAfter, notBefore, servedAfter }) =>
+      ({ word, onlyAfter, onlyBefore, notAfter, notBefore, countsInMeal }) =>
         isWord(text, word) &&
         (onlyAfter === undefined || isOneOf(before, onlyAfter)) &&
         (onlyBefore === undefined || isOneOf(after, onlyBefore)) &&
@@ -1621,9 +1653,7 @@ function foodAt(
           notAfter ?? [],
         ) &&
         (!isOneOf(after, notBefore ?? []) ||
-          words
-            .slice(0, index)
-            .some(({ text: earlier }) => isOneOf(earlier, servedAfter ?? []))),
+          (countsInMeal === true && isPartOfMeal(words, index))),
     );
   if (entry === undefined) return null;
   const start = entry.onlyAfter === undefined ? index : previous;
@@ -1760,12 +1790,21 @@ function claimSharing(
   if (first === 0) return previous;
   if (hasPunctuation) return null;
 
-  const before = words[first - 1].text;
+  // "mini vegan & gluten free brownies": nothing before "mini" to be vegan.
+  let last = first - 1;
+  while (
+    last >= 0 &&
+    LOOKS.has(singularise(words[last].text)) &&
+    !isFood(words, last)
+  ) {
+    last -= 1;
+  }
   const isAboutTheWordBefore =
+    last >= 0 &&
     words[first].isCompound &&
-    (isFood(words, first - 1) ||
-      isDescription(before) ||
-      isOneOf(before, SHAPES));
+    (isFood(words, last) ||
+      isDescription(words[last].text) ||
+      isOneOf(words[last].text, SHAPES));
   return isAboutTheWordBefore ? null : previous;
 }
 
@@ -1796,7 +1835,14 @@ function isClaimedBefore(
   while (index > 0) {
     const shared = claimSharing(words, index, claims);
     if (shared !== null) index = shared.end;
-    else if (!words[index].isCompound) return false;
+    else if (
+      !words[index].isCompound ||
+      // Two claims about the word before them: "burger vegan gluten free cheese".
+      (claims.some(({ start }) => start === index) &&
+        claims.some(({ end }) => end === index))
+    ) {
+      return false;
+    }
 
     const claim = claims.find(({ end }) => end === index);
     if (claim?.says.some((said) => accepted.includes(said))) return true;
