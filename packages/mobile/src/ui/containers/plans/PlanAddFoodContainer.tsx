@@ -21,7 +21,7 @@ import type {
   Recipe,
 } from "@/domain/models/nutrition";
 import type { PlanItem } from "@/domain/models/nutritionPlans";
-import { entryDisplayLabel, perServingDivisor } from "@/domain/services";
+import { perServingDivisor } from "@/domain/services";
 import {
   isPlanMealFull,
   planItemCustom,
@@ -29,20 +29,28 @@ import {
   planItemFromRecipe,
   planItemFromSavedMeal,
   planMealFullText,
+  shownItemName,
   withServings,
 } from "@/domain/services/nutritionPlans.service";
 import {
+  displayDefaultName,
   quickLogDraft,
   recentEntries,
+  shownEntryName,
 } from "@/domain/services/userMeals.service";
-import { flattenFuelEntries } from "@/domain/services/nutrition.service";
+import {
+  entryDisplayLabel,
+  flattenFuelEntries,
+} from "@/domain/services/nutrition.service";
 import { addDaysISO, localDayISO } from "@/shared/utils";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { usePlanDraft } from "@/state/plan-draft";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useGetMeals } from "@/ui/hooks/useGetMeals";
 import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
 import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
+import { useT } from "@/ui/hooks/useT";
 import {
   PlanAddFoodPresenter,
   type PlanAddRowVM,
@@ -57,6 +65,7 @@ import { AMOUNT_CHIPS } from "./PlanBuilderContainer";
 import {
   amountText,
   fmt,
+  foodPortion,
   itemSub,
   macroShares,
   macrosAt,
@@ -70,12 +79,12 @@ export const HISTORY_DAYS = 14;
 
 const EMPTY_QUICK: Record<PlanQuickField, string> = EMPTY_QUICK_LOG;
 
-const EMPTY_TEXT: Record<PlanAddTab, string> = {
-  all: "Nothing logged on earlier days yet.",
-  meals: "No saved meals yet.",
-  foods: "No foods logged on earlier days yet.",
-  recipes: "No recipes yet.",
-};
+const EMPTY_TEXT_KEYS = {
+  all: "fuel:planAdd.emptyAll",
+  meals: "fuel:planAdd.emptyMeals",
+  foods: "fuel:planAdd.emptyFoods",
+  recipes: "fuel:planAdd.emptyRecipes",
+} as const satisfies Record<PlanAddTab, string>;
 
 type Source =
   | { kind: "entry"; entry: NutritionEntry }
@@ -84,7 +93,7 @@ type Source =
   | { kind: "recipe"; recipe: Recipe };
 
 function foodSub(food: Food, servings: number, kcal: number): string {
-  return `${amountText(servings * food.servingSize)} ${food.servingUnit} · ${fmt(kcal)} kcal`;
+  return `${foodPortion(servings * food.servingSize, food.servingUnit)} · ${fmt(kcal)} kcal`;
 }
 
 /**
@@ -101,6 +110,7 @@ export function PlanAddFoodContainer() {
   const userId = session?.userId ?? null;
   const savedMeals = useGetMeals();
   const recipes = useGetRecipes();
+  const t = useT();
 
   const [mealId, setMealId] = useState(
     typeof params.meal === "string" ? params.meal : "",
@@ -119,11 +129,18 @@ export function PlanAddFoodContainer() {
     text: string;
     toMealId: string;
   } | null>(null);
+  useRewriteNumbers((again) =>
+    setAmount((open) => open && { ...open, text: again(open.text) }),
+  );
   const [quickOpen, setQuickOpen] = useState(false);
   // The quick item is a react-hook-form (PER-147), the same rules as Quick log.
   const quickForm = useForm<QuickLogValues>({
     resolver: quickLogResolver,
     defaultValues: EMPTY_QUICK,
+  });
+  useRewriteNumbers((again) => {
+    for (const field of ["kcal", "protein", "carbs", "fat"] as const)
+      quickForm.setValue(field, again(quickForm.getValues(field)));
   });
   const quick = quickForm.watch();
 
@@ -146,6 +163,7 @@ export function PlanAddFoodContainer() {
       food: (id: string) => storage.getCachedFoodById(id),
       recipe: (id: string) => recipeMap.get(id) ?? null,
       meal: (id: string) => mealMap.get(id) ?? null,
+      // Saved on the plan item, so it stays English.
       name: (e: NutritionEntry) =>
         entryDisplayLabel(e, {
           food: (id) => storage.getCachedFoodById(id)?.name,
@@ -257,14 +275,20 @@ export function PlanAddFoodContainer() {
     );
   } else if (tab === "meals") {
     rows = (savedMeals.data ?? []).map((m) =>
-      row(`m:${m.id}`, m.name, `My meal · ${fmt(m.totalKcal)} kcal`),
+      row(
+        `m:${m.id}`,
+        displayDefaultName(m.name),
+        t("fuel:planAdd.myMealSub", { kcal: fmt(m.totalKcal) }),
+      ),
     );
   } else if (tab === "recipes") {
     rows = (recipes.data ?? []).map((r) =>
       row(
         `r:${r.id}`,
         r.name,
-        `Recipe · ${fmt((r.totalKcal ?? 0) / perServingDivisor(r.servings))} kcal`,
+        t("fuel:planAdd.recipeSub", {
+          kcal: fmt((r.totalKcal ?? 0) / perServingDivisor(r.servings)),
+        }),
       ),
     );
   } else if (tab === "foods") {
@@ -284,21 +308,30 @@ export function PlanAddFoodContainer() {
       const sub = food
         ? foodSub(food, e.servings, e.kcal)
         : e.foodId
-          ? `${amountText(e.servings)} ${e.servings === 1 ? "serving" : "servings"} · ${fmt(e.kcal)} kcal`
+          ? t("fuel:planAdd.servingsSub", {
+              count: e.servings,
+              number: amountText(e.servings),
+              kcal: fmt(e.kcal),
+            })
           : e.recipeId
-            ? `Recipe · ${fmt(e.kcal)} kcal`
+            ? t("fuel:planAdd.recipeSub", { kcal: fmt(e.kcal) })
             : e.mealId
-              ? `My meal · ${fmt(e.kcal)} kcal`
+              ? t("fuel:planAdd.myMealSub", { kcal: fmt(e.kcal) })
               : `${fmt(e.kcal)} kcal`;
-      return row(`e:${e.id}`, lookups.name(e), sub);
+      const name = entryDisplayLabel(e, {
+        food: (id) => storage.getCachedFoodById(id)?.name,
+        recipe: (id) => recipeMap.get(id)?.name,
+        meal: (id) => mealMap.get(id)?.name,
+      });
+      return row(`e:${e.id}`, shownEntryName(e, name), sub);
     });
   }
 
   const emptyText = searching
     ? search.isSearching
-      ? "Searching…"
-      : "No foods found. Search needs a connection."
-    : EMPTY_TEXT[tab];
+      ? t("fuel:planAdd.searching")
+      : t("fuel:planAdd.noResults")
+    : t(EMPTY_TEXT_KEYS[tab]);
 
   const n = picked.size;
   // The server takes 50 items a meal: say so rather than drop the extras
@@ -307,8 +340,11 @@ export function PlanAddFoodContainer() {
   const ctaLabel =
     fullText ??
     (n > 0
-      ? `Add ${n} ${n === 1 ? "item" : "items"} to ${meal.name}`
-      : "Tap + to add, or tap a food for its amount");
+      ? t("fuel:planAdd.addItems", {
+          count: n,
+          meal: displayDefaultName(meal.name),
+        })
+      : t("fuel:planAdd.tapToAdd"));
 
   const onAdd = () => {
     const items = [...picked]
@@ -349,7 +385,9 @@ export function PlanAddFoodContainer() {
         tab={tab}
         onTab={setTab}
         onQuickLog={() => setQuickOpen(true)}
-        sectionTitle={searching ? "Results" : "History"}
+        sectionTitle={
+          searching ? t("fuel:planAdd.results") : t("fuel:planAdd.history")
+        }
         rows={rows}
         emptyText={emptyText}
         onToggle={(key) => {
@@ -381,7 +419,7 @@ export function PlanAddFoodContainer() {
         visible={!!base}
         onClose={() => setAmount(null)}
         mode="add"
-        name={base?.name ?? ""}
+        name={base ? shownItemName(base) : ""}
         sub={base ? itemSub(base) : ""}
         servingSize={base ? servingSizeLabel(base) : ""}
         amount={amount?.text ?? ""}
@@ -419,7 +457,10 @@ export function PlanAddFoodContainer() {
         warning={
           planMealFullText(draft, meal.id, 1) ??
           (q.mismatch && q.macroKcal !== null && q.kcal !== null
-            ? `Your macros add up to ${fmt(q.macroKcal)} kcal. We'll add the ${fmt(q.kcal)} you typed.`
+            ? t("fuel:planAdd.mismatch", {
+                macroKcal: fmt(q.macroKcal),
+                kcal: fmt(q.kcal),
+              })
             : null)
         }
         canAdd={quickLogAccepts(quick) && !isPlanMealFull(draft, meal.id)}

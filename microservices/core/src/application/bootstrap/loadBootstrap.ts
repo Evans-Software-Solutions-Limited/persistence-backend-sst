@@ -1,3 +1,4 @@
+import type { Language } from "@persistence/i18n";
 import type { HomeRepositories } from "../progress/loadHome";
 import { loadHome } from "../progress/loadHome";
 import {
@@ -49,6 +50,8 @@ export type BootstrapRequest = {
   sections: readonly BootstrapSection[];
   /** Applies to the `mine` workouts slice only (trainer libraries). */
   ownerLibraryOnly: boolean;
+  /** Of the exercise names and the built-in workouts. English when absent. */
+  language?: Language;
   now?: Date;
 };
 
@@ -76,7 +79,7 @@ const BODY_TREND_WINDOW = "30d";
 type Loader = (deps: BootstrapDeps, req: BootstrapRequest) => Promise<unknown>;
 
 const loaders: Record<BootstrapSection, Loader> = {
-  home: (d, r) => loadHome(d, r.userId, r.now),
+  home: (d, r) => loadHome(d, r.userId, r.now, r.language),
   profile: async (d, r) => {
     const page = await d.ProfileRepository.getProfilePageData(r.userId);
     if (page === null) throw new Error("not_found");
@@ -99,6 +102,7 @@ const loaders: Record<BootstrapSection, Loader> = {
         offset: 0,
         ownerLibraryOnly: type === "mine" ? r.ownerLibraryOnly : false,
         includeLoadoutVariations: verdict.allowed,
+        language: r.language,
       });
     const [mine, assigned, defaults] = await Promise.all([
       list("mine"),
@@ -154,7 +158,12 @@ const loaders: Record<BootstrapSection, Loader> = {
     );
   },
   recentPRs: (d, r) =>
-    d.HomeReadRepository.getRecentPRs(r.userId, RECENT_PR_LIMIT),
+    d.HomeReadRepository.getRecentPRs(
+      r.userId,
+      RECENT_PR_LIMIT,
+      undefined,
+      r.language,
+    ),
   muscleGroups: async (d) =>
     (await d.ExerciseRepository.getMuscleGroups()).map((row) => ({
       id: row.id,

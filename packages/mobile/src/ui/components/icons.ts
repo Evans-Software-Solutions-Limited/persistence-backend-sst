@@ -238,3 +238,6 @@ export { QrCode as IconQr, Smartphone as IconPhone } from "lucide-react-native";
 
 // PER-242 (canvas FA7): the quick actions' Weigh in row.
 export { Scale as IconScales } from "lucide-react-native";
+
+// PER-246 (canvas M3): "Copy translation" on a held message.
+export { Copy as IconCopy } from "lucide-react-native";

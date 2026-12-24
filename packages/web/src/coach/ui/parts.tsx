@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import { IconBack, IconCheck, IconOffline } from "./icons";
 
 /** Small pure presenters shared by the coach screens. */
@@ -64,10 +65,13 @@ export function OfflineBanner({
   subject: string;
   asOf: string | null;
 }) {
+  const t = useT();
   return (
     <div className="banner offline" role="status">
       <IconOffline size={16} />
-      {asOf ? `Offline · showing ${subject} as of ${asOf}` : "Offline"}
+      {asOf
+        ? t("webCoach:parts.offlineShowing", { subject, asOf })
+        : t("webCoach:parts.offline")}
     </div>
   );
 }
@@ -167,22 +171,27 @@ export function Dialog({
 }
 
 export function Steps({ current }: { current: 1 | 2 | 3 }) {
-  const steps = ["Who", "Set up", "Invite"];
+  const t = useT();
+  const steps = [
+    "webCoach:parts.who",
+    "webCoach:parts.setUp",
+    "webCoach:parts.invite",
+  ] as const;
   return (
-    <ol className="steps" aria-label="Steps">
-      {steps.map((label, i) => {
+    <ol className="steps" aria-label={t("webCoach:parts.steps")}>
+      {steps.map((key, i) => {
         const n = i + 1;
         const state = n === current ? "current" : n < current ? "done" : "next";
         return (
           <li
-            key={label}
+            key={key}
             className={state === "done" ? "done" : undefined}
             aria-current={state === "current" ? "step" : undefined}
           >
             <span className="dot mono">
               {state === "done" ? <IconCheck size={14} /> : n}
             </span>
-            {label}
+            {t(key)}
           </li>
         );
       })}
@@ -190,10 +199,11 @@ export function Steps({ current }: { current: 1 | 2 | 3 }) {
   );
 }
 
-export function Loading({ label = "Loading…" }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
+  const t = useT();
   return (
     <p className="sub" role="status">
-      {label}
+      {label ?? t("common:loadingEllipsis")}
     </p>
   );
 }
@@ -205,11 +215,12 @@ export function LoadError({
   message: string;
   onRetry: () => void;
 }) {
+  const t = useT();
   return (
     <div className="banner error" role="alert">
       <span style={{ flex: 1 }}>{message}</span>
       <button type="button" className="btn xs ghost" onClick={onRetry}>
-        Try again
+        {t("common:tryAgain")}
       </button>
     </div>
   );

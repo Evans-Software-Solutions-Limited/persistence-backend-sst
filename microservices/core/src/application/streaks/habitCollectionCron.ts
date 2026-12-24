@@ -27,6 +27,7 @@
 
 import type { UserStreak } from "@persistence/db";
 import { evaluateStreaks, type StreakDataPort } from "./engine";
+import { notice } from "../notifications/text/notificationText";
 import type { StreakNotifier } from "./engine";
 import {
   compareISO,
@@ -167,9 +168,7 @@ export async function habitCollectionCron(
         await deps.notifier.notify({
           userId,
           type: "streak_at_risk",
-          title: "Your streak is at risk",
-          message:
-            "You can't hit every habit's target this week with the days left. Spend a freeze token to skip the week.",
+          ...notice("streakAtRisk", {}),
           data: { streakType: "habit_streak", streakId: fresh.id },
           relatedEntityId: fresh.id,
         });

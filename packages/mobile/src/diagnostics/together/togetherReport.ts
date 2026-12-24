@@ -91,11 +91,11 @@ function lobbyCopyBucket(
   code: string,
   mode: TogetherFailureReport["mode"],
 ): "fallback" | "specific" {
-  const { TOGETHER_FALLBACK_COPY, togetherErrorCopy } =
+  const { togetherErrorCopy, togetherFallbackCopy } =
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, see above
     require("@/ui/presenters/TogetherLobbyPresenter") as typeof import("@/ui/presenters/TogetherLobbyPresenter");
   return togetherErrorCopy(code, mode === "lan" ? "lan" : "nearby") ===
-    TOGETHER_FALLBACK_COPY
+    togetherFallbackCopy()
     ? "fallback"
     : "specific";
 }

@@ -10,6 +10,7 @@ import {
 import { useAthleteForms } from "@/ui/hooks/useAthleteForms";
 import { useAthleteFormHistory } from "@/ui/hooks/useAthleteFormHistory";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLanguage } from "@/ui/hooks/useT";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { rememberCoachSharing } from "@/ui/hooks/useMyCoaches";
@@ -156,18 +157,18 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
     [resources.data, selected],
   );
 
-  const view = useMemo(
-    () =>
-      selected
-        ? coachFormsView({
-            requests: forms.requests,
-            locals: forms.locals,
-            coachId: selected.trainerId,
-            history: history.data,
-          })
-        : null,
-    [selected, forms.requests, forms.locals, history.data],
-  );
+  const language = useLanguage();
+  const view = useMemo(() => {
+    void language; // Its due dates and counts follow the language.
+    return selected
+      ? coachFormsView({
+          requests: forms.requests,
+          locals: forms.locals,
+          coachId: selected.trainerId,
+          history: history.data,
+        })
+      : null;
+  }, [selected, forms.requests, forms.locals, history.data, language]);
 
   // C10q: open the joining forms page once per coach, while none of them
   // has been seen there or started ("Later" marks them seen).
@@ -197,6 +198,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   // PER-136: the thread with the selected coach (one per coach).
   const { thread, openThread } = planCoach;
   const latest = useMemo(() => {
+    void language; // The preview and its time follow the language.
     if (!thread) return null;
     const last = latestFromCoach(thread, chat.outbox, chat.userId ?? "");
     return last
@@ -206,7 +208,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
           quoted: last.userId !== chat.userId && last.text.trim() !== "",
         }
       : null;
-  }, [thread, chat.outbox, chat.userId]);
+  }, [thread, chat.outbox, chat.userId, language]);
   const showMessages = selected?.messages === true;
   // PER-212: what the athlete lets the selected coach see.
   const selectedCoach = selected

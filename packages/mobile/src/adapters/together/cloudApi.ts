@@ -1,3 +1,4 @@
+import { langParam } from "../api/langParam";
 import type { Result, ApiError } from "../../shared/errors/result";
 import { fail } from "../../shared/errors/result";
 import type {
@@ -42,9 +43,11 @@ export function createCloudApis(
     check: (v: unknown) => boolean,
     body?: unknown,
     key?: string,
+    params?: Options["params"],
   ) =>
     envelope<T>(path, {
       method,
+      params,
       body,
       idempotencyKey: key,
       timeoutMs: 15_000,
@@ -110,6 +113,7 @@ export function createCloudApis(
             cloudSnapshot(v.snapshot),
           body,
           key,
+          langParam(),
         ),
       active: () =>
         call(
@@ -124,7 +128,15 @@ export function createCloudApis(
                 typeof row.status === "string",
             ),
         ),
-      snapshot: (id) => call(session(id), "GET", cloudSnapshot),
+      snapshot: (id) =>
+        call(
+          session(id),
+          "GET",
+          cloudSnapshot,
+          undefined,
+          undefined,
+          langParam(),
+        ),
       invite: (id, key) =>
         call(
           `${session(id)}/invites`,
@@ -186,6 +198,7 @@ export function createCloudApis(
           cloudSnapshot,
           body,
           key,
+          langParam(),
         ),
       remove: (id, userId, key, expectedRevision) =>
         call(
@@ -194,6 +207,7 @@ export function createCloudApis(
           (v) => flag(v, "removed") && record(v) && cloudSnapshot(v.snapshot),
           { expectedRevision },
           key,
+          langParam(),
         ),
       command: (id, key, body) =>
         call(`${session(id)}/commands`, "POST", command, body, key),
@@ -234,12 +248,16 @@ export function createCloudApis(
             typeof v.startedAt === "string" &&
             planRows(v.plan),
           cursor,
-          { audience: "friends" },
+          { audience: "friends", ...langParam() },
         ),
       preview: (selector) =>
         envelope("/together/preview", {
           method: "GET",
-          params: { inviteToken: selector.inviteToken, code: selector.code },
+          params: {
+            inviteToken: selector.inviteToken,
+            code: selector.code,
+            ...langParam(),
+          },
           timeoutMs: 15_000,
           validateResponse: (v) =>
             record(v) &&

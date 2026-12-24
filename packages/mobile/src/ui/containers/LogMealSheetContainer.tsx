@@ -4,10 +4,20 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useLogEntries } from "@/ui/hooks/useLogEntries";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useFuelSheets } from "@/state/fuel-sheets";
-import { addDaysISO, localDayISO, loggedAtNoonUtc } from "@/shared/utils";
+import { currentLanguage, t as translate } from "@persistence/i18n";
+import {
+  addDaysISO,
+  displayLocale,
+  localDayISO,
+  loggedAtNoonUtc,
+  plainNumber,
+} from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import {
   activeUserMeals,
+  displayDefaultName,
   logTargetForUserMeal,
 } from "@/domain/services/userMeals.service";
 import type { LogEntryInput } from "@/domain/models/nutrition";
@@ -35,7 +45,10 @@ export type LogMealSheetContainerProps = {
   visible: boolean;
   item: LogMealItem | null;
   onClose: () => void;
-  /** Called after the entry is written (the detail page goes back). */
+  /**
+   * Called after the entry is written (the detail page goes back), unless the
+   * sheet was closed or its page left while the entry was saving.
+   */
   onLogged: () => void;
 };
 
@@ -43,17 +56,20 @@ export type LogMealSheetContainerProps = {
 export const LOG_DAYS = 7;
 export const PORTIONS = [0.5, 1, 1.5, 2, 3] as const;
 
-const SHORT_DAY = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-});
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 /** "Today", "Yesterday", "Wed 21". */
 export function logDayLabel(iso: string, today: string): string {
-  if (iso === today) return "Today";
-  if (iso === addDaysISO(today, -1)) return "Yesterday";
-  return SHORT_DAY.format(new Date(`${iso}T12:00:00`)).replace(",", "");
+  if (iso === today) return translate("fuel:mealsDay.today");
+  if (iso === addDaysISO(today, -1)) {
+    return translate("fuel:mealsDay.yesterday");
+  }
+  const short = new Intl.DateTimeFormat(displayLocale("en-GB"), {
+    weekday: "short",
+    day: "numeric",
+  }).format(new Date(`${iso}T12:00:00`));
+  // German writes "Mi., 16." with its comma.
+  return currentLanguage() === "en" ? short.replace(",", "") : short;
 }
 
 export function LogMealSheetContainer({
@@ -62,6 +78,7 @@ export function LogMealSheetContainer({
   onClose,
   onLogged,
 }: LogMealSheetContainerProps) {
+  const t = useT();
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -81,6 +98,7 @@ export function LogMealSheetContainer({
   const [portion, setPortion] = useState(1);
   const [openField, setOpenField] = useState<LogMealField | null>(null);
   const [logging, setLogging] = useState(false);
+  const startSave = useCloseAfterSave(visible, onClose);
 
   // Every open starts on the day Fuel is showing, the meal for the time of
   // day and one portion.
@@ -105,27 +123,35 @@ export function LogMealSheetContainer({
         const iso = addDaysISO(today, -i);
         return { key: iso, label: logDayLabel(iso, today) };
       }),
-    [today],
+    // `t` changes with the language, and the day labels with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [today, t],
   );
 
   const kcal = (item?.kcal ?? 0) * portion;
 
   const note = useMemo(() => {
-    const base = `${fmt(kcal)} kcal`;
-    if (!userId) return `${base}.`;
+    const amount = { kcal: fmt(kcal) };
+    const base = t("fuel:mealsLog.note", amount);
+    if (!userId) return base;
     const day = storage.getCachedFuelToday(userId, dayIso);
     const target =
       day?.targets?.dailyKcal ??
       storage.getCachedNutritionTarget(userId)?.dailyKcal ??
       null;
-    if (!day || target === null) return `${base}.`;
+    if (!day || target === null) return base;
     const when =
-      dayIso === today ? "today" : `on ${logDayLabel(dayIso, today)}`;
+      dayIso === today
+        ? "Today"
+        : dayIso === addDaysISO(today, -1)
+          ? "Yesterday"
+          : "Day";
+    const values = { ...amount, day: logDayLabel(dayIso, today) };
     const left = target - day.consumed.kcal - kcal;
     return left >= 0
-      ? `${base} · leaves ${fmt(left)} ${when}.`
-      : `${base} · ${fmt(-left)} over ${when}.`;
-  }, [kcal, userId, storage, dayIso, today]);
+      ? t(`fuel:mealsLog.leaves${when}`, { ...values, left: fmt(left) })
+      : t(`fuel:mealsLog.over${when}`, { ...values, over: fmt(-left) });
+  }, [kcal, userId, storage, dayIso, today, t]);
 
   const onToggleField = useCallback((field: LogMealField) => {
     setOpenField((cur) => (cur === field ? null : field));
@@ -141,6 +167,7 @@ export function LogMealSheetContainer({
   const onLog = useCallback(async () => {
     if (!item || !meal || logging) return;
     setLogging(true);
+    const save = startSave();
     const input: LogEntryInput = {
       ...logTargetForUserMeal(meal),
       ...(item.kind === "meal" ? { mealId: item.id } : { recipeId: item.id }),
@@ -151,7 +178,7 @@ export function LogMealSheetContainer({
     try {
       await logEntries.mutate([input]);
       notifyMutated();
-      onLogged();
+      if (save.isOpen()) onLogged();
     } finally {
       setLogging(false);
     }
@@ -163,6 +190,7 @@ export function LogMealSheetContainer({
     dayIso,
     logEntries,
     notifyMutated,
+    startSave,
     onLogged,
   ]);
 
@@ -170,14 +198,25 @@ export function LogMealSheetContainer({
     <LogMealSheetPresenter
       visible={visible}
       onClose={onClose}
-      name={item?.name ?? ""}
+      name={
+        // A recipe's name is never translated.
+        item?.kind === "meal"
+          ? displayDefaultName(item.name)
+          : (item?.name ?? "")
+      }
       day={{ options: dayOptions, selectedKey: dayIso }}
       meal={{
-        options: meals.map((m) => ({ key: m.id, label: m.name })),
+        options: meals.map((m) => ({
+          key: m.id,
+          label: displayDefaultName(m.name),
+        })),
         selectedKey: meal?.id ?? "",
       }}
       portion={{
-        options: PORTIONS.map((p) => ({ key: String(p), label: `${p}×` })),
+        options: PORTIONS.map((p) => ({
+          key: String(p),
+          label: `${plainNumber(p)}×`,
+        })),
         selectedKey: String(portion),
       }}
       openField={openField}

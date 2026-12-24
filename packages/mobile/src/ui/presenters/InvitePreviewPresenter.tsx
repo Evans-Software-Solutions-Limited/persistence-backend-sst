@@ -12,6 +12,7 @@ import {
 } from "@/domain/models/sharingAreas";
 import { CoachAvatar, WarnNote } from "./coaching/coachingKit";
 import { CheckBox, SharingAreaRows } from "./coaching/SharingAreaRows";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <InvitePreviewPresenter> — canvas C11j (C7g consent + what's ready),
@@ -54,15 +55,16 @@ export type InvitePreviewPresenterProps = {
 };
 
 export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const canAccept = p.agreed && !p.isSubmitting && !p.isOffline && !p.isExpired;
 
   return (
     <ScreenShell
       template="pushed"
-      title="Coaching invite"
+      title={t("coach:join.title")}
       onBack={p.onCancel}
-      backLabel="Cancel"
+      backLabel={t("cancel")}
       backTestID="invite-preview-cancel"
     >
       <ScrollView
@@ -86,7 +88,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
             textAlign="center"
             accessibilityRole="header"
           >
-            {`${p.coachName} wants to coach you`}
+            {t("coach:join.wants", { name: p.coachName })}
           </Text>
           <Text
             fontFamily="$body"
@@ -95,13 +97,15 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
             color="$text2"
             textAlign="center"
           >
-            You can leave any time from Train › Plan.
+            {t("coach:join.leaveAnyTime")}
           </Text>
         </View>
 
         {p.readyLine !== "" && (
           <View testID="invite-preview-ready">
-            <SectionHead>{`${p.coachFirstName} has ready for you`}</SectionHead>
+            <SectionHead>
+              {t("coach:join.hasReady", { name: p.coachFirstName })}
+            </SectionHead>
             <Text
               fontFamily="$body"
               fontSize={13}
@@ -114,7 +118,9 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
           </View>
         )}
 
-        <SectionHead>{`${p.coachFirstName} can see`}</SectionHead>
+        <SectionHead>
+          {t("coach:share.canSee", { name: p.coachFirstName })}
+        </SectionHead>
         <SharingAreaRows
           areas={p.areas}
           onToggle={p.onToggleArea}
@@ -139,7 +145,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
           onPress={p.onToggleAgree}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: p.agreed }}
-          accessibilityLabel={`I agree to share this with ${p.coachFirstName}.`}
+          accessibilityLabel={t("coach:join.agree", { name: p.coachFirstName })}
           testID="invite-preview-agree"
           style={{ marginTop: 16 }}
         >
@@ -152,7 +158,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
               lineHeight={20}
               color="$text"
             >
-              {`I agree to share this with ${p.coachFirstName}.`}
+              {t("coach:join.agree", { name: p.coachFirstName })}
             </Text>
             <CheckBox checked={p.agreed} />
           </View>
@@ -170,7 +176,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
             color="$accentTrainer"
             textDecorationLine="underline"
           >
-            Read our Privacy Policy
+            {t("coach:join.privacy")}
           </Text>
         </Pressable>
       </ScrollView>
@@ -184,11 +190,11 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
       >
         {p.isOffline ? (
           <WarnNote testID="invite-preview-offline">
-            {"You're offline. Accepting needs a connection."}
+            {t("coach:join.acceptOffline")}
           </WarnNote>
         ) : p.isExpired ? (
           <WarnNote testID="invite-preview-expired">
-            {`This code has expired. Ask ${p.coachFirstName} for a new one.`}
+            {t("coach:join.expired", { name: p.coachFirstName })}
           </WarnNote>
         ) : p.errorMessage !== "" ? (
           <WarnNote testID="invite-preview-error">{p.errorMessage}</WarnNote>
@@ -203,7 +209,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
               onPress={p.onCancel}
               testID="invite-preview-not-now"
             >
-              Not now
+              {t("coach:join.notNow")}
             </Btn>
           </View>
           <View flex={1.6}>
@@ -219,13 +225,13 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
                   <LoadingSpinner
                     size="sm"
                     color={toneHex("primary").ink}
-                    accessibilityLabel="Accepting"
+                    accessibilityLabel={t("coach:join.accepting")}
                   />
                 ) : undefined
               }
               testID="invite-preview-accept"
             >
-              Accept and start
+              {t("coach:join.accept")}
             </Btn>
           </View>
         </View>

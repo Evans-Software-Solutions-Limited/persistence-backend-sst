@@ -5,6 +5,7 @@ import {
   ClientHabitsTabPresenter,
   type ClientHabitsState,
 } from "@/ui/presenters/coach/ClientHabitsTabPresenter";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * PER-189 (C3.5d): the client's Habits tab. Reads the last 28 days of the
@@ -26,6 +27,7 @@ export function ClientHabitsContainer(p: {
   /** Opens the client's habit setup screen (18-habit-setup). */
   onManageHabits: () => void;
 }) {
+  useLanguage(); // The services below give text in it.
   // Not shared: nothing to read. An empty id makes the read a no-op.
   const read = useCoachClientHabits(
     p.notShared ? "" : p.clientId,

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Share } from "react-native";
 import { router } from "expo-router";
@@ -19,8 +20,11 @@ import {
   type YouRemoteSource,
 } from "@/application/queries/youRemote";
 import type { RemoteRecap } from "@/domain/models/trainingReads";
+import type { MuscleCreditRow } from "@persistence/training-metrics";
 import { useYouRemote } from "@/ui/hooks/useYouRemote";
 import type { WeightUnit } from "@/shared/utils";
+import { displayLocale } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useGetStreaks } from "@/ui/hooks/useGetStreaks";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
@@ -39,11 +43,13 @@ import {
 
 /** "This week", "October", "Aug – Oct". */
 export function periodLabel(period: RecapPeriod, now: Date): string {
-  if (period === "week") return "This week";
-  const month = (d: Date) => d.toLocaleDateString("en-GB", { month: "long" });
+  if (period === "week") return t("train:sessionRecap.thisWeek");
+  const month = (d: Date) =>
+    d.toLocaleDateString(displayLocale("en-GB"), { month: "long" });
   if (period === "month") return month(now);
   const from = recapWindow("3months", now).from;
-  const short = (d: Date) => d.toLocaleDateString("en-GB", { month: "short" });
+  const short = (d: Date) =>
+    d.toLocaleDateString(displayLocale("en-GB"), { month: "short" });
   return `${short(from)} – ${short(now)}`;
 }
 
@@ -53,18 +59,29 @@ export function comparison(model: RecapModel, now: Date): string {
     const before = model.previous.volumeKg;
     if (before <= 0) return "";
     const pct = Math.round(((model.totals.volumeKg - before) / before) * 100);
-    return `${pct >= 0 ? "+" : "−"}${Math.abs(pct)}% volume vs the 3 months before`;
+    return t("train:sessionRecap.volumeChange", {
+      change: `${pct >= 0 ? "+" : "−"}${Math.abs(pct)}`,
+    });
   }
-  const than =
-    model.period === "week"
-      ? "last week"
-      : new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString(
-          "en-GB",
-          { month: "long" },
-        );
+  const week = model.period === "week";
+  const month = new Date(
+    now.getFullYear(),
+    now.getMonth() - 1,
+    1,
+  ).toLocaleDateString(displayLocale("en-GB"), { month: "long" });
   const diff = model.totals.workouts - model.previous.workouts;
-  if (diff === 0) return `Same as ${than}`;
-  return `${Math.abs(diff)} ${diff > 0 ? "more" : "fewer"} than ${than}`;
+  if (diff === 0)
+    return week
+      ? t("train:sessionRecap.sameWeek")
+      : t("train:sessionRecap.sameMonth", { month });
+  const number = Math.abs(diff);
+  if (diff > 0)
+    return week
+      ? t("train:sessionRecap.moreWeek", { number })
+      : t("train:sessionRecap.moreMonth", { number, month });
+  return week
+    ? t("train:sessionRecap.fewerWeek", { number })
+    : t("train:sessionRecap.fewerMonth", { number, month });
 }
 
 /** "6 wk" from the cached workout streak, or "—". */
@@ -72,8 +89,14 @@ export function streakText(streaks: readonly Streak[]): string {
   const s =
     streaks.find((x) => x.streakType === "workout_streak") ?? streaks[0];
   if (!s) return "—";
-  return `${s.currentCount} ${s.period === "weekly" ? "wk" : "d"}`;
+  return s.period === "weekly"
+    ? t("train:sessionRecap.weeks", { number: s.currentCount })
+    : t("train:sessionRecap.days", { number: s.currentCount });
 }
+
+/** A training-log muscle group's name; "quads" is filed as quadriceps. */
+const muscleName = (group: MuscleCreditRow["group"]) =>
+  t(`reference:muscle.${group === "quads" ? "quadriceps" : group}`);
 
 /** Every Y4 page with data, in canvas order. */
 export function recapPages(
@@ -98,12 +121,20 @@ export function recapPages(
       id: "totals",
       eyebrow: eb,
       big: String(model.totals.workouts),
-      unit: "workouts",
+      unit: t("train:sessionRecap.workoutsUnit", {
+        count: model.totals.workouts,
+      }),
       sub: p.compare === false ? "" : comparison(model, p.now),
       trio: [
-        { value: volumeShort(model.totals.volumeKg, p.unit), label: "Volume" },
-        { value: hoursMinutes(model.totals.durationSeconds), label: "Time" },
-        { value: p.streak, label: "Streak" },
+        {
+          value: volumeShort(model.totals.volumeKg, p.unit),
+          label: t("train:sessionRecap.volume"),
+        },
+        {
+          value: hoursMinutes(model.totals.durationSeconds),
+          label: t("train:sessionRecap.time"),
+        },
+        { value: p.streak, label: t("train:sessionRecap.streak") },
       ],
     },
   ];
@@ -114,29 +145,41 @@ export function recapPages(
     pages.push({
       kind: "muscles",
       id: "muscles",
-      eyebrow: `${eb} · muscle balance`,
+      eyebrow: t("train:sessionRecap.balanceEyebrow", { period: eb }),
       shading: bodyMapShading(
         model.muscles,
-        `Muscle balance: ${worked.map((m) => `${m.label} ${m.share} percent`).join(", ")}`,
+        t("train:sessionRecap.balanceSpoken", {
+          list: worked
+            .map((m) =>
+              t("train:sessionRecap.balanceItem", {
+                muscle: muscleName(m.group),
+                share: m.share,
+              }),
+            )
+            .join(", "),
+        }),
         true,
       ),
-      rows: worked.map((m) => ({ label: m.label, share: m.share })),
+      rows: worked.map((m) => ({
+        label: muscleName(m.group),
+        share: m.share,
+      })),
     });
   if (model.lifts.length)
     pages.push({
       kind: "list",
       id: "lifts",
-      eyebrow: `${eb} · top lifts`,
+      eyebrow: t("train:sessionRecap.liftsEyebrow", { period: eb }),
       lifts: liftRows(model.lifts, p.unit),
     });
   if (model.volume.length)
     pages.push({
       kind: "big",
       id: "volume",
-      eyebrow: `${eb} · volume`,
+      eyebrow: t("train:sessionRecap.volumeEyebrow", { period: eb }),
       big: vol[0]!,
       unit: vol[1]!,
-      sub: `Most on ${model.volume[0]!.name}`,
+      sub: t("train:sessionRecap.mostOn", { name: model.volume[0]!.name }),
       trio: model.volume.slice(0, 3).map((v) => ({
         value: volumeShort(v.volumeKg, p.unit),
         label: v.name,
@@ -147,9 +190,9 @@ export function recapPages(
     pages.push({
       kind: "big",
       id: "records",
-      eyebrow: `${eb} · records`,
+      eyebrow: t("train:sessionRecap.recordsEyebrow", { period: eb }),
       big: String(model.records.length),
-      unit: model.records.length === 1 ? "PR" : "PRs",
+      unit: t("train:sessionRecap.prUnit", { count: model.records.length }),
       sub: `${top.exerciseName} ${recordText(top, top.value, p.unit)}`,
       trio: model.records.slice(0, 3).map((r) => ({
         // Each record type in its own unit: reps, a clock, metres or weight.
@@ -163,11 +206,15 @@ export function recapPages(
     pages.push({
       kind: "big",
       id: "together",
-      eyebrow: `${eb} · trained together`,
+      eyebrow: t("train:sessionRecap.togetherEyebrow", { period: eb }),
       big: String(model.together.sessions),
-      unit: model.together.sessions === 1 ? "session" : "sessions",
+      unit: t("train:sessionRecap.sessionsUnit", {
+        count: model.together.sessions,
+      }),
       sub: model.together.names.length
-        ? `With ${listNames(model.together.names)}`
+        ? t("train:sessionSummary.with", {
+            names: listNames(model.together.names),
+          })
         : "",
       trio: [],
     });
@@ -182,12 +229,17 @@ export function recapShareText(page: RecapPage): string {
       head,
       `${page.big} ${page.unit}`,
       page.sub,
-      ...page.trio.map((t) => `${t.label}: ${t.value}`),
+      ...page.trio.map((x) => `${x.label}: ${x.value}`),
     ]
       .filter(Boolean)
       .join("\n");
   if (page.kind === "muscles")
-    return [head, ...page.rows.map((r) => `${r.label} ${r.share}%`)].join("\n");
+    return [
+      head,
+      ...page.rows.map(
+        (r) => `${r.label} ${t("train:session.percent", { share: r.share })}`,
+      ),
+    ].join("\n");
   return [
     head,
     ...page.lifts.map((l) => `${l.rank}. ${l.name} ${l.value}`),
@@ -203,6 +255,8 @@ export function recapShareText(page: RecapPage): string {
 export function RecapContainer({
   remote: remoteProp,
 }: { remote?: YouRemoteSource } = {}) {
+  // The pages' words are built here: rebuild them when the language changes.
+  const translate = useT();
   const live = useYouRemote();
   const remote = remoteProp ?? live;
   const { session } = useAuth();
@@ -277,6 +331,7 @@ export function RecapContainer({
       streak: streakText(streaks.data ?? []),
       compare: previousCovered,
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- translate: the words change with the language.
   }, [
     period,
     now,
@@ -286,6 +341,7 @@ export function RecapContainer({
     previousCovered,
     usedRecap,
     userId,
+    translate,
   ]);
 
   return (

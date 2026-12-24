@@ -37,7 +37,7 @@ export const trainersClientWorkoutAssignmentsDeleteHandler = new Elysia()
 
       if (!(await ctx.TrainerRepository.isTrainer(userId))) {
         ctx.set.status = 403;
-        return { message: "Forbidden" };
+        return { code: "forbidden", message: "Forbidden" };
       }
 
       const { clientId, id: assignmentId } = ctx.params;

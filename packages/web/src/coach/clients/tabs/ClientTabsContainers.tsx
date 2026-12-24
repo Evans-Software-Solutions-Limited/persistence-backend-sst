@@ -4,6 +4,7 @@ import {
   useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
+import { useLanguage } from "@/lib/useT";
 import { isCoachApiError } from "../../api/coachApi";
 import type { RosterClient } from "../../api/types";
 import {
@@ -25,7 +26,12 @@ import {
   type BodyTable,
   type MeasureDialog,
 } from "./BodyTab";
-import { measurementInput, type MeasurementFormValues } from "./forms";
+import {
+  type HabitFormValues,
+  type MeasurementFormValues,
+  measurementInput,
+  typedTarget,
+} from "./forms";
 import { HabitsTabView } from "./HabitsTab";
 import { measureTable, weeksLogged } from "./lib";
 import { NotesTabView } from "./NotesTab";
@@ -64,6 +70,8 @@ export function BodyTabContainer({ client }: { client: RosterClient }) {
   const online = useOnline();
   const profile = useCoachProfile();
   const [dialog, setDialog] = useState<MeasureDialog>(null);
+  // The table's row labels are built here, so they follow the language.
+  useLanguage();
   const clientFirst = firstName(client.name);
 
   const measurements = useQuery({
@@ -164,8 +172,8 @@ export function HabitsTabContainer({ client }: { client: RosterClient }) {
   const refused =
     isCoachApiError(habits.error) && habits.error.code === "habits_off";
 
-  async function saveHabit(values: { category: string; target: string }) {
-    await api.setHabit(client.id, values.category, Number(values.target));
+  async function saveHabit(values: HabitFormValues) {
+    await api.setHabit(client.id, values.category, typedTarget(values));
     setAdding(false);
     await Promise.all([
       queryClient.invalidateQueries({

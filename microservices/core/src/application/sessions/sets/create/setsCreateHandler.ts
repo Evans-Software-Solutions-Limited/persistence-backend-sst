@@ -30,7 +30,10 @@ export const setsCreateHandler = new Elysia()
       const session = await ctx.SessionRepository.getById(sessionId, userId);
       if (!session) {
         ctx.set.status = 404;
-        return { error: "Session not found" };
+        return {
+          code: "workout_session_not_found",
+          error: "Session not found",
+        };
       }
 
       const sessionExercise = session.exercises.find(
@@ -38,7 +41,10 @@ export const setsCreateHandler = new Elysia()
       );
       if (!sessionExercise) {
         ctx.set.status = 404;
-        return { error: "Exercise not found in session" };
+        return {
+          code: "exercise_not_in_session",
+          error: "Exercise not found in session",
+        };
       }
 
       // Per M3 spec, mobile clients can mark a set complete at log

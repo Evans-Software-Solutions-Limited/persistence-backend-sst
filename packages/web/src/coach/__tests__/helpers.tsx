@@ -446,6 +446,7 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
       token: "stream-token",
       expiresAt: "2099-01-01T00:00:00.000Z",
     }),
+    retryChatTranslation: vi.fn().mockRejectedValue(new Error("off")),
     chatChannels: vi.fn().mockResolvedValue([]),
     workouts: vi.fn().mockResolvedValue([{ id: "w-upper", name: "Upper B" }]),
     // PER-127: no weigh-ins unless a test adds some.

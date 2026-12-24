@@ -12,6 +12,7 @@ import {
   type ClientProgramme,
   type WorkoutStatus,
 } from "@/domain/services/coachClientProgrammes.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C3.1b Programmes on iPhone (PER-140), filling PER-151's `programmes` slot:
@@ -65,6 +66,7 @@ function SectionHead({
   assignLabel: string;
   testID: string;
 }) {
+  const t = useT();
   return (
     <View flexDirection="row" alignItems="center" gap={8}>
       <Text
@@ -90,7 +92,7 @@ function SectionHead({
           fontSize={13}
           color="$accentTrainer"
         >
-          + Assign
+          {t("coachTools:programme.assignLink")}
         </Text>
       </Pressable>
     </View>
@@ -112,6 +114,7 @@ function WorkoutRow({
   onSwap?: () => void;
   testID: string;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -156,7 +159,7 @@ function WorkoutRow({
         <Pressable
           onPress={onSwap}
           accessibilityRole="button"
-          accessibilityLabel={`Swap ${name}`}
+          accessibilityLabel={t("coachTools:programme.swapName", { name })}
           hitSlop={12}
           testID={`${testID}-swap`}
         >
@@ -166,7 +169,7 @@ function WorkoutRow({
             fontSize={13}
             color="$accentTrainer"
           >
-            Swap
+            {t("coachTools:programme.swap")}
           </Text>
         </Pressable>
       ) : null}
@@ -177,7 +180,7 @@ function WorkoutRow({
         onPress={onStart}
         testID={`${testID}-start`}
       >
-        Start session
+        {t("coachTools:programme.startSession")}
       </Btn>
     </View>
   );
@@ -258,14 +261,15 @@ export function ClientProgrammesPresenter({
   hero,
   recordSlots,
 }: ClientProgrammesPresenterProps) {
+  const t = useT();
   return (
     <View gap={16} testID="client-programmes">
       {hero ?? null}
       <View gap={4}>
         <SectionHead
-          title="Programmes"
+          title={t("coachTools:library.programmes")}
           onAssign={onAssignProgramme}
-          assignLabel="Assign a programme"
+          assignLabel={t("coachTools:programme.assignOne")}
           testID="client-programmes-assign"
         />
         {status === "ready" ? (
@@ -280,7 +284,7 @@ export function ClientProgrammesPresenter({
         ) : null}
         {status === "loading" ? (
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            Loading programmes…
+            {t("coachTools:programme.loading")}
           </Text>
         ) : status === "error" ? (
           <View gap={4} testID="client-programmes-error">
@@ -288,7 +292,7 @@ export function ClientProgrammesPresenter({
               {fallbackLine}
             </Text>
             <Text fontFamily="$body" fontSize={12} color="$text3">
-              {"Couldn't load the programme order."}
+              {t("coachTools:programme.orderError")}
             </Text>
             <Pressable
               onPress={onRetry}
@@ -302,7 +306,7 @@ export function ClientProgrammesPresenter({
                 fontSize={13}
                 color="$accentTrainer"
               >
-                Try again
+                {t("tryAgain")}
               </Text>
             </Pressable>
           </View>
@@ -313,7 +317,7 @@ export function ClientProgrammesPresenter({
             color="$text2"
             testID="client-programmes-empty"
           >
-            No programme yet.
+            {t("coachTools:programme.noneForClient")}
           </Text>
         ) : (
           programmes.map((p, i) => (
@@ -330,20 +334,20 @@ export function ClientProgrammesPresenter({
 
       <View gap={4} testID="client-single-workouts">
         <SectionHead
-          title="Single workouts"
+          title={t("coachTools:programme.singles")}
           onAssign={onAssignWorkout}
-          assignLabel="Assign a single workout"
+          assignLabel={t("coachTools:programme.assignSingle")}
           testID="client-single-workouts-assign"
         />
         {singles.length === 0 ? (
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            No single workouts.
+            {t("coachTools:programme.noSingles")}
           </Text>
         ) : (
           singles.map((a) => (
             <WorkoutRow
               key={a.assignmentId}
-              name={a.name ?? "Workout"}
+              name={a.name ?? t("coachTools:programme.workout")}
               meta={singleWorkoutMeta(a)}
               status={null}
               onStart={() => onStartSession(a.workoutId)}

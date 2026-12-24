@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import type { RosterClient } from "../api/types";
 import { COACH_NETWORK_MODE, useOnline } from "../hooks/coachQueries";
@@ -26,6 +27,7 @@ const photosIn = (a: PhotosAnswer | undefined): ClientPhotos | undefined =>
  * a refusal (switch off, not shared, coaching ended) replaces anything shown.
  */
 export function PhotosContainer({ client }: { client: RosterClient }) {
+  const t = useT();
   const api = usePhotosApi();
   const online = useOnline();
   const clientFirst = firstName(client.name);
@@ -73,8 +75,8 @@ export function PhotosContainer({ client }: { client: RosterClient }) {
       <LoadError
         message={
           offline
-            ? `You're offline. ${clientFirst}'s photos load when you're back online.`
-            : `We couldn't load ${clientFirst}'s photos.`
+            ? t("webCoach:photos.offline", { name: clientFirst })
+            : t("webCoach:photos.loadFailed", { name: clientFirst })
         }
         onRetry={() => void q.refetch()}
       />

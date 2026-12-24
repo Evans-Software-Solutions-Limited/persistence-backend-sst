@@ -1,3 +1,7 @@
+import {
+  answerLanguageFor,
+  type AnswerLanguage,
+} from "../../ai/answerLanguage";
 import { AiUsageMeter } from "../../ai/provider/aiUsageMeter";
 import { eq } from "drizzle-orm";
 import { profiles } from "@persistence/db";
@@ -291,7 +295,9 @@ export async function readWeeklySummary(input: {
   // what a new one is made from. Switched-off areas are never loaded.
   const evidence = await loadWeeklySummaryEvidence(scope, tz, now);
   const allowed = availableAreas(evidence);
-  const key = evidenceKey(evidence);
+  // The coach reads the summary, so it is in the coach's language.
+  const answerLanguage = await answerLanguageFor(trainerId);
+  const key = evidenceKey(evidence, answerLanguage.language);
   if (cached && (cached.evidenceKey === key || allowed.length === 0)) {
     // Same evidence window: reuse. No evidence: nothing to regenerate from,
     // so keep the cached summary rather than blank it.
@@ -371,6 +377,7 @@ export async function readWeeklySummary(input: {
     coversDate,
     evidence,
     allowed,
+    answerLanguage,
     key,
     token,
   });
@@ -414,6 +421,7 @@ async function generateAndStore(input: {
   coversDate: LocalDate;
   evidence: WeeklySummaryEvidence;
   allowed: SummaryArea[];
+  answerLanguage: AnswerLanguage;
   key: string;
   token: string;
 }): Promise<WeeklySummaryModule> {
@@ -424,7 +432,7 @@ async function generateAndStore(input: {
   let responseSizeBytes: number | null = null;
   try {
     const result = await meter.run(() =>
-      generateClientSummary(evidence, input.allowed),
+      generateClientSummary(evidence, input.allowed, input.answerLanguage),
     );
     const content = {
       summary: legacySummaryText(result),

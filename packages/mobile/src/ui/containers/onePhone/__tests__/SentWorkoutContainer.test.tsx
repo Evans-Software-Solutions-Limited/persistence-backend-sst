@@ -1,3 +1,4 @@
+import { setCurrentLanguage, t } from "@persistence/i18n";
 import React from "react";
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import {
@@ -332,6 +333,18 @@ describe("previous numbers, after the first save (P9)", () => {
     );
     wentToTogether();
   });
+
+  it("left while turning them on: doesn't leave the page opened next", async () => {
+    const r = await saved();
+    let land!: (v: unknown) => void;
+    mockApi!.setPreviousNumbers.mockReturnValueOnce(
+      new Promise((d) => (land = d)) as never,
+    );
+    fireEvent.press(r.getByText("Show my previous numbers"));
+    r.unmount();
+    await act(async () => land(ok(undefined)));
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
   it("leaves them off on Not now", async () => {
     const r = await saved();
     fireEvent.press(r.getByText("Not now"));
@@ -477,6 +490,65 @@ it("shows and saves pounds for someone who uses them", async () => {
   const sent = mockApi!.accept.mock.calls[0][2].execution;
   expect(sent).toEqual(waitingDetail().workout.execution);
 });
+
+describe.each([
+  ["en", "de", "1.125", "1,125"],
+  ["de", "en", "1,125", "1.125"],
+] as const)(
+  "the language changes from %s to %s while reviewing (PER-246)",
+  (from, to, before, after) => {
+    /** What the weight cell is called in the language on screen. */
+    const weightLabel = () =>
+      t("together:review.weightLabel", {
+        exercise: "Back Squat",
+        number: 1,
+        unit: "kg",
+      });
+    afterEach(() => act(async () => setCurrentLanguage("en")));
+
+    it("saves an untouched weight exactly, and marks only what was edited", async () => {
+      setCurrentLanguage(from);
+      const detail = waitingDetail();
+      const sent = detail.workout.execution.exercises
+        .flatMap((e) => e.sets)
+        .find((x) => x.setId === SETS[0])!;
+      sent.weightKg = 1.125;
+      mockApi!.read.mockResolvedValue(ok(detail));
+      const r = await open();
+      const weight = () => r.getByLabelText(weightLabel());
+      expect(weight().props.value).toBe(before);
+      await act(async () => setCurrentLanguage(to));
+      expect(weight().props.value).toBe(after);
+      expect(r.queryByText(t("together:review.edited"))).toBeNull();
+      await type(
+        r,
+        t("together:review.repsLabel", { exercise: "Back Squat", number: 2 }),
+        "7",
+      );
+      expect(r.getAllByText(t("together:review.edited"))).toHaveLength(1);
+      await press(r, "sent-workout-save");
+      const sets = mockApi!.accept.mock.calls[0][2].execution.exercises.flatMap(
+        (e) => e.sets,
+      );
+      expect(sets.find((x) => x.setId === SETS[0])!.weightKg).toBe(1.125);
+      expect(sets.find((x) => x.setId === SETS[1])!.reps).toBe(7);
+    });
+
+    it("keeps a corrected weight, still marked as edited", async () => {
+      setCurrentLanguage(from);
+      const r = await open();
+      await type(r, weightLabel(), before);
+      await act(async () => setCurrentLanguage(to));
+      expect(r.getByLabelText(weightLabel()).props.value).toBe(after);
+      expect(r.getAllByText(t("together:review.edited"))).toHaveLength(1);
+      await press(r, "sent-workout-save");
+      const sets = mockApi!.accept.mock.calls[0][2].execution.exercises.flatMap(
+        (e) => e.sets,
+      );
+      expect(sets.find((x) => x.setId === SETS[0])!.weightKg).toBeCloseTo(1.13);
+    });
+  },
+);
 
 it("never shows one account's workout or edits to the next", async () => {
   const r = await open();

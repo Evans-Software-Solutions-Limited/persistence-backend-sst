@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/ui/components/Button";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Pure presenter for the post-payment Success screen. Ported 1:1
@@ -36,9 +37,10 @@ export interface SubscriptionSuccessPresenterProps {
 export function SubscriptionSuccessPresenter(
   props: SubscriptionSuccessPresenterProps,
 ) {
+  const t = useT();
   const {
-    title = "Subscription Activated!",
-    benefitsHeading = "What you now have access to:",
+    title = t("account:plan.success.title"),
+    benefitsHeading = t("account:plan.success.nowHave"),
     successMessage,
     benefits,
     isTrainerTier,
@@ -92,14 +94,14 @@ export function SubscriptionSuccessPresenter(
         <View style={styles.actionSection}>
           {isTrainerTier && (
             <Button
-              label="Manage Clients"
+              label={t("account:plan.success.manageClients")}
               onPress={onManageClients}
               variant="secondary"
               testID="success-manage-clients"
             />
           )}
           <Button
-            label="Go to Home"
+            label={t("account:plan.success.home")}
             onPress={onGoToHome}
             testID="success-go-home"
           />

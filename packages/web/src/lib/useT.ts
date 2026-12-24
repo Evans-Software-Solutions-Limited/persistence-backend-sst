@@ -14,7 +14,7 @@ export function useLanguage(): Language {
 
 /**
  * Text in the language on screen (PER-246): `t("close")` from `common`, or
- * `t("account:menu.privacy")`. Outside React, use `t` from
+ * `t("webCoach:menu.billing")`. Outside React, use `t` from
  * `@persistence/i18n` when the text is needed.
  */
 export function useT(): Translate {

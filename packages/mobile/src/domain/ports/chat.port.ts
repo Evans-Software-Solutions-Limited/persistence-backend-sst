@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@/domain/models/chat";
+import type { ChatMessage, ChatTranslation } from "@/domain/models/chat";
 import type { ThreadSummary } from "@/domain/services/chat.service";
 import type { Result } from "@/shared/errors";
 
@@ -17,6 +17,8 @@ export type ChatError = {
 /** Live events from Stream's websocket, already in our model. */
 export type ChatEvent =
   | { type: "message"; channelId: string; message: ChatMessage }
+  /** PER-246: a message already sent has changed. Only while translation is on. */
+  | { type: "updated"; channelId: string; message: ChatMessage }
   | { type: "read"; channelId: string; userId: string; at: string }
   | { type: "connection"; online: boolean };
 
@@ -39,7 +41,21 @@ export interface ChatTransportPort {
     apiKey: string;
     userId: string;
     token: () => Promise<string>;
+    /** Proves translations are ours (PER-246). None: translation is off. */
+    translationKey?: string | null;
   }): Promise<Result<void, ChatError>>;
+  /** PER-246: connected, and the server says translation is on. */
+  translates(): boolean;
+  /**
+   * The key that came with a newer token, or null once translation has been
+   * switched off. Does nothing while disconnected.
+   */
+  setTranslationKey(key: string | null): void;
+  /** A translation the server just returned, if it is ours for this message. */
+  checkTranslation(
+    message: { id: string; text: string },
+    raw: unknown,
+  ): ChatTranslation | null;
   /** True while connected (or connecting) as this user. */
   isConnectedAs(userId: string): boolean;
   /**

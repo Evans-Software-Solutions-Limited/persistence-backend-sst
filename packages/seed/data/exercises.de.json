@@ -1135,7 +1135,7 @@
   },
   {
     "key": "Kneeling Cable Crunch",
-    "name": "Crunch kniend am Kabelzug",
+    "name": "Crunch kniend am Kabelzug mit Seil",
     "description": "Eine Isolationsübung für den Rumpf, bei der du vor dem Kabelzug kniest und ein Seil als Griff nutzt. Sie betont den geraden Bauchmuskel, also das Sixpack, und fordert auch die tiefe Rumpfmuskulatur. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht und steht oft am Anfang des Bauchtrainings.",
     "instructions": "Knie dich mit dem Gesicht zum Kabelzug, das Seil ist auf Brusthöhe eingestellt. Halte das Seil mit beiden Händen und drück es vom Körper weg, um Spannung aufzubauen. Mach einen Crunch nach vorn, roll dich dabei ein und spann die Bauchmuskeln an. Geh dann kontrolliert zurück in die Ausgangsposition. Halte während der ganzen Übung den Rücken gerade und den Rumpf angespannt.",
     "accessibility_modifications": null,
@@ -1270,7 +1270,7 @@
   },
   {
     "key": "Cable Rope Crunch",
-    "name": "Crunch am Kabelzug mit Seil",
+    "name": "Crunch kniend am Kabelzug mit Seil",
     "description": "Eine Isolationsübung für den Rumpf, bei der du am Kabelzug mit Seil kniest. Du hältst das Seil am Kopf und rollst die Wirbelsäule ein, sodass die Ellbogen in Richtung Oberschenkel kommen. Das betont den geraden Bauchmuskel und fordert auch die schrägen Bauchmuskeln und die tiefe Rumpfmuskulatur. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht, um Rumpfkraft und definierte Bauchmuskeln aufzubauen.",
     "instructions": "Knie dich vor einen Kabelzug, das Seil ist hoch eingestellt. Halte das Seil mit beiden Händen am Kopf, die Arme sind leicht gebeugt. Roll die Wirbelsäule ein, führ die Ellbogen in Richtung Oberschenkel und spann die Bauchmuskeln an. Geh zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -1342,7 +1342,7 @@
   },
   {
     "key": "Kneeling Cable Crunches",
-    "name": "Kabelcrunch kniend",
+    "name": "Crunch kniend am Kabelzug mit Seil",
     "description": "Eine Isolationsübung für den Rumpf: Du kniest mit dem Gesicht zum Kabelzug, hältst das Seil nah am Kopf und rollst die Wirbelsäule ein, sodass die Rippen in Richtung Becken kommen. Das betont die Bauchmuskeln.",
     "instructions": "Knie dich mit dem Gesicht zum Kabelzug, das Seil ist auf Kopfhöhe eingestellt. Halte das Seil mit beiden Händen nah am Kopf und lass die Arme ruhig. Beug die Wirbelsäule und roll den Oberkörper nach vorn ein, sodass die Rippen in Richtung Becken kommen. Geh dann kontrolliert zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Übung angespannt.",
     "accessibility_modifications": null,
@@ -1351,7 +1351,7 @@
   },
   {
     "key": "Ab Crunch Machine",
-    "name": "Bauch-Crunch an der Maschine",
+    "name": "Crunch an der Bauchmaschine",
     "description": "Ein Crunch im Sitzen an der Maschine, bei dem du den Oberkörper gegen einen einstellbaren Widerstand einrollst, um die Bauchmuskeln zu trainieren. Setz dich aufrecht hin, spann den Rumpf an und roll die Brust in Richtung Knie ein (an manchen Maschinen auch die Knie in Richtung Oberkörper). Geh dann kontrolliert zurück und mach mittlere bis hohe Wiederholungszahlen.",
     "instructions": "Setz dich in die Bauch-Crunch-Maschine, die Füße sind unter den Polstern fixiert. Stell Gewicht und Position passend für deinen Körper ein. Roll die Brust in Richtung Knie ein und spann dabei die Bauchmuskeln an, dann geh langsam zurück in die Ausgangsposition. Kontrollier die Bewegung während der ganzen Übung.",
     "accessibility_modifications": null,
@@ -1369,7 +1369,7 @@
   },
   {
     "key": "Machine Crunch",
-    "name": "Crunch an der Maschine",
+    "name": "Crunch an der Bauchmaschine",
     "description": "Ein Crunch im Sitzen an der Maschine: Du rollst den Oberkörper (und manchmal auch die Knie) gegen einen einstellbaren Widerstand ein und trainierst so die Bauchmuskeln. Meist mit mittleren bis hohen Wiederholungszahlen.",
     "instructions": "Setz dich an die Maschine und fixier die Füße auf der Plattform. Stell einen passenden Widerstand ein und fass die Griffe. Roll den Oberkörper nach oben ein und heb das Gewicht mit den Bauchmuskeln. Senk es dann langsam zurück in die Ausgangsposition. Beweg dich kontrolliert und achte darauf, dass die Rumpfmuskeln arbeiten.",
     "accessibility_modifications": null,
@@ -1423,7 +1423,7 @@
   },
   {
     "key": "Cocoons",
-    "name": "Cocoons",
+    "name": "Cocoon-Crunch",
     "description": "Eine Bauchübung mit dem eigenen Körpergewicht. Du liegst auf dem Rücken, die Arme über den Kopf und die Beine gerade ausgestreckt. Dann rollst du den Oberkörper ein und ziehst die Knie zur Brust, während du die Arme nach vorn bis zu den Schienbeinen führst. Das betont den geraden Bauchmuskel.",
     "instructions": "Leg dich mit gestreckten Beinen auf den Rücken und streck die Arme über den Kopf. Heb den Oberkörper an und zieh die Knie zur Brust. Führ die Arme beim Einrollen nach vorn bis zu den Schienbeinen. Senk dich in einer kontrollierten Bewegung zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -1531,7 +1531,7 @@
   },
   {
     "key": "Crunches",
-    "name": "Crunches",
+    "name": "Crunch",
     "description": "Der Crunch ist eine Rumpfübung für den geraden und die schrägen Bauchmuskeln. Du liegst mit gebeugten Knien auf dem Rücken, die Füße stehen auf dem Boden. Dann spannst du den Rumpf an, rollst den Brustkorb in Richtung Becken ein und hebst so Schultern und oberen Rücken vom Boden ab. Danach senkst du dich kontrolliert. Im Bauchtraining macht man ihn meist mit mittleren bis hohen Wiederholungszahlen oder in Sätzen auf Zeit.",
     "instructions": "Leg dich mit gebeugten Knien auf den Rücken und stell die Füße auf den Boden. Spann den Rumpf an und heb Schultern und oberen Rücken vom Boden ab. Roll den Brustkorb in Richtung Becken ein und spann die Bauchmuskeln an. Senk dich kontrolliert zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -1585,7 +1585,7 @@
   },
   {
     "key": "Flat Bench Lying Leg Raise",
-    "name": "Beinheben liegend auf der Flachbank",
+    "name": "Beinheben auf der Flachbank",
     "description": "Eine Rumpfübung mit dem eigenen Körpergewicht, bei der du flach auf einer Bank liegst und die gestreckten Beine hebst und senkst, um den geraden Bauchmuskel zu trainieren. Der untere Rücken bleibt dabei an die Bank gedrückt.",
     "instructions": "Leg dich flach auf eine Bank, die Arme sind über dem Kopf ausgestreckt oder du hältst dich zur Unterstützung an der Bank fest. Heb die gestreckten Beine zur Decke, sie bleiben gestreckt und der Rumpf angespannt. Senk die Beine zurück in die Ausgangsposition und mach dabei kein Hohlkreuz. Halte den unteren Rücken während der ganzen Bewegung an die Bank gedrückt.",
     "accessibility_modifications": null,
@@ -1666,7 +1666,7 @@
   },
   {
     "key": "Side Bridge",
-    "name": "Seitliche Brücke",
+    "name": "Seitstütz",
     "description": "Die seitliche Brücke ist eine isometrische Rumpfübung, die vor allem die schrägen Bauchmuskeln und die tiefe Rumpfmuskulatur trainiert. Sie baut seitliche Stabilität und Ausdauer im Rumpf auf. Sie wird auf Zeit gehalten und gehört oft zum Rumpftraining oder zum Aufwärmen, um die Wirbelsäule zu stabilisieren und die Kraft gegen seitliches Abknicken zu verbessern.",
     "instructions": "Leg dich auf die Seite, die Füße übereinander und die Hände unter den Schultern. Heb die Hüfte vom Boden ab, sodass dein Körper von Kopf bis Ferse eine gerade Linie bildet. Spann den Rumpf an, halte die Position für die gewünschte Zeit und atme dabei natürlich weiter. Halte den Körper stabil und lass die Hüfte nicht absinken oder sich verdrehen.",
     "accessibility_modifications": null,
@@ -1720,7 +1720,7 @@
   },
   {
     "key": "Toe Touchers",
-    "name": "Zehenberührungen mit erhobenen Beinen",
+    "name": "Zehenberührung liegend",
     "description": "Eine Bauchübung mit dem eigenen Körpergewicht: Du liegst mit erhobenen Beinen auf dem Rücken und führst die Hände zu den Zehen. Das betont den geraden Bauchmuskel. Mach die Übung mit kontrollierten Wiederholungen oder auf Zeit als Teil eines Bauchtrainings.",
     "instructions": "Leg dich auf den Rücken, die Arme sind über Kopf und die Beine gerade nach oben zur Decke gestreckt. Heb die Schultern vom Boden ab, der untere Rücken bleibt dabei in den Boden gedrückt. Führ die Hände zu den Zehen, roll dich dabei nach oben ein und spann die Bauchmuskeln an. Senk die Schultern zurück in die Ausgangsposition und mach weitere kontrollierte Wiederholungen.",
     "accessibility_modifications": null,
@@ -2575,7 +2575,7 @@
   },
   {
     "key": "Single-Kettlebell Windmill",
-    "name": "Windmill mit einer Kettlebell",
+    "name": "Kettlebell-Windmill",
     "description": "Der Windmill mit einer Kettlebell ist eine dynamische Kraftübung, die den Rumpf trainiert und Stabilität und Beweglichkeit in Schultern und Hüfte fordert. Du stehst und hältst die Kettlebell mit durchgestrecktem Arm über Kopf. Dann beugst du dich aus der Hüfte vor und drehst dich dabei, um den Oberkörper in Richtung Boden zu senken, und kommst kontrolliert zurück in den Stand. Am besten eignet sich die Übung für funktionelles Rumpf- und Schultertraining, weniger für stark ermüdendes Konditionstraining.",
     "instructions": "Stell dich schulterbreit hin und halte eine Kettlebell mit einem Arm über Kopf. Beug dich aus der Hüfte vor, dreh den Oberkörper und senk ihn in Richtung Boden, der Arm mit der Kettlebell bleibt durchgestreckt. Halte den Rumpf angespannt und kontrollier die Bewegung, während du dich senkst und wieder aufrichtest. Geh zurück in die Ausgangsposition, spann dabei den Rumpf an und halte die Schulter stabil.",
     "accessibility_modifications": null,
@@ -2863,7 +2863,7 @@
   },
   {
     "key": "Holman Towel Elbow Plank Pike",
-    "name": "Holman Pike im Unterarmstütz mit Handtüchern",
+    "name": "Holman Unterarmstütz zum Pike mit Handtuch",
     "description": "Beginn im Unterarmstütz, die Füße auf Handtüchern oder Gleitscheiben, die Ellbogen unter den Schultern und der Körper in einer geraden Linie. Spann die Bauchmuskeln an, halte die Beine gestreckt und zieh die Füße gleitend in Richtung Hände, sodass die Hüfte in die Pike-Position kommt. Mach oben eine kurze Pause und lass die Füße dann langsam zurück in den Plank gleiten, ohne die Hüfte durchhängen zu lassen. Mach die gewünschte Anzahl an Wiederholungen und halte dabei den Rumpf angespannt und die Wirbelsäule neutral.",
     "instructions": "Beginn im Unterarmstütz, die Füße auf Handtüchern oder Gleitscheiben und die Ellbogen unter den Schultern. Halte den Körper in einer geraden Linie und spann die Bauchmuskeln an. Zieh die Füße gleitend in Richtung Hände, sodass die Hüfte in die Pike-Position kommt, und geh dann langsam zurück in den Plank, ohne die Hüfte durchhängen zu lassen. Mach die gewünschte Anzahl an Wiederholungen und halte dabei den Rumpf angespannt und die Wirbelsäule neutral.",
     "accessibility_modifications": null,
@@ -3610,7 +3610,7 @@
   },
   {
     "key": "Holman Feet-Elevated Straight Plank Pike Pull",
-    "name": "Holman Pike Pull im hohen Plank mit erhöhten Füßen",
+    "name": "Holman Pike Pull im Plank mit erhöhten Füßen",
     "description": "Beginn im hohen Plank mit gestreckten Armen, die Füße erhöht auf einer Box oder einem Step und die Hände auf dem Boden. Die Schultern sind über den Handgelenken und der Körper bildet eine gerade Linie. Spann die Bauchmuskeln an, lass die Beine gestreckt und schieb die Hüfte in Richtung Decke in die Pike-Position. Zieh dabei die Füße in Richtung Hände und halte die Schultern stabil. Halte oben kurz inne und senk dann die Hüfte langsam und kontrolliert zurück in den Plank. Der Rumpf bleibt während der ganzen Bewegung angespannt und der untere Rücken hängt nicht durch.",
     "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Füße erhöht auf einer Box oder einem Step. Halte den Körper in einer geraden Linie, spann die Bauchmuskeln an und halte die Schultern stabil. Schieb die Hüfte in Richtung Decke in die Pike-Position, zieh dabei die Füße in Richtung Hände und halte oben kurz inne. Senk die Hüfte kontrolliert zurück in den Plank, der Rumpf bleibt angespannt.",
     "accessibility_modifications": null,
@@ -4411,7 +4411,7 @@
   },
   {
     "key": "Hanging Leg Raises",
-    "name": "Hängendes Beinheben",
+    "name": "Beinheben im Hang",
     "description": "Häng dich mit gestreckten Armen und angespanntem Rumpf an eine Stange. Heb dann die gestreckten Beine nach vorn, bis sie mindestens auf Hüfthöhe oder höher sind, und senk sie kontrolliert wieder, ohne Schwung zu holen.",
     "instructions": "Häng dich mit gestreckten Armen und angespanntem Rumpf an eine Stange. Heb die gestreckten Beine nach vorn, bis sie mindestens auf Hüfthöhe oder höher sind. Senk die Beine kontrolliert wieder, ohne Schwung zu holen. Halte den Rumpf während der ganzen Übung angespannt, damit du stabil bleibst und die Technik sauber ist.",
     "accessibility_modifications": null,
@@ -4843,7 +4843,7 @@
   },
   {
     "key": "Side Leg Raises",
-    "name": "Seitliches Beinheben",
+    "name": "Beinheben seitlich liegend",
     "description": "Leg dich auf die Seite, die Beine liegen gestreckt übereinander. Halte den Rumpf angespannt, die Hüftknochen bleiben übereinander. Heb das obere Bein langsam und kontrolliert nach oben. Senk es dann wieder, ohne es ganz abzulegen. Mach die gewünschten Wiederholungen und wechsle dann die Seite. Die Übung trainiert die Außenseiten von Hüfte und Oberschenkeln und hilft, die Beweglichkeit der Hüfte und die seitliche Stabilität zu verbessern.",
     "instructions": "Leg dich auf die Seite, die Beine liegen gestreckt übereinander. Spann den Rumpf an und heb das obere Bein kontrolliert nach oben. Senk das Bein wieder, ohne es ganz abzulegen, und mach die gewünschten Wiederholungen. Wechsle die Seite, um die Übung abzuschließen.",
     "accessibility_modifications": null,
@@ -5230,7 +5230,7 @@
   },
   {
     "key": "Incline Hammer Curls",
-    "name": "Hammercurl auf der Schrägbank mit Kurzhanteln",
+    "name": "Hammercurl auf der Schrägbank",
     "description": "Setz dich auf eine Schrägbank, der Rücken liegt an. Halte in jeder Hand eine Kurzhantel im neutralen Griff (Hammergriff), die Arme hängen gerade nach unten. Halte die Oberarme still und die Ellbogen nah am Körper, führ die Kurzhanteln nach oben in Richtung Schultern und spann oben den Bizeps an. Senk die Gewichte kontrolliert in die Ausgangsposition und wiederhole die Bewegung.",
     "instructions": "Setz dich auf eine Schrägbank, der Rücken liegt an, und halte in jeder Hand eine Kurzhantel. Halte die Oberarme still und die Ellbogen nah am Körper. Führ die Kurzhanteln nach oben in Richtung Schultern und spann oben den Bizeps an. Senk die Gewichte kontrolliert in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -5239,7 +5239,7 @@
   },
   {
     "key": "Hammer Curls",
-    "name": "Hammercurl mit Kurzhanteln",
+    "name": "Hammercurl",
     "description": "Eine Curl-Variante mit Kurzhanteln im neutralen Griff. Die Handflächen zeigen während der ganzen Bewegung zueinander, das betont Bizeps und Unterarme.",
     "instructions": "Stell dich schulterbreit hin. Halte die Kurzhanteln neben dem Körper, die Handflächen zeigen zueinander. Führ die Kurzhanteln nach oben in Richtung Schultern. Die Oberarme bleiben dabei still, nur die Unterarme bewegen sich. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -5311,7 +5311,7 @@
   },
   {
     "key": "Alternate Incline Dumbbell Curl",
-    "name": "Kurzhantel-Curl im Wechsel auf der Schrägbank",
+    "name": "Bizepscurl im Wechsel auf der Schrägbank mit Kurzhanteln",
     "description": "Diesen Kurzhantel-Curl im Wechsel machst du in Rückenlage auf einer Schrägbank, sodass die Arme senkrecht nach unten hängen. So wird der Bizeps besser isoliert und die Schulter arbeitet möglichst wenig mit. Führ eine Kurzhantel nach der anderen über den vollen Bewegungsumfang, arbeite kontrolliert und spann oben bewusst den Bizeps an. Meist macht man mittlere bis hohe Wiederholungszahlen pro Arm.",
     "instructions": "Leg dich mit dem Rücken auf eine Schrägbank und lass die Arme gerade nach unten hängen. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach vorn. Führ eine Kurzhantel in Richtung Schulter und spann oben den Bizeps an. Senk die Kurzhantel dann wieder und wiederhole die Übung mit dem anderen Arm. Wechsle die Arme, bis du die gewünschte Wiederholungszahl erreicht hast, und achte auf Kontrolle und saubere Technik.",
     "accessibility_modifications": null,
@@ -5338,7 +5338,7 @@
   },
   {
     "key": "Alternate Hammer Curl",
-    "name": "Hammercurl im Wechsel mit Kurzhanteln",
+    "name": "Hammercurl im Wechsel",
     "description": "Eine Curl-Variante mit Kurzhanteln, bei der die Handgelenke während der ganzen Bewegung neutral bleiben. Weil du die Handgelenke nicht nach außen drehst und mit einem Arm nach dem anderen arbeitest, werden Bizeps und Unterarme betont.",
     "instructions": "Stell dich schulterbreit hin. Halte die Kurzhanteln so, dass die Handflächen zum Körper zeigen und die Handgelenke neutral sind. Führ eine Kurzhantel in Richtung Schulter, der Oberarm bleibt dabei still, und senk die Kurzhantel dann wieder. Wechsle zum anderen Arm und heb und senk die Kurzhanteln langsam und kontrolliert.",
     "accessibility_modifications": null,
@@ -5491,7 +5491,7 @@
   },
   {
     "key": "Reverse-Grip Dumbbell Curl",
-    "name": "Kurzhantel-Curl im Obergriff",
+    "name": "Kurzhantel-Curl stehend im Obergriff",
     "description": "Eine Curl-Variante, bei der die Handflächen nach unten zeigen. Das betont die Unterarme und die Griffkraft, trainiert aber weiterhin auch den Bizeps. Die Übung lässt sich im Stehen oder im Sitzen ausführen und wird meist mit mittleren bis hohen Wiederholungszahlen gemacht.",
     "instructions": "Halte die Kurzhanteln so, dass die Handflächen nach unten zeigen. Stell oder setz dich mit geradem Rücken hin und spann den Rumpf an, damit du stabil bleibst. Führ die Kurzhanteln in Richtung Schultern, die Oberarme bleiben dabei still, und senk die Kurzhanteln dann zurück in die Ausgangsposition. Beweg dich langsam und kontrolliert, um Bizeps und Unterarme gezielt zu trainieren.",
     "accessibility_modifications": null,
@@ -5518,7 +5518,7 @@
   },
   {
     "key": "Dumbbell Biceps Curl",
-    "name": "Bizepscurl mit Kurzhanteln",
+    "name": "Kurzhantel-Bizepscurl",
     "description": "Der Bizepscurl mit Kurzhanteln ist eine eingelenkige Armübung im Sitzen oder Stehen, die Umfang und Kraft im Bizeps aufbaut. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen gemacht.",
     "instructions": "Stell dich schulterbreit hin. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach vorn. Führ die Kurzhanteln in Richtung Schultern, die Oberarme bleiben dabei still, und senk die Kurzhanteln dann zurück in die Ausgangsposition. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
     "accessibility_modifications": null,
@@ -5527,7 +5527,7 @@
   },
   {
     "key": "Seated Biceps Hammer Curl",
-    "name": "Bizeps-Hammercurl sitzend",
+    "name": "Hammercurl sitzend",
     "description": "Setz dich aufrecht auf eine Bank, die Füße flach auf dem Boden. Halte in jeder Hand eine Kurzhantel im neutralen Griff (Hammergriff), die Arme hängen seitlich am Körper. Die Ellbogen bleiben nah am Oberkörper und die Oberarme still. Führ die Kurzhanteln in Richtung Schultern und behalte dabei den neutralen Griff bei. Spann oben den Bizeps an und senk die Gewichte dann langsam und kontrolliert zurück in die Ausgangsposition.",
     "instructions": "Setz dich aufrecht auf eine Bank und halte in jeder Hand eine Kurzhantel im neutralen Griff. Lass die Ellbogen nah am Oberkörper und die Oberarme still und führ die Kurzhanteln in Richtung Schultern. Spann am höchsten Punkt der Bewegung den Bizeps an. Senk die Kurzhanteln langsam und kontrolliert zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -5554,7 +5554,7 @@
   },
   {
     "key": "Alternating Biceps Curl",
-    "name": "Bizepscurl im Wechsel",
+    "name": "Kurzhantel-Bizepscurl im Wechsel",
     "description": "Der Bizepscurl im Wechsel ist eine eingelenkige Kurzhantelübung, die du mit einem Arm nach dem anderen machst, um Umfang und Kraft im Bizeps aufzubauen. Die Übung lässt sich im Sitzen oder im Stehen ausführen und wird im Armtraining meist mit mittleren bis hohen Wiederholungszahlen gemacht.",
     "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kurzhantel. Führ eine Kurzhantel in Richtung Schulter. Der Oberarm bleibt dabei still, nur der Unterarm bewegt sich. Senk die Kurzhantel zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Arm. Wechsle bei jeder Wiederholung den Arm und kontrollier die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -5617,7 +5617,7 @@
   },
   {
     "key": "Holman Heavy Right Arm Biceps Curl",
-    "name": "Holman Schwerer Bizepscurl rechts",
+    "name": "Holman Schwerer Bizepscurl mit dem rechten Arm",
     "description": "Ein einseitiger, schwerer Kurzhantel-Curl mit dem rechten Arm, der Kraft und Umfang im Bizeps aufbaut. Du machst ihn im Stehen mit strenger Technik, damit möglichst wenig Schwung entsteht und der Bizeps isoliert arbeitet.",
     "instructions": "Stell dich schulterbreit hin und halte eine schwere Kurzhantel in der rechten Hand. Lass den Oberarm still und nah am Körper, die Handfläche zeigt nach vorn. Führ die Kurzhantel in Richtung rechte Schulter und spann oben den Bizeps an. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier dabei die Bewegung, ohne Schwung oder ruckartige Bewegungen.",
     "accessibility_modifications": null,
@@ -5626,7 +5626,7 @@
   },
   {
     "key": "Holman Heavy Left Arm Biceps Curl",
-    "name": "Holman Schwerer Bizepscurl links",
+    "name": "Holman Schwerer Bizepscurl mit dem linken Arm",
     "description": "Ein einseitiger, schwerer Kurzhantel-Curl mit dem linken Arm, der Kraft und Umfang im Bizeps aufbaut. Du machst ihn im Stehen mit strenger Technik, damit möglichst wenig Schwung entsteht und die Beugung im Ellbogen im Vordergrund steht.",
     "instructions": "Stell dich schulterbreit hin und halte eine schwere Kurzhantel in der linken Hand. Halte den Oberarm still und führ die Kurzhantel in Richtung Schulter. Konzentrier dich dabei auf die Beugung im Ellbogen. Hol keinen Schwung und spann am höchsten Punkt des Curls den Bizeps an. Senk die Kurzhantel kontrolliert zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -5734,7 +5734,7 @@
   },
   {
     "key": "Incline Dumbbell Triceps Extension",
-    "name": "Trizepsstrecken auf der Schrägbank mit Kurzhanteln",
+    "name": "Trizepsstrecken über Kopf auf der Schrägbank mit Kurzhanteln",
     "description": "Du liegst mit dem Rücken auf einer Schrägbank und hältst die Kurzhanteln mit gestreckten Armen über den Schultern. Dann beugst du die Ellbogen, senkst die Gewichte hinter den Kopf und streckst die Arme wieder nach oben. Das trainiert den Trizeps.",
     "instructions": "Leg dich mit den Kurzhanteln in den Händen rücklings auf eine Schrägbank. Halte die Kurzhanteln mit gestreckten Armen über den Schultern. Beug die Ellbogen und senk die Kurzhanteln hinter den Kopf. Streck die Arme dann wieder nach oben in die Ausgangsposition und spann den Trizeps an. Kontrollier die Bewegung durchgehend, um Verletzungen zu vermeiden.",
     "accessibility_modifications": null,
@@ -5815,7 +5815,7 @@
   },
   {
     "key": "Standing One-Arm Cable Curl",
-    "name": "Kabelcurl stehend einarmig",
+    "name": "Bizepscurl einarmig am Kabelzug",
     "description": "Eine eingelenkige Isolationsübung für den Bizeps am Kabelzug. Mit strenger, kontrollierter Technik entsteht möglichst wenig Schwung, und der Bizeps bleibt über den ganzen Bewegungsumfang unter möglichst hoher Spannung.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist auf Schulterhöhe eingestellt. Halte den Griff mit einer Hand und lass den Oberarm still. Führ den Griff in Richtung Schulter, der Ellbogen bleibt dabei nah am Körper. Senk den Griff dann langsam zurück in die Ausgangsposition. Wechsle den Arm, um den anderen Bizeps zu trainieren.",
     "accessibility_modifications": null,
@@ -5833,7 +5833,7 @@
   },
   {
     "key": "Standing Biceps Cable Curl",
-    "name": "Bizepscurl stehend am Kabelzug",
+    "name": "Bizepscurl am Kabelzug mit gerader Stange",
     "description": "Eine Bizepsübung mit einer geraden Stange am tief eingestellten Kabelzug, die den Bizeps durchgehend unter Spannung hält. Stell dich mit dem Gesicht zum Kabelzug, fass die Stange im Untergriff und führ sie in Richtung Schultern. Die Ellbogen bleiben dabei nah am Körper. Kontrollier das Gewicht auf dem Weg nach unten. Im Oberkörper- oder Armtraining macht man die Übung meist mit mittleren bis hohen Wiederholungszahlen (8–12).",
     "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug. Fass die Stange im Untergriff und lass die Ellbogen nah am Körper. Führ die Stange in Richtung Schultern und spann oben den Bizeps an. Senk die Stange zurück in die Ausgangsposition und kontrollier das Gewicht während der ganzen Bewegung.",
     "accessibility_modifications": null,
@@ -5896,7 +5896,7 @@
   },
   {
     "key": "Standing Reverse-Grip Cable Curl",
-    "name": "Kabelcurl stehend im Obergriff",
+    "name": "Kabelcurl im Obergriff",
     "description": "Ein Curl am Kabelzug im Stehen, im Obergriff (proniert) an einem geraden oder SZ-förmigen Kabelgriff. Die konstante Spannung des Kabels betont die Unterarme und den Brachialis und trainiert zugleich den Bizeps. Meist mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel auf Brusthöhe. Fass den geraden oder SZ-förmigen Kabelgriff schulterbreit im Obergriff. Halte die Oberarme still, zieh das Kabel in Richtung Schultern und spann den Bizeps oben an. Senk das Kabel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -5977,7 +5977,7 @@
   },
   {
     "key": "Cable Straight-Bar Curl",
-    "name": "Kabelcurl mit gerader Stange",
+    "name": "Bizepscurl am Kabelzug mit gerader Stange",
     "description": "Stell dich mit dem Gesicht zum Kabelzug, an dem unten eine gerade Stange eingehängt ist. Fass die Stange schulterbreit im Untergriff und lass die Ellbogen nah am Körper. Spann den Bizeps an und führ die Stange in Richtung Schultern. Halte oben die Spannung im Bizeps und senk die Stange dann kontrolliert, bis die Arme ganz gestreckt sind, ohne mit dem Körper Schwung zu holen.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem unten eine gerade Stange eingehängt ist. Fass die Stange schulterbreit im Untergriff und lass die Ellbogen nah am Körper. Führ die Stange mit der Kraft des Bizeps in Richtung Schultern und spann ihn oben an. Senk die Stange kontrolliert, bis die Arme ganz gestreckt sind, und hol keinen Schwung mit dem Körper.",
     "accessibility_modifications": null,
@@ -6013,7 +6013,7 @@
   },
   {
     "key": "Machine Preacher Curls",
-    "name": "Maschinen-Scottcurl",
+    "name": "Scottcurl an der Maschine",
     "description": "Der Maschinen-Scottcurl ist eine einsteigerfreundliche Isolationsübung für den Bizeps. Die Scottcurl-Maschine sorgt für einen geführten Widerstand und stützt dich ab.",
     "instructions": "Setz dich an die Scottcurl-Maschine und leg die Arme auf dem Polster ab. Fass die Stange schulterbreit im Untergriff. Führ die Stange nach oben in Richtung Schultern und spann oben den Bizeps an. Senk die Stange zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -6094,7 +6094,7 @@
   },
   {
     "key": "Standing EZ-Bar Curl",
-    "name": "SZ-Curl stehend",
+    "name": "SZ-Curl",
     "description": "Eine mittelschwere Bizepsübung, bei der du im Stehen Curls mit der SZ-Stange machst, um Umfang und Kraft in den Armen aufzubauen. Im Oberkörper- oder Armtraining macht man sie meist mit mittleren bis hohen Wiederholungszahlen.",
     "instructions": "Stell dich schulterbreit hin und halte eine SZ-Stange, die Handflächen zeigen nach vorn. Fass die Stange etwas weiter als schulterbreit. Führ die Stange in Richtung Schultern, die Oberarme bleiben dabei still, und senk die Stange dann zurück in die Ausgangsposition. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
     "accessibility_modifications": null,
@@ -6193,7 +6193,7 @@
   },
   {
     "key": "Smith Machine Standing Calf Raise",
-    "name": "Wadenheben stehend an der Multipresse",
+    "name": "Wadenheben an der Multipresse",
     "description": "Eine Wadenübung im Stehen an der Multipresse, die den Gastrocnemius mit kontrollierten Wiederholungen im mittleren bis hohen Bereich gezielt kräftigt.",
     "instructions": "Stell dich unter die Stange der Multipresse, die Füße schulterbreit auf der Kante eines Steps oder einer Plattform. Drück dich hoch auf die Zehenspitzen und spann oben die Waden an. Senk dann die Fersen zurück in die Ausgangsposition. Halte während der ganzen Bewegung die Knie gestreckt und den Rumpf angespannt. Geh kontrolliert in die Ausgangsposition zurück, ohne zu federn oder zu rucken.",
     "accessibility_modifications": null,
@@ -6643,7 +6643,7 @@
   },
   {
     "key": "Incline Barbell Bench Press",
-    "name": "Schrägbankdrücken mit Langhantel",
+    "name": "Schrägbankdrücken",
     "description": "Eine Druckübung mit der Langhantel auf der Schrägbank für die obere Brust und die vorderen Schultern.",
     "instructions": "Setz dich auf eine Schrägbank und stell die Füße fest auf den Boden. Fass die Langhantel etwas weiter als schulterbreit und zieh dabei die Schulterblätter zusammen. Senk die Langhantel zur oberen Brust und drück sie dann nach oben, bis die Arme ganz gestreckt sind. Arbeite dabei bewusst mit der oberen Brust und den vorderen Schultern. Führ die Langhantel zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
     "accessibility_modifications": null,
@@ -6706,7 +6706,7 @@
   },
   {
     "key": "Pushups",
-    "name": "Liegestütze",
+    "name": "Liegestütz",
     "description": "Ein Klassiker unter den Oberkörperübungen mit dem eigenen Körpergewicht. Du drückst den Körper aus dem Plank vom Boden weg und baust so Kraft und Muskeln in Brust, Trizeps, Schultern und Rumpf auf.",
     "instructions": "Beginn im Plank, die Hände sind schulterbreit und die Füße hüftbreit auseinander. Spann den Rumpf an und halte den Körper von Kopf bis Fersen in einer geraden Linie. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Beweg dich während der ganzen Übung kontrolliert und flüssig.",
     "accessibility_modifications": null,
@@ -6832,7 +6832,7 @@
   },
   {
     "key": "Close-Hands Push-Up",
-    "name": "Liegestütz mit eng gesetzten Händen",
+    "name": "Liegestütz mit engem Griff",
     "description": "Eine Liegestütz-Variante mit dem eigenen Körpergewicht, bei der die Hände eng beieinander unter der Brust stehen. Die Übung betont den Trizeps, Brust und Schultern arbeiten trotzdem mit.",
     "instructions": "Beginn in der Plank-Position, die Hände enger als schulterbreit aufgesetzt. Setz die Hände direkt unter die Brust, die Finger zeigen nach vorn. Senk den Körper, bis die Brust fast den Boden berührt, die Ellbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und streck die Arme ganz.",
     "accessibility_modifications": null,
@@ -6940,7 +6940,7 @@
   },
   {
     "key": "One-Arm Push-Up",
-    "name": "Einarmiger Liegestütz",
+    "name": "Liegestütz einarmig",
     "description": "Eine einseitige Liegestütz-Variante mit einem Arm, die die Kraft in Brust, Schultern und Rumpf steigert und zugleich Stabilität und Gleichgewicht fordert.",
     "instructions": "Beginn in der Plank-Position, eine Hand ist auf dem Boden, die andere hinter dem Rücken. Stell die Füße schulterbreit auseinander und spann den Rumpf an, um stabil zu bleiben. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Wechsle den Arm, um die andere Seite zu trainieren.",
     "accessibility_modifications": null,
@@ -7021,7 +7021,7 @@
   },
   {
     "key": "Close Push-Up",
-    "name": "Enger Liegestütz",
+    "name": "Liegestütz mit engem Griff",
     "description": "Der enge Liegestütz ist eine Kraftübung für den Oberkörper, bei der die Hände enger stehen als beim normalen Liegestütz. Das betont den Trizeps stärker, Brust und Schultern arbeiten trotzdem mit.",
     "instructions": "Beginn in der Plank-Position, die Hände enger als schulterbreit aufgesetzt. Setz die Hände direkt unter die Brust, die Finger zeigen nach vorn. Senk den Körper, bis die Brust fast den Boden berührt, die Ellbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und spann dabei Brust und Trizeps an.",
     "accessibility_modifications": null,
@@ -7147,7 +7147,7 @@
   },
   {
     "key": "Holman Foot-Elevated Push-Up",
-    "name": "Holman Liegestütz mit Fußerhöhung",
+    "name": "Holman Liegestütz mit erhöhten Füßen",
     "description": "Eine Liegestütz-Variante, bei der die Füße erhöht auf einer stabilen Fläche stehen. Das erhöht den Widerstand für die obere Brust und die Schultern. Der Rumpf sorgt für Stabilität.",
     "instructions": "Beginn in der Plank-Position, die Füße stehen auf einer stabilen Erhöhung. Setz die Hände schulterbreit auf den Boden und spann den Rumpf an, damit du stabil bleibst. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Beweg dich während der ganzen Übung kontrolliert und konzentriert.",
     "accessibility_modifications": null,
@@ -7381,7 +7381,7 @@
   },
   {
     "key": "Machine Chest Fly (Butterfly)",
-    "name": "Fliegende an der Maschine (Butterfly)",
+    "name": "Fliegende an der Maschine",
     "description": "Fliegende an der Maschine, auch Butterfly genannt, sind eine Isolationsübung für die Brust. Du sitzt an der Butterfly-Maschine und führst die Arme vor dem Körper zusammen, als würdest du jemanden umarmen. Meist kommt die Übung nach schwereren Druckübungen wie dem Bankdrücken.",
     "instructions": "Setz dich an die Maschine, der Rücken liegt am Polster an und die Füße stehen flach auf dem Boden. Fass die Griffe, die Arme sind auf Schulterhöhe zur Seite gestreckt. Drück die Griffe vor dir zusammen und spann die Brustmuskeln an, während du die Arme zusammenführst. Führ die Griffe langsam und kontrolliert zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -7390,7 +7390,7 @@
   },
   {
     "key": "Leverage Chest Press",
-    "name": "Brustdrücken an der Hebelmaschine",
+    "name": "Brustdrücken an der Maschine",
     "description": "Brustdrücken an der Hebelmaschine ist eine Maschinenübung für den Oberkörper. Sie trainiert vor allem die Brustmuskeln, aber auch Schultern und Trizeps.",
     "instructions": "Setz dich an die Maschine, die Füße stehen flach auf dem Boden. Fass die Griffe etwas weiter als schulterbreit. Drück die Griffe nach vorn, bis die Arme ganz gestreckt sind. Führ sie dann langsam zurück in die Ausgangsposition. Der Rücken bleibt während der ganzen Übung am Polster und der Rumpf angespannt.",
     "accessibility_modifications": null,
@@ -7399,7 +7399,7 @@
   },
   {
     "key": "Decline Smith Press",
-    "name": "Drücken an der Multipresse auf der Negativbank",
+    "name": "Bankdrücken auf der Negativbank an der Multipresse",
     "description": "Drücken an der Multipresse auf der Negativbank ist eine geführte Brustübung, bei der eine Negativbank unter der Multipresse steht. Die Übung betont den unteren Teil der Brustmuskeln, während die feste Stangenbahn für mehr Stabilität sorgt. Damit eignet sie sich für kontrollierte Sätze mit mittleren bis hohen Wiederholungszahlen im Brust- oder Oberkörpertraining.",
     "instructions": "Leg dich auf eine Negativbank unter der Multipresse, die Füße stehen fest auf dem Boden. Greif die Stange etwas weiter als schulterbreit. Senk die Stange zur unteren Brust, drück sie dann nach oben, bis die Arme gestreckt sind, und spann dabei die Brustmuskeln an. Bring die Stange zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
     "accessibility_modifications": null,
@@ -7444,7 +7444,7 @@
   },
   {
     "key": "Smith Machine Decline Press",
-    "name": "Drücken auf der Negativbank an der Multipresse",
+    "name": "Bankdrücken auf der Negativbank an der Multipresse",
     "description": "Drücken auf der Negativbank an der Multipresse ist eine geführte Variante des Negativ-Bankdrückens für den unteren Teil der Brust. Die feste Bahn der Stange gibt zusätzliche Stabilität. So können sich Einsteiger auf die Drücktechnik und einen kontrollierten Bewegungsumfang konzentrieren und die Brust sicher mit mittleren bis hohen Wiederholungszahlen belasten.",
     "instructions": "Stell die Bank an der Multipresse negativ ein und setz dich hin, die Füße stehen flach auf dem Boden. Fass die Stange mit mittlerer Griffweite und leg dich auf die Bank zurück, sodass die Schultern unter der Stange sind. Drück die Stange nach oben, bis die Arme ganz gestreckt sind. Senk sie dann zurück in die Ausgangsposition und spann die Brustmuskeln an. Behalte über den gesamten Bewegungsumfang die Kontrolle.",
     "accessibility_modifications": null,
@@ -7525,7 +7525,7 @@
   },
   {
     "key": "Smith Machine Incline Chest Press",
-    "name": "Brustdrücken auf der Schrägbank an der Multipresse",
+    "name": "Schrägbankdrücken an der Multipresse",
     "description": "Eine Drückübung an der Multipresse mit schräg gestellter Bank für die obere Brust. Die geführte Stange sorgt für mehr Stabilität.",
     "instructions": "Stell die Bank an der Multipresse schräg. Setz dich auf die Bank, die Füße stehen flach auf dem Boden, und fass die Stange etwas weiter als schulterbreit. Drück die Stange nach oben, bis die Arme ganz gestreckt sind. Senk sie dann zurück in die Ausgangsposition und spann die Brustmuskeln an. Kontrollier die Bewegung über den gesamten Bewegungsumfang.",
     "accessibility_modifications": null,
@@ -7552,7 +7552,7 @@
   },
   {
     "key": "Chest Machine Fly",
-    "name": "Fliegende an der Brustmaschine",
+    "name": "Fliegende an der Maschine",
     "description": "Setz dich an die Maschine für Fliegende, der Rücken liegt am Polster an und die Füße stehen flach auf dem Boden. Fass die Griffe mit leicht gebeugten Ellbogen, die Arme sind seitlich ausgebreitet. Atme aus und führ die Griffe in einer weiten Umarmungsbewegung vor der Brust zusammen. Spann in der Mitte die Brust an. Atme ein, während du langsam und kontrolliert in die Ausgangsposition zurückkehrst. Halte die Brust während der ganzen Bewegung unter Spannung.",
     "instructions": "Setz dich an die Maschine für Fliegende, der Rücken liegt am Polster an und die Füße stehen flach auf dem Boden. Fass die Griffe mit leicht gebeugten Ellbogen, die Arme sind seitlich ausgebreitet. Atme aus, führ die Griffe in einer weiten Umarmungsbewegung vor der Brust zusammen und spann in der Mitte die Brust an. Atme ein und geh langsam zurück in die Ausgangsposition. Halte die Brust während der ganzen Bewegung unter Spannung.",
     "accessibility_modifications": null,
@@ -7633,7 +7633,7 @@
   },
   {
     "key": "Standing Cable Chest Press",
-    "name": "Brustdrücken stehend am Kabelzug",
+    "name": "Brustdrücken am Kabelzug",
     "description": "Brustdrücken im Stehen am Kabelzug. Die Übung setzt auf kontrolliertes Drücken für die Brust und fordert gleichzeitig den Rumpf, der den Körper stabilisiert.",
     "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug hin. Halte in jeder Hand einen Griff des Kabelzugs auf Schulterhöhe, die Handflächen zeigen nach vorn. Drück die Griffe nach vorn, streck die Arme und spann die Brustmuskeln an. Führ die Griffe dann langsam zurück in die Ausgangsposition. Halte während der ganzen Übung den Rumpf angespannt und achte auf eine gute Haltung.",
     "accessibility_modifications": null,
@@ -7822,7 +7822,7 @@
   },
   {
     "key": "Incline Dumbbell Flyes",
-    "name": "Kurzhantel-Fliegende auf der Schrägbank",
+    "name": "Fliegende auf der Schrägbank mit Kurzhanteln",
     "description": "Eine Isolationsübung für die Brust auf der Schrägbank. Du führst die Kurzhanteln kontrolliert in einem weiten Bogen und betonst so die obere Brust. Für Hypertrophie arbeitest du mit leichteren Gewichten und höheren Wiederholungszahlen.",
     "instructions": "Setz dich auf eine Schrägbank, die Füße stehen flach auf dem Boden. Halte in jeder Hand eine Kurzhantel, die Arme sind gestreckt und die Handflächen zeigen zueinander. Heb die Kurzhanteln in einem weiten Bogen zur Seite, bis die Arme auf Schulterhöhe sind, und senk die Kurzhanteln dann zurück in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
     "accessibility_modifications": null,
@@ -7948,7 +7948,7 @@
   },
   {
     "key": "Incline Dumbbell Chest Fly",
-    "name": "Fliegende für die Brust auf der Schrägbank mit Kurzhanteln",
+    "name": "Fliegende auf der Schrägbank mit Kurzhanteln",
     "description": "Diese Fliegenden mit Kurzhanteln auf der Schrägbank sind eine Kraftübung für den Oberkörper, die den oberen Teil der Brust trainiert. Der schräge Winkel betont die obere Brust und entlastet die vordere Schulter. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen ausgeführt, zum Beispiel mit 8–12 Wiederholungen pro Satz oder mehr.",
     "instructions": "Setz dich auf eine Schrägbank, die Füße stehen flach auf dem Boden. Halte die Kurzhanteln mit den Handflächen zueinander, die Arme sind auf Schulterhöhe zur Seite gestreckt. Führ die Kurzhanteln mit gestreckten Armen in einer Kreisbewegung nach oben, bis sie sich über der Brust treffen. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -8002,7 +8002,7 @@
   },
   {
     "key": "Dumbbell Chest Fly",
-    "name": "Fliegende mit Kurzhanteln",
+    "name": "Kurzhantel-Fliegende",
     "description": "Die Fliegenden mit Kurzhanteln sind eine Isolationsübung für die Brust, die du auf einer Bank liegend ausführst. Die Ellbogen bleiben durchgehend leicht gebeugt. Die Arme öffnen sich weit, um die Brust zu dehnen, und schließen sich dann in einer Umarmungsbewegung, um die Brustmuskeln anzuspannen. Schultern und Trizeps arbeiten dabei möglichst wenig mit. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Brusttraining ausgeführt.",
     "instructions": "Leg dich auf eine Flachbank und halte in jeder Hand eine Kurzhantel. Halte die Kurzhanteln mit leicht gebeugten Ellbogen, die Arme sind auf Schulterhöhe zur Seite gestreckt. Senk die Kurzhanteln zu den Seiten, bis du eine Dehnung in der Brust spürst. Heb sie dann in einer Umarmungsbewegung wieder zur Körpermitte. Spann die Brustmuskeln an, während die Arme zusammenkommen.",
     "accessibility_modifications": null,
@@ -8137,7 +8137,7 @@
   },
   {
     "key": "Chain Press",
-    "name": "Ketten-Bankdrücken",
+    "name": "Bankdrücken mit Ketten",
     "description": "Eine Variante des Bankdrückens, bei der Ketten an der Stange hängen. Dadurch steigt der Widerstand, je weiter du nach oben drückst. Das betont die Kraft in der Streckung und die Schnellkraft im oberen Teil der Bewegung.",
     "instructions": "Leg dich auf eine Flachbank und stell die Füße fest auf den Boden. Fass die Stange etwas weiter als schulterbreit und spür das Gewicht der Ketten. Senk die Stange zur Brust. Drück sie dann nach oben, bis die Arme gestreckt und die Ellbogen durchgedrückt sind, und arbeite im oberen Teil der Bewegung bewusst explosiv. Senk die Stange kontrolliert zurück zur Brust und mach die gewünschten Wiederholungen.",
     "accessibility_modifications": null,
@@ -8209,7 +8209,7 @@
   },
   {
     "key": "Bar Push-Up Smith Machine",
-    "name": "Liegestütz an der Stange der Multipresse",
+    "name": "Liegestütz an der Multipresse",
     "description": "Ein Liegestütz mit erhöhten Händen an der Stange einer Multipresse. Der Körper steht schräg zum Boden. Das verringert die Belastung und macht die Bewegung zugänglicher, während Brust und unterstützende Muskeln trainiert werden.",
     "instructions": "Stell dich vor die Multipresse, die Stange ist auf Brusthöhe. Setz die Hände etwas weiter als schulterbreit auf die Stange, die Füße stehen hinter dir auf dem Boden. Senk den Körper, bis die Brust fast die Stange berührt, die Ellbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und streck die Arme ganz.",
     "accessibility_modifications": null,
@@ -8218,7 +8218,7 @@
   },
   {
     "key": "Plate-weighted Push-up",
-    "name": "Liegestütz mit Hantelscheiben als Gewicht",
+    "name": "Liegestütz mit Gewicht",
     "description": "Eine Liegestütz-Variante, bei der Hantelscheiben auf dem oberen Rücken liegen und den Widerstand erhöhen. Die Übung trainiert vor allem die Brust. Trizeps, Schultern und Rumpf arbeiten mit. Ein Spotter ist zu empfehlen, der die Hantelscheiben sicher auflegt und abnimmt und bei steigender Last auf die Ausführung achtet.",
     "instructions": "Beginn in der Liegestützposition, die Hände schulterbreit aufgesetzt. Lass dir von einem Spotter vorsichtig Hantelscheiben auf den oberen Rücken legen. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Halte während der ganzen Übung den Rumpf angespannt und achte auf eine saubere Ausführung.",
     "accessibility_modifications": null,
@@ -8434,7 +8434,7 @@
   },
   {
     "key": "Suitcase Dumbbell Carry",
-    "name": "Suitcase Carry mit Kurzhantel",
+    "name": "Kurzhantel-Suitcase-Carry",
     "description": "Geh und halte dabei eine einzelne Kurzhantel wie einen Koffer seitlich am Körper. Der Oberkörper bleibt aufrecht und der Rumpf angespannt, damit du dich nicht zum Gewicht neigst.",
     "instructions": "Stell dich schulterbreit hin. Halte eine Kurzhantel mit gestrecktem Arm seitlich am Körper, der Rumpf ist angespannt und der Oberkörper aufrecht. Geh mit kleinen Schritten vorwärts, halte die Kurzhantel nah am Körper und neig dich nicht zum Gewicht. Bleib während der ganzen Übung gerade und stabil.",
     "accessibility_modifications": null,
@@ -8803,7 +8803,7 @@
   },
   {
     "key": "One Knee To Chest",
-    "name": "Ein Knie zur Brust",
+    "name": "Knie zur Brust",
     "description": "Leg dich mit gestreckten Beinen auf den Rücken. Zieh ein Knie mit den Händen sanft zur Brust. Das andere Bein bleibt gestreckt und der untere Rücken liegt entspannt auf dem Boden. Halte die Dehnung, atme gleichmäßig und wechsle dann die Seite.",
     "instructions": "Leg dich mit gestreckten Beinen auf den Rücken. Zieh ein Knie mit den Händen zur Brust, das andere Bein bleibt gestreckt. Lass den unteren Rücken entspannt auf dem Boden, halte die Dehnung und atme gleichmäßig. Wechsle die Seite, um das andere Bein zu dehnen.",
     "accessibility_modifications": null,
@@ -9325,7 +9325,7 @@
   },
   {
     "key": "Barbell Stiff-Legged Deadlift",
-    "name": "Langhantel-Kreuzheben mit gestreckten Beinen",
+    "name": "Kreuzheben mit gestreckten Beinen",
     "description": "Langhantel-Kreuzheben mit gestreckten Beinen ist eine Übung aus der Hüfte, die Beinbeuger und Gesäß betont. Unterer Rücken, oberer Rücken und Rumpf arbeiten mit. Häufig wird es als Zusatzübung eingesetzt, um Kraft und Muskeln für das klassische Kreuzheben aufzubauen und die hintere Muskelkette zu kräftigen.",
     "instructions": "Stell dich schulterbreit hinter eine Langhantel. Beug dich aus der Hüfte vor und fass die Langhantel schulterbreit, die Knie bleiben leicht gebeugt. Heb die Langhantel an und richte dich auf, spann dabei das Gesäß an und schieb die Hüfte nach hinten. Senk die Langhantel dann zurück in die Ausgangsposition. Halte während der ganzen Bewegung den Rücken gerade und den Rumpf angespannt.",
     "accessibility_modifications": null,
@@ -9559,7 +9559,7 @@
   },
   {
     "key": "Stiff-Legged Dumbbell Deadlift",
-    "name": "Kurzhantel-Kreuzheben mit gestreckten Beinen",
+    "name": "Kreuzheben mit gestreckten Beinen und Kurzhanteln",
     "description": "Kurzhantel-Kreuzheben mit gestreckten Beinen ist eine Übung aus der Hüfte, die Beinbeuger und Gesäß betont. Unterer Rücken und Rumpf arbeiten mit, um die Wirbelsäule in Position zu halten. Du beugst die Knie nur minimal, schiebst die Hüfte nach hinten und senkst so die Kurzhanteln in Richtung Boden. Dann schiebst du die Hüfte nach vorn und richtest dich wieder auf.",
     "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich aus der Hüfte vor, schieb sie nach hinten und senk die Kurzhanteln in Richtung Boden, die Knie bleiben leicht gebeugt. Halte den Rücken gerade und den Rumpf angespannt, damit die Wirbelsäule in Position bleibt. Schieb die Hüfte nach vorn und richte dich wieder auf, spann dabei das Gesäß an und bring die Kurzhanteln zurück nach oben in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -9712,7 +9712,7 @@
   },
   {
     "key": "Lying Leg Curls",
-    "name": "Beinbeugen liegend an der Maschine",
+    "name": "Beinbeugen liegend",
     "description": "Eine Beinübung an der Maschine in Bauchlage, bei der du die Unterschenkel zum Gesäß ziehst. Sie trainiert die Beinbeuger, Gesäß und Waden arbeiten mit. Oft wird sie mit mittleren bis hohen Wiederholungszahlen zum Muskelaufbau oder zur Vorermüdung im Beintraining eingesetzt.",
     "instructions": "Leg dich mit gestreckten Beinen bäuchlings auf die Maschine. Hak die Beine unter das Polster und achte darauf, dass es für deine Beine auf der richtigen Höhe ist. Zieh die Unterschenkel nach oben zum Gesäß und spann am höchsten Punkt der Bewegung die Beinbeuger an. Senk die Beine kontrolliert zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -10135,7 +10135,7 @@
   },
   {
     "key": "Alternating Lunge Jump",
-    "name": "Ausfallschrittsprung im Wechsel",
+    "name": "Ausfallschrittsprung",
     "description": "Der Ausfallschrittsprung im Wechsel ist eine explosive plyometrische Übung mit dem eigenen Körpergewicht für Quadrizeps, Gesäß und Beinbeuger. Aus dem Ausfallschritt springst du nach oben, wechselst in der Luft die Beine und landest im Ausfallschritt mit dem anderen Bein vorn. Du kannst die Übung auf Zeit oder auf Wiederholungen machen, um Schnellkraft im Unterkörper und Kondition aufzubauen und Fettabbau oder sportliche Leistung zu unterstützen.",
     "instructions": "Stell dich mit geschlossenen Füßen hin. Mach mit einem Fuß einen großen Schritt nach vorn und senk den Körper in den Ausfallschritt, bis das hintere Knie fast den Boden berührt. Spring hoch, wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Bein vorn. Wiederhole die Übung und wechsle bei jedem Sprung die Beine.",
     "accessibility_modifications": null,
@@ -10180,7 +10180,7 @@
   },
   {
     "key": "Assisted Chin-Up",
-    "name": "Chin-up mit Unterstützung",
+    "name": "Klimmzug im Untergriff mit Bandunterstützung",
     "description": "Ein Chin-up im Untergriff mit Bandunterstützung: Die Handflächen zeigen zum Körper, und ein Widerstandsband liegt um die Füße oder Knie. Das Band verringert unten in der Bewegung das wirksame Körpergewicht und hilft nach oben hin weniger. So können Einsteiger den Bewegungsablauf des Chin-ups üben und mit weniger Last Kraft in oberem Rücken, Latissimus und Bizeps aufbauen.",
     "instructions": "Leg ein Widerstandsband um deine Füße oder Knie und greif die Klimmzugstange im Untergriff, die Handflächen zeigen zum Körper. Häng dich mit ganz gestreckten Armen an die Stange und zieh den Körper dann hoch, bis das Kinn über der Stange ist. Konzentrier dich darauf, den Latissimus anzuspannen und mit den Rückenmuskeln zu ziehen. Senk dich langsam ab, sodass sich das Band dehnt, bis du wieder in der Ausgangsposition bist.",
     "accessibility_modifications": null,
@@ -10549,7 +10549,7 @@
   },
   {
     "key": "Straight-Arm Rope Pull-Down",
-    "name": "Überzug am Kabel mit gestreckten Armen und Seil",
+    "name": "Latziehen mit gestreckten Armen am Seil",
     "description": "Der Überzug am Kabel mit gestreckten Armen und Seil trainiert den Latissimus und den oberen Rücken. Du stehst, beugst dich leicht aus der Hüfte vor und ziehst einen Seilgriff von Schulterhöhe nach unten zu den Oberschenkeln. Die Ellbogen bleiben dabei fast gestreckt. Die Übung betont eine lange Dehnung und starke Anspannung des Latissimus, der obere Rücken und der Rumpf arbeiten mit. Meist wird sie mit mittleren bis höheren Wiederholungszahlen ausgeführt.",
     "instructions": "Beug dich im Stehen leicht aus der Hüfte vor und fass den Seilgriff auf Schulterhöhe. Halte die Ellbogen fast gestreckt und zieh das Seil nach unten zu den Oberschenkeln. Spann beim Ziehen bewusst den Latissimus und den oberen Rücken an. Kehr kontrolliert in die Ausgangsposition zurück, ohne ruckartige Bewegungen und ohne Schwung.",
     "accessibility_modifications": null,
@@ -10567,7 +10567,7 @@
   },
   {
     "key": "Straight-Arm Pulldown",
-    "name": "Überzug am Kabel mit gestreckten Armen",
+    "name": "Latziehen mit gestreckten Armen am Kabelzug",
     "description": "Der Überzug mit gestreckten Armen ist eine Übung am Kabelzug, die du aufrecht oder leicht vorgebeugt ausführst. Er trainiert gezielt den Latissimus und den oberen Rücken, während Rumpf und Trizeps isometrisch arbeiten. Meist wird er mit mittleren bis hohen Wiederholungszahlen ausgeführt. Dabei geht es darum, den Latissimus während der ganzen Bewegung kontrolliert zu dehnen und anzuspannen.",
     "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug. Halte die Stange im schulterbreiten Obergriff mit gestreckten Armen. Zieh die Stange nach unten zu den Oberschenkeln, lass die Arme dabei gestreckt und spann den Latissimus an. Kehr in die Ausgangsposition zurück und kontrollier die Bewegung, ohne zu reißen oder Schwung zu holen.",
     "accessibility_modifications": null,
@@ -10729,7 +10729,7 @@
   },
   {
     "key": "Pull-Ups",
-    "name": "Klimmzüge",
+    "name": "Klimmzug",
     "description": "Der Klimmzug ist eine Mehrgelenksübung mit dem eigenen Körpergewicht, die Kraft und Muskeln in oberem Rücken, Latissimus, Bizeps und Rumpf aufbaut. Oft dient die Übung als Test für die Kraft im Verhältnis zum Körpergewicht.",
     "instructions": "Häng dich an eine Klimmzugstange, die Hände greifen schulterbreit. Spann den Rumpf an, zieh dich hoch, spann dabei den Latissimus an und zieh die Brust zur Stange. Achte auf langsame, kontrollierte Bewegungen, ohne Schwung und ohne ruckartige Bewegungen. Lass dich zurück in die Ausgangsposition ab, bis die Arme ganz gestreckt sind.",
     "accessibility_modifications": null,
@@ -10846,7 +10846,7 @@
   },
   {
     "key": "Chin-Up",
-    "name": "Chin-up",
+    "name": "Klimmzug im Untergriff",
     "description": "Der Chin-up ist ein Klimmzug mit dem eigenen Körpergewicht im Untergriff, bei dem die Hände enger als schulterbreit greifen. Er trainiert vor allem den oberen Rücken und den Bizeps, der Rumpf stabilisiert dabei. Diese Variante betont oft stärker den Bizeps und kann sich für die Schultern angenehmer anfühlen als ein Klimmzug im Obergriff.",
     "instructions": "Häng dich im Untergriff an eine Stange, die Hände enger als schulterbreit. Spann den Rumpf an und zieh dich hoch, bis das Kinn über der Stange ist. Spann am höchsten Punkt den oberen Rücken und den Bizeps an. Senk dich zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -11206,7 +11206,7 @@
   },
   {
     "key": "Partner Flat-Bench Back Extension",
-    "name": "Partner-Rückenstrecken auf der Flachbank",
+    "name": "Partner-Rückenstrecken auf der Bank",
     "description": "Rückenstrecken mit Partnerhilfe, bäuchlings auf einer Flachbank. Eine Person fixiert Beine und Hüfte, während die andere den Oberkörper in Richtung Boden senkt und dann wieder aufrichtet. Das trainiert die Rückenstrecker im unteren Rücken.",
     "instructions": "Leg dich bäuchlings auf eine Flachbank, dein Partner hält deine Beine und deine Hüfte fest. Beug dich in der Taille und senk den Oberkörper langsam in Richtung Boden. Drück dich zurück in die Ausgangsposition und spann beim Strecken die Muskeln im unteren Rücken an. Beweg dich während der ganzen Übung kontrolliert und gleichmäßig.",
     "accessibility_modifications": null,
@@ -11593,7 +11593,7 @@
   },
   {
     "key": "Band-Assisted Chin-Up",
-    "name": "Chin-up mit Bandunterstützung",
+    "name": "Klimmzug im Untergriff mit Bandunterstützung",
     "description": "Der Chin-up mit Bandunterstützung ist eine Chin-up-Variante im Untergriff. Ein Widerstandsband um die Füße oder Knie verringert das wirksame Körpergewicht. Die Übung trainiert oberen Rücken, Latissimus und Bizeps, der Rumpf stabilisiert dabei. Sie ist ein sinnvoller Zwischenschritt auf dem Weg zum Chin-up ohne Unterstützung.",
     "instructions": "Leg ein Widerstandsband um die Stange und um deine Füße oder Knie, um dein Körpergewicht zu verringern. Greif die Stange schulterbreit im Untergriff. Zieh dich hoch, bis das Kinn über der Stange ist, und spann dabei Latissimus und Rumpf an. Senk dich ab, bis du wieder mit gestreckten Armen hängst, und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -11638,7 +11638,7 @@
   },
   {
     "key": "Reverse-Grip Bent-Over Row",
-    "name": "Rudern vorgebeugt im Untergriff",
+    "name": "Rudern vorgebeugt im Untergriff mit Langhantel",
     "description": "Vorgebeugtes Rudern im Untergriff ist eine Mehrgelenksübung mit der Langhantel, die Kraft und Masse im oberen und unteren Rücken aufbaut. Auch Latissimus und Bizeps arbeiten kräftig mit. Du hältst die Stange im Untergriff, beugst dich mit flachem Rücken aus der Hüfte vor und ziehst die Stange zu den unteren Rippen oder zur Taille. Der Schwerpunkt liegt auf dem Latissimus und den Muskeln im mittleren Rücken.",
     "instructions": "Halte eine Langhantel schulterbreit im Untergriff. Beug dich mit flachem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Stange zu den unteren Rippen oder zur Taille und spann dabei den Latissimus und den mittleren Rücken an. Senk die Stange in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
     "accessibility_modifications": null,
@@ -11719,7 +11719,7 @@
   },
   {
     "key": "Barbell Deadlift Bent Row Complex",
-    "name": "Langhantel-Complex aus Kreuzheben und vorgebeugtem Rudern",
+    "name": "Complex aus Kreuzheben und Rudern vorgebeugt mit Langhantel",
     "description": "Ein mehrgelenkiger Complex mit der Langhantel, der Kreuzheben und vorgebeugtes Rudern verbindet. Er trainiert mit mittlerem Gewicht die gesamte hintere Muskelkette und betont oberen und unteren Rücken und das Gesäß.",
     "instructions": "Stell dich schulterbreit hin und greif die Langhantel etwas weiter als schulterbreit. Mach Kreuzheben: Heb die Langhantel bis auf Hüfthöhe, spann dabei das Gesäß an und schieb die Hüfte nach hinten. Geh leicht in die Knie, beug dich aus der Hüfte vor und zieh die Langhantel zur Brust, der Rücken bleibt gerade und der Rumpf angespannt. Senk die Langhantel zurück in die Ausgangsposition und kontrollier die Bewegung über den gesamten Bewegungsumfang.",
     "accessibility_modifications": null,
@@ -11737,7 +11737,7 @@
   },
   {
     "key": "Barbell Bent-Over Row",
-    "name": "Langhantelrudern vorgebeugt",
+    "name": "Rudern vorgebeugt mit Langhantel",
     "description": "Vorgebeugtes Langhantelrudern ist eine mehrgelenkige Zugübung, die Kraft und Masse im oberen und unteren Rücken aufbaut. Der Schwerpunkt liegt auf dem Latissimus und den Rückenstreckern. Du beugst dich mit flachem Rücken aus der Hüfte vor und ziehst die Langhantel zu den unteren Rippen. Die Übung wird oft als Ergänzung zum Kreuzheben und für die allgemeine Kraft im Oberkörper genutzt.",
     "instructions": "Stell dich schulterbreit hin und greif die Langhantel etwas weiter als schulterbreit. Beug dich aus der Hüfte vor, mit flachem Rücken und angespanntem Rumpf, und fass die Langhantel mit gestreckten Armen. Zieh die Langhantel zu den unteren Rippen, spann dabei den Latissimus an und halte die Ellbogen nah am Körper. Senk die Langhantel kontrolliert zurück in die Ausgangsposition, ohne Schwung und ohne zu reißen.",
     "accessibility_modifications": null,
@@ -11917,7 +11917,7 @@
   },
   {
     "key": "Decline Dumbbell Chest Fly",
-    "name": "Fliegende auf der Negativbank mit Kurzhanteln",
+    "name": "Kurzhantel-Fliegende auf der Negativbank",
     "description": "Die Fliegenden auf der Negativbank mit Kurzhanteln sind eine Kraftübung für den Oberkörper, die den unteren Teil der Brust betont. Du arbeitest mit leichteren Gewichten als beim Drücken. Die Übung ist ideal für kontrolliertes Hypertrophietraining mit mittleren bis hohen Wiederholungszahlen, bei dem du die Brust über einen großen Bewegungsumfang dehnst und anspannst.",
     "instructions": "Leg dich auf eine Negativbank und klemm die Füße sicher unter die Polster. Halte in jeder Hand eine Kurzhantel, die Arme sind gestreckt und die Handflächen zeigen zueinander. Senk die Kurzhanteln zu den Seiten, bis du eine Dehnung in der Brust spürst, und heb sie dann kontrolliert zurück in die Ausgangsposition. Spann am höchsten Punkt der Bewegung die Brustmuskeln an.",
     "accessibility_modifications": null,
@@ -11935,7 +11935,7 @@
   },
   {
     "key": "Bent-Over Dumbbell Row",
-    "name": "Rudern vorgebeugt mit Kurzhanteln",
+    "name": "Kurzhantelrudern vorgebeugt",
     "description": "Eine Kraftübung, bei der du dich aus der Hüfte vorbeugst und Kurzhanteln zum Oberkörper ziehst. Sie trainiert die Rückenmuskeln, besonders den mittleren Rücken und den Latissimus.",
     "instructions": "Halte Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich mit geradem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Kurzhanteln seitlich zum Oberkörper hoch, die Ellbogen bleiben nah am Körper. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -11944,7 +11944,7 @@
   },
   {
     "key": "Single-Arm Dumbbell Row",
-    "name": "Rudern einarmig mit Kurzhantel",
+    "name": "Einarmiges Kurzhantelrudern",
     "description": "Einarmiges Rudern mit Kurzhantel und Abstützen auf einer Bank trainiert den Latissimus und den mittleren Rücken. Du stützt dich mit einer Hand und einem Knie auf der Bank ab und ziehst eine Kurzhantel zur Hüfte. Achte darauf, die Rückenmuskeln anzuspannen und den Oberkörper stabil zu halten.",
     "instructions": "Stütz dich mit einer Hand und einem Knie auf einer Bank ab. Halte in der anderen Hand eine Kurzhantel, die Handfläche zeigt zum Körper. Zieh die Kurzhantel zur Hüfte, spann dabei die Rückenmuskeln an und halte den Oberkörper stabil. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -11962,7 +11962,7 @@
   },
   {
     "key": "Single-Arm Bench Dumbbell Row",
-    "name": "Kurzhantelrudern einarmig auf der Bank",
+    "name": "Einarmiges Kurzhantelrudern",
     "description": "Einarmiges Kurzhantelrudern auf der Bank trainiert den Latissimus und den mittleren Rücken. Du ziehst eine Kurzhantel zur Hüfte und stützt dich mit der anderen Hand und dem anderen Knie auf einer Bank ab. Die zusätzliche Stabilität hilft dir, gezielt mit dem Rücken zu arbeiten.",
     "instructions": "Stütz dich mit der rechten Hand und dem rechten Knie auf einer Bank ab. Halte in der linken Hand eine Kurzhantel, der Arm ist gestreckt und der Rücken gerade. Zieh die Kurzhantel zur linken Hüfte, indem du den Ellbogen beugst und die Rückenmuskeln anspannst. Wechsle den Arm und wiederhole die Übung auf der anderen Seite.",
     "accessibility_modifications": null,
@@ -12205,7 +12205,7 @@
   },
   {
     "key": "Straight-Arm Cable Pulldown",
-    "name": "Überzug am hohen Kabelzug mit gestreckten Armen",
+    "name": "Latziehen mit gestreckten Armen am Kabelzug",
     "description": "Stell dich mit dem Gesicht zum Kabelzug, an der hohen Rolle ist eine gerade Stange befestigt. Zieh die Stange mit gestreckten Armen und leicht gebeugten Ellbogen in einem Bogen von Schulterhöhe zu den Oberschenkeln. Spann dabei gezielt den Latissimus an und halte während der ganzen Bewegung den Rücken flach und den Rumpf angespannt.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an der hohen Rolle ist eine gerade Stange befestigt. Halte die Arme gestreckt, die Ellbogen leicht gebeugt, und zieh die Stange in einem Bogen nach unten. Spann dabei gezielt den Latissimus an und halte während der ganzen Bewegung den Rücken flach und den Rumpf angespannt. Senk die Stange bis zu den Oberschenkeln und geh dann kontrolliert zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -12214,7 +12214,7 @@
   },
   {
     "key": "Straight-Arm Rope Pulldown",
-    "name": "Überzug am Kabel mit gestreckten Armen und Seil",
+    "name": "Latziehen mit gestreckten Armen am Seil",
     "description": "Stell dich mit dem Gesicht zu einem Kabelzug, an dem oben ein Seilgriff eingehängt ist. Die Arme sind gestreckt, die Ellbogen leicht gebeugt. Zieh das Seil im Bogen nach unten zu den Oberschenkeln und spann dabei den Latissimus und den mittleren Rücken an. Kehr dann langsam und kontrolliert in die Ausgangsposition zurück.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug, der Seilgriff ist oben eingehängt. Halte das Seil mit gestreckten Armen, die Ellbogen sind leicht gebeugt. Zieh das Seil im Bogen nach unten zu den Oberschenkeln und spann dabei den Latissimus und den mittleren Rücken an. Kehr langsam und kontrolliert in die Ausgangsposition zurück.",
     "accessibility_modifications": null,
@@ -12457,7 +12457,7 @@
   },
   {
     "key": "Standing Dumbbell Shrug",
-    "name": "Schulterheben stehend mit Kurzhanteln",
+    "name": "Schulterheben mit Kurzhanteln",
     "description": "Das Schulterheben im Stehen mit Kurzhanteln trainiert den Trapezmuskel. Du hältst die Kurzhanteln seitlich am Körper und ziehst die Schultern gerade nach oben in Richtung Ohren. Die Übung wird häufig genutzt, um Kraft und Masse im oberen Rücken aufzubauen, und passt gut in ein Schulter-, Rücken- oder Ganzkörper-Krafttraining.",
     "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln seitlich am Körper. Lass die Arme gestreckt und heb die Kurzhanteln, indem du die Schultern nach oben in Richtung Ohren ziehst. Schwing die Gewichte nicht und beweg sie nicht ruckartig, sondern langsam und kontrolliert. Senk die Kurzhanteln zurück in die Ausgangsposition; am höchsten Punkt der Bewegung ziehst du die Schulterblätter zusammen.",
     "accessibility_modifications": null,
@@ -12484,7 +12484,7 @@
   },
   {
     "key": "Single-arm Dumbbell Row",
-    "name": "Rudern einarmig mit Kurzhantel",
+    "name": "Einarmiges Kurzhantelrudern",
     "description": "Einarmiges Rudern mit Kurzhantel ist eine einseitige Rückenübung für den Latissimus und den oberen Rücken. Mit mittleren bis hohen Wiederholungszahlen pro Arm hilft die Übung, Kraft und Muskeln aufzubauen.",
     "instructions": "Halte eine Kurzhantel in einer Hand, der Arm hängt von der Schulter gerade nach unten. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Kurzhantel an deine Seite, bis der Ellbogen um 90 Grad gebeugt ist, und spann dabei den Latissimus und den oberen Rücken an. Senk die Kurzhantel zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Arm.",
     "accessibility_modifications": null,
@@ -12979,7 +12979,7 @@
   },
   {
     "key": "Barbell Back Squat",
-    "name": "Rückenkniebeuge mit Langhantel",
+    "name": "Langhantel-Kniebeuge",
     "description": "Die Rückenkniebeuge mit Langhantel ist eine Mehrgelenksübung für die Kraft im Unterkörper, bei der die Langhantel auf dem oberen Rücken und dem Trapezmuskel liegt. Sie trainiert den Quadrizeps und die hintere Muskelkette, und der ganze Körper arbeitet für die Stabilität mit. Du kannst die Übung mit schweren Sätzen und wenigen Wiederholungen für die Maximalkraft trainieren oder mit mehr Wiederholungen für Muskelaufbau und Belastbarkeit.",
     "instructions": "Stell dich schulterbreit unter die Langhantel. Heb die Langhantel auf den oberen Rücken und fass sie etwas weiter als schulterbreit. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Drück dich dann über die Fersen wieder in den Stand. Halte während der ganzen Bewegung den Rumpf angespannt und behalte die Kontrolle.",
     "accessibility_modifications": null,
@@ -13132,7 +13132,7 @@
   },
   {
     "key": "Barbell Front-To-Back Squat",
-    "name": "Front- und Rückenkniebeuge mit Langhantel",
+    "name": "Frontkniebeuge zur Rückenkniebeuge mit Langhantel",
     "description": "Ein Langhantel-Complex aus Frontkniebeuge, Überkopfdrücken als Übergang und Rückenkniebeuge. Er baut Kraft im Unterkörper, Stabilität im ganzen Körper und Kraftausdauer auf.",
     "instructions": "Stell dich schulterbreit hin und fass die Langhantel etwas weiter als schulterbreit. Geh in die Frontkniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Drück die Langhantel aus der Frontkniebeuge über Kopf und geh in die Rückenkniebeuge über, der Rumpf bleibt angespannt und dein Gewicht auf den Fersen. Senk die Langhantel zurück in die Front-Rack-Position, um den Complex abzuschließen.",
     "accessibility_modifications": null,
@@ -13222,7 +13222,7 @@
   },
   {
     "key": "Front-To-Back Barbell Squat",
-    "name": "Front- und Rückenkniebeuge mit Langhantel im Wechsel",
+    "name": "Frontkniebeuge zur Rückenkniebeuge mit Langhantel",
     "description": "Eine Mehrgelenksübung mit der Langhantel, bei der du zwischen Frontkniebeuge und Rückenkniebeuge wechselst. Sie trainiert den Quadrizeps, auch Gesäß, Beinbeuger und Rumpf arbeiten mit. Das fördert Kraft und Stabilität.",
     "instructions": "Stell dich schulterbreit hin und halte eine Langhantel, die Hände etwas weiter als schulterbreit. Geh in die Frontkniebeuge, der Rücken bleibt gerade und die Ellbogen bleiben hoch, und drück dich dann über die Fersen wieder in den Stand. Geh sofort in die Rückenkniebeuge über, dein Gewicht bleibt auf den Fersen und der Rücken gerade. Senk dich und drück dich dann wieder hoch in die Ausgangsposition. Wiederhole die Übung und wechsle zwischen Front- und Rückenkniebeuge.",
     "accessibility_modifications": null,
@@ -13276,7 +13276,7 @@
   },
   {
     "key": "Barbell Back Squats",
-    "name": "Rückenkniebeugen mit Langhantel",
+    "name": "Langhantel-Kniebeuge",
     "description": "Stell dich etwa schulterbreit hin, eine Langhantel liegt quer auf dem oberen Rücken. Spann den Rumpf an, halte die Brust oben und schieb die Hüfte nach hinten und unten, bis die Oberschenkel mindestens parallel zum Boden sind. Drück dich dann über die Fersen zurück in den Stand.",
     "instructions": "Stell dich schulterbreit hin, eine Langhantel liegt quer auf dem oberen Rücken. Spann den Rumpf an und halte die Brust oben. Senk die Hüfte nach hinten und unten, bis die Oberschenkel parallel zum Boden sind. Drück dich über die Fersen zurück in den Stand.",
     "accessibility_modifications": null,
@@ -13375,7 +13375,7 @@
   },
   {
     "key": "Single Arm Overhead Kettlebell Squat",
-    "name": "Überkopfkniebeuge einarmig mit Kettlebell",
+    "name": "Einarmige Überkopfkniebeuge mit Kettlebell",
     "description": "Bei der einarmigen Überkopfkniebeuge mit Kettlebell hältst du eine Kettlebell mit durchgestrecktem Arm über Kopf und machst dabei eine volle Kniebeuge. Die Übung trainiert den Unterkörper dynamisch und verlangt viel Schulterstabilität, Rumpfspannung und Kontrolle im oberen Rücken.",
     "instructions": "Halte eine Kettlebell mit einem Arm über Kopf, streck den Arm durch und spann die Schulter an. Stell dich schulterbreit hin, die Zehen zeigen nach vorn. Geh in die Kniebeuge, der Rücken bleibt gerade und der Rumpf angespannt. Drück dich dann über die Fersen wieder in den Stand. Halte die Kettlebell während der ganzen Bewegung stabil über Kopf.",
     "accessibility_modifications": null,
@@ -13555,7 +13555,7 @@
   },
   {
     "key": "Split Squat with Dumbbells",
-    "name": "Split Squat mit Kurzhanteln",
+    "name": "Kurzhantel-Split-Squat",
     "description": "Der Split Squat mit Kurzhanteln ist eine einbeinige Kraftübung für Quadrizeps, Gesäß und Beinbeuger. Ein Bein steht vorn, das andere hinten, und du hältst die Kurzhanteln seitlich am Körper.",
     "instructions": "Stell dich mit geschlossenen Füßen hin und halte die Kurzhanteln seitlich am Körper. Mach mit einem Fuß einen großen Schritt nach vorn, der andere Fuß bleibt hinten. Senk den Körper in den Ausfallschritt, der Rücken bleibt gerade und das vordere Knie hinter den Zehen. Drück dich über die vordere Ferse zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Bein.",
     "accessibility_modifications": null,
@@ -13717,7 +13717,7 @@
   },
   {
     "key": "Dumbbell Alternating Reverse Lunge",
-    "name": "Ausfallschritt rückwärts mit Kurzhanteln im Wechsel",
+    "name": "Ausfallschritt rückwärts mit Kurzhanteln",
     "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel seitlich am Körper. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Der Oberkörper bleibt aufrecht und das vordere Knie über dem Mittelfuß. Drück dich über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein und bleib kontrolliert und im Gleichgewicht.",
     "instructions": "Stell dich aufrecht hin, die Kurzhanteln sind seitlich am Körper. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um 90 Grad gebeugt sind. Drück dich über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein und bleib während der ganzen Übung kontrolliert und im Gleichgewicht.",
     "accessibility_modifications": null,
@@ -14005,7 +14005,7 @@
   },
   {
     "key": "Holman Alternating Weighted Lunge Jump to Chest Press",
-    "name": "Holman Ausfallschrittsprung mit Gewicht zum Brustdrücken im Wechsel",
+    "name": "Holman Ausfallschrittsprung mit Gewicht und Brustdrücken",
     "description": "Stell dich hin und halte die Kurzhanteln auf Brusthöhe. Geh in einen Ausfallschritt und spring explosiv ab, um die Beine zu wechseln. Drück die Gewichte dabei gleichzeitig auf Brusthöhe nach vorn. Lande weich im Ausfallschritt auf der anderen Seite und wiederhole die Übung mit wechselnden Beinen. Rumpf und Oberkörper bleiben dabei kontrolliert.",
     "instructions": "Stell dich mit geschlossenen Füßen hin und halte die Kurzhanteln auf Brusthöhe. Geh in einen Ausfallschritt, spring explosiv ab, um die Beine zu wechseln, und drück die Gewichte dabei auf Brusthöhe nach vorn. Lande weich im Ausfallschritt auf der anderen Seite und kontrollier die Bewegung mit Rumpf und Oberkörper. Wiederhole die Übung mit wechselnden Beinen und achte auf eine saubere Technik.",
     "accessibility_modifications": null,
@@ -14401,7 +14401,7 @@
   },
   {
     "key": "Burpee Box Jumps",
-    "name": "Box-Jump-Burpee",
+    "name": "Burpee mit Box Jump",
     "description": "Eine plyometrische Ganzkörperübung, die einen Burpee mit einem explosiven Sprung auf eine Box oder einen Step verbindet und Schnellkraft, Kondition und Koordination entwickelt.",
     "instructions": "Beginn im Stand vor einer Box oder einem Step. Geh in die Hocke, setz die Hände auf den Boden und bring die Füße schnell nach hinten in die Plank-Position. Mach aus dem Plank einen Liegestütz, bring die Füße dann schnell zurück in die Hocke und richte dich auf. Spring sofort auf die Box oder den Step. Steig vorsichtig zurück in die Ausgangsposition und wiederhole die Übung.",
     "accessibility_modifications": null,
@@ -14788,7 +14788,7 @@
   },
   {
     "key": "Narrow Stance Hack Squats",
-    "name": "Enge Hackenschmidt-Kniebeugen an der Maschine",
+    "name": "Hackenschmidt-Kniebeuge mit enger Fußstellung",
     "description": "Eine Variante der Kniebeuge an der Hackenschmidt-Maschine mit enger Fußstellung. Der enge Stand betont den Quadrizeps stärker, und die Schienen der Maschine führen und stützen dich.",
     "instructions": "Stell dich mit enger Fußstellung in die Hackenschmidt-Maschine. Stell die Füße in die Mitte der Plattform, die Zehen zeigen leicht nach außen. Senk den Körper, indem du die Knie beugst. Der Rücken bleibt am Polster und die Schienen der Maschine führen die Bewegung. Drück dich über die Fersen zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -14815,7 +14815,7 @@
   },
   {
     "key": "Smith Machine Back Squat",
-    "name": "Rückenkniebeuge an der Multipresse",
+    "name": "Kniebeuge an der Multipresse",
     "description": "Die Rückenkniebeuge an der Multipresse ist eine Kraftübung für den Unterkörper, bei der die Maschine die Stange führt. Sie betont den Quadrizeps, auch Gesäß und Beinbeuger arbeiten mit. Die feste Führung gibt mehr Stabilität als eine freie Langhantel. Deshalb eignet sich die Übung für kontrolliertes Training mit mittleren bis hohen Wiederholungszahlen, ob für Kraft oder Muskelaufbau.",
     "instructions": "Stell dich in die Multipresse, die Stange liegt auf dem oberen Rücken. Stell die Füße schulterbreit auf, die Zehen zeigen nach vorn oder leicht nach außen. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Drück dich dann über die Fersen wieder in den Stand. Behalte während der ganzen Bewegung die Kontrolle und nutz die geführte Stange der Maschine für mehr Stabilität.",
     "accessibility_modifications": null,
@@ -14878,7 +14878,7 @@
   },
   {
     "key": "Seated Leg Press",
-    "name": "Beinpresse sitzend",
+    "name": "Beinpresse",
     "description": "Die Beinpresse im Sitzen ist eine Kraftübung an der Maschine für den Unterkörper. Sie trainiert vor allem den Quadrizeps, aber auch Gesäß und Beinbeuger.",
     "instructions": "Setz dich in die Beinpresse und stell die Füße schulterbreit auf die Plattform. Drück die Plattform von dir weg, indem du die Beine streckst. Die Knie bleiben dabei in einer Linie mit den Zehen. Senk die Plattform langsam zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung. Halte den Rücken am Polster und spann den Rumpf an, damit deine Technik sauber bleibt.",
     "accessibility_modifications": null,
@@ -14950,7 +14950,7 @@
   },
   {
     "key": "Single-Leg Leg Press",
-    "name": "Beinpresse einbeinig",
+    "name": "Einbeinige Beinpresse",
     "description": "Die einbeinige Beinpresse ist eine Kraftübung an der Maschine für den Unterkörper. Du trainierst jeweils ein Bein und betonst den Quadrizeps. Auch Gesäß und Beinbeuger arbeiten mit. Häufig dient die Übung als Ergänzung zu Kniebeugen oder Kreuzheben oder als Hauptübung für den Unterkörper, meist mit mittleren bis hohen Wiederholungszahlen.",
     "instructions": "Setz dich in die Beinpresse und stell einen Fuß auf die Plattform. Drück die Plattform von dir weg und streck das Bein, das Knie bleibt dabei in einer Linie mit den Zehen. Senk die Plattform zurück in die Ausgangsposition und kontrollier die Bewegung über den gesamten Bewegungsumfang. Wiederhole die Übung mit dem anderen Bein und wechsle bei jeder Wiederholung das Bein.",
     "accessibility_modifications": null,
@@ -14977,7 +14977,7 @@
   },
   {
     "key": "Machine Hack Squat",
-    "name": "Hackenschmidt-Kniebeuge an der Maschine",
+    "name": "Hackenschmidt-Kniebeuge",
     "description": "Die Hackenschmidt-Kniebeuge an der Maschine ist eine Kraftübung für den Unterkörper. Sie trainiert gezielt den Quadrizeps und fordert auch Gesäß und Beinbeuger. Durch die geführte Bewegung fallen saubere Technik und Stabilität leichter als bei der freien Kniebeuge mit der Langhantel.",
     "instructions": null,
     "accessibility_modifications": null,
@@ -15067,7 +15067,7 @@
   },
   {
     "key": "Scissors Jump",
-    "name": "Scherensprung",
+    "name": "Ausfallschrittsprung",
     "description": "Ein explosiver Ausfallschrittsprung im Wechsel, der Quadrizeps, Gesäß und Beinbeuger trainiert. Aus dem Ausfallschritt springst du senkrecht nach oben, wechselst in der Luft die Beine und landest im Ausfallschritt mit dem anderen Bein vorn. Diese plyometrische Übung wird meist auf Zeit oder auf Wiederholungen ausgeführt, um Schnellkraft im Unterkörper, Kondition und Athletik aufzubauen.",
     "instructions": "Beginn im Ausfallschritt, ein Fuß steht vorn und der andere hinten. Senk den Körper, bis das hintere Knie fast den Boden berührt. Spring senkrecht nach oben, wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Bein vorn. Wiederhole den Sprung sofort und wechsle dabei springend immer weiter die Beine.",
     "accessibility_modifications": null,
@@ -15094,7 +15094,7 @@
   },
   {
     "key": "Bodyweight Reverse Lunge",
-    "name": "Ausfallschritt rückwärts mit Körpergewicht",
+    "name": "Ausfallschritt rückwärts",
     "description": "Der Ausfallschritt rückwärts ist eine Unterkörperübung für Quadrizeps, Gesäß und Beinbeuger. Im Vergleich zu Varianten des Ausfallschritts vorwärts betont die Übung das Gesäß etwas stärker.",
     "instructions": null,
     "accessibility_modifications": null,
@@ -15139,7 +15139,7 @@
   },
   {
     "key": "Bodyweight Walking Lunge",
-    "name": "Ausfallschritt im Gehen mit Körpergewicht",
+    "name": "Ausfallschritt im Gehen",
     "description": "Der Ausfallschritt im Gehen mit Körpergewicht ist eine Kraftübung für den Unterkörper. Er trainiert Quadrizeps, Gesäß und Beinbeuger und fordert Stabilität und Gleichgewicht. Du machst dabei im Wechsel Ausfallschritte nach vorn. Im Unterkörperteil eines Workouts kannst du die Übung auf Wiederholungen, auf Zeit oder über eine Strecke machen.",
     "instructions": "Stell dich hüftbreit hin. Mach mit einem Fuß einen großen Schritt nach vorn und senk den Körper, bis das hintere Knie fast den Boden berührt. Halte das vordere Knie hinter den Zehen, drück dich zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Bein. Wechsle bei jedem Schritt das Bein und bleib während der ganzen Übung kontrolliert und im Gleichgewicht.",
     "accessibility_modifications": null,
@@ -15148,7 +15148,7 @@
   },
   {
     "key": "Walking High Knees",
-    "name": "Marschieren mit hohen Knien",
+    "name": "Knieheben im Gehen",
     "description": "Eine dynamische Marschbewegung, bei der du vorwärts gehst und die Knie in Richtung Hüfthöhe hochziehst. Das hilft, den Puls zu erhöhen und den Unterkörper aufzuwärmen.",
     "instructions": "Stell dich hüftbreit hin. Bring ein Knie in Richtung Hüfthöhe und wechsle dann schnell zum anderen Knie, wie beim Marschieren. Halte den Rücken gerade und den Rumpf angespannt, während du vorwärts gehst und die Knie im Wechsel hochziehst. Setz mit dem Mittel- oder Vorfuß auf, um im Gleichgewicht zu bleiben und flüssig zu gehen.",
     "accessibility_modifications": null,
@@ -15184,7 +15184,7 @@
   },
   {
     "key": "Split Jump",
-    "name": "Split Jump",
+    "name": "Ausfallschrittsprung",
     "description": "Der Split Jump ist eine explosive plyometrische Variante des Ausfallschritts, bei der du abspringst und in der Luft die Beine wechselst. Er trainiert Quadrizeps, Gesäß und Beinbeuger kräftig und erhöht zugleich die Herzfrequenz, für mehr Athletik und Fettabbau.",
     "instructions": "Beginn im Ausfallschritt, ein Fuß steht vorn und der andere hinten. Senk den Körper, bis das hintere Knie fast den Boden berührt. Spring explosiv hoch, wechsle in der Luft die Beine und lande weich auf den Fußballen im Ausfallschritt mit dem anderen Bein vorn. Wiederhole die Übung und wechsle bei jedem Sprung die Beine.",
     "accessibility_modifications": null,
@@ -15643,7 +15643,7 @@
   },
   {
     "key": "Single-Leg Squat With Knee Tap",
-    "name": "Einbeinige Kniebeuge mit Knietippen",
+    "name": "Kniebeuge einbeinig mit Knietippen",
     "description": "Eine anspruchsvolle Variante der einbeinigen Kniebeuge. Du balancierst auf einem Bein und senkst die Hüfte, bis das hintere Knie leicht den Boden oder ein Polster antippt, ohne dass der hintere Fuß den Boden berührt. Die Übung baut einseitige Beinkraft, Stabilität und Koordination auf. Sie betont den Quadrizeps, und Gesäß und Rumpf arbeiten mit.",
     "instructions": "Stell dich auf ein Bein, der andere Fuß ist angehoben. Senk die Hüfte mit geradem Rücken und angespanntem Rumpf in die Kniebeuge, bis das hintere Knie leicht den Boden antippt. Halte dein Gewicht auf der Ferse und drück dich zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Bein, damit beide Seiten im Gleichgewicht und symmetrisch bleiben.",
     "accessibility_modifications": null,
@@ -16003,7 +16003,7 @@
   },
   {
     "key": "Holman Alternating Reverse Prisoner Lunge",
-    "name": "Holman Prisoner-Ausfallschritt rückwärts im Wechsel",
+    "name": "Holman Prisoner-Ausfallschritt rückwärts",
     "description": "Stell dich aufrecht und hüftbreit hin, die Hände liegen leicht am Hinterkopf und die Ellbogen zeigen nach außen. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind, die Brust bleibt aufrecht und der Rumpf angespannt. Drück dich über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein, lass die Hände in der Prisoner-Position und halte kontrolliert das Gleichgewicht.",
     "instructions": "Stell dich aufrecht und hüftbreit hin, die Hände sind hinter dem Kopf. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um 90 Grad gebeugt sind. Halte die Brust aufrecht und den Rumpf angespannt und drück dich dann über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein und bleib während der ganzen Übung kontrolliert und im Gleichgewicht.",
     "accessibility_modifications": null,
@@ -16048,7 +16048,7 @@
   },
   {
     "key": "Holman Hands-Elevated Alternating Lunge Jump",
-    "name": "Holman Ausfallschrittsprung mit erhöhten Händen im Wechsel",
+    "name": "Holman Ausfallschrittsprung mit erhöhten Händen",
     "description": "Du stehst im Ausfallschritt, die Hände liegen erhöht auf einer stabilen Fläche. Spring explosiv ab, wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Bein vorn. Die Hände bleiben dabei aufgestützt. Wiederhole die Übung und wechsle bei jeder Wiederholung die Beine. Hüfte und Knie bleiben kontrolliert und in einer Linie.",
     "instructions": "Stell dich in den Ausfallschritt, die Hände liegen erhöht auf einer stabilen Fläche. Senk den Körper in den Ausfallschritt, bis das hintere Knie fast den Boden berührt. Spring explosiv hoch, wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Bein vorn. Während der ganzen Bewegung bleiben die Hände aufgestützt und Hüfte und Knie in einer Linie.",
     "accessibility_modifications": null,
@@ -16678,7 +16678,7 @@
   },
   {
     "key": "Holman Alternating Lunge Jump",
-    "name": "Holman Ausfallschrittsprung im Wechsel",
+    "name": "Holman Ausfallschrittsprung",
     "description": "Eine plyometrische Übung für den Unterkörper: Du springst explosiv aus dem Ausfallschritt ab und wechselst in der Luft die Beine, sodass bei jeder Landung das andere Bein vorn ist. Das baut Schnellkraft, Kraft und Koordination auf.",
     "instructions": "Beginn im Ausfallschritt, ein Fuß steht vorn und der andere hinten. Senk den Körper, bis das hintere Knie fast den Boden berührt, und spring dann explosiv hoch. Wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Fuß vorn. Wiederhole die Übung und wechsle bei jedem Sprung die Beine.",
     "accessibility_modifications": null,
@@ -16993,7 +16993,7 @@
   },
   {
     "key": "Shuttle Run Training",
-    "name": "Pendellauf-Training",
+    "name": "Pendellauf",
     "description": "Das Pendellauf-Training ist ein sportlicher Konditionsdrill mit wiederholten Sprints zwischen zwei Punkten hin und zurück. Im Mittelpunkt stehen schnelles Beschleunigen, Abbremsen und Richtungswechsel, um Schnelligkeit, Schnellkraft und Kondition aufzubauen.",
     "instructions": "Beginn an einem Ende einer festgelegten Laufstrecke, zum Beispiel auf einem Spielfeld oder einer Laufbahn. Sprinte zum anderen Ende, dreh dann schnell um und sprinte zurück zum Startpunkt. Wiederhole diesen Ablauf und konzentrier dich auf schnelles Beschleunigen und Abbremsen und auf schnelle Richtungswechsel. Lauf intensiv und halte die Pausen kurz, um den Cardioeffekt möglichst groß zu machen.",
     "accessibility_modifications": null,
@@ -17137,7 +17137,7 @@
   },
   {
     "key": "Lateral Raise with Bands",
-    "name": "Seitheben mit Bändern",
+    "name": "Seitheben mit Band",
     "description": "Stell dich auf ein Widerstandsband und halte die Griffe seitlich am Körper, die Ellbogen leicht gebeugt. Halte den Rumpf angespannt und die Schultern unten. Heb die Arme zur Seite bis auf Schulterhöhe und senk sie dann kontrolliert ab. Das Band hält die Schultermuskeln dabei ständig unter Spannung.",
     "instructions": "Stell dich schulterbreit auf ein Widerstandsband. Halte die Griffe des Bandes seitlich am Körper, die Ellbogen leicht gebeugt. Heb die Arme zur Seite bis auf Schulterhöhe und halte dabei den Rumpf angespannt und die Schultern unten. Senk die Arme kontrolliert zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -17497,7 +17497,7 @@
   },
   {
     "key": "Standing Barbell Shoulder Press",
-    "name": "Schulterdrücken stehend mit Langhantel",
+    "name": "Schulterdrücken mit Langhantel",
     "description": "Schulterdrücken im Stehen mit Langhantel ist eine Mehrgelenksübung für mehr Masse und Kraft in den Schultern. Du kannst die Übung als schwere Kraftübung oder mit den üblichen Wiederholungszahlen für den Muskelaufbau trainieren, im Ganzkörper-, Schulter- oder Oberkörpertraining.",
     "instructions": "Stell dich schulterbreit hin und greif die Langhantel etwas weiter als schulterbreit. Heb die Langhantel auf Schulterhöhe und leg sie vorn auf den Schultern ab. Drück die Langhantel gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Langhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
     "accessibility_modifications": null,
@@ -17785,7 +17785,7 @@
   },
   {
     "key": "Seated Dumbbell Press",
-    "name": "Kurzhanteldrücken sitzend",
+    "name": "Schulterdrücken sitzend mit Kurzhanteln",
     "description": "Kurzhanteldrücken im Sitzen ist eine Kraftübung für die Schultern. Du drückst die Kurzhanteln über den Kopf und baust so Muskeln und Kraft in den Schultern auf. Der Trizeps hilft dabei mit.",
     "instructions": "Setz dich auf eine Flachbank und stell die Füße fest auf den Boden. Halte in jeder Hand eine Kurzhantel auf Schulterhöhe, die Handflächen zeigen nach vorn. Drück die Kurzhanteln gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die Bewegung, um Verletzungen zu vermeiden.",
     "accessibility_modifications": null,
@@ -17938,7 +17938,7 @@
   },
   {
     "key": "Side Lateral Raise",
-    "name": "Seitheben",
+    "name": "Seitheben mit Kurzhanteln",
     "description": "Das Seitheben ist eine isolierte Kraftübung mit Kurzhanteln für den seitlichen Kopf der Schultermuskulatur. Du hebst die Gewichte im Stehen oder Sitzen zur Seite, bis die Arme etwa parallel zum Boden sind. Das hilft, breitere und definiertere Schultern aufzubauen, und verbessert die Schulterstabilität.",
     "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln seitlich am Körper. Heb die Kurzhanteln mit gestreckten Armen zur Seite, bis sie auf Schulterhöhe und parallel zum Boden sind. Hol keinen Schwung und beweg die Gewichte nicht ruckartig, sondern kontrolliert. Senk die Kurzhanteln zurück in die Ausgangsposition und spann die Schultermuskeln beim Heben und Senken an.",
     "accessibility_modifications": null,
@@ -17983,7 +17983,7 @@
   },
   {
     "key": "Seated Side Lateral Raise",
-    "name": "Seitheben sitzend",
+    "name": "Seitheben sitzend mit Kurzhanteln",
     "description": "Eine Übung im Sitzen mit Kurzhanteln für den seitlichen (mittleren) Kopf der Schultermuskulatur. Du sitzt aufrecht und hebst die Kurzhanteln zur Seite, bis die Arme etwa parallel zum Boden sind. Die Bewegung bleibt kontrolliert, um Größe und Kraft der Schultern aufzubauen und dabei mit weniger Schwung und weniger Hilfe aus dem Unterkörper zu arbeiten.",
     "instructions": "Setz dich aufrecht hin und halte die Kurzhanteln seitlich am Körper. Heb die Kurzhanteln zur Seite, bis die Arme parallel zum Boden sind. Halte den Rumpf angespannt und kontrollier die Bewegung, damit du keinen Schwung holst. Senk die Kurzhanteln langsam und bewusst zurück in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -18109,7 +18109,7 @@
   },
   {
     "key": "Dumbbell Single-Arm Snatch",
-    "name": "Kurzhantel-Snatch einarmig",
+    "name": "Snatch einarmig mit Kurzhantel",
     "description": "Beug dich aus dem Stand aus der Hüfte vor und senk eine Kurzhantel mit einer Hand zwischen die Knie. Drück dich in einer explosiven Bewegung aus Beinen und Hüfte ab und zieh die Kurzhantel nah am Körper nach oben. Stoß die Kurzhantel dann über den Kopf, bis der Arm vollständig gestreckt ist. Senk die Kurzhantel kontrolliert in die Ausgangsposition und wiederhole die Bewegung mit demselben oder dem anderen Arm.",
     "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug dich aus der Hüfte vor und senk die Kurzhantel zwischen die Knie. Drück dich explosiv aus Beinen und Hüfte ab, zieh die Kurzhantel nah am Körper nach oben und stoß sie dann über den Kopf, bis der Arm vollständig gestreckt ist. Senk die Kurzhantel kontrolliert in die Ausgangsposition und wiederhole die Bewegung mit demselben oder dem anderen Arm.",
     "accessibility_modifications": null,
@@ -18217,7 +18217,7 @@
   },
   {
     "key": "Incline Bench Dumbbell Reverse Fly",
-    "name": "Reverse Kurzhantel-Fliegende auf der Schrägbank",
+    "name": "Reverse Fliegende auf der Schrägbank mit Kurzhanteln",
     "description": "Leg dich mit der Brust nach unten auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Kurzhanteln mit leicht gebeugten Ellbogen in einem weiten Bogen zur Seite, bis die Oberarme auf einer Linie mit dem Körper sind. Spann dabei den oberen Rücken und die hintere Schulter an und senk die Kurzhanteln dann kontrolliert.",
     "instructions": "Leg dich mit der Brust nach unten auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Beug die Ellbogen leicht und heb die Kurzhanteln in einem weiten Bogen zur Seite. Heb sie, bis die Oberarme auf einer Linie mit dem Körper sind, und spann den oberen Rücken und die hintere Schulter an. Senk die Kurzhanteln kontrolliert in die Ausgangsposition.",
     "accessibility_modifications": null,
@@ -18352,7 +18352,7 @@
   },
   {
     "key": "Holman Heavy Right Arm Overhead Press",
-    "name": "Holman Schweres Überkopfdrücken rechts",
+    "name": "Holman Schweres Überkopfdrücken mit dem rechten Arm",
     "description": "Einarmiges Überkopfdrücken mit Kurzhantel, ausgeführt mit dem rechten Arm. Die Übung baut Kraft und Stabilität in der Schulter auf. Drück die Kurzhantel von Schulterhöhe über den Kopf, bis der Arm ganz gestreckt ist. Halte dabei den Rumpf angespannt und den Oberkörper aufrecht.",
     "instructions": "Stell dich schulterbreit hin. Halte eine Kurzhantel mit der rechten Hand auf Schulterhöhe, die Handfläche zeigt nach vorn. Drück die Kurzhantel gerade nach oben über den Kopf, bis der Arm ganz gestreckt ist. Halte dabei den Rumpf angespannt und den Oberkörper aufrecht. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -18361,7 +18361,7 @@
   },
   {
     "key": "Holman Heavy Left Arm Overhead Press",
-    "name": "Holman Schweres Überkopfdrücken links",
+    "name": "Holman Schweres Überkopfdrücken mit dem linken Arm",
     "description": "Einarmiges Überkopfdrücken mit Kurzhantel, ausgeführt mit dem linken Arm. Die Übung baut einseitig Kraft und Stabilität in der Schulter auf. Drück die Kurzhantel von Schulterhöhe über den Kopf, bis der Arm ganz gestreckt ist. Halte dabei den Rumpf angespannt und den Oberkörper aufrecht.",
     "instructions": "Stell dich schulterbreit hin. Halte eine Kurzhantel in der linken Hand auf Schulterhöhe, die Handfläche zeigt nach vorn. Drück die Kurzhantel gerade nach oben über den Kopf, bis der Arm ganz gestreckt ist. Halte dabei den Rumpf angespannt und den Oberkörper aufrecht. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -18739,7 +18739,7 @@
   },
   {
     "key": "Plate Front Raise",
-    "name": "Frontheben mit Hantelscheibe",
+    "name": "Hantelscheiben-Frontheben",
     "description": "Das Frontheben mit Hantelscheibe ist eine Isolationsübung für die Schultern. Du hältst eine Hantelscheibe mit beiden Händen und hebst sie vor dem Körper bis auf Schulterhöhe. Das trainiert die vordere Schulter und hilft, Kraft und Muskeldefinition aufzubauen.",
     "instructions": "Stell dich schulterbreit hin. Halte eine Hantelscheibe mit beiden Händen auf Schulterhöhe, die Handflächen zeigen zu den Oberschenkeln. Heb die Scheibe mit gestreckten Armen gerade nach vorn bis auf Schulterhöhe. Senk die Scheibe zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
@@ -18820,7 +18820,7 @@
   },
   {
     "key": "Standing Face Pull",
-    "name": "Face Pull stehend",
+    "name": "Face Pull am Kabelzug mit Seil",
     "description": "Der Face Pull im Stehen ist eine Isolationsübung mit Seil am Kabelzug. Du stehst aufrecht und ziehst das Seil zum Gesicht, um die hintere Schulter, den Trapezmuskel und den oberen Rücken zu trainieren.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Seil ist auf Brusthöhe befestigt. Halte das Seil mit beiden Händen und lass die Arme gestreckt. Zieh das Seil zum Gesicht, halte die Ellbogen hoch und spann die hintere Schulter und den oberen Rücken an. Kehr in die Ausgangsposition zurück und kontrollier die Bewegung, ohne zu rucken oder zu schwingen.",
     "accessibility_modifications": null,
@@ -18910,7 +18910,7 @@
   },
   {
     "key": "Cable Seated Row",
-    "name": "Rudern sitzend am Kabelzug",
+    "name": "Kabelrudern sitzend",
     "description": "Rudern im Sitzen am Kabelzug ist eine Kraftübung für den oberen Rücken. Du ziehst den Griff zum Oberkörper und trainierst so den Latissimus, den Trapezmuskel und weitere Muskeln im oberen Rücken. Bizeps und hintere Schulter arbeiten unterstützend mit. Häufig wird die Übung in Programmen zum Muskelaufbau oder als Zusatzübung im Krafttraining eingesetzt.",
     "instructions": "Setz dich an den Kabelzug, die Füße stehen auf dem Boden. Halte den Griff mit beiden Händen, die Knie bleiben leicht gebeugt und der Rücken gerade. Zieh den Griff zur Brust, zieh dabei die Schulterblätter zusammen und halte die Ellbogen nah am Körper. Führ den Griff kontrolliert in die Ausgangsposition zurück.",
     "accessibility_modifications": null,
@@ -19360,7 +19360,7 @@
   },
   {
     "key": "Band Overhead Triceps Press",
-    "name": "Trizepsdrücken über Kopf mit Band",
+    "name": "Trizepsstrecken über Kopf mit Band",
     "description": "Trizepsdrücken über Kopf mit Band ist eine Armübung, bei der du ein Widerstandsband über den Kopf drückst, um den Trizeps isoliert zu kräftigen. Du kannst ein geschlossenes Band oder ein Band mit Griffen nehmen. Üblich sind mittlere bis hohe Wiederholungszahlen, um Kraftausdauer und Definition im Trizeps aufzubauen.",
     "instructions": "Halte ein Widerstandsband mit beiden Händen über dem Kopf, die Arme sind gestreckt. Halte die Oberarme ruhig und nah am Kopf. Beug die Ellbogen und senk das Band hinter den Kopf, dann drück es zurück in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen.",
     "accessibility_modifications": null,
@@ -19378,7 +19378,7 @@
   },
   {
     "key": "Band Straight-Arm Pull-Down",
-    "name": "Überzug mit gestreckten Armen am Band",
+    "name": "Latziehen mit gestreckten Armen und Band",
     "description": "Der Überzug mit gestreckten Armen am Band ist eine Variante des Überzugs am Kabel für zu Hause oder für das Training außerhalb des Fitnessstudios. Die Widerstandsbänder sind über Kopf befestigt. Du ziehst die Arme gerade und in einem leichten Bogen nach unten, die Ellbogen bleiben fast durchgestreckt. Die Übung trainiert den Latissimus und den oberen Rücken, während Rumpf und Trizeps isometrisch arbeiten. Meist wird sie mit mittleren bis hohen Wiederholungszahlen ausgeführt.",
     "instructions": "Stell dich schulterbreit mit dem Gesicht zum befestigten Widerstandsband. Halte das Band mit gestreckten Armen auf Schulterhöhe, die Handflächen zeigen nach unten. Zieh das Band gerade und in einem leichten Bogen nach unten, die Ellbogen bleiben fast durchgestreckt. Spann am tiefsten Punkt der Bewegung den Latissimus an. Kehr in die Ausgangsposition zurück und kontrollier während der ganzen Übung den Widerstand des Bandes.",
     "accessibility_modifications": null,
@@ -19558,7 +19558,7 @@
   },
   {
     "key": "Tricep Dumbbell Kickback",
-    "name": "Trizeps-Kickback mit Kurzhantel",
+    "name": "Kurzhantel-Kickback für den Trizeps",
     "description": "Der einarmige Trizeps-Kickback ist eine Isolationsübung, die du vorgebeugt ausführst, um Umfang und Kraft des Trizeps zu steigern.",
     "instructions": "Halte eine Kurzhantel in einer Hand, der Arm ist um 90 Grad gebeugt. Beug dich mit geradem Rücken aus der Hüfte vor und stütz den freien Arm auf einer stabilen Fläche ab. Streck den Arm nach hinten, bis er gerade ist, und spann dabei den Trizeps an. Senk die Kurzhantel dann langsam in die Ausgangsposition. Wiederhole die Übung mit dem anderen Arm.",
     "accessibility_modifications": null,
@@ -19873,7 +19873,7 @@
   },
   {
     "key": "Reverse Grip Triceps Pushdown",
-    "name": "Trizepsdrücken im Untergriff",
+    "name": "Trizepsdrücken im Untergriff am Kabelzug",
     "description": "Trizepsdrücken im Untergriff ist eine Isolationsübung für den Trizeps am Kabelzug, bei der du eine gerade Stange im Untergriff (supiniert) hältst. Die nach oben gedrehten Handflächen verlagern den Schwerpunkt auf den medialen Kopf des Trizeps und fordern die Griffkraft. Deshalb wird die Übung meist mit mittleren bis hohen Wiederholungszahlen ausgeführt, zum Beispiel 8–12 oder mehr pro Satz.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem eine gerade Stange befestigt ist. Fass die Stange im Untergriff, die Handflächen zeigen nach oben. Drück die Stange nach unten, indem du die Arme streckst, und kehr dann kontrolliert in die Ausgangsposition zurück. Halte die Ellbogen während der ganzen Übung nah am Körper.",
     "accessibility_modifications": null,
@@ -19900,7 +19900,7 @@
   },
   {
     "key": "Dip Machine",
-    "name": "Dip an der Maschine",
+    "name": "Trizeps-Dip an der Maschine",
     "description": "Der Dip an der Maschine ist eine Kraftübung, die den Dip am Barren nachahmt. Er trainiert vor allem den Trizeps. Auch Brust und Schultern arbeiten mit. Auf der geführten Bahn der Maschine drückst du die Griffe nach unten, indem du die Ellbogen streckst. Der Oberkörper bleibt dabei relativ aufrecht und die Arme nah am Körper. Du kannst die Übung mit mittlerem bis schwerem Gewicht für die Kraft oder mit höheren Wiederholungszahlen für den Muskelaufbau einsetzen.",
     "instructions": "Setz dich an die Dip-Maschine, die Füße flach auf dem Boden. Fass die Griffe schulterbreit, die Arme sind nah am Körper. Senk den Körper, indem du die Ellbogen beugst. Drück die Griffe dann nach unten, indem du die Ellbogen streckst, und kehr so in die Ausgangsposition zurück. Halte den Oberkörper aufrecht und kontrollier die Bewegung während der ganzen Übung.",
     "accessibility_modifications": null,
@@ -19909,7 +19909,7 @@
   },
   {
     "key": "Triceps Pushdown",
-    "name": "Trizepsdrücken mit V-Griff",
+    "name": "Trizepsdrücken am Kabelzug",
     "description": "Trizepsdrücken mit V-Griff ist eine Isolationsübung am Kabelzug, die gezielt den Trizeps trainiert. Meist wird die Übung im Oberkörper- oder Armtraining mit mittleren bis hohen Wiederholungszahlen ausgeführt.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem ein V-Griff befestigt ist. Fass den V-Griff schulterbreit im Obergriff. Drück den V-Griff nach unten in Richtung Oberschenkel, die Ellbogen bleiben nah am Körper, und kehr dann kontrolliert in die Ausgangsposition zurück. Halte den Rumpf angespannt und spann während der ganzen Bewegung gezielt den Trizeps an.",
     "accessibility_modifications": null,
@@ -19990,7 +19990,7 @@
   },
   {
     "key": "Reverse-Grip Cable Straight-Bar Push-Down",
-    "name": "Trizepsdrücken im Untergriff am Kabelzug mit gerader Stange",
+    "name": "Trizepsdrücken im Untergriff am Kabelzug",
     "description": "Eine Isolationsübung für den Trizeps am Kabelzug mit gerader Stange im Untergriff (Handflächen nach oben). Du hältst die Ellbogen nah am Oberkörper und streckst die Arme, um die Stange nach unten zu drücken. Das betont den Trizeps, wobei die Griffkraft der begrenzende Faktor sein kann. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen ausgeführt.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug, die gerade Stange ist auf Brusthöhe. Fass die Stange im Untergriff, die Handflächen zeigen nach oben und die Ellbogen sind nah am Oberkörper. Streck die Arme und drück die Stange nach unten, die Oberarme bleiben ruhig. Kehr dann kontrolliert in die Ausgangsposition zurück.",
     "accessibility_modifications": null,
@@ -20026,7 +20026,7 @@
   },
   {
     "key": "Straight-Arm Bar Pull-Down",
-    "name": "Überzug am Kabel mit gestreckten Armen und gerader Stange",
+    "name": "Latziehen mit gestreckten Armen am Kabelzug",
     "description": "Der Überzug am Kabel mit gestreckten Armen und gerader Stange trainiert den Latissimus und den oberen Rücken. Du stehst, beugst dich leicht aus der Hüfte vor und ziehst eine gerade Stange mit gestreckten Ellbogen von Schulterhöhe nach unten zu den Oberschenkeln. Die Bewegung soll aus dem Latissimus kommen, nicht aus den Armen. Die Übung betont eine volle Dehnung und starke Anspannung des Latissimus, während Rumpf und Trizeps isometrisch arbeiten. Meist wird sie mit mittleren bis höheren Wiederholungszahlen ausgeführt.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug und beug dich leicht aus der Hüfte vor. Fass die gerade Stange im Obergriff, die Arme sind gestreckt und die Schultern tief. Zieh die Stange nach unten zu den Oberschenkeln, halte die Ellbogen gestreckt und spann den Latissimus an. Kehr kontrolliert in die Ausgangsposition zurück und halte dabei die Spannung in Latissimus und Rumpf.",
     "accessibility_modifications": null,
@@ -20071,7 +20071,7 @@
   },
   {
     "key": "Underhand Cable Straight-Bar Push-Down",
-    "name": "Trizepsdrücken im Untergriff am hohen Kabelzug",
+    "name": "Trizepsdrücken im Untergriff am Kabelzug",
     "description": "Stell dich mit dem Gesicht zu einem Kabelzug, an dem oben eine gerade Stange eingehängt ist, und fass sie im Untergriff. Halte die Ellbogen nah am Körper und drück die Stange nach unten, bis die Ellbogen ganz gestreckt sind. Kehr dann langsam und kontrolliert in die Ausgangsposition zurück. Arbeite bewusst nur aus dem Trizeps und vermeide es, zu pendeln oder Schwung zu holen.",
     "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem oben eine gerade Stange eingehängt ist, und fass sie im Untergriff. Halte die Ellbogen nah am Körper, drück die Stange nach unten und streck die Arme, bis die Ellbogen ganz gestreckt sind. Kehr langsam und kontrolliert in die Ausgangsposition zurück und arbeite bewusst nur aus dem Trizeps. Vermeide es, zu pendeln oder Schwung zu holen, und beweg dich gleichmäßig und bewusst.",
     "accessibility_modifications": null,
@@ -20233,7 +20233,7 @@
   },
   {
     "key": "Triceps Stretch",
-    "name": "Trizepsdehnung",
+    "name": "Trizepsdehnung über Kopf",
     "description": "Heb im Stehen oder Sitzen einen Arm über den Kopf und beug den Ellbogen, sodass die Hand nach unten zum oberen Rücken reicht. Zieh den Ellbogen mit der anderen Hand sanft in Richtung Kopf, bis du eine Dehnung an der Rückseite des Oberarms spürst. Halte die Dehnung und wechsle dann die Seite.",
     "instructions": "Stell oder setz dich hin und achte auf eine gute Haltung. Heb einen Arm über den Kopf und beug den Ellbogen, sodass die Hand zum oberen Rücken reicht. Zieh den Ellbogen mit der anderen Hand sanft in Richtung Kopf, bis du eine Dehnung an der Rückseite des Oberarms spürst. Halte die Dehnung und wechsle dann die Seite, um den anderen Arm zu dehnen.",
     "accessibility_modifications": null,
@@ -20377,7 +20377,7 @@
   },
   {
     "key": "Barbell Bench Press",
-    "name": "Langhantel-Bankdrücken",
+    "name": "Bankdrücken",
     "description": "Die klassische Übung für den Brustaufbau auf der Flachbank.",
     "instructions": "Leg dich flach auf die Bank. Fass die Langhantel etwas weiter als schulterbreit. Senk die Stange zur Brust und drück sie dann explosiv nach oben. Lass die Füße flach auf dem Boden und halte den unteren Rücken gewölbt.",
     "accessibility_modifications": null,
@@ -20413,7 +20413,7 @@
   },
   {
     "key": "Walking Lunges",
-    "name": "Ausfallschritte im Gehen",
+    "name": "Ausfallschritt im Gehen",
     "description": "Dynamische einseitige Übung für die Beine.",
     "instructions": "Mach einen Schritt nach vorn in den Ausfallschritt und senk das hintere Knie in Richtung Boden. Drück dich über die vordere Ferse ab und geh direkt in den nächsten Ausfallschritt nach vorn. Wechsle die Beine.",
     "accessibility_modifications": null,
@@ -20449,7 +20449,7 @@
   },
   {
     "key": "Ab Crunch",
-    "name": "Bauch-Crunch",
+    "name": "Crunch",
     "description": "Grundübung für die Bauchmuskeln.",
     "instructions": "Leg dich mit gebeugten Knien auf den Rücken, die Füße flach aufgestellt. Leg die Hände hinter den Kopf. Heb die Schultern vom Boden ab, indem du die Bauchmuskeln anspannst. Senk dich kontrolliert ab.",
     "accessibility_modifications": null,
@@ -20485,7 +20485,7 @@
   },
   {
     "key": "Machine Seated Row",
-    "name": "Rudern sitzend an der Maschine",
+    "name": "Maschinenrudern sitzend",
     "description": "Rudern im Sitzen an der Maschine ist eine Zugübung für den Rücken an der Rudermaschine. Du sitzt aufrecht mit dem Blick nach vorn und ziehst die Griffe zum Oberkörper. Das trainiert den Latissimus, die Rhomboiden und den mittleren und unteren Trapezmuskel. Die Brust ist dabei abgestützt und der Oberkörper bleibt stabil. Meist wird die Übung im Oberkörper- oder Rückentraining mit mittleren bis hohen Wiederholungszahlen ausgeführt (8–12+ pro Satz).",
     "instructions": "Setz dich an die Maschine und stell die Füße auf die Plattform. Zieh die Griffe zur unteren Brust und zieh dabei die Schulterblätter zusammen. Kehr kontrolliert in die Ausgangsposition zurück.",
     "accessibility_modifications": null,

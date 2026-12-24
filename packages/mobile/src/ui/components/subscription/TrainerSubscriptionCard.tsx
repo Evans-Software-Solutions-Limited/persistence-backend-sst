@@ -3,6 +3,8 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { SubscriptionTier } from "@/domain/models/subscription";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { plainNumber } from "@/shared/utils/locale";
 
 /**
  * Dual-column trainer-tier card (Standard / Pro). Ported 1:1 from
@@ -45,6 +47,11 @@ export interface TrainerSubscriptionCardProps {
   isRecommended?: boolean;
 }
 
+/** The price as the language writes it; nothing while there isn't one. */
+function amount(price: number | null): string {
+  return price === null ? "" : plainNumber(price);
+}
+
 export function TrainerSubscriptionCard({
   standardTier,
   proTier,
@@ -58,6 +65,7 @@ export function TrainerSubscriptionCard({
   disabled = false,
   isRecommended = false,
 }: TrainerSubscriptionCardProps) {
+  const t = useT();
   if (!standardTier && !proTier) {
     return null;
   }
@@ -112,18 +120,22 @@ export function TrainerSubscriptionCard({
       testID={`trainer-subscription-card-${baseName}`}
     >
       {isRecommended && (
-        <Text style={styles.recommendedBadge}>RECOMMENDED FOR YOU</Text>
+        <Text style={styles.recommendedBadge}>
+          {t("coach:plan.recommended")}
+        </Text>
       )}
       <View style={styles.header}>
         <Text style={styles.title}>{displayName}</Text>
       </View>
 
       <View style={styles.content}>
-        <Text style={styles.sectionTitle}>Standard includes:</Text>
+        <Text style={styles.sectionTitle}>{t("coach:plan.includes")}</Text>
         <View style={styles.features}>
           <View style={styles.feature}>
             <Ionicons name="checkmark" size={18} color={color.$primary} />
-            <Text style={styles.featureText}>{clientSlots} client slots</Text>
+            <Text style={styles.featureText}>
+              {t("coach:plan.slots", { count: clientSlots })}
+            </Text>
           </View>
           {/*
             "Analytics & reporting" was hardcoded here (legacy parity with
@@ -138,12 +150,14 @@ export function TrainerSubscriptionCard({
 
         <View>
           <Text style={styles.proEnhancementTitle}>
-            Enhance with pro to unlock:
+            {t("coach:plan.enhance")}
           </Text>
           <View style={styles.proFeatures}>
             <View style={styles.proFeature}>
               <Ionicons name="checkmark" size={18} color={color.$primary} />
-              <Text style={styles.proFeatureText}>AI supported reporting</Text>
+              <Text style={styles.proFeatureText}>
+                {t("coach:plan.reporting")}
+              </Text>
             </View>
             {/*
               "Client access to Reps buddy" removed 2026-07-25 (Brad):
@@ -175,29 +189,41 @@ export function TrainerSubscriptionCard({
             >
               <View style={styles.pricingContentCompact}>
                 <View style={styles.pricingColumnLabelContainer}>
-                  <Text style={styles.pricingColumnLabel}>Standard</Text>
+                  <Text style={styles.pricingColumnLabel}>
+                    {t("coach:plan.standard")}
+                  </Text>
                 </View>
                 <View style={styles.pricingContent}>
                   {standardYearlyUnavailable ? (
                     <Text style={styles.priceUnavailable}>
-                      Yearly not available
+                      {t("coach:plan.noYearly")}
                     </Text>
                   ) : billingCycle === "yearly" && standardYearlySavings > 0 ? (
                     <>
                       <Text style={styles.priceStrikethrough}>
-                        £{standardMonthlyPrice * 12}/year
+                        {t("coach:plan.perYear", {
+                          price: plainNumber(standardMonthlyPrice * 12),
+                        })}
                       </Text>
-                      <Text style={styles.price}>£{standardPrice}/year</Text>
+                      <Text style={styles.price}>
+                        {t("coach:plan.perYear", {
+                          price: amount(standardPrice),
+                        })}
+                      </Text>
                     </>
                   ) : (
-                    <Text style={styles.price}>£{standardPrice}/month</Text>
+                    <Text style={styles.price}>
+                      {t("coach:plan.perMonth", {
+                        price: amount(standardPrice),
+                      })}
+                    </Text>
                   )}
                 </View>
                 <View style={styles.subscribeButton}>
                   <Text style={styles.subscribeButtonText}>
                     {standardYearlyUnavailable
-                      ? "Yearly not available"
-                      : "Subscribe"}
+                      ? t("coach:plan.noYearly")
+                      : t("coach:plan.subscribe")}
                   </Text>
                 </View>
               </View>
@@ -220,36 +246,48 @@ export function TrainerSubscriptionCard({
               {showProTrialBanner && !proYearlyUnavailable && (
                 <View style={styles.trialBannerColumn}>
                   <Text style={styles.trialBannerColumnText}>
-                    {trialBannerText ?? "Free trial"}
+                    {trialBannerText ?? t("coach:plan.trial")}
                   </Text>
                 </View>
               )}
 
               <View style={styles.pricingContentCompact}>
                 <View style={styles.pricingColumnLabelContainer}>
-                  <Text style={styles.pricingColumnLabel}>Pro</Text>
+                  <Text style={styles.pricingColumnLabel}>
+                    {t("coach:plan.pro")}
+                  </Text>
                 </View>
                 <View style={styles.pricingContent}>
                   {proYearlyUnavailable ? (
                     <Text style={styles.priceUnavailable}>
-                      Yearly not available
+                      {t("coach:plan.noYearly")}
                     </Text>
                   ) : billingCycle === "yearly" && proYearlySavings > 0 ? (
                     <>
                       <Text style={styles.priceStrikethrough}>
-                        £{proMonthlyPrice * 12}/year
+                        {t("coach:plan.perYear", {
+                          price: plainNumber(proMonthlyPrice * 12),
+                        })}
                       </Text>
-                      <Text style={styles.price}>£{proPrice}/year</Text>
+                      <Text style={styles.price}>
+                        {t("coach:plan.perYear", {
+                          price: amount(proPrice),
+                        })}
+                      </Text>
                     </>
                   ) : (
-                    <Text style={styles.price}>£{proPrice}/month</Text>
+                    <Text style={styles.price}>
+                      {t("coach:plan.perMonth", {
+                        price: amount(proPrice),
+                      })}
+                    </Text>
                   )}
                 </View>
                 <View style={styles.subscribeButton}>
                   <Text style={styles.subscribeButtonText}>
                     {proYearlyUnavailable
-                      ? "Yearly not available"
-                      : "Subscribe"}
+                      ? t("coach:plan.noYearly")
+                      : t("coach:plan.subscribe")}
                   </Text>
                 </View>
               </View>
@@ -259,7 +297,7 @@ export function TrainerSubscriptionCard({
       </View>
 
       {(isStandardCurrent || isProCurrent) && (
-        <Text style={styles.currentBadge}>Current Plan</Text>
+        <Text style={styles.currentBadge}>{t("coach:plan.current")}</Text>
       )}
     </View>
   );

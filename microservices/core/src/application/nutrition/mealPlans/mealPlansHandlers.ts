@@ -25,6 +25,11 @@ import {
   planInputFromMealprint,
 } from "./fromMealprint";
 import { clientUpdateAssignment } from "./assignments";
+import { translatedInto } from "../../translation/contentTranslations";
+import {
+  withPlanTranslations,
+  withSentPlanTranslations,
+} from "../../translation/coachTextReads";
 
 /**
  * Design D (PER-118) — list meal plans.
@@ -281,10 +286,11 @@ export const nutritionMealPlansHandlers = authed()
       return {
         data: {
           mine: mine.plans,
-          fromCoaches: coaches.fromCoaches,
+          ...(await withSentPlanTranslations(userId, coaches.fromCoaches)),
           deletedIds: [...new Set([...mine.deletedIds, ...coaches.deletedIds])],
           asOf,
           clientCounts,
+          ...(await translatedInto(userId)),
         },
       };
     },
@@ -331,17 +337,14 @@ export const nutritionMealPlansHandlers = authed()
         return { data: { ...plan, assignment: null } };
       const a = readable.assignment;
       return {
-        data: {
-          ...plan,
-          assignment: {
-            id: a.id,
-            trainerId: a.trainerId,
-            note: a.note,
-            status: a.status,
-            sentAt: a.sentAt.toISOString(),
-            updatedSinceSeen: readable.plan.revision > a.seenRevision,
-          },
-        },
+        data: await withPlanTranslations(userId, plan, {
+          id: a.id,
+          trainerId: a.trainerId,
+          note: a.note,
+          status: a.status,
+          sentAt: a.sentAt.toISOString(),
+          updatedSinceSeen: readable.plan.revision > a.seenRevision,
+        }),
       };
     },
     { params: idParams },

@@ -25,6 +25,7 @@
     "@persistence/db": "workspace:*",
     "@persistence/form-limits": "workspace:*",
     "@persistence/i18n": "workspace:*",
+    "@persistence/seed": "workspace:*",
     "@persistence/subscription-catalog": "workspace:*",
     "@persistence/training-metrics": "workspace:*",
     "@sentry/aws-serverless": "^10.65.0",
@@ -39,6 +40,7 @@
     "undici": "^6.21.0"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.3",
     "@electric-sql/pglite": "0.5.4",
     "@types/aws-lambda": "^8",
     "@types/node": "^22",

@@ -1,22 +1,29 @@
-import { catalogues, NAMESPACES, reviewed } from "./catalogues";
+import { NAMESPACES } from "./areas";
+import { catalogues, reviewed } from "./catalogues";
 import {
   catalogueProblems,
   flatten,
   reviewStamp,
   waitingForReview,
 } from "./checks";
+import { OTHER_LANGUAGES } from "./languages";
+import { PLURALS } from "./plurals";
 
-describe("the shipped catalogues", () => {
-  it.each(NAMESPACES)("%s: German matches English", (namespace) => {
+describe.each(OTHER_LANGUAGES)("the shipped catalogues: %s", (language) => {
+  it.each(NAMESPACES)("%s matches English", (namespace) => {
     expect(
-      catalogueProblems(catalogues.en[namespace], catalogues.de[namespace]),
+      catalogueProblems(
+        catalogues.en[namespace],
+        catalogues[language][namespace],
+        PLURALS[language].forms,
+      ),
     ).toEqual([]);
   });
 
-  it.each(NAMESPACES)("%s: approvals name real German text", (namespace) => {
-    const keys = flatten(catalogues.de[namespace]).map(([key]) => key);
+  it.each(NAMESPACES)("%s: approvals name real text", (namespace) => {
+    const keys = flatten(catalogues[language][namespace]).map(([key]) => key);
     expect(keys).toEqual(
-      expect.arrayContaining(Object.keys(reviewed[namespace])),
+      expect.arrayContaining(Object.keys(reviewed[language][namespace])),
     );
   });
 });
@@ -52,14 +59,51 @@ describe("catalogueProblems", () => {
         },
       ),
     ).toEqual([
+      "a_other: missing from the English",
+      "b_one: missing from the English",
       "gone: not translated",
       "blank: the translation is blank",
       "count: placeholders differ (count / anzahl)",
       "plain: placeholders differ (none / oops)",
-      "a_other: missing",
-      "b_one: missing",
       "extra: not in the English catalogue",
     ]);
+  });
+});
+
+describe("counted text in a language with other forms", () => {
+  const english = { sets_one: "{{count}} set", sets_other: "{{count}} sets" };
+  const polish = ["one", "few", "many", "other"];
+
+  it("asks for each form the language has", () => {
+    const all = {
+      sets_one: "{{count}} seria",
+      sets_few: "{{count}} serie",
+      sets_many: "{{count}} serii",
+      sets_other: "{{count}} serii",
+    };
+    expect(catalogueProblems(english, all, polish)).toEqual([]);
+    expect(
+      catalogueProblems(
+        english,
+        { sets_one: all.sets_one, sets_other: all.sets_other, sets_few: "x" },
+        polish,
+      ),
+    ).toEqual([
+      "sets_few: placeholders differ (count / none)",
+      "sets_many: not translated",
+    ]);
+  });
+
+  it("doesn't ask for a form the language hasn't", () => {
+    expect(
+      catalogueProblems(english, { sets_other: "{{count}}セット" }, ["other"]),
+    ).toEqual([]);
+    expect(
+      catalogueProblems(english, { ...english, sets_few: "{{count}}" }, [
+        "one",
+        "other",
+      ]),
+    ).toEqual(["sets_few: not in the English catalogue"]);
   });
 });
 

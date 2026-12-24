@@ -21,7 +21,11 @@ import type {
   ProfilePageHeightUnit,
   ProfilePageWeightUnit,
 } from "@/domain/models/profilePage";
+import { fixedNumber } from "@/shared/utils/locale";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * Edit Profile screen — pure presenter. Shell-refreshed for 08-profile-
@@ -54,9 +58,24 @@ const FITNESS_LEVELS: EditProfileFitnessLevel[] = [
  * the calculator maps to the midpoint BMR baseline (nutrition.service).
  */
 const GENDER_OPTIONS: { value: ProfileGender; label: string }[] = [
-  { value: "male", label: "Male" },
-  { value: "female", label: "Female" },
-  { value: "other", label: "Prefer not to say" },
+  {
+    value: "male",
+    get label() {
+      return t("account:profile.male");
+    },
+  },
+  {
+    value: "female",
+    get label() {
+      return t("account:profile.female");
+    },
+  },
+  {
+    value: "other",
+    get label() {
+      return t("account:profile.other");
+    },
+  },
 ];
 
 const CM_PER_INCH = 2.54;
@@ -70,11 +89,6 @@ function cmToFeetInches(cmValue: number): { feet: number; inches: number } {
 
 function feetInchesToCm(feet: number, inches: number): number {
   return (feet * 12 + inches) * CM_PER_INCH;
-}
-
-function capitalize(value: string): string {
-  if (value.length === 0) return value;
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 export type EditProfilePresenterProps = {
@@ -160,12 +174,13 @@ export function EditProfilePresenter({
   onSave,
   onBack,
   onboarding = false,
-  title = "Edit Profile",
+  title,
   eyebrow,
   subtitle,
-  saveLabel = "Save Changes",
+  saveLabel,
   onSkip,
 }: EditProfilePresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
 
   // Raw text backing the feet/inches inputs when `heightUnit === "ftin"`.
@@ -177,6 +192,10 @@ export function EditProfilePresenter({
   // from cm mode or from first mount.
   const [feetText, setFeetText] = useState("");
   const [inchesText, setInchesText] = useState("");
+  useRewriteNumbers((again) => {
+    setFeetText(again);
+    setInchesText(again);
+  });
 
   const seedFeetInchesFromCm = (cmString: string) => {
     const cmNum = parseTypedNumber(cmString);
@@ -186,7 +205,7 @@ export function EditProfilePresenter({
     } else {
       const { feet, inches } = cmToFeetInches(cmNum);
       setFeetText(String(feet));
-      setInchesText(inches.toFixed(1));
+      setInchesText(fixedNumber(inches, 1));
     }
   };
 
@@ -213,7 +232,7 @@ export function EditProfilePresenter({
     const feet = trimmedFeet === "" ? 0 : parseTypedNumber(trimmedFeet);
     const inches = trimmedInches === "" ? 0 : parseTypedNumber(trimmedInches);
     if (feet === null || inches === null) return;
-    onHeightCmChange(feetInchesToCm(feet, inches).toFixed(1));
+    onHeightCmChange(fixedNumber(feetInchesToCm(feet, inches), 1));
   };
   const onFeetChange = (text: string) => {
     setFeetText(text);
@@ -269,7 +288,7 @@ export function EditProfilePresenter({
             onPress={onSelectAvatar}
             disabled={isAvatarWorking || isSaving}
             accessibilityRole="button"
-            accessibilityLabel="Change profile picture"
+            accessibilityLabel={t("account:profile.changePicture")}
             testID="edit-profile-avatar"
             style={({ pressed }) => ({
               opacity: pressed ? 0.8 : 1,
@@ -319,19 +338,21 @@ export function EditProfilePresenter({
               color="$primary"
               marginTop={8}
             >
-              {isAvatarWorking ? "Uploading…" : "Change photo"}
+              {isAvatarWorking
+                ? t("account:profile.uploading")
+                : t("account:profile.changePhoto")}
             </Text>
           </Pressable>
         ) : null}
 
         {/* Full Name */}
         <View marginBottom={20}>
-          <FieldLabel>Full Name</FieldLabel>
+          <FieldLabel>{t("account:profile.fullName")}</FieldLabel>
           <TextInput
             style={inputStyle}
             value={fullName}
             onChangeText={onFullNameChange}
-            placeholder="Enter your full name"
+            placeholder={t("account:profile.fullNameExample")}
             placeholderTextColor="#8A8A98"
             autoCapitalize="words"
             autoCorrect={false}
@@ -342,22 +363,22 @@ export function EditProfilePresenter({
 
         {/* Date of Birth (STORY-010) */}
         <View marginBottom={20}>
-          <FieldLabel>Date of Birth</FieldLabel>
+          <FieldLabel>{t("account:profile.birthDate")}</FieldLabel>
           <DatePickerField
-            label="Date of birth"
+            label={t("account:profile.birthDateLabel")}
             value={dateOfBirth}
             onChange={onDateOfBirthChange}
             maximumDate={localDayISO()}
             allowClear
             disabled={isSaving}
-            helperText="Used to show your age on your profile."
+            helperText={t("account:profile.birthDateHelp")}
             testID="edit-profile-dob"
           />
         </View>
 
         {/* Sex — TDEE calculator input (M9). Framed as a metabolic input. */}
         <View marginBottom={20}>
-          <FieldLabel>Sex</FieldLabel>
+          <FieldLabel>{t("account:profile.sex")}</FieldLabel>
           <View flexDirection="row" flexWrap="wrap" gap={8}>
             {GENDER_OPTIONS.map((option) => {
               const selected = option.value === gender;
@@ -391,7 +412,7 @@ export function EditProfilePresenter({
             })}
           </View>
           <Text fontFamily="$body" fontSize={11} color="$text3" marginTop={4}>
-            Used only to estimate your daily calorie targets.
+            {t("account:profile.caloriesOnly")}
           </Text>
         </View>
 
@@ -405,7 +426,7 @@ export function EditProfilePresenter({
             justifyContent="space-between"
             marginBottom={8}
           >
-            <FieldLabel>Height</FieldLabel>
+            <FieldLabel>{t("account:profile.height")}</FieldLabel>
             <View
               flexDirection="row"
               gap={4}
@@ -421,7 +442,11 @@ export function EditProfilePresenter({
                     onPress={() => onHeightUnitChange(u)}
                     disabled={isSaving}
                     testID={`edit-profile-height-unit-${u}`}
-                    accessibilityLabel={u === "cm" ? "Use cm" : "Use ft/in"}
+                    accessibilityLabel={
+                      u === "cm"
+                        ? t("account:profile.useCm")
+                        : t("account:profile.useFeet")
+                    }
                   >
                     <View
                       paddingVertical={6}
@@ -434,7 +459,9 @@ export function EditProfilePresenter({
                         fontSize={11.5}
                         color={on ? "$primaryInk" : "$text3"}
                       >
-                        {u === "cm" ? "CM" : "FT/IN"}
+                        {u === "cm"
+                          ? t("account:profile.unitCm")
+                          : t("account:profile.unitFeet")}
                       </Text>
                     </View>
                   </Pressable>
@@ -448,7 +475,7 @@ export function EditProfilePresenter({
               style={inputStyle}
               value={heightCm}
               onChangeText={onHeightCmChange}
-              placeholder="e.g. 178"
+              placeholder={t("account:profile.heightExample")}
               placeholderTextColor="#8A8A98"
               keyboardType="number-pad"
               editable={!isSaving}
@@ -461,7 +488,7 @@ export function EditProfilePresenter({
                   style={inputStyle}
                   value={feetText}
                   onChangeText={onFeetChange}
-                  placeholder="ft"
+                  placeholder={t("account:profile.feet")}
                   placeholderTextColor="#8A8A98"
                   keyboardType="number-pad"
                   editable={!isSaving}
@@ -473,7 +500,7 @@ export function EditProfilePresenter({
                   style={inputStyle}
                   value={inchesText}
                   onChangeText={onInchesChange}
-                  placeholder="in"
+                  placeholder={t("account:profile.inches")}
                   placeholderTextColor="#8A8A98"
                   keyboardType="decimal-pad"
                   editable={!isSaving}
@@ -483,7 +510,7 @@ export function EditProfilePresenter({
             </View>
           )}
           <Text fontFamily="$body" fontSize={11} color="$text3" marginTop={4}>
-            Used only to estimate your daily calorie targets.
+            {t("account:profile.caloriesOnly")}
           </Text>
         </View>
 
@@ -491,11 +518,11 @@ export function EditProfilePresenter({
               kg/lb toggle. Independent of height's unit below: users
               routinely mix units (e.g. kg + ft/in). */}
         <View marginBottom={20}>
-          <FieldLabel>Weight Unit</FieldLabel>
+          <FieldLabel>{t("account:profile.weightUnit")}</FieldLabel>
           <View flexDirection="row" flexWrap="wrap" gap={8}>
             {[
-              { value: "kg" as const, label: "Kilograms (kg)" },
-              { value: "lb" as const, label: "Pounds (lb)" },
+              { value: "kg" as const, label: t("account:profile.kilograms") },
+              { value: "lb" as const, label: t("account:profile.pounds") },
             ].map((option) => {
               const selected = option.value === weightUnit;
               return (
@@ -531,7 +558,7 @@ export function EditProfilePresenter({
 
         {/* Fitness Level */}
         <View marginBottom={20}>
-          <FieldLabel>Fitness Level</FieldLabel>
+          <FieldLabel>{t("account:profile.fitnessLevel")}</FieldLabel>
           <View flexDirection="row" flexWrap="wrap" gap={8}>
             {FITNESS_LEVELS.map((level) => {
               const selected = level === fitnessLevel;
@@ -557,7 +584,7 @@ export function EditProfilePresenter({
                       fontWeight={selected ? "700" : "400"}
                       color={selected ? "$primary" : "$text2"}
                     >
-                      {capitalize(level)}
+                      {t(`account:profile.level.${level}`)}
                     </Text>
                   </View>
                 </Pressable>
@@ -582,7 +609,9 @@ export function EditProfilePresenter({
               disabled={isSaving}
               testID="edit-profile-save"
             >
-              {isSaving ? "Saving…" : saveLabel}
+              {isSaving
+                ? t("account:profile.saving")
+                : (saveLabel ?? t("account:profile.save"))}
             </Btn>
           </View>
         )}
@@ -606,7 +635,9 @@ export function EditProfilePresenter({
             disabled={isSaving}
             testID="edit-profile-save"
           >
-            {isSaving ? "Saving…" : saveLabel}
+            {isSaving
+              ? t("account:profile.saving")
+              : (saveLabel ?? t("account:profile.save"))}
           </Btn>
         </View>
       ) : null}
@@ -617,9 +648,9 @@ export function EditProfilePresenter({
     return (
       <ScreenShell
         template="pushed"
-        title={title}
+        title={title ?? t("account:profile.edit")}
         onBack={onBack}
-        backLabel="Go back"
+        backLabel={t("account:goBack")}
         backTestID="edit-profile-back"
         testID="edit-profile-screen"
       >
@@ -632,7 +663,7 @@ export function EditProfilePresenter({
     <View flex={1} paddingTop={insets.top} testID="edit-profile-screen">
       <HeaderBar
         large
-        title={title}
+        title={title ?? t("account:profile.edit")}
         eyebrow={eyebrow}
         sub={subtitle}
         leading={
@@ -640,14 +671,14 @@ export function EditProfilePresenter({
             icon={<IconBack {...iconDefaults({ size: 20 })} />}
             tone="ghost"
             onPress={onBack}
-            accessibilityLabel="Go back"
+            accessibilityLabel={t("account:goBack")}
             testID="edit-profile-back"
           />
         }
         trailing={
           onSkip ? (
             <Btn variant="ghost" tone="primary" size="md" onPress={onSkip}>
-              Skip
+              {t("account:onboarding.skip")}
             </Btn>
           ) : undefined
         }

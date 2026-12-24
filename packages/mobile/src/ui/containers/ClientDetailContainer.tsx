@@ -77,6 +77,8 @@ import {
 } from "@/domain/services/coachClientHeader.service";
 import { ClientHabitsContainer } from "@/ui/containers/coachClients/ClientHabitsContainer";
 import { useClientSettings } from "@/ui/hooks/useCoachClientProfiles";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
+import { useT } from "@/ui/hooks/useT";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -101,7 +103,9 @@ export function ClientDetailContainer({
   /** PER-185: the coach tab bar, drawn under any sheet this screen opens. */
   bottomBar?: ReactNode;
 } = {}) {
+  const t = useT();
   const router = useRouter();
+  const leaveAfterSave = useLeaveAfterSave();
   const {
     id,
     name,
@@ -183,16 +187,16 @@ export function ClientDetailContainer({
     useProfilePage().payload?.profile.weightUnit ?? "kg";
   // PER-190 (C3c): the Weight row, in the coach's unit, against the goal.
   const goalTargetKg = detail.data?.goal?.weight.targetKg ?? null;
-  const weight = useMemo(
-    () => weightView(trend.data ?? [], goalTargetKg, weightUnit),
-    [trend.data, goalTargetKg, weightUnit],
-  );
+  const weight = useMemo(() => {
+    void t; // Here and below: the text is in the language on screen.
+    return weightView(trend.data ?? [], goalTargetKg, weightUnit);
+  }, [trend.data, goalTargetKg, weightUnit, t]);
   // PER-190 (C3b): the plan line and its "2 plans".
   const plans = useCoachClientPlans(id ?? "", sectionsRefreshKey);
-  const plan = useMemo(
-    () => planLine(activeProgramme, plans),
-    [activeProgramme, plans],
-  );
+  const plan = useMemo(() => {
+    void t;
+    return planLine(activeProgramme, plans);
+  }, [activeProgramme, plans, t]);
   // PER-128 / PER-190: the AI summary, read once for the section and to
   // tell the client's first week (C10n).
   const summary = useWeeklySummaryView(id ?? "", sectionsRefreshKey);
@@ -212,23 +216,22 @@ export function ClientDetailContainer({
     settings.data?.features?.checkIns === false
       ? 0
       : checkInsToReview(responses.data);
-  const header = useMemo(
-    () =>
-      clientHeaderView({
-        ageYears: detail.data?.client.ageYears ?? null,
-        heightCm: detail.data?.client.heightCm ?? null,
-        trend: trend.data ?? [],
-        fallbackWeightKg: detail.data?.goal?.weight.nowKg ?? null,
-        unit: weightUnit,
-        lastSeenAt: rosterRow?.lastSeenAt,
-        thisWeek: detail.data?.thisWeek ?? null,
-        programme: activeProgramme,
-        delivery: rosterRow?.delivery,
-        sharing: detail.data?.sharing,
-        now: new Date(),
-      }),
-    [detail.data, trend.data, weightUnit, rosterRow, activeProgramme],
-  );
+  const header = useMemo(() => {
+    void t;
+    return clientHeaderView({
+      ageYears: detail.data?.client.ageYears ?? null,
+      heightCm: detail.data?.client.heightCm ?? null,
+      trend: trend.data ?? [],
+      fallbackWeightKg: detail.data?.goal?.weight.nowKg ?? null,
+      unit: weightUnit,
+      lastSeenAt: rosterRow?.lastSeenAt,
+      thisWeek: detail.data?.thisWeek ?? null,
+      programme: activeProgramme,
+      delivery: rosterRow?.delivery,
+      sharing: detail.data?.sharing,
+      now: new Date(),
+    });
+  }, [detail.data, trend.data, weightUnit, rosterRow, activeProgramme, t]);
 
   // PER-159: Last 7 days, Latest check-in and Photos on the Overview.
   const overviewSlots = useOverviewSectionSlots({
@@ -254,28 +257,28 @@ export function ClientDetailContainer({
   const isRemovingClientRef = useRef(false);
   const onRemoveClient = useCallback(() => {
     if (!id || isRemovingClientRef.current) return;
-    const clientLabel = clientName ?? "this client";
+    const clientLabel = clientName ?? t("coach:words.thisClient");
     isRemovingClientRef.current = true;
     Alert.alert(
-      `Remove ${clientLabel}?`,
-      "Their assigned workouts and programmes will be removed and you'll no longer see their data. Any habits and goals you set stay with them. This frees a client seat.",
+      t("coach:remove.title", { name: clientLabel }),
+      t("coach:remove.body"),
       [
         {
-          text: "Cancel",
+          text: t("cancel"),
           style: "cancel",
           onPress: () => {
             isRemovingClientRef.current = false;
           },
         },
         {
-          text: "Remove",
+          text: t("coach:plans.removeConfirm"),
           style: "destructive",
           onPress: async () => {
             try {
               const result = await api.removeClient(id);
               if (!result.ok) {
-                Alert.alert("Couldn't remove client", result.error.message, [
-                  { text: "OK" },
+                Alert.alert(t("coach:remove.failed"), result.error.message, [
+                  { text: t("coach:words.ok") },
                 ]);
                 return;
               }
@@ -287,7 +290,7 @@ export function ClientDetailContainer({
                 storage.invalidateTrainerClients(userId);
                 storage.invalidateClientDetail(userId, id);
               }
-              onBack();
+              leaveAfterSave(onBack);
             } finally {
               isRemovingClientRef.current = false;
             }
@@ -303,7 +306,7 @@ export function ClientDetailContainer({
         },
       },
     );
-  }, [id, api, storage, session, clientName, onBack]);
+  }, [id, api, storage, session, clientName, onBack, leaveAfterSave, t]);
 
   const onManageHabits = useCallback(() => {
     if (!id) return;
@@ -445,11 +448,11 @@ export function ClientDetailContainer({
       pathname: "/(app)/chat/[channelId]",
       params: {
         channelId: `${CLIENT_THREAD_PREFIX}${id}`,
-        back: clientName ?? "Client",
+        back: clientName ?? t("coach:calendar.client"),
         from: "client",
       },
     } as never);
-  }, [id, clientName, router]);
+  }, [id, clientName, router, t]);
 
   // PER-127: offline, the This week band says when its figures were read.
   const syncedAt =
@@ -457,7 +460,7 @@ export function ClientDetailContainer({
       ? storage.getClientDetailAge(session.userId, id)
       : null;
   const thisWeekOffline = syncedAt
-    ? `Offline · as of ${clockOf(syncedAt)}`
+    ? t("coach:clientPage.offlineAsOf", { time: clockOf(syncedAt) })
     : null;
 
   const page = (
@@ -697,13 +700,10 @@ export function ClientDetailContainer({
       <ScheduleSheetContainer
         target={{
           mode: "create",
-          client: { id, name: clientName ?? "Client" },
+          client: { id, name: clientName ?? t("coach:calendar.client") },
         }}
         onClose={() => setScheduling(false)}
-        onSaved={(message) => {
-          setScheduling(false);
-          Alert.alert(message);
-        }}
+        onSaved={(message) => Alert.alert(message)}
       />
     </>
   );

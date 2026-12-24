@@ -18,6 +18,7 @@ import {
 import { Chip } from "@/ui/presenters/coachNotifications/kit";
 import { ClientRow } from "./ClientRow";
 import { ClientRowArea, type ClientRowSlots } from "./ClientRowArea";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ClientsListPresenter> — the coach Clients tab roster, canvas C8c
@@ -140,6 +141,7 @@ function EmptyState({
 }
 
 export function ClientsListPresenter(props: ClientsListPresenterProps) {
+  const t = useT();
   const {
     clients,
     activeCount,
@@ -192,11 +194,11 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
   const shell = (children: ReactNode) => (
     <ScreenShell
       template="tab"
-      title="Clients"
+      title={t("coach:words.clientsLabel")}
       actions={
         <HeaderIconButton
           icon={IconPlus}
-          label="Invite client"
+          label={t("coach:clients.invite")}
           onPress={onInvite}
           disabled={atCap}
           testID="clients-invite-btn"
@@ -224,9 +226,9 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
     return shell(
       <View flex={1} testID="clients-error-state">
         <ErrorState
-          message="Couldn't load your clients."
+          message={t("coach:clients.failed")}
           onRetry={onRefresh}
-          secondaryLabel="Switch to athlete mode"
+          secondaryLabel={t("coach:clients.athleteMode")}
           onSecondary={onSwitchToAthlete}
         />
       </View>,
@@ -272,7 +274,7 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
               fontSize={14}
               color="$text"
             >
-              No client seats available
+              {t("coach:clients.noSeats")}
             </Text>
             <Text
               fontFamily="$body"
@@ -280,13 +282,13 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
               color="$text3"
               lineHeight={18}
             >
-              Remove a client or change your subscription to invite more.
+              {t("coach:clients.noSeatsBody")}
             </Text>
             {onUpgrade ? (
               <Pressable
                 onPress={onUpgrade}
                 accessibilityRole="button"
-                accessibilityLabel="Change subscription"
+                accessibilityLabel={t("coach:clients.changePlan")}
                 testID="clients-no-seats-upgrade"
                 style={({ pressed }) => ({
                   opacity: pressed ? 0.7 : 1,
@@ -299,7 +301,7 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
                   fontSize={13}
                   color="#A78BFA"
                 >
-                  Change subscription
+                  {t("coach:clients.changePlan")}
                 </Text>
               </Pressable>
             ) : null}
@@ -307,7 +309,7 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
         ) : null}
 
         <SearchBar
-          placeholder="Search clients"
+          placeholder={t("coach:clients.search")}
           value={searchQuery}
           onChangeText={onSearchChange}
           testID="clients-search"
@@ -341,14 +343,14 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
         {/* Client list. */}
         {!hasAnyClients ? (
           <EmptyState
-            title="No clients yet"
-            body="Invite your first client with the + button to start coaching."
+            title={t("coach:clients.none")}
+            body={t("coach:clients.noneBody")}
             testID="clients-empty"
           />
         ) : filtered.length === 0 ? (
           <EmptyState
-            title="Nothing here"
-            body="No clients match those filters."
+            title={t("coach:clients.noMatch")}
+            body={t("coach:clients.noMatchBody")}
             testID="clients-empty-filtered"
           />
         ) : (

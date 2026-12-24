@@ -1,3 +1,5 @@
+import { SYSTEM_USER_ID } from "@/domain/models/exercise";
+import type { Workout } from "@/domain/models/workout";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import React from "react";
 import { Modal } from "react-native";
@@ -798,6 +800,56 @@ describe("LoadoutFlowContainer", () => {
       expect(await findByTestId("loadout-review-attention")).toBeTruthy();
     });
 
+    it.each([
+      [SYSTEM_USER_ID, "Upper Body", "8-10 reps, control the weight"],
+      [
+        "user-1",
+        "Oberkörper",
+        "8–10 Wiederholungen, führe das Gewicht kontrolliert",
+      ],
+    ])(
+      "saves a German built-in workout's copy in English, and nobody else's words (PER-246): %s",
+      async (createdBy, name, notes) => {
+        const api = new InMemoryApiAdapter();
+        const storage = new InMemoryStorageAdapter();
+        seedEquipment(storage);
+        storage.cacheWorkoutDetail("user-1", {
+          id: "w-1",
+          name: "Oberkörper",
+          createdBy,
+          exercises: [],
+        } as unknown as Workout);
+        api.loadoutPreview = {
+          ...preview([
+            row({
+              notes: "8–10 Wiederholungen, führe das Gewicht kontrolliert",
+            }),
+          ]),
+          parentName: "Oberkörper",
+        };
+        api.savedGyms = [
+          {
+            id: "gym-1",
+            name: "Hotel gym",
+            equipmentTypeIds: ["eq-dumbbell"],
+            createdAt: null,
+            updatedAt: null,
+          },
+        ];
+        const create = jest.spyOn(api, "createWorkoutVariation");
+        const { findByTestId } = renderFlow(api, storage);
+        openFlow();
+        fireEvent.press(await findByTestId("loadout-collect-gym-gym-1"));
+        await findByTestId("loadout-review");
+        fireEvent.press(await findByTestId("loadout-review-save"));
+        await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+        await settle();
+        const sent = create.mock.calls[0]![1];
+        expect(sent.name).toBe(`${name} · Hotel gym`);
+        expect(sent.exercises[0]!.notes).toBe(notes);
+      },
+    );
+
     it("clears a failed save's banner when the user re-collects", async () => {
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
@@ -1330,6 +1382,18 @@ describe("LoadoutFlowContainer", () => {
       );
       expect(mockRouterPush).not.toHaveBeenCalled();
       expect(useLoadoutFlow.getState().step).toBeNull();
+    });
+
+    it("Save & start, left while saving: no session opens over the next page", async () => {
+      const api = new InMemoryApiAdapter();
+      const storage = new InMemoryStorageAdapter();
+      const utils = await reachReviewViaManual(api, storage, [row()]);
+      const start = await utils.findByTestId("loadout-review-save-start");
+      fireEvent.press(start);
+      utils.unmount();
+      await settleDelay(50);
+      expect(api.createVariationCalls).toHaveLength(1);
+      expect(mockRouterReplace).not.toHaveBeenCalled();
     });
 
     it("bumps `rev` so the parent's Saved-setups list re-reads", async () => {

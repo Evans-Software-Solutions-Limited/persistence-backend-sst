@@ -1,8 +1,10 @@
+import { t } from "@persistence/i18n";
 import type { ApiMeasurement } from "@/domain/ports/api.port";
 import type { BodyTrendPoint } from "@/domain/models/progress";
 import { dayMonth } from "@/domain/services/coachClientSections.service";
 import { signed } from "@/domain/services/coachClientOverview.service";
 import { kgToLb, type WeightUnit } from "@/shared/utils/units";
+import { displayLocale } from "@/shared/utils/locale";
 
 /**
  * PER-213: the coach's iPhone client Body tab (C3.5b). The hero weight with
@@ -23,7 +25,7 @@ function dayMs(date: string): number {
 
 /** Up to one decimal, no trailing ".0". */
 export function num(n: number): string {
-  return (Math.round(n * 10) / 10).toLocaleString("en-GB", {
+  return (Math.round(n * 10) / 10).toLocaleString(displayLocale("en-GB"), {
     maximumFractionDigits: 1,
   });
 }
@@ -134,12 +136,11 @@ export function bodyHero(
       ? null
       : {
           text:
-            signed(change) +
-            (pace === "on"
-              ? " · on pace"
+            pace === "on"
+              ? t("coach:body.onPace", { change: signed(change) })
               : pace === "behind"
-                ? " · behind pace"
-                : ""),
+                ? t("coach:body.behindPace", { change: signed(change) })
+                : signed(change),
           tone: pace === "behind" ? ("warn" as const) : ("ok" as const),
         };
 
@@ -161,6 +162,12 @@ export function bodyHero(
     4 + ((dayMs(date) - t0) / span) * (BODY_CHART.width - 8);
   const xy = points.map((p) => ({ x: x(p.date), y: y(p.weightKg) }));
   const first = points[0]!;
+  const line = {
+    from: `${num(shown(first.weightKg))} ${unit}`,
+    fromDay: dayMonth(first.date),
+    to: `${num(shown(last.weightKg))} ${unit}`,
+    toDay: dayMonth(last.date),
+  };
   return {
     ...base,
     chart: {
@@ -169,13 +176,19 @@ export function bodyHero(
         .join(" "),
       last: xy[xy.length - 1]!,
       targetY: targetKg != null ? y(targetKg) : null,
-      targetLabel: targetKg != null ? `Target ${num(shown(targetKg))}` : null,
+      targetLabel:
+        targetKg != null
+          ? t("coach:body.target", { weight: num(shown(targetKg)) })
+          : null,
       from: dayMonth(first.date),
       to: dayMonth(last.date),
       label:
-        `Weight from ${num(shown(first.weightKg))} ${unit} on ${dayMonth(first.date)} ` +
-        `to ${num(shown(last.weightKg))} ${unit} on ${dayMonth(last.date)}` +
-        (targetKg != null ? `, target ${num(shown(targetKg))} ${unit}` : ""),
+        targetKg != null
+          ? t("coach:body.lineTarget", {
+              ...line,
+              target: `${num(shown(targetKg))} ${unit}`,
+            })
+          : t("coach:body.line", line),
     },
   };
 }
@@ -207,27 +220,49 @@ type Measure = {
 export const MEASURES: readonly Measure[] = [
   {
     key: "weight",
-    label: "Weight",
+    get label() {
+      return t("coach:body.weight");
+    },
     unit: "weight",
     read: (m) => toNum(m.weightKg),
   },
   {
     key: "bodyFat",
-    label: "Body fat",
+    get label() {
+      return t("coach:body.bodyFat");
+    },
     unit: "%",
     read: (m) => toNum(m.bodyFatPercentage),
   },
-  { key: "waist", label: "Waist", unit: "cm", read: (m) => toNum(m.waistCm) },
-  { key: "chest", label: "Chest", unit: "cm", read: (m) => toNum(m.chestCm) },
+  {
+    key: "waist",
+    get label() {
+      return t("coach:body.waist");
+    },
+    unit: "cm",
+    read: (m) => toNum(m.waistCm),
+  },
+  {
+    key: "chest",
+    get label() {
+      return t("coach:body.chest");
+    },
+    unit: "cm",
+    read: (m) => toNum(m.chestCm),
+  },
   {
     key: "arm",
-    label: "Arm",
+    get label() {
+      return t("coach:body.arm");
+    },
     unit: "cm",
     read: (m) => meanOf(m.leftArmCm, m.rightArmCm),
   },
   {
     key: "thigh",
-    label: "Thigh",
+    get label() {
+      return t("coach:body.thigh");
+    },
     unit: "cm",
     read: (m) => meanOf(m.leftThighCm, m.rightThighCm),
   },

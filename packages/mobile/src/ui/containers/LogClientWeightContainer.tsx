@@ -2,10 +2,12 @@ import { useCallback, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   LogClientWeightPresenter,
   type LogClientWeightSaveInput,
 } from "@/ui/presenters/LogClientWeightPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <LogClientWeightContainer> — wires the coach log-weight form (weight +
@@ -15,6 +17,7 @@ import {
  * client detail.
  */
 export function LogClientWeightContainer() {
+  const t = useT();
   const router = useRouter();
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const { api } = useAdapters();
@@ -24,7 +27,9 @@ export function LogClientWeightContainer() {
 
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const leaveAfterSave = useLeaveAfterSave();
 
   const onBack = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -34,7 +39,7 @@ export function LogClientWeightContainer() {
     async ({ weightKg, bodyFatPercentage }: LogClientWeightSaveInput) => {
       if (!id) return;
       setSaving(true);
-      setError(null);
+      setFailed(false);
       const result = await api.logClientWeight(id, {
         weightKg,
         ...(bodyFatPercentage != null ? { bodyFatPercentage } : {}),
@@ -42,14 +47,12 @@ export function LogClientWeightContainer() {
       setSaving(false);
       if (result.ok) {
         setSuccess(true);
-        setTimeout(() => {
-          if (router.canGoBack()) router.back();
-        }, 800);
+        setTimeout(() => leaveAfterSave(onBack), 800);
       } else {
-        setError("Couldn't log the weight. Please try again.");
+        setFailed(true);
       }
     },
-    [api, id, router],
+    [api, id, leaveAfterSave, onBack],
   );
 
   return (
@@ -59,7 +62,7 @@ export function LogClientWeightContainer() {
       clientName={name ?? null}
       saving={saving}
       success={success}
-      error={error}
+      error={failed ? t("coach:logWeight.failed") : null}
       onSave={onSave}
       onBack={onBack}
     />

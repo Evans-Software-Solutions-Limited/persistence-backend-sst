@@ -19,11 +19,14 @@ import type {
   HealthWeight,
 } from "@/domain/ports/health.port";
 import { fail, ok, type Result } from "@/shared/errors";
+import { t } from "@persistence/i18n";
 
 const UNAVAILABLE: HealthError = {
   kind: "health",
   code: "unavailable",
-  message: "Health Connect is not wired up on Android yet",
+  get message() {
+    return t("account:health.error.androidStub");
+  },
 };
 
 const DENIED: HealthPermissionStatus = {

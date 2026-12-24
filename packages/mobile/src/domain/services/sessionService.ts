@@ -10,6 +10,8 @@
  *       specs/milestones/M3-active-session/FRONTEND_BRIEF.md § Pure domain services
  */
 
+import { savedWorkoutText } from "@/domain/services/builtInWorkouts";
+import { currentLanguage, t } from "@persistence/i18n";
 import {
   EXERCISE_CATEGORIES,
   type Exercise,
@@ -31,6 +33,16 @@ function exerciseCategory(
   value: string | undefined,
 ): ExerciseCategory | undefined {
   return EXERCISE_CATEGORIES.find((category) => category === value);
+}
+
+/** The saved name of a workout started empty: stored and sent in English. */
+export const QUICK_WORKOUT_NAME = "Quick Workout";
+
+/** A session's name as shown: the default above reads in the language. */
+export function sessionDisplayName(name: string): string {
+  return name === QUICK_WORKOUT_NAME && currentLanguage() !== "en"
+    ? t("train:session.quickWorkout")
+    : name;
 }
 
 /** Inputs the session-service can't derive (caller-supplied for testability). */
@@ -124,7 +136,7 @@ export function createSessionFromWorkout(
     userId: ctx.userId,
     workoutId: workout.id,
     templateVariationKind: workout.variationKind ?? null,
-    name: workout.name,
+    name: savedWorkoutText(workout.name, workout.createdBy),
     status: "in_progress",
     startedAt: ctx.now,
     completedAt: null,
@@ -147,7 +159,7 @@ export function createEmptySession(
     userId: ctx.userId,
     workoutId: null,
     templateVariationKind: null,
-    name: "Quick Workout",
+    name: QUICK_WORKOUT_NAME,
     status: "in_progress",
     startedAt: ctx.now,
     completedAt: null,

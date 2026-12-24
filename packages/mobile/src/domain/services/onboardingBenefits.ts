@@ -1,5 +1,6 @@
 import { SUBSCRIPTION_CATALOG } from "@persistence/subscription-catalog";
 import type { MySubscription } from "@/domain/models/subscription";
+import { t } from "@persistence/i18n";
 
 export interface OnboardingBenefit {
   title: string;
@@ -14,24 +15,24 @@ export function getOnboardingBenefits(
     {
       title:
         subscription.workoutLimit === null
-          ? "Unlimited workouts"
-          : "Your workout plans",
+          ? t("account:onboarding.unlimitedWorkouts")
+          : t("account:onboarding.benefit.plans"),
       description:
         subscription.workoutLimit === null
-          ? "Build your workouts, log every set and look back at your training history."
-          : `Create up to ${subscription.workoutLimit} custom workouts and log your sets.`,
+          ? t("account:onboarding.benefit.unlimitedBody")
+          : t("account:onboarding.benefit.limitBody", {
+              count: subscription.workoutLimit,
+            }),
     },
     {
-      title: "Food and progress, together",
-      description:
-        "Track calories, scan barcodes and follow your streaks and personal records.",
+      title: t("account:onboarding.benefit.together"),
+      description: t("account:onboarding.benefit.togetherBody"),
     },
   ];
   if (subscription.aiAccess) {
     benefits.push({
-      title: "Easier food logging",
-      description:
-        "Estimate nutrition from a photo or a description, then review it before saving.",
+      title: t("account:onboarding.benefit.logging"),
+      description: t("account:onboarding.benefit.loggingBody"),
     });
   }
   if (
@@ -40,29 +41,29 @@ export function getOnboardingBenefits(
   ) {
     benefits.push(
       {
-        title: "Loadout",
-        description: "Adapt workouts to the equipment available in your gym.",
+        title: t("account:onboarding.benefit.loadout"),
+        description: t("account:onboarding.benefit.loadoutBody"),
       },
       {
-        title: "Mealprint",
-        description:
-          "Get meal suggestions and lighter swaps around your calorie targets and preferences.",
+        title: t("account:onboarding.benefit.mealprint"),
+        description: t("account:onboarding.benefit.mealprintBody"),
       },
     );
   }
   if (subscription.isTrainerTier) {
     benefits.push({
-      title: "Your coaching tools",
+      title: t("account:onboarding.benefit.coaching"),
       description:
         subscription.trainerClientLimit === null
-          ? "Build programmes, assign workouts and follow progress for unlimited clients."
-          : `Build programmes, assign workouts and follow progress for up to ${subscription.trainerClientLimit} clients.`,
+          ? t("account:onboarding.benefit.coachingUnlimitedBody")
+          : t("account:onboarding.benefit.coachingBody", {
+              count: subscription.trainerClientLimit,
+            }),
     });
     if (subscription.aiAccess) {
       benefits.push({
-        title: "Client insights",
-        description:
-          "Review AI weekly summaries of your clients' training and habits.",
+        title: t("account:onboarding.benefit.insights"),
+        description: t("account:onboarding.benefit.insightsBody"),
       });
     }
   }

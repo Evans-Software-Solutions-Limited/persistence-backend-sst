@@ -4,13 +4,15 @@
  *
  *   bun run i18n:check-english [base ref, default origin/main]
  *
- * Wording changed on purpose goes in ../agreed-english.json with the reason.
+ * Wording changed on purpose goes in ../agreed-english/<area>.json with the
+ * reason.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { NAMESPACES } from "../src/catalogues";
+import { NAMESPACES } from "../src/areas";
 import { flatten } from "../src/checks";
+import { agreedEnglish } from "./agreedEnglish";
 import { englishChanges } from "./englishChanges";
 
 const root = path.join(import.meta.dirname, "../../..");
@@ -52,6 +54,22 @@ const english = (read: (file: string) => string, has: (f: string) => boolean) =>
     }),
   ) as Record<string, string>;
 
+/**
+ * The server has no list of files to convert: any of its files this change
+ * edits may be where the copy came from.
+ */
+const serverFiles = git(
+  "diff",
+  "--name-only",
+  "--diff-filter=M",
+  mergeBase,
+  "--",
+  "microservices/core/src",
+  "scripts",
+)
+  .split("\n")
+  .filter((file) => file.endsWith(".ts") && !file.includes("__tests__"));
+
 const exists = (file: string) => existsSync(path.join(root, file));
 const problems = [
   ...[...listed, ...Object.keys(JSON.parse(now(`${LISTS}/never.json`)))]
@@ -64,11 +82,10 @@ const problems = [
     converted: listedBefore
       .filter((file) => !listed.includes(file) && exists(file))
       .map((file) => ({ path: file, before: then(file), after: now(file) })),
+    sources: serverFiles.map((path) => ({ path, before: then(path) })),
     catalogueBefore: english(then, (file) => baseFiles.has(file)),
     catalogueAfter: english(now, exists),
-    agreed: new Set(
-      Object.keys(JSON.parse(now("packages/i18n/agreed-english.json"))),
-    ),
+    agreed: agreedEnglish(path.join(root, "packages/i18n")),
   }),
 ];
 

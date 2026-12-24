@@ -1,7 +1,1 @@
-[
-  "packages/mobile/src/adapters/api/sst-api.adapter.ts",
-  "packages/mobile/src/adapters/health/android-stub.adapter.ts",
-  "packages/mobile/src/adapters/health/expo-healthkit.adapter.ts",
-  "packages/mobile/src/adapters/health/health-connect.adapter.ts",
-  "packages/mobile/src/adapters/health/stub.adapter.ts"
-]
+[]

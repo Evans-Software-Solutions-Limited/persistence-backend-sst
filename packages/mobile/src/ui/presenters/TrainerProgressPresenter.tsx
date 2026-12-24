@@ -1,6 +1,9 @@
+import { t } from "@persistence/i18n";
 import { Text, View } from "@tamagui/core";
 import { Avatar, Btn, Card } from "@/ui/components/foundation";
 import { initialsOf } from "@/shared/utils";
+import { monthShort } from "@/domain/services/coachCalendar.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <TrainerProgressPresenter> — the "Your trainer" block on the athlete You
@@ -44,31 +47,16 @@ export type TrainerProgressProps = {
   onOpenAcceptInvite: () => void;
 };
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
 function roleLabel(role: string | null): string {
   switch (role) {
     case "physiotherapist":
-      return "Physiotherapist";
+      return t("coach:trainer.physio");
     case "personal_trainer":
-      return "Personal Trainer";
+      return t("coach:trainer.personal");
     case "admin":
-      return "Coach";
+      return t("coach:trainer.coach");
     default:
-      return "Trainer";
+      return t("coach:trainer.trainer");
   }
 }
 
@@ -77,7 +65,11 @@ function sinceCaption(role: string | null, since: string | null): string {
   if (!since) return roleLabel(role);
   const d = new Date(since);
   if (Number.isNaN(d.getTime())) return roleLabel(role);
-  return `${roleLabel(role)} · since ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return t("coach:trainer.since", {
+    role: roleLabel(role),
+    month: monthShort(new Date(2000, d.getUTCMonth(), 1)),
+    year: d.getUTCFullYear(),
+  });
 }
 
 export function TrainerProgressPresenter({
@@ -87,6 +79,7 @@ export function TrainerProgressPresenter({
   onOpenRequests,
   onOpenAcceptInvite,
 }: TrainerProgressProps) {
+  const t = useT();
   return (
     <View gap={12} testID="you-trainer">
       <Card testID="you-accept-invite-entry">
@@ -103,10 +96,10 @@ export function TrainerProgressPresenter({
               fontSize={15}
               color="$text"
             >
-              Have a coach&apos;s code?
+              {t("coach:trainer.haveCode")}
             </Text>
             <Text fontSize={12.5} color="$text3" marginTop={2}>
-              Enter it (or scan the QR) to start training together.
+              {t("coach:trainer.enterHint")}
             </Text>
           </View>
           <Btn
@@ -116,7 +109,7 @@ export function TrainerProgressPresenter({
             onPress={onOpenAcceptInvite}
             testID="you-accept-invite-button"
           >
-            Enter code
+            {t("coach:trainer.enterCode")}
           </Btn>
         </View>
       </Card>
@@ -128,7 +121,7 @@ export function TrainerProgressPresenter({
           testID={`you-pending-coach-request-${req.relationshipId}`}
         >
           <Text fontFamily="$body" fontSize={13} color="$text2">
-            {`Request sent to ${req.trainerName} — awaiting acceptance`}
+            {t("coach:trainer.requestSent", { name: req.trainerName })}
           </Text>
         </Card>
       ))}
@@ -148,12 +141,10 @@ export function TrainerProgressPresenter({
                 fontSize={15}
                 color="$text"
               >
-                {pendingRequestCount === 1
-                  ? "1 pending request"
-                  : `${pendingRequestCount} pending requests`}
+                {t("coach:trainer.pending", { count: pendingRequestCount })}
               </Text>
               <Text fontSize={12.5} color="$text3" marginTop={2}>
-                A coach wants to connect with you.
+                {t("coach:trainer.wantsToConnect")}
               </Text>
             </View>
             <Btn
@@ -163,7 +154,7 @@ export function TrainerProgressPresenter({
               onPress={onOpenRequests}
               testID="you-trainer-review"
             >
-              Review
+              {t("coach:trainer.review")}
             </Btn>
           </View>
         </Card>

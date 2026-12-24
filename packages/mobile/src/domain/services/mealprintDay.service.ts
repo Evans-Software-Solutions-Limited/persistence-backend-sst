@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+import { displayLocale, plainNumber } from "@/shared/utils/locale";
 import {
   DIETARY_PATTERN_LABELS,
   isDietaryPattern,
@@ -21,6 +23,7 @@ import { USER_MEAL_NAME_MAX, type UserMeal } from "@/domain/models/userMeals";
 import {
   activeUserMeals,
   defaultUserMealIdForSlot,
+  displayDefaultName,
   groupEntriesByUserMeal,
   logTargetForUserMeal,
 } from "./userMeals.service";
@@ -108,7 +111,7 @@ export function mealsForGenerate(
 /** "Breakfast, Lunch, Dinner, Snacks". */
 export function userMealNames(userMeals: readonly UserMeal[]): string {
   return activeUserMeals(userMeals)
-    .map((m) => m.name)
+    .map((m) => displayDefaultName(m.name))
     .join(", ");
 }
 
@@ -232,7 +235,10 @@ export function planLogAll(
 /** "Breakfast and Snacks", "Breakfast, Lunch and Snacks". */
 export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return t("fuel:mealprint.list.and", {
+    head: names.slice(0, -1).join(", "),
+    last: names[names.length - 1]!,
+  });
 }
 
 const sameEntry = (a: NutritionEntry, b: NutritionEntry) =>
@@ -287,10 +293,12 @@ export function preferencesLine(
   }
   const allergens = (preferences.avoidAllergens ?? []).length;
   if (allergens > 0) {
-    parts.push(`${allergens} allergen${allergens === 1 ? "" : "s"} avoided`);
+    parts.push(t("fuel:safety.allergensAvoided", { count: allergens }));
   }
   const dislikes = (preferences.avoidFoods ?? []).length;
-  if (dislikes > 0) parts.push(`${dislikes} disliked`);
+  if (dislikes > 0) {
+    parts.push(t("fuel:mealprint.disliked", { count: dislikes }));
+  }
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -309,10 +317,10 @@ const MEASURE_UNITS = new Set([
   "dl",
 ]);
 /** Count units the server sends for a recipe or saved meal. */
-const PLURALS: Readonly<Record<string, string>> = {
-  serving: "servings",
-  portion: "portions",
-};
+const COUNT_KEYS = {
+  serving: "fuel:count.servings",
+  portion: "fuel:count.portions",
+} as const;
 
 /**
  * How much of an item the meal uses, from the server's per-serving amount ×
@@ -329,10 +337,13 @@ export function planItemAmount(
   const key = unit.toLowerCase();
   if (MEASURE_UNITS.has(key)) {
     const n = WHOLE_UNITS.has(key) ? Math.round(total) : round2(total);
-    return `${n.toLocaleString("en-GB")} ${unit}`;
+    return `${n.toLocaleString(displayLocale("en-GB"))} ${unit}`;
   }
   const n = round2(total);
-  return `${n} ${n !== 1 && PLURALS[key] ? PLURALS[key] : unit}`;
+  if (key === "serving" || key === "portion") {
+    return t(COUNT_KEYS[key], { count: n, number: plainNumber(n) });
+  }
+  return `${plainNumber(n)} ${unit}`;
 }
 
 export type MealIngredient = { name: string; amount: string | null };
@@ -348,7 +359,7 @@ export function mealIngredients(
     name: item.name,
     amount:
       planItemAmount(item) ??
-      (item.servings === 1 ? null : `×${round2(item.servings)}`),
+      (item.servings === 1 ? null : `×${plainNumber(round2(item.servings))}`),
   }));
 }
 
@@ -421,16 +432,28 @@ export function macroMissLine(
   target: PlanTarget,
 ): string | null {
   const parts: string[] = [];
-  const check = (label: string, actual: number, want: number) => {
+  const check = (
+    macro: "protein" | "carbs" | "fat",
+    actual: number,
+    want: number,
+  ) => {
     if (!(want > 0)) return;
     const diff = actual - want;
     if (Math.abs(diff) <= want * MACRO_MISS_TOLERANCE) return;
     parts.push(
-      `${label} ${Math.round(Math.abs(diff))} g ${diff > 0 ? "over" : "under"}`,
+      t(
+        diff > 0
+          ? "fuel:mealprint.delta.macroOver"
+          : "fuel:mealprint.delta.macroUnder",
+        {
+          label: t(`fuel:macro.${macro}`),
+          grams: Math.round(Math.abs(diff)),
+        },
+      ),
     );
   };
-  check("Protein", totals.proteinG, target.proteinG);
-  check("Carbs", totals.carbsG, target.carbsG);
-  check("Fat", totals.fatG, target.fatG);
+  check("protein", totals.proteinG, target.proteinG);
+  check("carbs", totals.carbsG, target.carbsG);
+  check("fat", totals.fatG, target.fatG);
   return parts.length > 0 ? parts.join(" · ") : null;
 }

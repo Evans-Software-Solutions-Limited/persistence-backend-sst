@@ -22,6 +22,7 @@ import { MealOptionsSheetContainer } from "../../src/ui/containers/MealOptionsSh
 import { QuickLogSheetContainer } from "../../src/ui/containers/QuickLogSheetContainer";
 import { FoodViewSheetContainer } from "../../src/ui/containers/FoodViewSheetContainer";
 import { PlanSheetsContainer } from "../../src/ui/containers/PlanSheetsContainer";
+import { CoachTranslationSheetContainer } from "../../src/ui/containers/CoachTranslationSheetContainer";
 import { DiscardWorkoutConfirmationContainer } from "../../src/ui/containers/DiscardWorkoutConfirmationContainer";
 import { ExerciseFiltersProvider } from "../../src/ui/hooks/useExerciseFilters";
 import { useAutoRetryOnUpgrade } from "../../src/ui/hooks/useAutoRetryOnUpgrade";
@@ -37,6 +38,7 @@ import { color } from "../../src/ui/theme";
 import { stackHeader } from "@/ui/navigation/StackHeader";
 import { screenBackgroundLayout } from "../../src/ui/components/ScreenBackground";
 import { useProgressPhotoUploadWorker } from "@/ui/hooks/useProgressPhotoUploadWorker";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Routing structure — please preserve when refactoring:
@@ -68,6 +70,7 @@ import { useProgressPhotoUploadWorker } from "@/ui/hooks/useProgressPhotoUploadW
 const SCREEN_LAYOUT = screenBackgroundLayout();
 
 export default function AppLayout() {
+  const t = useT();
   // Drain the sync queue on launch + on every foreground transition.
   // Mounted at the authenticated layout root so it runs for the entire
   // signed-in surface and unmounts cleanly on sign-out (auth boundary
@@ -139,6 +142,10 @@ export default function AppLayout() {
           name="profile/language"
           options={{ headerShown: false }}
         />
+        <Stack.Screen
+          name="profile/food-market"
+          options={{ headerShown: false }}
+        />
         <Stack.Screen name="profile/health" options={{ headerShown: false }} />
         <Stack.Screen name="profile/privacy" options={{ headerShown: false }} />
         <Stack.Screen
@@ -188,7 +195,7 @@ export default function AppLayout() {
         <Stack.Screen
           name="exercises/filters"
           options={{
-            title: "Filters",
+            title: t("train:screens.filters"),
             presentation: "modal",
             // The nested stack draws the header.
             headerShown: false,
@@ -197,7 +204,7 @@ export default function AppLayout() {
         <Stack.Screen
           name="workouts/create"
           options={{
-            title: "New workout",
+            title: t("train:screens.newWorkout"),
             // All three came from the deleted `reorderModalOptions`. The
             // gesture flag stops the iOS modal dismiss swipe eating this
             // screen's vertical reorder pan; the other two are how the screen
@@ -211,14 +218,14 @@ export default function AppLayout() {
         <Stack.Screen
           name="workouts/[id]/index"
           options={{
-            title: "Workout",
+            title: t("train:screens.workout"),
             headerShown: false,
           }}
         />
         <Stack.Screen
           name="workouts/[id]/edit"
           options={{
-            title: "Edit workout",
+            title: t("train:screens.editWorkout"),
             // All three came from the deleted `reorderModalOptions`. The
             // gesture flag stops the iOS modal dismiss swipe eating this
             // screen's vertical reorder pan; the other two are how the screen
@@ -231,12 +238,15 @@ export default function AppLayout() {
         />
         <Stack.Screen
           name="workouts/library"
-          options={{ title: "Workout library", headerShown: false }}
+          options={{
+            title: t("train:screens.workoutLibrary"),
+            headerShown: false,
+          }}
         />
         <Stack.Screen
           name="session/index"
           options={{
-            title: "Active session",
+            title: t("train:screens.activeSession"),
             // See `workouts/[id]/edit` above.
             presentation: "fullScreenModal" as const,
             headerShown: false,
@@ -246,7 +256,7 @@ export default function AppLayout() {
         <Stack.Screen
           name="session/rate"
           options={{
-            title: "Rate workout",
+            title: t("train:screens.rateWorkout"),
             presentation: "modal",
             headerShown: false,
           }}
@@ -254,7 +264,7 @@ export default function AppLayout() {
         <Stack.Screen
           name="session/summary"
           options={{
-            title: "Session summary",
+            title: t("train:screens.sessionSummary"),
             presentation: "modal",
             headerShown: false,
           }}
@@ -266,7 +276,10 @@ export default function AppLayout() {
         */}
         <Stack.Screen
           name="sync-blocked"
-          options={{ title: "Blocked by your plan", headerShown: true }}
+          options={{
+            title: t("train:screens.blockedByPlan"),
+            headerShown: true,
+          }}
         />
         {/*
           M13 sync-hardening sync-failed review screen. Same push-over-
@@ -276,7 +289,7 @@ export default function AppLayout() {
         */}
         <Stack.Screen
           name="sync-failed"
-          options={{ title: "Sync issues", headerShown: true }}
+          options={{ title: t("train:screens.syncIssues"), headerShown: true }}
         />
         {/*
           Free-tier "3 workouts TOTAL, over-limit lock" resolution screen.
@@ -287,7 +300,10 @@ export default function AppLayout() {
         */}
         <Stack.Screen
           name="workout-limit-locked"
-          options={{ title: "Workout limit", headerShown: true }}
+          options={{
+            title: t("train:screens.workoutLimit"),
+            headerShown: true,
+          }}
         />
         {/*
           Generic placeholder route. Renders no <HeaderBar> of its own, so it
@@ -295,7 +311,7 @@ export default function AppLayout() {
         */}
         <Stack.Screen
           name="coming-soon"
-          options={{ title: "Coming soon", headerShown: true }}
+          options={{ title: t("train:screens.comingSoon"), headerShown: true }}
         />
         {/*
           Go-live: real Achievements screen (was coming-soon?feature=
@@ -304,7 +320,10 @@ export default function AppLayout() {
         */}
         <Stack.Screen
           name="achievements"
-          options={{ title: "Achievements", headerShown: true }}
+          options={{
+            title: t("train:screens.achievements"),
+            headerShown: true,
+          }}
         />
         {/*
           PER-141 You page: Y2 History (own top bar), Y2b a past workout in
@@ -530,6 +549,9 @@ export default function AppLayout() {
       */}
       <AddRecipeMenuContainer />
       <DiscardWorkoutConfirmationContainer />
+      {/* PER-246: options for a coach's translated text. Last, so it opens
+          over the sheet showing a coach's meal plan. */}
+      <CoachTranslationSheetContainer />
     </ExerciseFiltersProvider>
   );
 }

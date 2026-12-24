@@ -24,6 +24,7 @@ import {
   type BodyPart,
 } from "@/ui/presenters/coach/ClientBodyTabPresenter";
 import { ClientNotesTabPresenter } from "@/ui/presenters/coach/ClientNotesTabPresenter";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * PER-213: the coach's iPhone client Body (C3.5b) and Notes (C3.8b) tabs.
@@ -57,6 +58,7 @@ export function ClientBodyContainer(p: {
   /** PER-193: Weight and body isn't shared with this coach (PER-212). */
   notShared?: boolean;
 }) {
+  useLanguage(); // The services below give text in it.
   const trend = useCoachClientBodyTrend(p.clientId, p.refreshKey);
   const measurements = useCoachClientMeasurements(p.clientId, p.refreshKey);
   // A few dozen points at most: worked out on each render.
@@ -91,6 +93,7 @@ export function ClientNotesContainer(p: {
    * hide the pinned Add note and Send brief, as Body hides Log weight. */
   onRefusedChange?: (refused: boolean) => void;
 }) {
+  useLanguage(); // The services below give text in it.
   const timeline = useCoachClientNotesTimeline(p.clientId, p.refreshKey);
   const [filter, setFilter] = useState<NoteFilter>("all");
   const refused = refusedBy(timeline.error);

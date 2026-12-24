@@ -9,6 +9,7 @@ import {
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useBlockedSyncEntries } from "@/ui/hooks/useBlockedSyncEntries";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Container for the `/sync-blocked` review screen.
@@ -38,6 +39,7 @@ import { useMySubscription } from "@/ui/hooks/useMySubscription";
  * milestone can wire reference counts.
  */
 export function SyncBlockedContainer() {
+  const t = useT();
   const router = useRouter();
   const { storage } = useAdapters();
   const blocked = useBlockedSyncEntries();
@@ -90,17 +92,13 @@ export function SyncBlockedContainer() {
 
   const onDiscardGroup = useCallback(
     (group: SyncBlockedGroup) => {
-      const countLabel =
-        group.entries.length === 1
-          ? "this 1 item"
-          : `these ${group.entries.length} items`;
       Alert.alert(
-        "Discard blocked items?",
-        `${countLabel} will be removed from your queue. The local data they referenced will stay on this device but will never sync.`,
+        t("account:sync.blocked.discardTitle"),
+        t("account:sync.blocked.discardBody", { count: group.entries.length }),
         [
-          { text: "Cancel", style: "cancel" },
+          { text: t("cancel"), style: "cancel" },
           {
-            text: "Discard",
+            text: t("account:profile.discard"),
             style: "destructive",
             onPress: () => {
               storage.discardEntries(group.entries.map((e) => e.id));
@@ -110,15 +108,15 @@ export function SyncBlockedContainer() {
         ],
       );
     },
-    [storage, blocked],
+    [storage, blocked, t],
   );
 
   const onContactSupport = useCallback(() => {
     Alert.alert(
-      "Contact support",
-      "You're already on our top tier. Email admin@evans-software-solutions.com and we'll help you sort this out.",
+      t("account:sync.blocked.support"),
+      t("account:sync.blocked.supportBody"),
     );
-  }, []);
+  }, [t]);
 
   return (
     <SyncBlockedPresenter

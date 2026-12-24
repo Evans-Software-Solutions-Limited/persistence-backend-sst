@@ -24,6 +24,7 @@ import {
   tierFromProductId,
 } from "@/domain/services/purchaseOfferings";
 import { fail, ok, type Result } from "@/shared/errors";
+import { t } from "@persistence/i18n";
 
 /**
  * Production `PurchasesPort` backed by RevenueCat's `react-native-purchases`
@@ -178,8 +179,7 @@ export class RevenueCatPurchasesAdapter implements PurchasesPort {
       return fail({
         kind: "identity_not_bound",
         code: null,
-        message:
-          "We're still connecting purchases to your account. Please try again in a moment.",
+        message: t("account:plan.buy.connecting"),
       });
     }
     try {
@@ -188,7 +188,7 @@ export class RevenueCatPurchasesAdapter implements PurchasesPort {
         return fail({
           kind: "store_problem",
           code: null,
-          message: "That plan is no longer available. Please try again.",
+          message: t("account:plan.buy.planGone"),
         });
       }
       let productChangeInfo = null;
@@ -232,8 +232,7 @@ export class RevenueCatPurchasesAdapter implements PurchasesPort {
       return fail({
         kind: "identity_not_bound",
         code: null,
-        message:
-          "We're still connecting purchases to your account. Please try again in a moment.",
+        message: t("account:plan.buy.connecting"),
       });
     }
     try {
@@ -311,6 +310,7 @@ function notConfigured(op: string): PurchasesError {
   return {
     kind: "not_configured",
     code: null,
+    // oxlint-disable-next-line copy/no-hard-coded-copy -- for developers: only a build with no store key gets here
     message: `RevenueCat is not configured (called ${op}).`,
   };
 }
@@ -332,17 +332,20 @@ export function classifyPurchasesError(err: unknown): PurchasesError {
     return {
       kind: "cancelled",
       code: codeToString(e.code),
-      message: "Purchase cancelled.",
+      message: t("account:plan.buy.cancelled"),
     };
   }
 
   const code = codeToString(e.code);
-  const message =
-    e.message ??
-    e.underlyingErrorMessage ??
-    "Something went wrong with the purchase. Please try again.";
+  const reported = e.message ?? e.underlyingErrorMessage;
 
-  return { kind: kindFromCode(code, message), code, message };
+  return {
+    // The kind is read from the provider's own words, never from translated
+    // text. An error with no words is still about the purchase.
+    kind: kindFromCode(code, reported ?? "purchase"),
+    code,
+    message: reported ?? t("account:plan.buy.failed"),
+  };
 }
 
 function codeToString(code: string | number | undefined): string | null {

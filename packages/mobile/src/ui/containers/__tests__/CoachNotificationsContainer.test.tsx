@@ -1,3 +1,7 @@
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
 import { StyleSheet, type ViewStyle } from "react-native";
 import { act, fireEvent, within } from "@testing-library/react-native";
 import { COACH_EVENT_READ_ENTITY } from "@/application/commands/coachNotifications.command";
@@ -363,5 +367,24 @@ describe("CoachNotificationsContainer (C10k)", () => {
     expect(
       bo.getByText("You're offline. Connect to load your notifications."),
     ).toBeTruthy();
+  });
+});
+
+describe("CoachNotificationsContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the groups, rows and filter follow the language", async () => {
+    const h = setUp();
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    fireEvent.press(v.getByLabelText(/^Open Sam Patel/));
+    expect(leftAfterGerman(v, ["Weekly check-in"])).toEqual([]);
+    // The feed is fetched again in the new language.
+    await settle();
+    expect(v.getByLabelText(/^Upper B erledigt, neu$/)).toBeTruthy();
+    expect(v.getByLabelText("Zurück zu Heute")).toBeTruthy();
+    fireEvent.press(v.getByLabelText("Mitteilungen filtern"));
+    expect(v.getByText("Arten")).toBeTruthy();
+    expect(v.getByText("7 Mitteilungen anzeigen")).toBeTruthy();
   });
 });

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { View } from "@tamagui/core";
 import type { SessionAnswer } from "@/domain/models/coachCalendar";
 import type {
@@ -15,6 +16,7 @@ import {
   TextAction,
 } from "@/ui/components/composite";
 import { IconCalendar, IconList } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <HomeCoachSections> — "From <coach>" on Home (PER-247, canvas H1 and H3):
@@ -29,6 +31,7 @@ export type HomeCoachSectionsProps = {
 };
 
 function FormRow(p: { item: HomeCoachForm; first: boolean; onFillIn(): void }) {
+  const t = useT();
   const { item } = p;
   return (
     <FlatRow
@@ -41,10 +44,12 @@ function FormRow(p: { item: HomeCoachForm; first: boolean; onFillIn(): void }) {
       trailing={
         <PillButton
           onPress={p.onFillIn}
-          accessibilityLabel={`Fill in ${item.title}`}
+          accessibilityLabel={t("coach:homeCoach.fillInNamed", {
+            title: item.title,
+          })}
           testID={`home-coach-fill-${item.id}`}
         >
-          Fill in
+          {t("coach:homeCoach.fillIn")}
         </PillButton>
       }
     />
@@ -53,9 +58,9 @@ function FormRow(p: { item: HomeCoachForm; first: boolean; onFillIn(): void }) {
 
 /** The answer already given, or that the coach called it off. */
 function sessionNote(item: HomeCoachSession): string | null {
-  if (item.cancelled) return "Cancelled";
-  if (item.answer === "accepted") return "Accepted";
-  if (item.answer === "declined") return "Declined";
+  if (item.cancelled) return t("coach:calendar.status.cancelled");
+  if (item.answer === "accepted") return t("coach:calendar.status.accepted");
+  if (item.answer === "declined") return t("coach:calendar.status.declined");
   return null;
 }
 
@@ -64,6 +69,7 @@ function SessionRow(p: {
   first: boolean;
   onAnswer(answer: SessionAnswer): void;
 }) {
+  const t = useT();
   const { item } = p;
   const note = sessionNote(item);
   const open = item.canAnswer && !item.cancelled;
@@ -83,21 +89,25 @@ function SessionRow(p: {
                 onPress={() => p.onAnswer("declined")}
                 accessibilityLabel={
                   item.answer === "accepted"
-                    ? `Can't make it: ${item.title}`
-                    : `Decline ${item.title}`
+                    ? t("coach:answers.cantNamed", { title: item.title })
+                    : t("coach:answers.declineNamed", { title: item.title })
                 }
                 testID={`home-coach-decline-${item.id}`}
               >
-                {item.answer === "accepted" ? "Can't make it" : "Decline"}
+                {item.answer === "accepted"
+                  ? t("coach:answers.cant")
+                  : t("coach:answers.decline")}
               </TextAction>
             ) : null}
             {item.answer !== "accepted" ? (
               <TextAction
                 onPress={() => p.onAnswer("accepted")}
-                accessibilityLabel={`Accept ${item.title}`}
+                accessibilityLabel={t("coach:answers.acceptNamed", {
+                  title: item.title,
+                })}
                 testID={`home-coach-accept-${item.id}`}
               >
-                Accept
+                {t("coach:answers.accept")}
               </TextAction>
             ) : null}
           </View>
@@ -108,6 +118,7 @@ function SessionRow(p: {
 }
 
 export function HomeCoachSections(p: HomeCoachSectionsProps) {
+  const t = useT();
   return (
     <>
       {p.sections.map((section) => {
@@ -121,8 +132,8 @@ export function HomeCoachSections(p: HomeCoachSectionsProps) {
               link={
                 section.items.length > 0
                   ? {
-                      label: "Your plan ›",
-                      accessibilityLabel: "Your plan",
+                      label: t("coach:homeCoach.planLink"),
+                      accessibilityLabel: t("coach:homeCoach.plan"),
                       tone: "trainer",
                       onPress: openPlan,
                       testID: `home-coach-plan-${id}`,
@@ -156,17 +167,17 @@ export function HomeCoachSections(p: HomeCoachSectionsProps) {
                 leading={
                   <InitialsDisc initials={initialsOf(section.coachName)} />
                 }
-                title="Nothing due today"
+                title={t("coach:homeCoach.nothingDue")}
                 detail={section.next}
                 testID={`home-coach-clear-${id}`}
                 trailing={
                   <TextAction
                     tone="trainer"
                     onPress={openPlan}
-                    accessibilityLabel="Your plan"
+                    accessibilityLabel={t("coach:homeCoach.plan")}
                     testID={`home-coach-plan-${id}`}
                   >
-                    Your plan ›
+                    {t("coach:homeCoach.planLink")}
                   </TextAction>
                 }
               />

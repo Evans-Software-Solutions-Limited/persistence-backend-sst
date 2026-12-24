@@ -1,12 +1,14 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import { appDestination } from "./appDestination";
 import { currentPlatform } from "./platform";
+import { useT } from "./useT";
 
 const APP_URL = "persistencemobile://train";
 const FALLBACK_DELAY_MS = 2500;
 
 /** User-initiated app opening; no membership details or auth tokens leave the page. */
 export function useOpenApp() {
+  const t = useT();
   const platform = currentPlatform();
   const store = appDestination();
   const cancelPending = useRef<(() => void) | undefined>(undefined);
@@ -54,5 +56,10 @@ export function useOpenApp() {
     // If the app takes over, cancel permanently so returning cannot open a store.
   }
 
-  return { href, label: "Open app", onClick, storeHref: store.href };
+  return {
+    href,
+    label: t("marketing:app.open"),
+    onClick,
+    storeHref: store.href,
+  };
 }

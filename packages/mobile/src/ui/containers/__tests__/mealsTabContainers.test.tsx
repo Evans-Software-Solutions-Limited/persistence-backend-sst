@@ -3,6 +3,7 @@
  * sheet. Hooks are mocked; the presenters are probed.
  */
 import { act, render } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
 import * as Haptics from "expo-haptics";
 import type {
   Food,
@@ -33,6 +34,7 @@ import {
 } from "../MealsTabContainer";
 import { LogMealSheetContainer, logDayLabel } from "../LogMealSheetContainer";
 import { AddToPlanSheetContainer } from "../AddToPlanSheetContainer";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const probe: {
   tab: MealsTabPresenterProps | null;
@@ -696,6 +698,18 @@ describe("LogMealSheetContainer (N14)", () => {
     ]);
   });
 
+  it("closed while logging: doesn't say it logged to a page that moved on", async () => {
+    let land!: (v: boolean) => void;
+    mockLogMutate.mockReturnValueOnce(new Promise((d) => (land = d)) as never);
+    const { props, rerender } = mount();
+    act(() => void probe.log!.onLog());
+    rerender(<LogMealSheetContainer {...props} visible={false} />);
+    await act(async () => land(true));
+    await settleDelay(20);
+    expect(mockLogMutate).toHaveBeenCalledTimes(1);
+    expect(props.onLogged).not.toHaveBeenCalled();
+  });
+
   it("falls back to the cached target when the day has none", () => {
     cachedTarget = { dailyKcal: 2000 };
     days.set(TODAY, day(TODAY, [], 500, null));
@@ -831,6 +845,24 @@ describe("AddToPlanSheetContainer (N13 Add to plan)", () => {
     expect(props.onClose).toHaveBeenCalled();
   });
 
+  it("stays open if it was closed and opened again while saving", async () => {
+    mockPlansCache = {
+      ...mockPlansCache,
+      mine: [plan("p1", "Training day", [planMeal("pm1", "Breakfast")])],
+    };
+    let finish!: () => void;
+    mockSave.mockImplementationOnce(
+      (p) => new Promise((resolve) => (finish = () => resolve(p))),
+    );
+    const { props, rerender } = mount();
+    await act(async () => probe.plan!.onAdd());
+    rerender(<AddToPlanSheetContainer {...props} visible={false} />);
+    rerender(<AddToPlanSheetContainer {...props} visible />);
+    await act(async () => finish());
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
   it("adds a recipe as one portion", async () => {
     mockPlansCache = {
       ...mockPlansCache,
@@ -857,6 +889,23 @@ describe("AddToPlanSheetContainer (N13 Add to plan)", () => {
     expect(probe.plan?.note).toBe("Breakfast is full. Pick another meal.");
     await act(async () => probe.plan!.onAdd());
     expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it("shows default names in German, never a recipe's own name", () => {
+    mockPlansCache = {
+      ...mockPlansCache,
+      mine: [plan("p1", "Training day", [planMeal("pm1", "Lunch", 50)])],
+    };
+    setCurrentLanguage("de");
+    try {
+      mount({ source: { kind: "meal", meal: meal("m2", "Breakfast") } });
+      expect(probe.plan?.itemName).toBe("Frühstück");
+      expect(probe.plan?.note).toMatch(/Mittagessen/);
+      mount({ source: { kind: "recipe", recipe: recipe("r2", "Breakfast") } });
+      expect(probe.plan?.itemName).toBe("Breakfast");
+    } finally {
+      act(() => setCurrentLanguage("en"));
+    }
   });
 
   it("with no plans, or nothing to add, it adds nothing", async () => {

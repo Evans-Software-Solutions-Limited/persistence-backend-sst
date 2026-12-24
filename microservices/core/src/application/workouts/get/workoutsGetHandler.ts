@@ -5,10 +5,12 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import {
   assertEntitlement,
   EntitlementError,
 } from "../../entitlement/assertEntitlement";
+import { withWorkoutTranslations } from "../../translation/coachTextReads";
 
 export const workoutsGetHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -22,11 +24,15 @@ export const workoutsGetHandler = new Elysia()
       const { sub: userId } = getUser(ctx);
       const { id } = ctx.params;
 
-      const workout = await ctx.WorkoutRepository.getById(id, userId);
+      const workout = await ctx.WorkoutRepository.getById(
+        id,
+        userId,
+        exerciseLanguage(ctx.query.lang),
+      );
 
       if (!workout) {
         ctx.set.status = 404;
-        return { error: "Workout not found" };
+        return { code: "workout_not_found", error: "Workout not found" };
       }
 
       if (workout.variationKind === "loadout") {
@@ -34,11 +40,13 @@ export const workoutsGetHandler = new Elysia()
         if (!verdict.allowed) throw new EntitlementError(verdict, "loadout");
       }
 
-      return { data: workout };
+      const [data] = await withWorkoutTranslations(userId, [workout]);
+      return { data };
     },
     {
       params: t.Object({
         id: t.String(),
       }),
+      query: t.Object({ lang: langQuery }),
     },
   );

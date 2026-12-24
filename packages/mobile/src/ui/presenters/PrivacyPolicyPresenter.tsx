@@ -2,6 +2,7 @@ import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 // [08-profile-settings shell refresh 2026]
 // Header chrome moved to <HeaderBar> + <IconBtn> foundation primitives and
@@ -47,12 +48,13 @@ export type PrivacyPolicyPresenterProps = {
 export function PrivacyPolicyPresenter({
   onBack,
 }: PrivacyPolicyPresenterProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title="Privacy Policy"
+      title={t("account:privacy.policy")}
       onBack={onBack}
-      backLabel="Go back"
+      backLabel={t("account:goBack")}
       backTestID="privacy-policy-back"
     >
       <ScrollView style={styles.content} testID="privacy-policy-scroll">

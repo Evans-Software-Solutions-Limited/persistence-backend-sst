@@ -3,11 +3,14 @@ import type {
   NotificationError,
 } from "@/domain/ports/notifications.port";
 import { fail, type Result } from "@/shared/errors";
+import { t } from "@persistence/i18n";
 
 const UNAVAILABLE: NotificationError = {
   kind: "notification",
   code: "permission_denied",
-  message: "Notifications not yet available",
+  get message() {
+    return t("account:notices.error.unavailable");
+  },
 };
 
 /**

@@ -16,6 +16,8 @@ import type { Food } from "@/domain/models/nutrition";
 import type { MacroSum } from "@/domain/services";
 import { color } from "@/ui/theme/tokens";
 import { useNumberText } from "@/ui/hooks/useNumberText";
+import { plainNumber } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipeCreatePresenter> — the manual create-recipe form (recipes.jsx
@@ -157,6 +159,7 @@ function IngredientRow({
   onChangeUnit: (unit: string) => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   const quantity = useNumberText(row.quantity, onChangeQuantity);
   return (
     <View
@@ -171,7 +174,7 @@ function IngredientRow({
         <TextInput
           value={row.name}
           onChangeText={onChangeName}
-          placeholder="Ingredient name"
+          placeholder={t("fuel:recipe.form.ingredientName")}
           placeholderTextColor={color.$text3}
           style={{ flex: 2, color: color.$text, fontSize: 13 }}
           testID={`recipe-create-row-${row.id}-name`}
@@ -193,7 +196,7 @@ function IngredientRow({
         <TextInput
           value={row.unit}
           onChangeText={onChangeUnit}
-          placeholder="g"
+          placeholder={t("fuel:recipe.form.unitPlaceholder")}
           placeholderTextColor={color.$text3}
           style={{ width: 44, color: color.$text2, fontSize: 13 }}
           testID={`recipe-create-row-${row.id}-unit`}
@@ -201,7 +204,7 @@ function IngredientRow({
         <Pressable
           onPress={onRemove}
           accessibilityRole="button"
-          accessibilityLabel="Remove ingredient"
+          accessibilityLabel={t("fuel:recipe.form.removeIngredient")}
           testID={`recipe-create-row-${row.id}-remove`}
           style={{ padding: 4 }}
         >
@@ -212,7 +215,7 @@ function IngredientRow({
       {row.foodId ? (
         <View flexDirection="row" alignItems="center" gap={6}>
           <Pill tone="success" size="xs">
-            LINKED
+            {t("fuel:recipe.form.linked")}
           </Pill>
           <Text fontFamily="$body" fontSize={11.5} color="$text2">
             {row.foodName}
@@ -223,7 +226,7 @@ function IngredientRow({
           <TextInput
             value={searchQuery}
             onChangeText={onSearchQueryChange}
-            placeholder="Search foods…"
+            placeholder={t("fuel:recipe.form.searchFoods")}
             placeholderTextColor={color.$text3}
             autoFocus
             style={inputStyle}
@@ -231,7 +234,7 @@ function IngredientRow({
           />
           {isSearching ? (
             <Text fontFamily="$body" fontSize={11.5} color="$text3">
-              Searching…
+              {t("fuel:recipe.form.searching")}
             </Text>
           ) : searchResults.length > 0 ? (
             <View gap={4}>
@@ -258,7 +261,7 @@ function IngredientRow({
           ) : searchQuery.trim().length >= 2 ? (
             <View gap={8}>
               <Text fontFamily="$body" fontSize={11.5} color="$text3">
-                No matches.
+                {t("fuel:recipe.form.noMatches")}
               </Text>
               <Btn
                 variant="soft"
@@ -270,8 +273,10 @@ function IngredientRow({
                 testID={`recipe-create-row-${row.id}-create-ai`}
               >
                 {isResolving
-                  ? "Creating…"
-                  : `Create "${row.name || searchQuery}" with AI`}
+                  ? t("fuel:recipe.form.creating")
+                  : t("fuel:recipe.form.createWithAi", {
+                      name: row.name || searchQuery,
+                    })}
               </Btn>
             </View>
           ) : null}
@@ -291,7 +296,7 @@ function IngredientRow({
             testID={`recipe-create-row-${row.id}-search-close`}
           >
             <Text fontFamily="$body" fontSize={11.5} color="$primary">
-              Close
+              {t("close")}
             </Text>
           </Pressable>
         </View>
@@ -299,7 +304,7 @@ function IngredientRow({
         <Pressable
           onPress={onOpenSearch}
           accessibilityRole="button"
-          accessibilityLabel="Find food"
+          accessibilityLabel={t("fuel:recipe.form.findFoodLabel")}
           testID={`recipe-create-row-${row.id}-find-food`}
         >
           <View flexDirection="row" alignItems="center" gap={6}>
@@ -310,7 +315,7 @@ function IngredientRow({
               color="$primary"
               fontWeight="600"
             >
-              Find food
+              {t("fuel:recipe.form.findFood")}
             </Text>
           </View>
         </Pressable>
@@ -357,6 +362,7 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
     onBack,
     testID = "recipe-create-screen",
   } = props;
+  const t = useT();
   const servingsField = useNumberText(servings, onServingsChange);
 
   // Whether the pills currently show anything — not "is a food linked", since
@@ -372,12 +378,16 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
     <ScreenShell
       template="pushed"
       bottomInset
-      title={mode === "edit" ? "Edit recipe" : "New recipe"}
+      title={
+        mode === "edit" ? t("fuel:recipe.form.edit") : t("fuel:recipe.form.new")
+      }
       onBack={onBack}
       backTestID="recipe-create-back"
       action={
         <HeaderTextButton
-          label={isSaving ? "Saving…" : "Save"}
+          label={
+            isSaving ? t("fuel:recipe.form.saving") : t("fuel:recipe.form.save")
+          }
           onPress={onSave}
           disabled={!canSave || isSaving}
           testID="recipe-create-save"
@@ -401,16 +411,16 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
             testID="recipe-extraction-note"
           >
             {extractionMethod === "ai"
-              ? "AI-extracted from the page. Check ingredients, quantities and instructions against the source before saving. Nutrition is not inferred."
-              : "Extracted from the page text. Check ingredients, quantities and instructions before saving."}
+              ? t("fuel:recipe.form.aiExtracted")
+              : t("fuel:recipe.form.pageExtracted")}
           </Text>
         ) : null}
         <View>
-          <FieldLabel>NAME</FieldLabel>
+          <FieldLabel>{t("fuel:recipe.form.name")}</FieldLabel>
           <TextInput
             value={name}
             onChangeText={onNameChange}
-            placeholder="e.g. Sunday roast chicken"
+            placeholder={t("fuel:recipe.form.namePlaceholder")}
             placeholderTextColor={color.$text3}
             style={inputStyle}
             testID="recipe-create-name"
@@ -418,7 +428,7 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
         </View>
 
         <View>
-          <FieldLabel>SERVES</FieldLabel>
+          <FieldLabel>{t("fuel:recipe.form.serves")}</FieldLabel>
           <TextInput
             value={servingsField.text}
             onChangeText={servingsField.onChangeText}
@@ -437,7 +447,7 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
             justifyContent="space-between"
             marginBottom={8}
           >
-            <FieldLabel>INGREDIENTS</FieldLabel>
+            <FieldLabel>{t("fuel:recipe.form.ingredients")}</FieldLabel>
             <Pressable
               onPress={onAddRow}
               accessibilityRole="button"
@@ -451,7 +461,7 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
                   fontWeight="600"
                   color="$primary"
                 >
-                  Add
+                  {t("fuel:recipe.form.add")}
                 </Text>
               </View>
             </Pressable>
@@ -482,11 +492,11 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
         </View>
 
         <View>
-          <FieldLabel>INSTRUCTIONS</FieldLabel>
+          <FieldLabel>{t("fuel:recipe.form.instructions")}</FieldLabel>
           <TextInput
             value={instructions}
             onChangeText={onInstructionsChange}
-            placeholder="Step 1. …"
+            placeholder={t("fuel:recipe.form.stepPlaceholder")}
             placeholderTextColor={color.$text3}
             multiline
             style={{ ...inputStyle, minHeight: 80, textAlignVertical: "top" }}
@@ -514,13 +524,29 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
             color="$text3"
             marginBottom={8}
           >
-            LIVE MACRO TOTAL · PER SERVING
+            {t("fuel:recipe.form.macroTitle")}
           </Text>
           <View flexDirection="row" gap={8}>
-            <Pill tone="gold" size="xs">{`${macroTotal.kcal} KCAL`}</Pill>
-            <Pill tone="primary" size="xs">{`P ${macroTotal.proteinG}G`}</Pill>
-            <Pill tone="gold" size="xs">{`C ${macroTotal.carbsG}G`}</Pill>
-            <Pill tone="ember" size="xs">{`F ${macroTotal.fatG}G`}</Pill>
+            <Pill tone="gold" size="xs">
+              {t("fuel:recipe.form.pillKcal", {
+                number: plainNumber(macroTotal.kcal),
+              })}
+            </Pill>
+            <Pill tone="primary" size="xs">
+              {t("fuel:recipe.form.pillProtein", {
+                number: plainNumber(macroTotal.proteinG),
+              })}
+            </Pill>
+            <Pill tone="gold" size="xs">
+              {t("fuel:recipe.form.pillCarbs", {
+                number: plainNumber(macroTotal.carbsG),
+              })}
+            </Pill>
+            <Pill tone="ember" size="xs">
+              {t("fuel:recipe.form.pillFat", {
+                number: plainNumber(macroTotal.fatG),
+              })}
+            </Pill>
           </View>
           {macrosProvided ? (
             <Text
@@ -530,7 +556,7 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
               marginTop={6}
               testID="recipe-create-macro-provided-caption"
             >
-              Whole-recipe estimate
+              {t("fuel:recipe.form.wholeEstimate")}
             </Text>
           ) : null}
           {!hasMacros ? (
@@ -541,8 +567,7 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
               marginTop={8}
               testID="recipe-create-macro-hint"
             >
-              No macros yet — link a food to each ingredient (and set a
-              quantity), or estimate the whole recipe with AI.
+              {t("fuel:recipe.form.noMacros")}
             </Text>
           ) : null}
           <View marginTop={10} alignSelf="flex-start">
@@ -556,8 +581,8 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
               testID="recipe-create-estimate-recipe"
             >
               {isEstimatingRecipe
-                ? "Estimating…"
-                : "Estimate whole recipe with AI"}
+                ? t("fuel:recipe.form.estimating")
+                : t("fuel:recipe.form.estimate")}
             </Btn>
           </View>
           {estimateRecipeMessage ? (

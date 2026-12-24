@@ -19,6 +19,10 @@ import {
   sectionState,
   useOverviewSectionSlots,
 } from "../ClientSectionsContainers";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -654,5 +658,26 @@ describe("Not shared (PER-193 / PER-212)", () => {
     expect(r.getByText(LINE)).toBeTruthy();
     expect(r.queryByText("Lower A")).toBeNull();
     await settle();
+  });
+});
+
+describe("The client Overview's sections in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("Last 7 days, the check-in and photos follow the language", async () => {
+    const { adapters, api } = makeAdapters();
+    api.coachTrainingWeeks.set(CLIENT, WEEK);
+    api.coachFormResponses[CLIENT] = [
+      response("r1", "2026-10-26T10:00:00.000Z", 4),
+    ];
+    const r = renderIn(adapters, <Overview onOpenTab={jest.fn()} />);
+    await r.findByText("Lower A");
+    await r.findByTestId("section-check-in-new");
+    await r.findByTestId("section-photos-empty");
+    // The coach named the form.
+    expect(leftAfterGerman(r, ["Weekly check-in"])).toEqual([]);
+    // The week is fetched again in the new language.
+    await settle();
+    expect(r.getByText("Neu")).toBeTruthy();
   });
 });

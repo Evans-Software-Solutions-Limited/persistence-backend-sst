@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import "./fonts";
@@ -27,6 +28,7 @@ export function MarketingLayout({
   children: ReactNode;
   current?: "pricing";
 }) {
+  const t = useT();
   const { pathname, hash, search } = useLocation();
   const queryReferralCode = normalizeReferralCode(
     new URLSearchParams(search).get("ref"),
@@ -64,12 +66,12 @@ export function MarketingLayout({
         {referralCode && dismissedReferralSource !== referralSource && (
           <div className="referral-banner" role="status">
             <span>
-              Referral code <strong>{referralCode}</strong> noted — enter it in
-              the app after you sign up.
+              {t("marketing:referral.before")} <strong>{referralCode}</strong>{" "}
+              {t("marketing:referral.after")}
             </span>
             <button
               type="button"
-              aria-label="Dismiss referral code notice"
+              aria-label={t("marketing:referral.dismiss")}
               onClick={() => setDismissedReferralSource(referralSource)}
             >
               ×

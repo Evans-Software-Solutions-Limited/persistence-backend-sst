@@ -42,6 +42,7 @@ import {
   Small,
 } from "./onePhoneKit";
 import { andNames, personNames } from "./onePhoneCopy";
+import { useT } from "@/ui/hooks/useT";
 
 /** Canvas `.cb`: 24pt r8. */
 function Tick({ on }: { on: boolean }) {
@@ -105,6 +106,7 @@ export function PickPartnersPresenter(p: {
   notice?: string;
   toast: { kind: "sent" | "accepted"; message: string } | null;
 }) {
+  const t = useT();
   const full = p.selected.length >= MAX_ONE_PHONE_PARTNERS;
   const names = p.selected.map((c) => personNames(c.displayName).first);
   const seat = (userId: string) =>
@@ -113,7 +115,7 @@ export function PickPartnersPresenter(p: {
     <ScreenShell
       template="pushed"
       onBack={p.onBack}
-      backLabel="Back to Train together"
+      backLabel={t("together:onePhone.pick.back")}
       testID="one-phone-partners"
       action={
         <Text
@@ -123,7 +125,10 @@ export function PickPartnersPresenter(p: {
           color="$text3"
           paddingRight={12}
         >
-          {`${p.selected.length} of ${MAX_ONE_PHONE_PARTNERS}`}
+          {t("together:count.of", {
+            number: p.selected.length,
+            total: MAX_ONE_PHONE_PARTNERS,
+          })}
         </Text>
       }
     >
@@ -139,7 +144,7 @@ export function PickPartnersPresenter(p: {
         }}
       >
         <View gap={4}>
-          <TogetherEyebrow>One phone</TogetherEyebrow>
+          <TogetherEyebrow>{t("together:onePhone.name")}</TogetherEyebrow>
           <Text
             fontFamily="$display"
             fontWeight="800"
@@ -149,7 +154,7 @@ export function PickPartnersPresenter(p: {
             color="$text"
             accessibilityRole="header"
           >
-            Who’s training with you?
+            {t("together:onePhone.pick.title")}
           </Text>
         </View>
         {p.empty ? (
@@ -180,7 +185,7 @@ export function PickPartnersPresenter(p: {
               color="$text"
               textAlign="center"
             >
-              No training partners yet
+              {t("together:onePhone.pick.none")}
             </Text>
             <Text
               fontFamily="$body"
@@ -189,8 +194,7 @@ export function PickPartnersPresenter(p: {
               color="$text2"
               textAlign="center"
             >
-              You can log for people who are your training partners. Add one
-              with your QR or theirs, then come back.
+              {t("together:onePhone.pick.noneBody")}
             </Text>
             <Notice>{p.notice}</Notice>
           </View>
@@ -220,8 +224,7 @@ export function PickPartnersPresenter(p: {
                   lineHeight={18}
                   color="$text2"
                 >
-                  You’re offline. These are the partners saved on this phone.
-                  Their workouts send when you’re back online.
+                  {t("together:onePhone.pick.offline")}
                 </Text>
               </View>
             )}
@@ -240,9 +243,9 @@ export function PickPartnersPresenter(p: {
               <TextInput
                 value={p.query}
                 onChangeText={p.onQuery}
-                placeholder="Search partners"
+                placeholder={t("together:onePhone.pick.search")}
                 placeholderTextColor={color.$text3}
-                accessibilityLabel="Search partners"
+                accessibilityLabel={t("together:onePhone.pick.search")}
                 autoCorrect={false}
                 testID="one-phone-search"
                 style={{
@@ -262,8 +265,8 @@ export function PickPartnersPresenter(p: {
                     <IconPlus {...cyan} />
                   </CyanTile>
                 }
-                title="Add a training partner"
-                subtitle="Show your QR or scan theirs"
+                title={t("together:partners.addTraining")}
+                subtitle={t("together:partners.addDetail")}
                 trailing={chevron}
                 onPress={p.onAdd}
                 testID="one-phone-add"
@@ -282,8 +285,14 @@ export function PickPartnersPresenter(p: {
                       />
                     }
                     title={name}
-                    subtitle={`Waiting for ${first} to accept on their phone`}
-                    trailing={<StatusChip tone="cyan">Invited</StatusChip>}
+                    subtitle={t("together:onePhone.pick.waiting", {
+                      name: first,
+                    })}
+                    trailing={
+                      <StatusChip tone="cyan">
+                        {t("together:onePhone.pick.invited")}
+                      </StatusChip>
+                    }
                     testID={`one-phone-invited-${person.userId}`}
                   />
                 );
@@ -294,10 +303,10 @@ export function PickPartnersPresenter(p: {
                 const on = at >= 0;
                 const dim = full && !on;
                 const numbers = !contact.sharesPrevious
-                  ? "No previous numbers"
+                  ? t("together:onePhone.pick.noNumbers")
                   : p.offline
-                    ? "Previous numbers load when you’re online"
-                    : "Shares previous numbers";
+                    ? t("together:onePhone.pick.numbersOnline")
+                    : t("together:onePhone.pick.numbers");
                 return (
                   <Pressable
                     key={contact.userId}
@@ -328,11 +337,7 @@ export function PickPartnersPresenter(p: {
                 );
               })}
             </View>
-            {full && (
-              <Small>
-                That’s three, the most for one phone. Untick someone to swap.
-              </Small>
-            )}
+            {full && <Small>{t("together:onePhone.pick.full")}</Small>}
             {p.loading && !p.contacts.length ? null : (
               <View
                 flexDirection="row"
@@ -359,11 +364,9 @@ export function PickPartnersPresenter(p: {
                     lineHeight={18}
                     color="$text"
                   >
-                    Can’t see a training partner?
+                    {t("together:onePhone.pick.missing")}
                   </Text>
-                  {
-                    " They need Train together, and “Partners can log for me” turned on in their Together settings."
-                  }
+                  {` ${t("together:onePhone.pick.missingBody")}`}
                 </Text>
               </View>
             )}
@@ -373,9 +376,11 @@ export function PickPartnersPresenter(p: {
       <Footer>
         {p.empty ? (
           <>
-            <TogetherBtn onPress={p.onAdd}>Add a training partner</TogetherBtn>
+            <TogetherBtn onPress={p.onAdd}>
+              {t("together:partners.addTraining")}
+            </TogetherBtn>
             <GhostBtn onPress={p.onAlone} testID="one-phone-alone">
-              Train on my own
+              {t("together:onePhone.pick.alone")}
             </GhostBtn>
           </>
         ) : p.selected.length ? (
@@ -384,10 +389,15 @@ export function PickPartnersPresenter(p: {
             disabled={p.busy}
             testID="one-phone-start"
           >
-            {`${p.running ? "Continue" : "Start"} with ${andNames(names)}`}
+            {t(
+              p.running
+                ? "together:onePhone.pick.continue"
+                : "together:onePhone.pick.start",
+              { names: andNames(names) },
+            )}
           </TogetherBtn>
         ) : (
-          <DimBtn>Choose at least one partner</DimBtn>
+          <DimBtn>{t("together:onePhone.pick.atLeastOne")}</DimBtn>
         )}
       </Footer>
       <TogetherToast
@@ -486,6 +496,7 @@ export function AddPartnerSheet(p: {
   onShareLink(): void;
   onClose(): void;
 }) {
+  const t = useT();
   const dismissed = useSheetDismiss(p.visible, p.onClose);
   return (
     <BottomSheet
@@ -502,10 +513,10 @@ export function AddPartnerSheet(p: {
           justifyContent="space-between"
           gap={12}
         >
-          <SheetHeading>Add a training partner</SheetHeading>
+          <SheetHeading>{t("together:partners.addTraining")}</SheetHeading>
           <TogetherPill
             onPress={p.onClose}
-            accessibilityLabel="Close"
+            accessibilityLabel={t("close")}
             icon={<IconX {...iconDefaults({ size: 16 })} />}
           />
         </View>
@@ -521,7 +532,7 @@ export function AddPartnerSheet(p: {
               alignItems="center"
               justifyContent="center"
               accessible
-              accessibilityLabel="Your QR"
+              accessibilityLabel={t("together:partners.yourQr")}
             >
               {p.qr}
             </View>
@@ -532,7 +543,7 @@ export function AddPartnerSheet(p: {
               color="$text3"
               textAlign="center"
             >
-              They scan this with Persistence to add you.
+              {t("together:partners.scanThis")}
             </Text>
             <Notice>{p.notice}</Notice>
             <View>
@@ -543,8 +554,8 @@ export function AddPartnerSheet(p: {
                     <IconQr {...cyan} />
                   </CyanTile>
                 }
-                title="Scan their QR"
-                subtitle="Opens the camera"
+                title={t("together:partners.scan")}
+                subtitle={t("together:partners.scanDetail")}
                 trailing={chevron}
                 onPress={p.onScan}
                 disabled={p.busy}
@@ -556,8 +567,8 @@ export function AddPartnerSheet(p: {
                     <IconShareUp {...cyan} />
                   </CyanTile>
                 }
-                title="Share or copy your link"
-                subtitle="For a partner who isn’t here"
+                title={t("together:partners.shareLink")}
+                subtitle={t("together:partners.shareLinkDetail")}
                 trailing={chevron}
                 onPress={p.onShareLink}
                 disabled={!p.qr}

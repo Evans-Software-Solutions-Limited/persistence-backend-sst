@@ -11,6 +11,10 @@ import type {
   ChatMessage,
   ChatThread,
 } from "@/domain/models/chat";
+import {
+  signedTranslation,
+  TEST_TRANSLATION_KEY,
+} from "@/adapters/chat/__tests__/signedTranslation";
 import { fail, ok } from "@/shared/errors";
 import {
   applyChatEventCommand,
@@ -24,6 +28,7 @@ import {
   queueChatMessageCommand,
   refreshChatThreadsCommand,
   retryChatMessageCommand,
+  retryChatTranslationCommand,
   unavailableFrom,
   type ChatDeps,
 } from "../chat.command";
@@ -657,5 +662,187 @@ describe("live events", () => {
     off();
     notifyChatChanged();
     expect(seen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("translations (PER-246)", () => {
+  const sent: ChatMessage = {
+    id: "m1",
+    channelId: CH,
+    userId: "client-1",
+    text: "Dem Knie geht es gut.",
+    createdAt: "2026-11-29T09:01:00.000Z",
+    attachments: [],
+    senderLanguage: "de",
+  };
+  const newer: ChatMessage = {
+    ...sent,
+    id: "m2",
+    text: "Bis morgen.",
+    createdAt: "2026-11-29T09:02:00.000Z",
+  };
+  const translation = {
+    status: "translated" as const,
+    language: "en",
+    sourceLanguage: "de",
+    text: "The knee is fine.",
+  };
+
+  async function thread() {
+    const s = setup();
+    s.api.chatToken = {
+      ...s.api.chatToken,
+      translationKey: TEST_TRANSLATION_KEY,
+    };
+    await connectChatCommand(s.deps, COACH);
+    await refreshChatThreadsCommand(s.deps, COACH);
+    for (const message of [sent, newer]) {
+      applyChatEventCommand(
+        s.deps,
+        COACH,
+        { type: "message", channelId: CH, message },
+        null,
+      );
+    }
+    const stored = () => s.storage.getCachedChatMessages(COACH, CH);
+    const inbox = () => s.storage.getCachedChatThreads(COACH)[0]!;
+    return { ...s, stored, inbox };
+  }
+
+  it("connects with the server's key, or none while translation is off", async () => {
+    const on = await thread();
+    expect(on.chat.translates()).toBe(true);
+    const off = await ready();
+    expect(off.chat.translationKey).toBeNull();
+    expect(off.chat.translates()).toBe(false);
+  });
+
+  it("lets go of the key and every saved translation once it is switched off", async () => {
+    const s = await thread();
+    const translated = { ...newer, translation };
+    applyChatEventCommand(
+      s.deps,
+      COACH,
+      { type: "updated", channelId: CH, message: translated },
+      null,
+    );
+    expect(s.inbox().lastMessage).toEqual(translated);
+    const plain = ({ senderLanguage: _, ...m }: ChatMessage) => m;
+
+    // The next token, 24 hours at most after the last one.
+    s.api.chatToken = { ...s.api.chatToken, translationKey: null };
+    const heard = jest.fn();
+    const stop = onChatChanged(heard);
+    await s.chat.tokenProvider!();
+    stop();
+    expect(heard).toHaveBeenCalled();
+    expect(s.chat.translates()).toBe(false);
+    expect(s.stored()).toEqual([plain(sent), plain(newer)]);
+    expect(s.inbox().lastMessage).toEqual(plain(newer));
+
+    // Switched on again: the token after that says so.
+    s.api.chatToken = {
+      ...s.api.chatToken,
+      translationKey: TEST_TRANSLATION_KEY,
+    };
+    await s.chat.tokenProvider!();
+    expect(s.chat.translates()).toBe(true);
+  });
+
+  it("lets go of them on opening the app too", async () => {
+    const s = await thread();
+    await s.chat.disconnect();
+    s.api.chatToken = { ...s.api.chatToken, translationKey: null };
+    await connectChatCommand(s.deps, COACH);
+    expect(JSON.stringify(s.stored())).not.toContain("senderLanguage");
+    expect(s.stored()).toHaveLength(2);
+  });
+
+  it("an update replaces its message only: nothing moves or becomes unread", async () => {
+    const s = await thread();
+    const changed = { ...sent, translation };
+    const heard = jest.fn();
+    const stop = onChatChanged(heard);
+    applyChatEventCommand(
+      s.deps,
+      COACH,
+      { type: "updated", channelId: CH, message: changed },
+      null,
+    );
+    stop();
+    expect(s.stored()).toEqual([changed, newer]);
+    expect(s.inbox().unread).toBe(2);
+    expect(s.inbox().lastMessage).toEqual(newer);
+    expect(heard).toHaveBeenCalledTimes(1);
+    const last = { ...newer, text: "Bis Freitag." };
+    applyChatEventCommand(
+      s.deps,
+      COACH,
+      { type: "updated", channelId: CH, message: last },
+      null,
+    );
+    expect(s.inbox().lastMessage).toEqual(last);
+    expect(s.inbox().unread).toBe(2);
+  });
+
+  it("an update to a message this phone doesn't hold adds nothing", async () => {
+    const s = await thread();
+    applyChatEventCommand(
+      s.deps,
+      COACH,
+      { type: "updated", channelId: CH, message: { ...sent, id: "old" } },
+      null,
+    );
+    expect(s.stored().map((m) => m.id)).toEqual(["m1", "m2"]);
+  });
+
+  const retry = (s: { deps: ChatDeps }, id = "m1") =>
+    retryChatTranslationCommand(s.deps, COACH, CH, id, "en");
+
+  it("Try again keeps the server's translation with the message", async () => {
+    const s = await thread();
+    s.api.chatTranslationResults.push(
+      ok({
+        status: "translated",
+        translation: signedTranslation(sent, translation),
+      }),
+    );
+    expect(await retry(s)).toBe(true);
+    expect(s.api.chatTranslationCalls).toEqual([
+      { channelId: CH, messageId: "m1" },
+    ]);
+    expect(s.stored()[0]).toEqual({ ...sent, translation });
+  });
+
+  it("Try again settles a message that needs no translation", async () => {
+    const s = await thread();
+    s.api.chatTranslationResults.push(
+      ok({ status: "not_needed", translation: null }),
+    );
+    expect(await retry(s)).toBe(true);
+    expect(s.stored()[0]!.translation).toEqual({
+      status: "not_needed",
+      language: "en",
+      sourceLanguage: null,
+      text: null,
+    });
+  });
+
+  it("Try again changes nothing when it fails or the answer doesn't fit", async () => {
+    const s = await thread();
+    expect(await retry(s)).toBe(false);
+    // Signed for the text before an edit.
+    s.api.chatTranslationResults.push(
+      ok({
+        status: "translated",
+        translation: signedTranslation({ ...sent, text: "Alt" }, translation),
+      }),
+      ok({ status: "translated", translation }),
+      ok({ status: "not_needed", translation: null }),
+    );
+    expect(await retry(s)).toBe(false);
+    expect(await retry(s)).toBe(false);
+    expect(await retry(s, "gone")).toBe(false);
+    expect(s.stored()).toEqual([sent, newer]);
   });
 });

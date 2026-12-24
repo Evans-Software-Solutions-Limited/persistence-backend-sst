@@ -378,6 +378,7 @@ describe("WorkoutsCreateHandler", () => {
         // here because this request sends none — asserting it explicitly proves
         // absence reaches the repository as `null` rather than `undefined`.
         null,
+        "en",
       );
     });
 
@@ -444,6 +445,7 @@ describe("WorkoutsCreateHandler", () => {
         "test-user-id",
         expect.objectContaining({ exercises: [] }),
         null, // no Idempotency-Key header on this request
+        "en",
       );
     });
 
@@ -471,6 +473,7 @@ describe("WorkoutsCreateHandler", () => {
         "test-user-id",
         expect.objectContaining({ name: "Keyed" }),
         "wk-key-123",
+        "en",
       );
     });
 
@@ -492,6 +495,7 @@ describe("WorkoutsCreateHandler", () => {
         "test-user-id",
         expect.objectContaining({ showInOwnerLibrary: true }),
         null, // no Idempotency-Key header on this request
+        "en",
       );
     });
 
@@ -516,6 +520,7 @@ describe("WorkoutsCreateHandler", () => {
         "test-user-id",
         expect.objectContaining({ showInOwnerLibrary: false }),
         null, // no Idempotency-Key header on this request
+        "en",
       );
     });
   });
@@ -586,6 +591,7 @@ describe("WorkoutsCreateHandler", () => {
       expect(workoutRepositoryMocks.findByClientRequestId).toHaveBeenCalledWith(
         "test-user-id",
         "replayed-key",
+        "en",
       );
       // No second row, and no paywall.
       expect(workoutRepositoryMocks.createWithExercises).not.toHaveBeenCalled();

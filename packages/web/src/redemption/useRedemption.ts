@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useEffect, useRef, useState } from "react";
 import * as auth from "./auth";
 import { voucherApi, type Challenge, type Redemption } from "./api";
@@ -58,7 +59,7 @@ export function useRedemption() {
           setError(
             retryable && e instanceof Error
               ? e.message
-              : "Your sign-in could not be verified. Continue below to sign in or request a new link.",
+              : t("marketing:redeem.error.notVerified"),
           );
         }
       })
@@ -78,9 +79,7 @@ export function useRedemption() {
       await action();
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Something went wrong. Please try again.",
+        e instanceof Error ? e.message : t("common:somethingWentWrongRetry"),
       );
     } finally {
       setBusy(false);
@@ -168,7 +167,7 @@ export function useRedemption() {
   const authenticate = (mode: "signin" | "signup", password: string) =>
     run(async () => {
       if (!draft.accountEmail.trim())
-        throw new Error("Enter your membership account email to continue.");
+        throw new Error(t("marketing:redeem.error.enterEmail"));
       saveDraft(draft);
       await recheckBeforeAuth();
       const a =
@@ -179,28 +178,24 @@ export function useRedemption() {
               password,
             );
       if (!a) {
-        setNotice(
-          "Check your membership email for the confirmation link. After confirming, return here. If you already have an account, sign in instead.",
-        );
+        setNotice(t("marketing:redeem.error.checkEmail"));
         return;
       }
       setAccount(a);
       setDraft((current) => ({ ...current, accountEmail: a.email }));
       // Show authenticated identity before allowing any grant to that account.
       setStage("details");
-      setNotice(`Signed in as ${a.email}. Continue to verify your voucher.`);
+      setNotice(t("marketing:redeem.error.signedIn", { email: a.email }));
     });
 
   const emailLink = () =>
     run(async () => {
       if (!draft.accountEmail.trim())
-        throw new Error("Enter your membership account email to continue.");
+        throw new Error(t("marketing:redeem.error.enterEmail"));
       saveDraft(draft);
       await recheckBeforeAuth();
       await auth.sendSignInLink(draft.accountEmail.trim().toLowerCase());
-      setNotice(
-        "If an account exists for this email, a sign-in link is on its way. Open it to continue. New to Persistence? Choose Create account.",
-      );
+      setNotice(t("marketing:redeem.error.linkOnWay"));
     });
 
   const verify = (otp: string) =>

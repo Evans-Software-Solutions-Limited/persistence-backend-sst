@@ -26,8 +26,8 @@ import { TogetherJoinConsentPresenter } from "@/ui/presenters/TogetherJoinConsen
 import { TogetherJoiningPresenter } from "@/ui/presenters/TogetherJoiningPresenter";
 import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresenter";
 import {
-  TOGETHER_FALLBACK_COPY,
   togetherErrorCopy,
+  togetherFallbackCopy,
   togetherWorkoutCopy,
 } from "@/ui/presenters/TogetherLobbyPresenter";
 import { togetherCloudErrorCopy } from "@/ui/presenters/TogetherCloudPresenter";
@@ -63,6 +63,8 @@ import type {
 import { normaliseSessionCode } from "@/adapters/together/planDetails";
 import { reportTogetherFailure } from "@/diagnostics/together/togetherReport";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 const EMPTY: TogetherLobbySnapshot = {
   phase: "disabled",
@@ -88,7 +90,7 @@ const SELECTION_ERRORS = new Set([
 ]);
 export function togetherSearchFailure(code: string): string {
   return RADIO_OFF.test(code) && !SELECTION_ERRORS.has(code)
-    ? "Wi-Fi is off. Turn it on in Settings. You don’t need to join a network."
+    ? t("together:radio.join")
     : togetherErrorCopy(code);
 }
 
@@ -122,22 +124,33 @@ type Target =
 
 /** Copy for a typed code (PER-60). Nearby needs a search first, Online needs internet. */
 const NEARBY_CODE_COPY: Record<string, string> = {
-  "discovery-expired": "That session is no longer nearby. Search again.",
-  "host-unavailable": "That session is no longer available. Search again.",
-  "code-not-found":
-    "Couldn’t find that code. Nearby sessions show after a search, Online ones need internet. Ask the host to show their QR.",
-  "code-offline":
-    "No internet to check that code. Nearby sessions show after a search; otherwise ask the host to show their QR.",
-  "session-left": togetherErrorCopy("session-left"),
+  get "discovery-expired"() {
+    return t("together:code.gone");
+  },
+  get "host-unavailable"() {
+    return t("together:code.unavailable");
+  },
+  get "code-not-found"() {
+    return t("together:code.notFoundNearby");
+  },
+  get "code-offline"() {
+    return t("together:code.offlineNearby");
+  },
+  get "session-left"() {
+    return togetherErrorCopy("session-left");
+  },
 };
 /** The same while Nearby is off: every session is Online. */
 const ONLINE_CODE_COPY: Record<string, string> = {
-  "code-not-found":
-    "Couldn’t find that code. Check it with the host, or scan their QR.",
-  "code-offline":
-    "No internet to check that code. Connect and try again, or scan the host’s QR.",
-  "nearby-off":
-    "That invitation is for a Nearby session, which isn’t available. Ask the host to start an Online session and share its code.",
+  get "code-not-found"() {
+    return t("together:code.notFound");
+  },
+  get "code-offline"() {
+    return t("together:code.offline");
+  },
+  get "nearby-off"() {
+    return t("together:code.nearbyOff");
+  },
 };
 const codeCopy = (code: string): string | undefined =>
   (TOGETHER_NEARBY_ENABLED ? NEARBY_CODE_COPY : ONLINE_CODE_COPY)[code];
@@ -155,11 +168,12 @@ function nearbyRefusalCopy(
   if (!TOGETHER_NEARBY_ENABLED || s?.phase !== "unavailable") return undefined;
   if (!code || s.error !== code) return undefined;
   const copy = togetherErrorCopy(code, s.transport);
-  return copy === TOGETHER_FALLBACK_COPY ? undefined : copy;
+  return copy === togetherFallbackCopy() ? undefined : copy;
 }
 
 /** Canvas row 1: Join a session → Join this workout → Joining → the workout. */
 export function TogetherJoinContainer() {
+  const t = useT();
   const {
     storage,
     api,
@@ -285,7 +299,7 @@ export function TogetherJoinContainer() {
     version === generation.current;
   const run = (
     action: (isCurrent: () => boolean) => Promise<void>,
-    failure = "Could not connect. Your own workout is safe. Check the invitation and try again.",
+    failure = t("together:join.failed"),
   ) => {
     if (!mounted.current || !userId || !gate.allowed || lock.current) return;
     const isCurrent = current(scope.current, generation.current);
@@ -300,7 +314,7 @@ export function TogetherJoinContainer() {
         const code = error instanceof Error ? error.message : "";
         const specific =
           code === "workout-already-sharing"
-            ? "You already have a live session. Your workout has been kept."
+            ? t("together:join.already")
             : codeCopy(code) ||
               nearbyRefusalCopy(lobby, code) ||
               togetherCloudErrorCopy(code);
@@ -641,9 +655,7 @@ export function TogetherJoinContainer() {
         : await requestPermission();
       if (!isCurrent()) return;
       if (!result.granted) {
-        setNotice(
-          "Camera permission is needed. You can paste the invitation instead.",
-        );
+        setNotice(t("together:scanner.denied"));
         return;
       }
       scanned.current = false;
@@ -790,11 +802,10 @@ export function TogetherJoinContainer() {
       setJoining(false);
       setTarget(null);
       setNotice(
-        togetherCloudErrorCopy(remote.error) ??
-          "Could not join. Your own workout is safe.",
+        togetherCloudErrorCopy(remote.error) ?? t("together:join.failedShort"),
       );
     }
-  }, [joining, target, remote.phase, remote.error]);
+  }, [joining, target, remote.phase, remote.error, t]);
   const join = () =>
     run(async (isCurrent) => {
       if (!target) return;
@@ -878,9 +889,13 @@ export function TogetherJoinContainer() {
             <Text color="$text2" fontFamily="$body">
               {!gate.allowed
                 ? locked
-                  ? "Every athlete needs a qualifying paid subscription."
-                  : "Checking Together access…"
-                : `You already have a live session. ${session?.together ? togetherWorkoutCopy("active") : "Your workout has been kept."}`}
+                  ? t("together:access.paid")
+                  : t("together:access.checkingLong")
+                : t("together:join.have", {
+                    status: session?.together
+                      ? togetherWorkoutCopy("active")
+                      : t("together:join.kept"),
+                  })}
             </Text>
             <Btn
               onPress={
@@ -893,12 +908,12 @@ export function TogetherJoinContainer() {
             >
               {!gate.allowed
                 ? locked
-                  ? "View subscriptions"
-                  : "Check access"
-                : "Back to my workout"}
+                  ? t("together:access.plans")
+                  : t("together:access.check")
+                : t("together:back.myWorkout")}
             </Btn>
             <Btn variant="ghost" onPress={() => router.back()}>
-              Back
+              {t("back")}
             </Btn>
           </View>
         </Card>
@@ -945,8 +960,10 @@ export function TogetherJoinContainer() {
             ? target.workoutName
             : target.kind === "online-session"
               ? (target.workoutName ??
-                (host ? `${host}’s workout` : "Shared workout"))
-              : (preview?.workoutName ?? "Shared workout")
+                (host
+                  ? t("together:onePhone.workoutOf", { name: host })
+                  : t("together:join.sharedWorkout")))
+              : (preview?.workoutName ?? t("together:join.sharedWorkout"))
         }
         memberCount={
           target.kind === "online-session"
@@ -985,24 +1002,30 @@ export function TogetherJoinContainer() {
           title: partner?.name ?? d.workoutName,
           avatarUrl: partner?.avatarUrl,
           subtitle: partner
-            ? `${d.workoutName} · ${d.memberCount} of 4`
+            ? t("together:join.row", {
+                workout: d.workoutName,
+                number: d.memberCount,
+              })
             : full
-              ? `Full · ${d.memberCount} of 4`
-              : `${d.memberCount} of 4`,
+              ? t("together:join.rowFull", { number: d.memberCount })
+              : t("together:count.ofFour", { number: d.memberCount }),
           kind: full ? "full" : partner ? "partner-nearby" : "nearby",
         };
       },
     ),
     ...online.map((s): TogetherJoinRow => {
-      const name = partners[s.hostUserId]?.name ?? "Training partner";
+      const name = partners[s.hostUserId]?.name ?? t("together:partner");
       const full = s.occupancy >= 4;
       return {
         id: s.sessionId,
         title: name,
         avatarUrl: partners[s.hostUserId]?.avatarUrl,
         subtitle: full
-          ? `Full · ${s.occupancy} of 4`
-          : `${s.workoutName} · ${s.occupancy} of 4`,
+          ? t("together:join.rowFull", { number: s.occupancy })
+          : t("together:join.row", {
+              workout: s.workoutName,
+              number: s.occupancy,
+            }),
         kind: full ? "full" : "online",
       };
     }),

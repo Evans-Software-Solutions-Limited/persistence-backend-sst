@@ -31,6 +31,7 @@ import {
   type AppNotification,
 } from "../repositories/notificationRepository";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
+import { notice } from "../notifications/text/notificationText";
 
 const pair = (a: string, b: string) =>
   or(
@@ -389,9 +390,7 @@ export const socialRepository = {
             target,
             {
               type: "friend_request",
-              title: "Training partner request",
-              message:
-                "You have a new training partner request. Review it in Persistence.",
+              ...notice("friendRequest", {}),
               // The id lets an open app show this request at once (PER-253).
               data: {
                 deepLink: "/(app)/together/partners",

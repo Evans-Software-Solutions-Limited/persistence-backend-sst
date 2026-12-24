@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import { getApiBaseUrl } from "@/adapters/api";
+import { EXERCISE_TABLES } from "@/adapters/storage";
 import { bootstrapSettled } from "@/application/bootstrap/gate";
 import {
   BOOTSTRAP_FRESH_MS,
   recallBootstrapSection,
 } from "@/application/bootstrap/freshness";
+import { runBootstrap } from "@/application/commands/bootstrap.command";
+import { noteLanguageChange } from "@/application/languageChange";
+import { useUserMode } from "@/state/user-mode";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import {
-  getExercisesQuery,
+  isExerciseCacheStale,
+  isLibraryInOldLanguage,
   refreshExerciseCache,
 } from "@/application/queries/exercises.query";
 import type { ApiPort } from "@/domain/ports/api.port";
@@ -17,9 +22,14 @@ import type { StoragePort } from "@/domain/ports/storage.port";
 import { localDayISO } from "@/shared/utils";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { useExerciseLibrary } from "./useExerciseLibrary";
+import { useLanguage } from "./useT";
 import { liveUserMealEdits } from "./useUserMeals";
 import { livePlanEdits } from "@/application/commands/nutritionPlans.command";
-import { mergePlansResponse } from "@/domain/services/nutritionPlans.service";
+import {
+  mergePlansResponse,
+  readPlans,
+} from "@/domain/services/nutritionPlans.service";
 
 type WarmOfflineDataDeps = {
   api: ApiPort;
@@ -95,7 +105,7 @@ export async function warmOfflineData({
   // Prioritise it ahead of secondary labels and Progress enrichments so the
   // two primary offline tabs become usable as early in the sequence as possible.
   await run(async () => {
-    if (!getExercisesQuery(storage).isStale) return;
+    if (!isExerciseCacheStale(storage)) return;
     await refreshExerciseCache(api, storage);
   });
 
@@ -133,15 +143,17 @@ export async function warmOfflineData({
   await run(async () => {
     const before = JSON.stringify(storage.getCachedNutritionPlans(userId));
     if (livePlanEdits(storage).length > 0) return;
-    const since = storage.getCachedNutritionPlans(userId)?.asOf ?? null;
-    const result = await api.getNutritionPlans(since);
+    const result = await readPlans(
+      api,
+      storage.getCachedNutritionPlans(userId),
+    );
     if (!result.ok || shouldStop()) return;
     const current = storage.getCachedNutritionPlans(userId);
     if (JSON.stringify(current) !== before) return;
     if (livePlanEdits(storage).length > 0) return;
     storage.cacheNutritionPlans(
       userId,
-      mergePlansResponse(current, result.value, since !== null),
+      mergePlansResponse(current, result.value.response, result.value.isDelta),
     );
   });
 
@@ -201,6 +213,51 @@ export function useOfflineDataBootstrap(): void {
     null,
   );
 
+  // PER-246: true from a change of language until its exercises are cached.
+  // An exercise left open behind the language page then re-reads its row,
+  // whichever refresh brought the new names in, now or after a reconnect.
+  const oldNamesRef = useRef(false);
+  const showNewNames = useCallback(() => {
+    if (!oldNamesRef.current || isExerciseCacheStale(storage)) return;
+    oldNamesRef.current = false;
+    useExerciseLibrary.getState().markChanged();
+  }, [storage]);
+  // The app can also start with the old names: German since the last run, or
+  // from an update that brought it. Before the first refresh below.
+  useEffect(() => {
+    if (isLibraryInOldLanguage(storage)) oldNamesRef.current = true;
+  }, [storage]);
+  // The exercise list and the pickers refresh the exercises too.
+  useEffect(
+    () => storage.subscribe(EXERCISE_TABLES, showNewNames),
+    [storage, showNewNames],
+  );
+
+  // PER-246: true from a change of language until Home, the workouts and the
+  // records have been fetched in it: one request, the cold start's own.
+  const oldRepliesRef = useRef(false);
+  const refreshReplies = useCallback(
+    async (activeUserId: string, shouldStop: () => boolean) => {
+      while (oldRepliesRef.current && !shouldStop()) {
+        oldRepliesRef.current = false;
+        const result = await runBootstrap({
+          api,
+          auth,
+          storage,
+          userId: activeUserId,
+          ownerLibraryOnly: useUserMode.getState().isTrainerEligible,
+          include: ["home", "workouts", "recentPRs"],
+        });
+        // A reply can arrive with a section missing.
+        if (result.ok && result.value.failed.length === 0) continue;
+        // The next reconnect tries again.
+        oldRepliesRef.current = true;
+        return;
+      }
+    },
+    [api, auth, storage],
+  );
+
   const warm = useCallback(
     async (activeUserId: string, shouldStop: () => boolean) => {
       const existing = inFlightRef.current;
@@ -218,6 +275,8 @@ export function useOfflineDataBootstrap(): void {
           userId: activeUserId,
           shouldStop,
         });
+        showNewNames();
+        await refreshReplies(activeUserId, shouldStop);
       })()
         .catch(() => {
           // Connectivity probes are best-effort. A later NetInfo transition
@@ -232,7 +291,7 @@ export function useOfflineDataBootstrap(): void {
       inFlightRef.current = { userId: activeUserId, promise };
       return promise;
     },
-    [api, auth, storage, netInfo],
+    [api, auth, storage, netInfo, showNewNames, refreshReplies],
   );
 
   useEffect(() => {
@@ -274,4 +333,37 @@ export function useOfflineDataBootstrap(): void {
       unsubscribe();
     };
   }, [netInfo, userId, warm]);
+
+  // PER-246: after a change of language, fetch the exercises again, once. One
+  // at a time: a refresh still running moves to the new language by itself, so
+  // the next in line finds nothing left to do. Offline or after a failure the
+  // library stays stale, and the next warm-up picks it up.
+  const language = useLanguage();
+  const lastLanguageRef = useRef(language);
+  const refreshingRef = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    if (lastLanguageRef.current === language) return;
+    lastLanguageRef.current = language;
+    oldNamesRef.current = true;
+    oldRepliesRef.current = true;
+    noteLanguageChange();
+    if (!userId) return;
+    let cancelled = false;
+    refreshingRef.current = refreshingRef.current
+      .then(async () => {
+        await inFlightRef.current?.promise;
+        if (cancelled) return;
+        if (isExerciseCacheStale(storage)) {
+          if (!(await netInfo.isConnected()) || cancelled) return;
+          await refreshExerciseCache(api, storage);
+        }
+        showNewNames();
+        if (!(await netInfo.isConnected())) return;
+        await refreshReplies(userId, () => cancelled);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [api, language, netInfo, refreshReplies, showNewNames, storage, userId]);
 }

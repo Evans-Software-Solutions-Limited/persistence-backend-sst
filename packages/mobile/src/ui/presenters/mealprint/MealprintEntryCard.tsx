@@ -85,6 +85,10 @@ import {
   IconSettings,
   IconSparkles,
 } from "@/ui/components/icons";
+import { t as translate } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
+import { useT } from "@/ui/hooks/useT";
 
 const GOLD = toneHex("gold");
 
@@ -194,13 +198,14 @@ export function MealprintEntryCard({
   onRetry,
   testID = "mealprint-entry-card",
 }: MealprintEntryCardProps) {
+  const t = useT();
   if (state === "stalled") {
     return (
       <Pressable
         onPress={onRetry}
         testID="mealprint-entry-stalled"
         accessibilityRole="button"
-        accessibilityLabel="Couldn't check your subscription. Tap to try again."
+        accessibilityLabel={t("fuel:mealprintEntry.stalledSpoken")}
       >
         <View
           flexDirection="row"
@@ -229,7 +234,7 @@ export function MealprintEntryCard({
               fontSize={15}
               color="$text"
             >
-              Mealprint
+              {t("fuel:mealprint.name")}
             </Text>
             <Text
               fontFamily="$body"
@@ -237,7 +242,7 @@ export function MealprintEntryCard({
               lineHeight={17}
               color="$text3"
             >
-              Couldn&apos;t check your subscription. Tap to try again.
+              {t("fuel:mealprintEntry.stalledSpoken")}
             </Text>
           </View>
         </View>
@@ -247,7 +252,7 @@ export function MealprintEntryCard({
 
   const isPending = state === "pending";
   const isLocked = state === "locked";
-  const title = "What should I eat?";
+  const title = t("fuel:mealprintHome.title");
 
   // ── ACTIVE-plan variant — today has a plan, show progress instead of a pitch.
   if (!isPending && !isLocked && planProgress !== null) {
@@ -296,24 +301,24 @@ export function MealprintEntryCard({
     remainingKcal > 0;
 
   const subtitle = isPending
-    ? "Checking your plan…"
+    ? t("fuel:mealprintEntry.checking")
     : isLocked
-      ? "Unlock ideas that fit the calories and protein you have left"
+      ? t("fuel:mealprintEntry.locked")
       : needsSetup
         ? isToday
-          ? "Set up how you eat, then get ideas that fit what's left today"
-          : "Set up how you eat, then get ideas that fit the day you're viewing"
+          ? t("fuel:mealprintEntry.setupToday")
+          : t("fuel:mealprintEntry.setupDay")
         : hasBudget
           ? budgetLine(remainingKcal, remainingProteinG)
           : isToday
-            ? "Ideas that fit the calories and protein you have left today"
-            : "Ideas that fit what's left on the day you're viewing";
+            ? t("fuel:mealprintEntry.ideasToday")
+            : t("fuel:mealprintEntry.ideasDay");
 
   const cta = isLocked
-    ? "See Premium+"
+    ? t("fuel:mealprintEntry.seePremium")
     : needsSetup
-      ? "Set up Mealprint"
-      : "Suggest a meal";
+      ? t("fuel:mealprintEntry.setUp")
+      : t("fuel:mealprintHome.suggestMeal");
 
   return (
     <Pressable
@@ -336,7 +341,7 @@ export function MealprintEntryCard({
       // VoiceOver at all. Same for `needsSetup`'s explanatory line.
       accessibilityLabel={
         isLocked
-          ? `${title}. ${subtitle}. Premium Plus feature, locked. ${cta}.`
+          ? t("fuel:mealprintEntry.lockedSpoken", { title, subtitle, cta })
           : isPending
             ? `${title}. ${subtitle}`
             : `${title}. ${subtitle}. ${cta}.`
@@ -386,10 +391,10 @@ export function MealprintEntryCard({
               letterSpacing={-0.2}
               color="$gold"
             >
-              Mealprint
+              {t("fuel:mealprint.name")}
             </Text>
             <Pill tone="gold" size="xs">
-              PREMIUM+
+              {t("fuel:mealprint.premiumPlusCaps")}
             </Pill>
           </View>
 
@@ -475,18 +480,26 @@ function MealprintActivePlanCard({
   onPress: () => void;
   testID: string;
 }) {
+  const t = useT();
   const { loggedCount, totalCount, nextMealLabel, nextMealKcal } = progress;
   const nextLine =
     nextMealLabel !== null && nextMealKcal !== null
-      ? `Next: ${nextMealLabel} · ${Math.round(nextMealKcal)} kcal`
-      : "Every planned meal is logged";
+      ? t("fuel:mealprintEntry.next", {
+          label: displayDefaultName(nextMealLabel),
+          kcal: Math.round(nextMealKcal),
+        })
+      : t("fuel:mealprintEntry.allLogged");
 
   return (
     <Pressable
       onPress={onPress}
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`Today's Mealprint plan. ${loggedCount} of ${totalCount} meals logged. ${nextLine}. View plan.`}
+      accessibilityLabel={t("fuel:mealprintEntry.activeSpoken", {
+        logged: loggedCount,
+        total: totalCount,
+        next: nextLine,
+      })}
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
     >
       <View
@@ -511,10 +524,10 @@ function MealprintActivePlanCard({
               letterSpacing={-0.2}
               color="$gold"
             >
-              Mealprint
+              {t("fuel:mealprint.name")}
             </Text>
             <Pill tone="success" size="xs">
-              ACTIVE
+              {t("fuel:mealprintEntry.active")}
             </Pill>
           </View>
         </View>
@@ -539,7 +552,7 @@ function MealprintActivePlanCard({
               letterSpacing={1.2}
               color="$text3"
             >
-              LOGGED
+              {t("fuel:mealprintEntry.logged")}
             </Text>
           </View>
           <View flex={1} gap={8}>
@@ -595,6 +608,7 @@ function MealprintOfferCard({
   onEditPreferences?: () => void;
   testID: string;
 }) {
+  const t = useT();
   const hasBudget =
     isToday &&
     remainingKcal !== null &&
@@ -603,8 +617,8 @@ function MealprintOfferCard({
   const subtitle = hasBudget
     ? budgetLine(remainingKcal!, remainingProteinG)
     : isToday
-      ? "Ideas that fit the calories and protein you have left today"
-      : "Ideas that fit what's left on the day you're viewing";
+      ? t("fuel:mealprintEntry.ideasToday")
+      : t("fuel:mealprintEntry.ideasDay");
 
   return (
     <View
@@ -637,10 +651,10 @@ function MealprintOfferCard({
               letterSpacing={-0.2}
               color="$gold"
             >
-              Mealprint
+              {t("fuel:mealprint.name")}
             </Text>
             <Pill tone="gold" size="xs">
-              PREMIUM+
+              {t("fuel:mealprint.premiumPlusCaps")}
             </Pill>
           </View>
           {/* Fuel-page-level Preferences entry (amendment 2026-08 § C) —
@@ -653,7 +667,7 @@ function MealprintOfferCard({
               onPress={onEditPreferences}
               testID="mealprint-entry-preferences"
               accessibilityRole="button"
-              accessibilityLabel="Edit food preferences"
+              accessibilityLabel={t("fuel:mealprintEntry.editPreferences")}
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
             >
               <View flexDirection="row" alignItems="center" gap={4}>
@@ -664,7 +678,7 @@ function MealprintOfferCard({
                   fontSize={11.5}
                   color="$text3"
                 >
-                  Preferences
+                  {t("fuel:mealprintEntry.preferences")}
                 </Text>
               </View>
             </Pressable>
@@ -678,7 +692,7 @@ function MealprintOfferCard({
           letterSpacing={-0.3}
           color="$text"
         >
-          What should I eat?
+          {t("fuel:mealprintHome.title")}
         </Text>
         <Text
           fontFamily="$body"
@@ -695,7 +709,7 @@ function MealprintOfferCard({
             onPress={onSuggest}
             testID="mealprint-entry-suggest-cta"
             accessibilityRole="button"
-            accessibilityLabel="Suggest a meal"
+            accessibilityLabel={t("fuel:mealprintHome.suggestMeal")}
             style={({ pressed }) => ({
               flex: 1,
               opacity: pressed ? 0.85 : 1,
@@ -720,7 +734,7 @@ function MealprintOfferCard({
                 fontSize={13.5}
                 color="$gold"
               >
-                Suggest a meal
+                {t("fuel:mealprintHome.suggestMeal")}
               </Text>
             </View>
           </Pressable>
@@ -728,7 +742,7 @@ function MealprintOfferCard({
             onPress={onPlanMyDay}
             testID="mealprint-entry-plan-cta"
             accessibilityRole="button"
-            accessibilityLabel="Plan my day"
+            accessibilityLabel={t("fuel:mealprintHome.planMyDay")}
             style={({ pressed }) => ({
               flex: 1,
               opacity: pressed ? 0.85 : 1,
@@ -751,7 +765,7 @@ function MealprintOfferCard({
                 fontSize={13.5}
                 color="$goldInk"
               >
-                Plan my day
+                {t("fuel:mealprintHome.planMyDay")}
               </Text>
             </View>
           </Pressable>
@@ -776,12 +790,13 @@ function budgetLine(
   // card sits directly beneath that hero, and an unpinned call would print
   // "1.160" here against the hero's "1,160" for the same number on a de-DE
   // device.
-  const kcal = Math.round(remainingKcal).toLocaleString("en-US");
-  const protein =
-    remainingProteinG !== null &&
+  const kcal = Math.round(remainingKcal).toLocaleString(displayLocale("en-US"));
+  return remainingProteinG !== null &&
     remainingProteinG !== undefined &&
     remainingProteinG > 0
-      ? ` and ${Math.round(remainingProteinG)}g protein`
-      : "";
-  return `You have ${kcal} kcal${protein} left today. Let Mealprint fill the gap.`;
+    ? translate("fuel:mealprintEntry.budgetProtein", {
+        kcal,
+        protein: Math.round(remainingProteinG),
+      })
+    : translate("fuel:mealprintEntry.budget", { kcal });
 }

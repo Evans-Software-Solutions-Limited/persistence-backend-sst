@@ -4,6 +4,7 @@ import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { IconCheck } from "@/ui/components/icons";
 import { ChoiceChips, SegRow } from "@/ui/presenters/coachForms/kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-195 (canvas C4c): the schedule sheet draws Time, Length, Workout,
@@ -23,6 +24,7 @@ function PickerFrame(p: {
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const t = useT();
   return (
     <Modal
       visible={p.visible}
@@ -33,7 +35,7 @@ function PickerFrame(p: {
     >
       <Pressable
         onPress={p.onClose}
-        accessibilityLabel={`Close ${p.label}`}
+        accessibilityLabel={t("coach:schedule.close", { name: p.label })}
         style={{
           flex: 1,
           backgroundColor: "rgba(0,0,0,0.7)",
@@ -149,15 +151,15 @@ export function PickerModal<T extends string>(p: {
   );
 }
 
-const DAY_LETTERS: { iso: number; letter: string; name: string }[] = [
-  { iso: 1, letter: "M", name: "Monday" },
-  { iso: 2, letter: "T", name: "Tuesday" },
-  { iso: 3, letter: "W", name: "Wednesday" },
-  { iso: 4, letter: "T", name: "Thursday" },
-  { iso: 5, letter: "F", name: "Friday" },
-  { iso: 6, letter: "S", name: "Saturday" },
-  { iso: 7, letter: "S", name: "Sunday" },
-];
+const DAYS = [
+  { iso: 1, id: "mon" },
+  { iso: 2, id: "tue" },
+  { iso: 3, id: "wed" },
+  { iso: 4, id: "thu" },
+  { iso: 5, id: "fri" },
+  { iso: 6, id: "sat" },
+  { iso: 7, id: "sun" },
+] as const;
 
 /**
  * Repeats: not at all, or weekly on one or more weekdays for a number of
@@ -176,12 +178,13 @@ export function RepeatPicker(p: {
   onClose(): void;
   testID: string;
 }) {
+  const t = useT();
   const weekly = p.weeks > 1;
   const firstWeekly = p.weekOptions.find((n) => n > 1) ?? 2;
   return (
     <PickerFrame
       visible={p.visible}
-      label="Repeats"
+      label={t("coach:calendar.repeats")}
       onClose={p.onClose}
       testID={p.testID}
       footer={
@@ -192,16 +195,16 @@ export function RepeatPicker(p: {
           onPress={p.onClose}
           testID={`${p.testID}-done`}
         >
-          Done
+          {t("done")}
         </Btn>
       }
     >
       <View paddingHorizontal={20} gap={14} paddingTop={6}>
         <SegRow
-          label="Repeats"
+          label={t("coach:calendar.repeats")}
           options={[
-            { value: "none", label: "Doesn't repeat" },
-            { value: "weekly", label: "Weekly" },
+            { value: "none", label: t("coach:schedule.noRepeat") },
+            { value: "weekly", label: t("coach:schedule.weekly") },
           ]}
           value={weekly ? "weekly" : "none"}
           onChange={(v) =>
@@ -218,10 +221,11 @@ export function RepeatPicker(p: {
             <View
               flexDirection="row"
               justifyContent="space-between"
-              accessibilityLabel="On"
+              accessibilityLabel={t("coach:schedule.on")}
               testID={`${p.testID}-days`}
             >
-              {DAY_LETTERS.map((d) => {
+              {DAYS.map((d) => {
+                const name = t(`coach:days.long.${d.id}`);
                 const own = d.iso === p.startDay;
                 const on = own || p.chosen.includes(d.iso);
                 return (
@@ -242,7 +246,7 @@ export function RepeatPicker(p: {
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on, disabled: own }}
                     accessibilityLabel={
-                      own ? `${d.name}, the date's day` : d.name
+                      own ? t("coach:schedule.ownDay", { day: name }) : name
                     }
                     testID={`${p.testID}-day-${d.iso}`}
                   >
@@ -264,7 +268,7 @@ export function RepeatPicker(p: {
                         fontSize={13}
                         color={on ? "$text" : "$text3"}
                       >
-                        {d.letter}
+                        {t(`coach:days.letter.${d.id}`)}
                       </Text>
                     </View>
                   </Pressable>
@@ -278,13 +282,16 @@ export function RepeatPicker(p: {
                 fontSize={12}
                 color="$text2"
               >
-                For
+                {t("coach:schedule.for")}
               </Text>
               <ChoiceChips
-                label="For"
+                label={t("coach:schedule.for")}
                 options={p.weekOptions
                   .filter((n) => n > 1)
-                  .map((n) => ({ value: String(n), label: `${n} weeks` }))}
+                  .map((n) => ({
+                    value: String(n),
+                    label: t("coach:schedule.weeks", { count: n }),
+                  }))}
                 value={String(p.weeks)}
                 onChange={(n) =>
                   p.onChange({ repeatWeeks: Number(n), repeatDays: p.chosen })

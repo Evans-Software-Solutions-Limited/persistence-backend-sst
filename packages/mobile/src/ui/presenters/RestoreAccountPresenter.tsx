@@ -3,6 +3,9 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
 
 /**
  * Restore-account gate — pure presenter (Cluster 2b account-deletion
@@ -23,12 +26,12 @@ export type RestoreAccountPresenterProps = {
 };
 
 function formatPurgeAfter(purgeAfter: string | null): string {
-  if (!purgeAfter) return "in 30 days";
+  if (!purgeAfter) return t("account:delete.in30Days");
   const date = new Date(purgeAfter);
-  if (Number.isNaN(date.getTime())) return "in 30 days";
+  if (Number.isNaN(date.getTime())) return t("account:delete.in30Days");
   // Pinned to UTC — see the matching helper in PrivacySettingsContainer.tsx
   // for the rationale (stable calendar date regardless of device timezone).
-  return date.toLocaleDateString("en-GB", {
+  return date.toLocaleDateString(displayLocale("en-GB"), {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -42,6 +45,7 @@ export function RestoreAccountPresenter({
   onRestore,
   onSignOut,
 }: RestoreAccountPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
 
   return (
@@ -50,11 +54,9 @@ export function RestoreAccountPresenter({
       testID="restore-account-screen"
     >
       <View style={styles.card}>
-        <Text style={styles.title}>Account scheduled for deletion</Text>
+        <Text style={styles.title}>{t("account:delete.scheduledTitle")}</Text>
         <Text style={styles.body} testID="restore-account-purge-date">
-          Your account is scheduled for deletion on{" "}
-          {formatPurgeAfter(purgeAfter)}. Restore it to keep your workouts,
-          nutrition logs, and progress.
+          {t("account:restore.body", { date: formatPurgeAfter(purgeAfter) })}
         </Text>
 
         <TouchableOpacity
@@ -68,15 +70,17 @@ export function RestoreAccountPresenter({
           activeOpacity={0.7}
           testID="restore-account-restore"
           accessibilityRole="button"
-          accessibilityLabel="Restore my account"
+          accessibilityLabel={t("account:restore.action")}
         >
           {isRestoring ? (
             <LoadingSpinner
               color={color.$bg}
-              accessibilityLabel="Restoring account"
+              accessibilityLabel={t("account:restore.working")}
             />
           ) : (
-            <Text style={styles.restoreButtonText}>Restore my account</Text>
+            <Text style={styles.restoreButtonText}>
+              {t("account:restore.action")}
+            </Text>
           )}
         </TouchableOpacity>
 
@@ -91,9 +95,11 @@ export function RestoreAccountPresenter({
           activeOpacity={0.7}
           testID="restore-account-sign-out"
           accessibilityRole="button"
-          accessibilityLabel="Sign out"
+          accessibilityLabel={t("account:signOut.action")}
         >
-          <Text style={styles.signOutButtonText}>Sign out</Text>
+          <Text style={styles.signOutButtonText}>
+            {t("account:signOut.action")}
+          </Text>
         </TouchableOpacity>
       </View>
     </View>

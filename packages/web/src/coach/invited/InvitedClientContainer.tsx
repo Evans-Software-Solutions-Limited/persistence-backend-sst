@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import type { ClientProfile, ClientProfileDetail } from "../api/types";
 import {
@@ -12,7 +13,7 @@ import {
   useResourceLibrary,
 } from "../hooks/coachQueries";
 import { useInviteActions } from "../invite/useInviteActions";
-import { CONFLICT_NOTICE, stillEditable } from "../lib/draft";
+import { conflictNotice, stillEditable } from "../lib/draft";
 import { clockTime, firstName, initials } from "../lib/people";
 import {
   WEB_SECTIONS,
@@ -30,6 +31,7 @@ import { useSaveFailureNotice } from "../setup/saveFailure";
 
 /** The invited client's page (C11d). */
 export function InvitedClientContainer() {
+  const t = useT();
   const { profileId = "" } = useParams();
   const navigate = useNavigate();
   const api = useCoachApi();
@@ -77,13 +79,13 @@ export function InvitedClientContainer() {
 
   useEffect(() => {
     if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
   }, [copied]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 2000);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const detail = detailQ.data;
@@ -93,10 +95,10 @@ export function InvitedClientContainer() {
       <LoadError
         message={
           isCoachApiError(detailQ.error) && detailQ.error.status === 404
-            ? "This client isn't in your list."
+            ? t("webCoach:invited.notInList")
             : online
-              ? "We couldn't load this client."
-              : "You're offline. This client loads when you're back online."
+              ? t("webCoach:say.clientLoadFailed")
+              : t("webCoach:invited.offlineLoad")
         }
         onRetry={() => detailQ.refetch()}
       />
@@ -151,20 +153,20 @@ export function InvitedClientContainer() {
       }
       queryClient.setQueryData(key, { ...fresh, ...updated });
       setNotesDraft(null);
-      setToast("Saved");
+      setToast(t("webCoach:invited.saved"));
     } catch (e) {
       if (isCoachApiError(e) && e.code === "revision_conflict") {
         const latest = e.body?.current as ClientProfile | undefined;
         if (latest) queryClient.setQueryData(key, latest);
         setNotesDraft(null);
-        setNotice(CONFLICT_NOTICE);
+        setNotice(conflictNotice());
       } else {
         setError(
           isCoachApiError(e) && e.offline
-            ? "You're offline. Your note saves when you're back online."
+            ? t("webCoach:invited.offlineNote")
             : isCoachApiError(e)
               ? e.message
-              : "We couldn't save the note.",
+              : t("webCoach:invited.noteFailed"),
         );
       }
     } finally {
@@ -221,9 +223,7 @@ export function InvitedClientContainer() {
             await navigator.clipboard.writeText(detail.invite.link);
             setCopied(true);
           } catch {
-            setError(
-              "Your browser didn't allow copying. Open the invite to see the code.",
-            );
+            setError(t("webCoach:invited.copyRefused"));
           }
         }}
         onResend={() => void actions.issue(detail.id)}

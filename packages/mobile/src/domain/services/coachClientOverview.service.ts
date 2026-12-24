@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { CalorieAdherence, CalorieDay } from "@/domain/models/adherence";
 import type { CoachClientTrainingWeek } from "@/domain/models/coachClientSections";
 import type { FormResponse } from "@/domain/models/coachForms";
@@ -9,6 +10,7 @@ import {
   weekdayOf,
 } from "@/domain/services/coachClientSections.service";
 import { kgToLb, type WeightUnit } from "@/shared/utils/units";
+import { displayLocale } from "@/shared/utils/locale";
 
 /**
  * PER-190: the coach's iPhone client Overview as the canvas draws it (C3b,
@@ -32,7 +34,9 @@ export type PlanLineView = {
 };
 
 function weekText(week: number, of: number | null): string {
-  return of == null ? `Week ${week}` : `Week ${week} of ${of}`;
+  return of == null
+    ? t("coach:overview.week", { week })
+    : t("coach:overview.weekOf", { week, total: of });
 }
 
 /**
@@ -63,12 +67,12 @@ export function planLine(
       count: list.length,
     };
   }
-  return { name: null, sub: "No programme yet", count: 0 };
+  return { name: null, sub: t("coach:overview.noProgramme"), count: 0 };
 }
 
 /** "2 plans" / "1 plan". */
 export function plansLabel(count: number): string {
-  return count === 1 ? "1 plan" : `${count} plans`;
+  return t("coach:overview.plans", { count });
 }
 
 // ── Nutrition row (C3c) ─────────────────────────────────────────────────────
@@ -88,15 +92,28 @@ export type NutritionBar = {
 };
 
 const RESULT_WORDS: Record<CalorieDay["result"], string> = {
-  on: "on target",
-  over: "over",
-  under: "under",
-  notLogged: "not logged",
-  noTarget: "no target",
-  beforeCoaching: "before coaching",
+  get on() {
+    return t("coach:overview.result.on");
+  },
+  get over() {
+    return t("coach:overview.result.over");
+  },
+  get under() {
+    return t("coach:overview.result.under");
+  },
+  get notLogged() {
+    return t("coach:overview.result.notLogged");
+  },
+  get noTarget() {
+    return t("coach:overview.result.noTarget");
+  },
+  get beforeCoaching() {
+    return t("coach:overview.result.beforeCoaching");
+  },
 };
 
-const kcal = (n: number) => Math.round(n).toLocaleString("en-GB");
+const kcal = (n: number) =>
+  Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 /**
  * The seven days as bars against each day's own target (C3c). The chart's
@@ -111,10 +128,13 @@ export function nutritionBars(perDay: readonly CalorieDay[]): NutritionBar[] {
     const day = weekdayOf(d.date);
     const amount =
       d.kcal == null
-        ? "nothing logged"
+        ? t("coach:overview.nothingLogged")
         : d.targetKcal == null
-          ? `${kcal(d.kcal)} kcal`
-          : `${kcal(d.kcal)} of ${kcal(d.targetKcal)} kcal`;
+          ? t("coach:overview.kcal", { kcal: kcal(d.kcal) })
+          : t("coach:overview.kcalOf", {
+              kcal: kcal(d.kcal),
+              target: kcal(d.targetKcal),
+            });
     return {
       date: d.date,
       letter: day.charAt(0),
@@ -135,8 +155,11 @@ export function nutritionBars(perDay: readonly CalorieDay[]): NutritionBar[] {
 export function nutritionHeading(
   c: Pick<CalorieAdherence, "daysOnTarget" | "daysCounted">,
 ): string {
-  if (c.daysCounted === 0) return "Nutrition";
-  return `Nutrition · ${c.daysOnTarget} of ${c.daysCounted} days on target`;
+  if (c.daysCounted === 0) return t("coach:overview.nutrition");
+  return t("coach:overview.nutritionDays", {
+    done: c.daysOnTarget,
+    count: c.daysCounted,
+  });
 }
 
 // ── Weight row (C3c) ────────────────────────────────────────────────────────
@@ -149,7 +172,7 @@ function dayMs(date: string): number {
 
 /** Up to one decimal, no trailing ".0". */
 function num(n: number): string {
-  return (Math.round(n * 10) / 10).toLocaleString("en-GB", {
+  return (Math.round(n * 10) / 10).toLocaleString(displayLocale("en-GB"), {
     maximumFractionDigits: 1,
   });
 }
@@ -201,7 +224,7 @@ export function weightView(
     .slice()
     .sort((a, b) => dayMs(a.date) - dayMs(b.date));
   const last = points[points.length - 1];
-  if (!last) return { heading: "Weight", spark: null };
+  if (!last) return { heading: t("coach:body.weight"), spark: null };
 
   const weekAgo = dayMs(last.date) - 7 * 86_400_000;
   const inWeek = points.filter((p) => dayMs(p.date) >= weekAgo);
@@ -209,9 +232,14 @@ export function weightView(
     inWeek.length > 1
       ? shown(last.weightKg) - shown(inWeek[0]!.weightKg)
       : null;
+  const weight = `${num(shown(last.weightKg))} ${unit}`;
   const heading =
-    `Weight · ${num(shown(last.weightKg))} ${unit}` +
-    (change != null ? `, ${signed(Math.round(change * 10) / 10)}` : "");
+    change != null
+      ? t("coach:overview.weightChange", {
+          weight,
+          change: signed(Math.round(change * 10) / 10),
+        })
+      : t("coach:overview.weightNow", { weight });
   if (points.length < 2) return { heading, spark: null };
 
   const t0 = dayMs(points[0]!.date);
@@ -228,6 +256,12 @@ export function weightView(
     4 + ((dayMs(date) - t0) / span) * (SPARK.width - 8);
   const xy = points.map((p) => ({ x: x(p.date), y: y(p.weightKg) }));
   const first = points[0]!;
+  const line = {
+    from: `${num(shown(first.weightKg))} ${unit}`,
+    fromDay: dayMonth(first.date),
+    to: `${num(shown(last.weightKg))} ${unit}`,
+    toDay: dayMonth(last.date),
+  };
   return {
     heading,
     spark: {
@@ -236,13 +270,19 @@ export function weightView(
         .join(" "),
       last: xy[xy.length - 1]!,
       targetY: targetKg != null ? y(targetKg) : null,
-      targetLabel: targetKg != null ? `Target ${num(shown(targetKg))}` : null,
+      targetLabel:
+        targetKg != null
+          ? t("coach:body.target", { weight: num(shown(targetKg)) })
+          : null,
       from: dayMonth(first.date),
       to: dayMonth(last.date),
       label:
-        `Weight from ${num(shown(first.weightKg))} ${unit} on ${dayMonth(first.date)} ` +
-        `to ${num(shown(last.weightKg))} ${unit} on ${dayMonth(last.date)}` +
-        (targetKg != null ? `, target ${num(shown(targetKg))} ${unit}` : ""),
+        targetKg != null
+          ? t("coach:body.lineTarget", {
+              ...line,
+              target: `${num(shown(targetKg))} ${unit}`,
+            })
+          : t("coach:body.line", line),
     },
   };
 }
@@ -275,7 +315,10 @@ export function soFarItems(
       key: `form-${r.id}`,
       kind: "form",
       title: r.title,
-      sub: [`Done ${formDay(r.submittedAt)}`, summary]
+      sub: [
+        t("coach:overview.doneDay", { day: formDay(r.submittedAt) }),
+        summary,
+      ]
         .filter(Boolean)
         .join(" · "),
       at: r.submittedAt,

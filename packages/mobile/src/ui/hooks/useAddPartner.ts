@@ -13,16 +13,26 @@ import {
 import { usePartnerRequests } from "@/state/partner-requests";
 import { useAdapters } from "./useAdapters";
 import { useAppForeground } from "./useAppForeground";
+import { useCloseAfterSave } from "./useCloseAfterSave";
+import { t } from "@persistence/i18n";
 
 /** How often an invitation sent from here is checked for its answer. */
 export const INVITED_POLL_MS = 4_000;
 
 /** The shipped lines from Training partners, so both places say the same. */
 export const ADD_PARTNER_ERRORS = {
-  code: "Could not confirm that change. Connect and retry the same action to check safely.",
-  notCode: "That is not a partner code.",
-  gone: "This code is unavailable or expired. Ask your partner for a new code.",
-  camera: "Camera is unavailable.",
+  get code() {
+    return t("together:partners.error.unconfirmed");
+  },
+  get notCode() {
+    return t("together:partners.error.notCode");
+  },
+  get gone() {
+    return t("together:partners.error.gone");
+  },
+  get camera() {
+    return t("together:partners.error.camera");
+  },
 } as const;
 
 /** One retry key per account and action, kept until the action lands. */
@@ -129,10 +139,12 @@ export function useAddPartner(p: {
     else setNotice(ADD_PARTNER_ERRORS.camera);
   }, [requestPermission]);
 
+  const startSave = useCloseAfterSave(visible, close);
   const scanned = useCallback(
     async (data: string) => {
       if (!social || lock.current) return;
       lock.current = true;
+      const save = startSave();
       setScanning(false);
       setBusy(true);
       const fail = (message: string) => {
@@ -168,7 +180,7 @@ export function useAddPartner(p: {
           }
         }
         if (!mounted.current) return;
-        setVisible(false);
+        save.close();
         if (status === "accepted") {
           await latest.current.refresh();
           if (mounted.current) latest.current.onAccepted(person);
@@ -186,7 +198,7 @@ export function useAddPartner(p: {
         if (mounted.current) setBusy(false);
       }
     },
-    [social],
+    [social, startSave],
   );
 
   // An invitation sent from here turns into a partner as soon as they accept.

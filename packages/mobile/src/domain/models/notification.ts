@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+
 /**
  * Notification domain model — the mobile-side shape for the
  * notifications surface (list, bell badge, deep-link dispatch).
@@ -102,22 +104,54 @@ export function isKnownNotificationType(
  * form of the raw type string (see `notificationTypeLabel`).
  */
 export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
-  workout_assigned: "Workout assigned",
-  friend_request: "Friend requests",
-  pt_request: "Trainer requests",
-  pt_accepted: "Trainer request accepted",
-  physio_request: "Physio requests",
-  physio_accepted: "Physio request accepted",
-  workout_reminder: "Workout reminders",
-  goal_milestone: "Goal milestones",
-  trainer_feedback: "Trainer feedback",
-  goal_assigned_by_trainer: "Goals assigned by coach",
-  workout_logged_on_behalf: "Workouts logged by coach",
-  measurement_logged_on_behalf: "Measurements logged by coach",
-  nutrition_target_set_by_trainer: "Nutrition targets set by coach",
-  coach_brief: "Briefs from your coach",
-  trainer_client_limit_reached: "Client limit reached",
-  coach_request_accepted: "Coach accepted your request",
+  get workout_assigned() {
+    return t("account:notices.type.workoutAssigned");
+  },
+  get friend_request() {
+    return t("account:notices.type.friendRequest");
+  },
+  get pt_request() {
+    return t("account:notices.type.ptRequest");
+  },
+  get pt_accepted() {
+    return t("account:notices.type.ptAccepted");
+  },
+  get physio_request() {
+    return t("account:notices.type.physioRequest");
+  },
+  get physio_accepted() {
+    return t("account:notices.type.physioAccepted");
+  },
+  get workout_reminder() {
+    return t("account:notices.type.workoutReminder");
+  },
+  get goal_milestone() {
+    return t("account:notices.type.goalMilestone");
+  },
+  get trainer_feedback() {
+    return t("account:notices.type.trainerFeedback");
+  },
+  get goal_assigned_by_trainer() {
+    return t("account:notices.type.goalAssigned");
+  },
+  get workout_logged_on_behalf() {
+    return t("account:notices.type.workoutLogged");
+  },
+  get measurement_logged_on_behalf() {
+    return t("account:notices.type.measurementLogged");
+  },
+  get nutrition_target_set_by_trainer() {
+    return t("account:notices.type.nutritionTarget");
+  },
+  get coach_brief() {
+    return t("account:notices.type.coachBrief");
+  },
+  get trainer_client_limit_reached() {
+    return t("account:notices.type.clientLimit");
+  },
+  get coach_request_accepted() {
+    return t("account:notices.type.coachAccepted");
+  },
 };
 
 /**
@@ -130,7 +164,7 @@ export function notificationTypeLabel(type: WireNotificationType): string {
     return NOTIFICATION_TYPE_LABELS[type];
   }
   const spaced = type.replace(/_/g, " ").trim();
-  if (spaced.length === 0) return "Notification";
+  if (spaced.length === 0) return t("account:notices.type.other");
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 

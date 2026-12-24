@@ -1,3 +1,4 @@
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
 import { createHash } from "node:crypto";
 import type { LocalDate } from "../../adherence/computeAdherence";
 import type { WeeklySummaryEvidence } from "./weeklySummary";
@@ -135,10 +136,18 @@ function stable(value: unknown): unknown {
 /** Bump when the evidence shape changes, so old rows read as stale. */
 const KEY_VERSION = "v1";
 
-/** The evidence fingerprint stored with each generation. */
-export function evidenceKey(evidence: WeeklySummaryEvidence): string {
+/**
+ * The evidence fingerprint stored with each generation. It names the language
+ * when that isn't English (PER-246), so a coach who switches gets the next
+ * summary in the new one instead of keeping the old text.
+ */
+export function evidenceKey(
+  evidence: WeeklySummaryEvidence,
+  language: Language = DEFAULT_LANGUAGE,
+): string {
   const hash = createHash("sha256")
     .update(JSON.stringify(stable(evidence)))
     .digest("hex");
-  return `${KEY_VERSION}:${hash}`;
+  const key = `${KEY_VERSION}:${hash}`;
+  return language === DEFAULT_LANGUAGE ? key : `${key}:${language}`;
 }

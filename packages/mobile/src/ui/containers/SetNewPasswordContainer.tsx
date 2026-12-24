@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { usePasswordRecovery } from "@/state/password-recovery";
 import { SetNewPasswordPresenter } from "@/ui/presenters/SetNewPasswordPresenter";
+import { t } from "@persistence/i18n";
 
 /**
  * <SetNewPasswordContainer> — completes a password recovery. Reached only via
@@ -28,15 +29,15 @@ export function SetNewPasswordContainer() {
     setError(null);
 
     if (!password.trim() || !confirmPassword.trim()) {
-      setError("Please fill in both fields");
+      setError(t("account:auth.needBoth"));
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError(t("account:auth.passwordsDiffer"));
       return;
     }
     if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+      setError(t("account:auth.tooShort"));
       return;
     }
 
@@ -50,7 +51,7 @@ export function SetNewPasswordContainer() {
       router.replace("/(app)/(tabs)");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to set new password",
+        err instanceof Error ? err.message : t("account:auth.setNewFailed"),
       );
     } finally {
       setIsLoading(false);

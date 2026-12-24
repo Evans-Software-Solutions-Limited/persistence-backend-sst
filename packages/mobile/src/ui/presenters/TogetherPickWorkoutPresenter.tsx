@@ -6,6 +6,7 @@ import { Card } from "@/ui/components/foundation";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherEyebrow } from "./TogetherEyebrow";
+import { useT } from "@/ui/hooks/useT";
 
 export interface TogetherWorkoutOption {
   id: string;
@@ -47,6 +48,7 @@ export function TogetherPickWorkoutPresenter(p: {
   onCreate(): void;
   onBack(): void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const list = (items: readonly TogetherWorkoutOption[]) => (
     <Card surface={0} padX={16} padY={4}>
@@ -54,7 +56,7 @@ export function TogetherPickWorkoutPresenter(p: {
         <Pressable
           key={w.id}
           accessibilityRole="radio"
-          accessibilityLabel={`Choose ${w.name}`}
+          accessibilityLabel={t("together:pick.choose", { name: w.name })}
           accessibilityState={{ checked: p.selectedId === w.id }}
           onPress={() => p.onSelect(w.id)}
         >
@@ -95,7 +97,7 @@ export function TogetherPickWorkoutPresenter(p: {
   return (
     <ScreenShell
       template="pushed"
-      title="Pick a workout"
+      title={t("together:pick.title")}
       onBack={p.onBack}
       testID="together-pick-workout"
     >
@@ -110,18 +112,18 @@ export function TogetherPickWorkoutPresenter(p: {
       >
         <View gap={6}>
           <Text fontFamily="$body" fontSize={13} lineHeight={19} color="$text2">
-            Everyone trains this plan. Each person logs their own numbers.
+            {t("together:pick.about")}
           </Text>
         </View>
         {p.today.length > 0 && (
           <>
-            <TogetherEyebrow>Today in your programme</TogetherEyebrow>
+            <TogetherEyebrow>{t("together:pick.today")}</TogetherEyebrow>
             {list(p.today)}
           </>
         )}
         {p.others.length > 0 && (
           <>
-            <TogetherEyebrow>Your workouts</TogetherEyebrow>
+            <TogetherEyebrow>{t("together:pick.yours")}</TogetherEyebrow>
             {list(p.others)}
           </>
         )}
@@ -131,15 +133,17 @@ export function TogetherPickWorkoutPresenter(p: {
               <View alignItems="center" paddingVertical={12}>
                 <LoadingSpinner
                   size="lg"
-                  accessibilityLabel="Loading your workouts"
+                  accessibilityLabel={t("together:pick.loading")}
                 />
               </View>
             ) : (
               <View gap={10}>
                 <Text fontFamily="$body" fontSize={13} color="$text2">
-                  No workouts available. Create a workout first.
+                  {t("together:pick.none")}
                 </Text>
-                <TogetherBtn onPress={p.onCreate}>Create a workout</TogetherBtn>
+                <TogetherBtn onPress={p.onCreate}>
+                  {t("together:pick.create")}
+                </TogetherBtn>
               </View>
             )}
           </Card>

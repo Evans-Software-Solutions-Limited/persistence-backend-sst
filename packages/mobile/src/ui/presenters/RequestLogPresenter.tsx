@@ -1,6 +1,8 @@
+import { t as translate } from "@persistence/i18n";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { RequestLogEntry } from "@/adapters/api/requestLog";
+import { useT } from "@/ui/hooks/useT";
 import { colorPalette } from "@/ui/theme";
 
 export interface RequestLogPresenterProps {
@@ -21,7 +23,9 @@ function duration(entry: RequestLogEntry): string {
 
 function outcome(entry: RequestLogEntry): string {
   if (entry.error) return entry.error;
-  return entry.status === null ? "pending" : String(entry.status);
+  return entry.status === null
+    ? translate("train:sessionRequestLog.pending")
+    : String(entry.status);
 }
 
 export function RequestLogPresenter({
@@ -30,13 +34,14 @@ export function RequestLogPresenter({
   onShare,
   onClear,
 }: RequestLogPresenterProps) {
+  const t = useT();
   const origin = entries[0]?.startedAt ?? 0;
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>API request log</Text>
+        <Text style={styles.title}>{t("train:sessionRequestLog.title")}</Text>
         <Text style={styles.meta}>
-          {`${entries.length} request${entries.length === 1 ? "" : "s"} since launch · offsets from the first`}
+          {t("train:sessionRequestLog.meta", { count: entries.length })}
         </Text>
         <View style={styles.actions}>
           <Pressable
@@ -45,7 +50,9 @@ export function RequestLogPresenter({
             style={styles.button}
             testID="request-log-refresh"
           >
-            <Text style={styles.buttonText}>Refresh</Text>
+            <Text style={styles.buttonText}>
+              {t("train:sessionRequestLog.refresh")}
+            </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -54,7 +61,9 @@ export function RequestLogPresenter({
             style={[styles.button, entries.length === 0 && styles.disabled]}
             testID="request-log-share"
           >
-            <Text style={styles.buttonText}>Share JSON</Text>
+            <Text style={styles.buttonText}>
+              {t("train:sessionRequestLog.share")}
+            </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -62,11 +71,13 @@ export function RequestLogPresenter({
             style={styles.button}
             testID="request-log-clear"
           >
-            <Text style={styles.buttonText}>Clear</Text>
+            <Text style={styles.buttonText}>
+              {t("train:sessionRequestLog.clear")}
+            </Text>
           </Pressable>
         </View>
         {entries.length === 0 ? (
-          <Text style={styles.empty}>No requests recorded yet.</Text>
+          <Text style={styles.empty}>{t("train:sessionRequestLog.empty")}</Text>
         ) : (
           entries.map((entry) => (
             <View key={entry.id} style={styles.row} testID="request-log-row">

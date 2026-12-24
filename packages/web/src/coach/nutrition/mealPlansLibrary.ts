@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { CoachSavedMeal, PlanMeal } from "../api/types";
 import { kcalText } from "../lib/mealPlans";
 
@@ -15,8 +16,8 @@ export function matchesQuery(name: string, query: string): boolean {
 
 /** C1 pill: "With 3 clients", "With 1 client", or "Not sent yet". */
 export function clientsLabel(n: number): string {
-  if (n <= 0) return "Not sent yet";
-  return `With ${n} ${n === 1 ? "client" : "clients"}`;
+  if (n <= 0) return t("webCoachTools:foodLibrary.notSent");
+  return t("webCoachTools:foodLibrary.withClients", { count: n });
 }
 
 /** How many active clients have the plan now; 0 when the API didn't say. */
@@ -42,6 +43,10 @@ export function mealKcal(meal: Pick<PlanMeal, "totals">): string {
  * foods (PER-197 `itemCount`), else plain "Saved meal" (an older API).
  */
 export function savedMealLine(m: Pick<CoachSavedMeal, "itemCount">): string {
-  if (m.itemCount === undefined) return "Saved meal";
-  return `Saved meal · ${m.itemCount} ${m.itemCount === 1 ? "food" : "foods"}`;
+  const saved = t("webCoachTools:foodLibrary.savedMeal");
+  if (m.itemCount === undefined) return saved;
+  const foods = t("webCoachTools:foodLibrary.foodCount", {
+    count: m.itemCount,
+  });
+  return `${saved} · ${foods}`;
 }

@@ -2,6 +2,7 @@ import type {
   MySubscription,
   SubscriptionTierName,
 } from "@/domain/models/subscription";
+import { t } from "@persistence/i18n";
 
 /**
  * Subscription domain services. Pure functions — no framework
@@ -256,7 +257,7 @@ export function getSubscriptionDisplayInfo(
 } {
   if (!subscription) {
     return {
-      currentTierDisplayName: "Free",
+      currentTierDisplayName: t("account:onboarding.freePlan"),
       hasScheduledChange: false,
       nextTierDisplayName: null,
       effectiveAt: null,
@@ -264,18 +265,23 @@ export function getSubscriptionDisplayInfo(
     };
   }
 
+  // The paid plans are brand names. "Free" is a word, so it is translated.
   const currentTierDisplayName =
-    tierDisplayNames[subscription.tierName] ??
-    subscription.tierDisplayName ??
-    subscription.tierName;
+    subscription.tierName === "free"
+      ? t("account:onboarding.freePlan")
+      : (tierDisplayNames[subscription.tierName] ??
+        subscription.tierDisplayName ??
+        subscription.tierName);
 
   if (subscription.scheduledChange) {
     return {
       currentTierDisplayName,
       hasScheduledChange: true,
       nextTierDisplayName:
-        tierDisplayNames[subscription.scheduledChange.nextTierName] ??
-        subscription.scheduledChange.nextDisplayName,
+        subscription.scheduledChange.nextTierName === "free"
+          ? t("account:onboarding.freePlan")
+          : (tierDisplayNames[subscription.scheduledChange.nextTierName] ??
+            subscription.scheduledChange.nextDisplayName),
       effectiveAt: subscription.scheduledChange.effectiveAt,
       currentTierActiveUntil: subscription.expiresAt,
     };

@@ -3,6 +3,7 @@
  * meal in plan mode. Presenters are probes; hooks are mocked at their
  * module boundary so each test drives the real container logic.
  */
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, render } from "@testing-library/react-native";
 import type {
   FuelToday,
@@ -42,6 +43,7 @@ import {
 import { PlanEditContainer } from "../PlanEditContainer";
 import { PlanAddFoodContainer } from "../PlanAddFoodContainer";
 import { NOT_ON_PHONE, SAVE_FAILED } from "../PlanBuilderContainer";
+import { settleDelay } from "../../../../../__tests__/settle";
 
 // -- Probes -------------------------------------------------------------------
 
@@ -435,6 +437,24 @@ describe("NewPlanContainer (N28 → N29 → N33)", () => {
     expect(mockPush).toHaveBeenCalledWith("/(app)/fuel/plans-shopping");
   });
 
+  it("left while adding to the shopping list: it doesn't open over the next page", async () => {
+    const view = render(<NewPlanContainer />);
+    act(() => probe.newPlan!.onName("Rest day"));
+    await act(async () => probe.newPlan!.onContinue());
+    act(() =>
+      usePlanDraft
+        .getState()
+        .addItems(draft().meals[0].id, [planItemFromFood("x", FOOD, 1)]),
+    );
+    await act(async () => probe.builder!.onSave());
+    mockPush.mockClear();
+    act(() => void probe.saved!.onShoppingList());
+    view.unmount();
+    await settleDelay(20);
+    expect(mockSetPlanIncluded).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
   it("View in Plan goes back and drops the draft", async () => {
     render(<NewPlanContainer />);
     act(() => probe.newPlan!.onName("Rest day"));
@@ -692,6 +712,28 @@ describe("PlanEditContainer + builder (N34, N31)", () => {
     act(() => probe.amount!.onClose());
   });
 
+  it.each([
+    ["en", "de", "1.25", "1,25"],
+    ["de", "en", "1,25", "1.25"],
+  ] as const)(
+    "keeps an open amount when %s changes to %s (PER-246)",
+    async (from, to, before, after) => {
+      setCurrentLanguage(from);
+      try {
+        open();
+        act(() => probe.builder!.onItem("pm-b", "it-1"));
+        act(() => probe.amount!.onAmount(before));
+        act(() => setCurrentLanguage(to));
+        expect(probe.amount!.amount).toBe(after);
+        act(() => probe.amount!.onMeal("pm-l"));
+        await act(async () => probe.amount!.onSave());
+        expect(draft().meals[1].items[0].servings).toBe(1.25);
+      } finally {
+        act(() => setCurrentLanguage("en"));
+      }
+    },
+  );
+
   it("adds to a meal on its own page and copies a past day into a meal", async () => {
     open();
     act(() => probe.builder!.onAddToMeal("pm-l"));
@@ -801,6 +843,27 @@ describe("PlanEditContainer + builder (N34, N31)", () => {
     expect(mockRemove).toHaveBeenCalledWith("p1");
     expect(mockBack).toHaveBeenCalled();
   });
+
+  it.each([
+    ["saving", () => probe.builder!.onSave(), mockSavePlan],
+    ["duplicating", () => probe.options!.onDuplicate(), mockDuplicate],
+    ["deleting", () => probe.options!.onDelete(), mockRemove],
+  ] as const)(
+    "left while %s: doesn't leave the page opened next",
+    async (_what, press, call) => {
+      mockParams = { id: "p1" };
+      const view = render(<PlanEditContainer />);
+      mockBack.mockClear();
+      mockReplace.mockClear();
+      call.mockClear();
+      act(() => void press());
+      view.unmount();
+      await settleDelay(20);
+      expect(call).toHaveBeenCalledTimes(1);
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(mockReplace).not.toHaveBeenCalled();
+    },
+  );
 
   it("shows — without a target", async () => {
     mockTarget = null;
@@ -961,6 +1024,56 @@ describe("PlanAddFoodContainer (N30)", () => {
     });
     expect(mockBack).toHaveBeenCalled();
   });
+
+  it.each([
+    ["en", "de", "1.25", "1,25"],
+    ["de", "en", "1,25", "1.25"],
+  ] as const)(
+    "adds the same amount when %s changes to %s (PER-246)",
+    async (from, to, before, after) => {
+      setCurrentLanguage(from);
+      try {
+        start();
+        render(<PlanAddFoodContainer />);
+        act(() => probe.add!.onTab("recipes"));
+        act(() => probe.add!.onRow("r:r1"));
+        act(() => probe.amount!.onAmount(before));
+        act(() => setCurrentLanguage(to));
+        expect(probe.amount!.amount).toBe(after);
+        act(() => probe.amount!.onMeal("pm-l"));
+        await act(async () => probe.amount!.onSave());
+        expect(draft().meals[1].items[0].servings).toBe(1.25);
+      } finally {
+        act(() => setCurrentLanguage("en"));
+      }
+    },
+  );
+
+  it.each([
+    ["en", "de", "1,500"],
+    ["de", "en", "1.500"],
+  ] as const)(
+    "keeps a quick item's calories when %s changes to %s (PER-246)",
+    async (from, to, typed) => {
+      setCurrentLanguage(from);
+      try {
+        start();
+        render(<PlanAddFoodContainer />);
+        act(() => probe.add!.onQuickLog());
+        act(() => probe.quick!.onChange("kcal", typed));
+        act(() => probe.quick!.onChange("name", "1.500"));
+        act(() => setCurrentLanguage(to));
+        act(() => probe.quick!.onChange("protein", "40"));
+        await act(async () => probe.quick!.onAdd());
+        expect(draft().meals[0].items[1]).toMatchObject({
+          name: "1.500",
+          kcal: 1500,
+        });
+      } finally {
+        act(() => setCurrentLanguage("en"));
+      }
+    },
+  );
 
   it("Quick log adds a one-off item, never logs", async () => {
     start();

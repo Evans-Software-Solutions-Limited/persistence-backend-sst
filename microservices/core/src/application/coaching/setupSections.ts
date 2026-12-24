@@ -22,6 +22,7 @@ import { CLIENT_BRIEF_DEEP_LINK } from "../trainers/briefs/sendClientBrief";
 import { mealPlanSetupHandler } from "../nutrition/mealPlans/mealPlanSetupHandler";
 import { programmeSetupHandler } from "../programs/programmeSetupHandler";
 import { resourceSetupHandler } from "./resources/resourceSetupSection";
+import { notice } from "../notifications/text/notificationText";
 
 /**
  * Set-up sections for an invited client (PER-108, design A D1/D3/D4, canvas
@@ -281,19 +282,18 @@ const welcomeMessageHandler: SetupSectionHandler = {
       .from(profiles)
       .where(eq(profiles.id, ctx.trainerId))
       .limit(1);
-    const name = trainer[0]?.fullName;
-    const title = !name
-      ? "Welcome from your coach"
-      : trainer[0]?.role === "physiotherapist"
-        ? `Welcome from ${name}`
-        : `Welcome from Coach ${name}`;
-
     const notification = await new NotificationRepository().create(
       ctx.clientId,
       {
         type: "coach_brief",
-        title,
-        message: String(item.config.text),
+        ...notice(
+          "coachWelcome",
+          {
+            coach: trainer[0]?.fullName || null,
+            physio: trainer[0]?.role === "physiotherapist",
+          },
+          String(item.config.text),
+        ),
         data: { deepLink: CLIENT_BRIEF_DEEP_LINK, trainerId: ctx.trainerId },
       },
       ctx.tx,

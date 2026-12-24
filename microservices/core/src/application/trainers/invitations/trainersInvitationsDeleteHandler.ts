@@ -25,7 +25,7 @@ export const trainersInvitationsDeleteHandler = new Elysia()
 
       if (!(await ctx.TrainerRepository.isTrainer(userId))) {
         ctx.set.status = 403;
-        return { message: "Forbidden" };
+        return { code: "forbidden", message: "Forbidden" };
       }
 
       const { id } = ctx.params;
@@ -36,7 +36,10 @@ export const trainersInvitationsDeleteHandler = new Elysia()
 
       if (!cancelled) {
         ctx.set.status = 404;
-        return { message: "Invitation not found" };
+        return {
+          code: "invitation_not_found",
+          message: "Invitation not found",
+        };
       }
 
       return { data: { success: true } };

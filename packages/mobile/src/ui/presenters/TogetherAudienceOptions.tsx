@@ -1,6 +1,7 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
+import { useT } from "@/ui/hooks/useT";
 
 /** Canvas row 1c "Who can join" list. Open nearby is Nearby-only, so Online disables it. */
 export function TogetherAudienceOptions({
@@ -12,26 +13,31 @@ export function TogetherAudienceOptions({
   online?: boolean;
   onAudienceChange(value: TogetherLobbyAudience): void;
 }) {
+  const t = useT();
   const options: [TogetherLobbyAudience, string, string][] = [
-    ["invite-only", "Private", "Code or QR only"],
+    [
+      "invite-only",
+      t("together:audience.private"),
+      t("together:audience.privateDetail"),
+    ],
     [
       "friends",
-      "Training partners",
-      "Only your training partners can find and join",
+      t("together:partners.title"),
+      t("together:audience.partnersDetail"),
     ],
     [
       "open",
-      "Open nearby",
+      t("together:audience.open"),
       online
-        ? "Nearby only. Pick Nearby to use it."
-        : "Anyone near you can ask to join",
+        ? t("together:audience.openOnline")
+        : t("together:audience.openDetail"),
     ],
   ];
   return (
     <View
       gap={8}
       accessibilityRole="radiogroup"
-      accessibilityLabel="Who can join"
+      accessibilityLabel={t("together:audience.title")}
     >
       {options.map(([value, title, detail]) => {
         const disabled = online && value === "open";

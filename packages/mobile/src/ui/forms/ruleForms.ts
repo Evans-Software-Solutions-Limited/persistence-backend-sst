@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { FORM_SCHEDULE_LIMITS } from "@persistence/form-limits";
 import { Type } from "@sinclair/typebox";
 import { schemaAccepts, schemaResolver } from "@/shared/form";
@@ -55,10 +56,10 @@ export const clientRuleSchema = Type.Object({
 export function ruleGaps(v: ClientRuleValues): Record<string, string> {
   const out: Record<string, string> = {};
   if (v.trigger === "weekly" && !v.rule.weekday) {
-    out["rule.weekday"] = "Choose a day to send it.";
+    out["rule.weekday"] = t("coachTools:rule.chooseDay");
   }
   if ((v.trigger === "weekly" || v.trigger === "daily") && !v.rule.timeLocal) {
-    out["rule.timeLocal"] = "Choose a time to send it.";
+    out["rule.timeLocal"] = t("coachTools:rule.chooseTime");
   }
   return out;
 }
@@ -89,10 +90,10 @@ export const sendSheetSchema = Type.Object({
 export function sendGaps(v: SendSheetValues): Record<string, string> {
   const out = ruleGaps(v);
   if (v.trigger === "on_join" && v.audience !== "all_clients") {
-    out.audience = "Forms for when they join go to every new client.";
+    out.audience = t("coachTools:send.joinHint");
   }
   if (v.audience === "selected" && v.selectedIds.length === 0) {
-    out.selectedIds = "Add at least one client.";
+    out.selectedIds = t("coachTools:send.needClient");
   }
   return out;
 }

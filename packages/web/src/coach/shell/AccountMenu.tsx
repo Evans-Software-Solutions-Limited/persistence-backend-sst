@@ -73,8 +73,8 @@ export function AccountMenu({
     all[to]?.focus();
   };
   const subs: Record<Language, string> = {
-    en: t("account:language.englishSub"),
-    de: t("account:language.germanSub"),
+    en: t("webCoach:menu.englishSub"),
+    de: t("webCoach:menu.germanSub"),
   };
 
   return (
@@ -126,7 +126,7 @@ export function AccountMenu({
             className="danger"
             onClick={onSignOut}
           >
-            {t("account:signOut.action")}
+            {t("webCoach:menu.signOut")}
           </button>
         </div>
       )}

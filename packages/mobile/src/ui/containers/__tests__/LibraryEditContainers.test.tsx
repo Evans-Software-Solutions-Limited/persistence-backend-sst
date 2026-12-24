@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -252,6 +253,77 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe("MealEditContainer", () => {
+  it("in German, saving a renamed meal keeps a portion of 1.125 (PER-246)", async () => {
+    setCurrentLanguage("de");
+    try {
+      const { api, storage, Wrapper } = makeAdapters();
+      storage.cacheRecipe(USER, bowl);
+      const portion = meal.items.map((i) =>
+        i.foodId ? { ...i, servings: 1.125 } : i,
+      );
+      jest
+        .spyOn(api, "getMeal")
+        .mockResolvedValue(ok({ ...meal, items: portion }));
+      mockParams.id = "m1";
+      render(
+        <Wrapper>
+          <MealEditContainer />
+        </Wrapper>,
+      );
+      await waitFor(() => expect(mockProbe.meal).not.toBeNull());
+      expect(mealVM().rows[0]!.servingsText).toBe("1,125");
+      act(() => mealVM().onNameChange("Frühstück"));
+      await act(async () => {
+        mealVM().onSave();
+      });
+      await waitFor(() => expect(mockRouterBack).toHaveBeenCalled());
+      expect(putBodies("/meals/m1").pop()).toMatchObject({
+        name: "Frühstück",
+        items: [{ foodId: "f-oats", servings: 1.125 }, { servings: 1 }],
+      });
+    } finally {
+      await act(async () => setCurrentLanguage("en"));
+    }
+  });
+
+  it.each([
+    ["en", "de", "1.125", "1,125"],
+    ["de", "en", "1,125", "1.125"],
+  ] as const)(
+    "keeps a portion of 1.125 when %s changes to %s while the meal is open (PER-246)",
+    async (from, to, before, after) => {
+      setCurrentLanguage(from);
+      const { api, storage, Wrapper } = makeAdapters();
+      storage.cacheRecipe(USER, bowl);
+      const items = meal.items.map((i) =>
+        i.foodId ? { ...i, servings: 1.125 } : i,
+      );
+      jest.spyOn(api, "getMeal").mockResolvedValue(ok({ ...meal, items }));
+      mockParams.id = "m1";
+      render(
+        <Wrapper>
+          <MealEditContainer />
+        </Wrapper>,
+      );
+      await waitFor(() => expect(mockProbe.meal).not.toBeNull());
+      expect(mealVM().rows[0]!.servingsText).toBe(before);
+      try {
+        await act(async () => setCurrentLanguage(to));
+        expect(mealVM().rows[0]!.servingsText).toBe(after);
+        act(() => mealVM().onServingsChange(mealVM().rows[1]!.key, "2"));
+        await act(async () => {
+          mealVM().onSave();
+        });
+        await waitFor(() => expect(mockRouterBack).toHaveBeenCalled());
+        expect(putBodies("/meals/m1").pop()).toMatchObject({
+          items: [{ servings: 1.125 }, { servings: 2 }],
+        });
+      } finally {
+        await act(async () => setCurrentLanguage("en"));
+      }
+    },
+  );
+
   it("opens from the full meal and saves the whole list with PUT /meals/:id", async () => {
     jest.useFakeTimers();
     const { api, storage, Wrapper } = makeAdapters();
@@ -299,6 +371,26 @@ describe("MealEditContainer", () => {
     expect(cached.name).toBe("Light breakfast");
     expect(cached.totalKcal).toBe(254); // 190 + 64
     await settleDelay(300);
+  });
+
+  it("left while saving: doesn't leave the page opened next", async () => {
+    const { api, storage, Wrapper } = makeAdapters();
+    storage.cacheRecipe(USER, bowl);
+    jest.spyOn(api, "getMeal").mockResolvedValue(ok(meal));
+    mockParams.id = "m1";
+    const view = render(
+      <Wrapper>
+        <MealEditContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.meal).not.toBeNull());
+    act(() => mealVM().onNameChange("Light breakfast"));
+    mockRouterBack.mockClear();
+    act(() => void mealVM().onSave());
+    view.unmount();
+    await settleDelay(50);
+    expect(putBodies("/meals/m1")).toHaveLength(1);
+    expect(mockRouterBack).not.toHaveBeenCalled();
   });
 
   it("adds one of your recipes found by name, and Save waits for valid servings", async () => {

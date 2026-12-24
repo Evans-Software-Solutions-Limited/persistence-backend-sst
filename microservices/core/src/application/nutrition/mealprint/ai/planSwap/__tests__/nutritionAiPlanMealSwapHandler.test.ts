@@ -7,6 +7,12 @@ import {
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
+const reader = vi.hoisted(() => ({
+  language: vi.fn(async (_id: string) => "en"),
+}));
+vi.mock("../../../../../notifications/text/recipientLanguage", () => ({
+  recipientLanguage: reader.language,
+}));
 const aiBudget = vi.hoisted(() => ({
   allowed: true,
   calls: [] as unknown[][],
@@ -211,6 +217,20 @@ describe("POST /nutrition/ai/plan-meal-swap", () => {
     expect(arg.target.proteinG).toBe(40);
     expect(arg.mealsPerDay).toBe(1);
     expect(arg.maxMealKcal).toBe(600);
+  });
+
+  it("asks for the answer in the reader's own language (PER-246)", async () => {
+    reader.language.mockResolvedValueOnce("de");
+    for (let i = 0; i < 2; i++) {
+      expect((await app.handle(post())).status).toBe(200);
+    }
+
+    expect(reader.language).toHaveBeenCalledWith("test-user-id");
+    const [german, english] = composeDayPlanMock.mock.calls.map(
+      (args: any[]) => args[0],
+    );
+    expect(german.language).toBe("de");
+    expect(english).not.toHaveProperty("language");
   });
 
   it("re-sizes an oversized replacement to what is left of the day", async () => {

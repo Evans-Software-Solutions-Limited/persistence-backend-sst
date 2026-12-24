@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, fireEvent } from "@testing-library/react-native";
 import { Alert, Linking } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -16,6 +17,11 @@ import {
   acceptErrorCopy,
   previewErrorCopy,
 } from "@/ui/containers/AcceptInviteContainer";
+import { settleDelay } from "../../../../__tests__/settle";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -329,6 +335,26 @@ describe("AcceptInviteContainer", () => {
       expect(alertSpy).toHaveBeenCalledWith("You're connected with Ellie Hart");
       const copy = JSON.stringify(alertSpy.mock.calls);
       expect(copy).not.toMatch(/awaiting/i);
+    });
+
+    it("left while saving: doesn't leave the page opened next", async () => {
+      const utils = await renderFlow();
+      utils.api.nextAcceptInviteCodeResult = {
+        success: true,
+        relationshipId: "rel-ellie",
+        trainerName: "Ellie Hart",
+        message: "You're now connected with Ellie Hart",
+        relationshipStatus: "active",
+        ready: PERSONAL.ready,
+      };
+      utils.api.myCoaching = { coaches: [ELLIE], asOf: "2026-11-23T09:00:00Z" };
+      await previewCode(utils, "ELLIE1");
+      fireEvent.press(utils.getByTestId("invite-preview-agree"));
+      fireEvent.press(utils.getByTestId("invite-preview-accept"));
+      utils.unmount();
+      await settleDelay(50);
+      expect(utils.api.acceptInviteCodeCalls).toEqual(["ELLIE1"]);
+      expect(mockReplace).not.toHaveBeenCalled();
     });
 
     it("a second coach's personal code opens the tab on the new coach, not the existing one (Inspector Brad, #547)", async () => {
@@ -689,6 +715,56 @@ describe("error copy", () => {
     expect(previewErrorCopy(err(undefined))).toBe("server said");
     expect(previewErrorCopy(err(undefined, ""))).toBe(
       "Couldn't check the code. Please try again.",
+    );
+  });
+});
+
+describe("AcceptInviteContainer in German (PER-246)", () => {
+  beforeEach(() => {
+    delete mockParams.code;
+  });
+  afterEach(backToEnglish);
+
+  it("the code page, then the consent page and a failed accept", async () => {
+    const utils = await renderFlow();
+    expect(leftAfterGerman(utils)).toEqual([]);
+    expect(utils.getByText("Code eingeben")).toBeTruthy();
+    act(() => setCurrentLanguage("en"));
+
+    await previewCode(utils, "ELLIE1");
+    utils.api.shouldFail = true;
+    utils.api.failError = { kind: "api", code: "network", message: "x" };
+    fireEvent.press(utils.getByTestId("invite-preview-agree"));
+    await act(async () => {
+      fireEvent.press(utils.getByTestId("invite-preview-accept"));
+    });
+    expect(
+      await utils.findByText("You're offline. Accepting needs a connection."),
+    ).toBeTruthy();
+    // An error already on screen changes with the language too. The sharing
+    // rows and their note come from the sharing model (its own text PR).
+    const sharingModel = / and | sees only what's ticked|^Progress photos$/;
+    expect(
+      leftAfterGerman(utils).filter((text) => !sharingModel.test(text)),
+    ).toEqual([]);
+    expect(utils.getByText("Ellie Hart möchte dich coachen")).toBeTruthy();
+    expect(
+      utils.getByText(
+        "Du bist offline. Zum Annehmen brauchst du eine Verbindung.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("each refusal has its German line", () => {
+    act(() => setCurrentLanguage("de"));
+    const of = (acceptCode: string) =>
+      ({ kind: "api", code: "unknown", message: "", acceptCode }) as never;
+    expect(previewErrorCopy(of("rate_limited"))).toBe(
+      "Zu viele Versuche. Warte eine Weile und versuche es dann noch einmal.",
+    );
+    expect(acceptErrorCopy(of("invalid_code"), "Ellie")).toContain("Ellie");
+    expect(acceptErrorCopy(of("consent_required"), "Ellie")).not.toMatch(
+      /Please|agree/,
     );
   });
 });

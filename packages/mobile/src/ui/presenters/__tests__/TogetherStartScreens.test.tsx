@@ -4,7 +4,7 @@ import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { TogetherPickWorkoutPresenter } from "../TogetherPickWorkoutPresenter";
 import {
-  TOGETHER_ONLINE_START_LINE,
+  togetherOnlineStartLine,
   TogetherStartSessionPresenter,
 } from "../TogetherStartSessionPresenter";
 import { TogetherStartSheet } from "../TogetherStartSheet";
@@ -122,7 +122,7 @@ it("Start a shared session with Nearby off asks nothing: the workout, one line a
   expect(r.queryByText("Who can join")).toBeNull();
   expect(r.queryByText(/Nearby/)).toBeNull();
   expect(r.queryAllByRole("radio")).toHaveLength(0);
-  expect(r.getByText(TOGETHER_ONLINE_START_LINE)).toBeTruthy();
+  expect(r.getByText(togetherOnlineStartLine())).toBeTruthy();
   fireEvent.press(r.getByText("Start workout together"));
   expect(onStart).toHaveBeenCalledTimes(1);
 });

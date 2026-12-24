@@ -29,6 +29,7 @@ import type { SummaryTogether } from "@/ui/presenters/SessionSummaryPresenter";
 import { TOGETHER_PARTNER_TONES } from "@/ui/presenters/TogetherAthleteAvatar";
 import { WorkoutRatingPresenter } from "@/ui/presenters/WorkoutRatingPresenter";
 import { WorkoutRatingContainer } from "../WorkoutRatingContainer";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The rating route. A workout logged for partners on this phone gets the
@@ -96,6 +97,7 @@ function OnePhoneRating({
   session: WorkoutSession;
   live: OnePhoneLive;
 }) {
+  const t = useT();
   const { storage, auth } = useAdapters();
   const own = useOwnPerson(userId);
   const [step, setStep] = useState<Step>({ at: "own" });
@@ -162,7 +164,7 @@ function OnePhoneRating({
       }));
       submitting.current = false;
       setSaving(false);
-      Alert.alert("Workout kept on this device", result.error.message);
+      Alert.alert(t("together:onePhone.keptTitle"), result.error.message);
       return;
     }
     const saved = result.value.session;
@@ -219,7 +221,7 @@ function OnePhoneRating({
         group={[
           {
             id: userId,
-            name: own.name || "You",
+            name: own.name || t("together:you"),
             avatarName: own.name,
             own: true,
             tone: "primary",
@@ -246,10 +248,11 @@ function OnePhoneRating({
           setStep({ at: "hand-over", index: 0 });
         }}
         onePhone={{
-          partnerNote: "Rates on this phone next",
-          groupNote:
-            "Then pass the phone so each partner rates their own effort.",
-          submitLabel: `Next: ${partners[0]!.first}’s rating`,
+          partnerNote: t("together:onePhone.rate.partnerNote"),
+          groupNote: t("together:onePhone.rate.groupNote"),
+          submitLabel: t("together:onePhone.rate.nextRating", {
+            name: partners[0]!.first,
+          }),
         }}
       />
     );
@@ -278,9 +281,9 @@ function OnePhoneRating({
       onBack={back}
       onSubmit={(rating) => void answered(step.index, rating)}
       onePhone={{
-        title: `${partner.first}’s rating`,
-        subtitle: `${partner.first}, how hard was that for you?`,
-        backLabel: `Back to ${partner.first}`,
+        title: t("together:onePhone.rate.title", { name: partner.first }),
+        subtitle: t("together:onePhone.rate.how", { name: partner.first }),
+        backLabel: t("together:onePhone.rate.back", { name: partner.first }),
         badge: (
           <RatingBadge
             name={partner.full}
@@ -289,7 +292,9 @@ function OnePhoneRating({
             tone={partner.tone}
           />
         ),
-        submitLabel: next ? `Next: ${next.first}` : undefined,
+        submitLabel: next
+          ? t("together:onePhone.rate.next", { name: next.first })
+          : undefined,
         hideNotes: true,
         onSkip: () => void answered(step.index, null),
       }}

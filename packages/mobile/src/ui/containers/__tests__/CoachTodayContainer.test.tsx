@@ -1,3 +1,7 @@
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
 import { StyleSheet } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import type { MySubscription } from "@/domain/models/subscription";
@@ -732,5 +736,33 @@ describe("CoachTodayContainer: sessions booked today", () => {
     );
     await settle();
     expect(labels(v).slice(0, 2)).toEqual(["session-priya", "session-tom"]);
+  });
+});
+
+describe("CoachTodayContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the queue, chips and cells follow the language", async () => {
+    const h = setUp();
+    h.api.calendarSessions = [
+      session({ id: "s", startsAt: at(25, 16), endsAt: at(25, 17) }),
+    ];
+    const v = h.render(
+      <TabChromeProvider>
+        <CoachTodayContainer
+          now={() => NOW}
+          onShowCalendar={mockShowCalendar}
+        />
+      </TabChromeProvider>,
+    );
+    await settle();
+    expect(leftAfterGerman(v, ["Swap Thursday?", "Weekly check-in"])).toEqual(
+      [],
+    );
+    // The feed is fetched again in the new language.
+    await settle();
+    expect(v.getByText("Warteschlange")).toBeTruthy();
+    expect(v.getByLabelText("Bereiche von „Heute“")).toBeTruthy();
+    expect(v.getByText("Strength · noch 1 Workout")).toBeTruthy();
   });
 });

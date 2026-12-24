@@ -18,12 +18,14 @@ import {
   useClientProfile,
   useInviteActions,
 } from "@/ui/hooks/useCoachClientProfiles";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   InviteStepPresenter,
   type InviteView,
 } from "@/ui/presenters/coachClients/InviteStepPresenter";
 import { DeclarationSheetContainer } from "./DeclarationSheetContainer";
 import { coachClientRoutes } from "./routes";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C11h — Add client · 3 Invite. Issues the client's personal code on
@@ -34,6 +36,7 @@ import { coachClientRoutes } from "./routes";
  * for Clients.
  */
 export function InviteStepContainer() {
+  const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{ profileId: string }>();
   const rawId = params.profileId ?? "";
@@ -41,6 +44,7 @@ export function InviteStepContainer() {
   const online = useOnlineStatus();
   const actions = useInviteActions();
   const [copied, setCopied] = useState(false);
+  const leaveAfterSave = useLeaveAfterSave();
   const [checked, setChecked] = useState(false);
   const tried = useRef(false);
   const detail = profile.data;
@@ -76,7 +80,9 @@ export function InviteStepContainer() {
     return <Redirect href={`/(app)/clients/${detail.clientId}`} />;
   }
 
-  const clientFirst = detail ? firstName(detail.displayName) : "your client";
+  const clientFirst = detail
+    ? firstName(detail.displayName)
+    : t("coach:words.yourClient");
   const live = state === "active" && detail?.invite ? detail.invite : null;
   const invite: InviteView = live
     ? {
@@ -115,8 +121,10 @@ export function InviteStepContainer() {
         })
           .then((r) => {
             if (r.action === Share.sharedAction) {
-              router.replace(
-                coachClientRoutes.invited(resolveProfileId(rawId)),
+              leaveAfterSave(() =>
+                router.replace(
+                  coachClientRoutes.invited(resolveProfileId(rawId)),
+                ),
               );
             }
           })

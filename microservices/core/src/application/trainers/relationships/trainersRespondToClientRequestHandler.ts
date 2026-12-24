@@ -19,6 +19,7 @@ import { NotificationDispatcher } from "../../notifications/push/notificationDis
 import { auditTrainerAction } from "../../relationships/auditTrainerAction";
 import { generateOnJoin } from "../../coaching/forms/generators";
 import { safeProvisionChatChannel } from "../../chat/chatChannels";
+import { notice } from "../../notifications/text/notificationText";
 
 /**
  * Where a tapped "coach accepted your request" notification lands: the athlete
@@ -52,14 +53,13 @@ type AcceptTxResult =
  * attribution copy: "Coach {name}" for a personal trainer, bare "{name}" for a
  * physio; a generic fallback when the profile row is missing.
  */
-function acceptedMessage(
+const acceptedNotice = (
   trainer: { fullName: string | null; role: string | null } | undefined,
-): string {
-  if (!trainer?.fullName) return "Your coach accepted your request";
-  return trainer.role === "physiotherapist"
-    ? `${trainer.fullName} accepted your request`
-    : `Coach ${trainer.fullName} accepted your request`;
-}
+) =>
+  notice("coachRequestAccepted", {
+    coach: trainer?.fullName || null,
+    physio: trainer?.role === "physiotherapist",
+  });
 
 /**
  * POST /trainers/me/relationships/:relationshipId/respond — the COACH accepts
@@ -266,8 +266,7 @@ export const trainersRespondToClientRequestHandler = new Elysia()
             row.clientId,
             {
               type: "coach_request_accepted",
-              title: "Request accepted",
-              message: acceptedMessage(trainerRows[0]),
+              ...acceptedNotice(trainerRows[0]),
               relatedEntityType: "pt_relationship",
               relatedEntityId: row.id,
               data: { deepLink: ACCEPTED_DEEP_LINK },

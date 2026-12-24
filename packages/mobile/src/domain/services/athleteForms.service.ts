@@ -1,17 +1,13 @@
+import { currentLanguage, t } from "@persistence/i18n";
 import type {
   AthleteFormHistory,
   AthleteFormRequest,
   LocalFormState,
 } from "@/domain/models/athleteForms";
-import { NO_LONGER_NEEDED } from "@/domain/models/athleteForms";
 import { firstName } from "@/domain/models/myCoaching";
 import type { Question } from "@/domain/models/coachForms";
-import {
-  WEEKDAYS_LONG,
-  WEEKDAYS_SHORT,
-  dayMonth,
-  plural,
-} from "./coachForms.service";
+import { dayMonth as englishDayMonth } from "./coachForms.service";
+import { displayLocale } from "@/shared/utils";
 
 /**
  * PER-130 (APP-C2): the athlete's due forms on the Coach tab (C10p/r), the
@@ -21,9 +17,23 @@ import {
 
 const DAY_MS = 86_400_000;
 
-function isoWeekday(d: Date): number {
-  return ((d.getDay() + 6) % 7) + 1;
+/** "Mon" or "Monday". */
+function weekday(d: Date, width: "short" | "long"): string {
+  return d.toLocaleDateString(displayLocale("en-GB"), { weekday: width });
 }
+
+/** "26 Oct" ("26. Okt."), with the year when it isn't this year. */
+function dayMonth(iso: string, now: Date): string {
+  if (currentLanguage() === "en") return englishDayMonth(iso, now);
+  const d = new Date(iso);
+  return d.toLocaleDateString(displayLocale(), {
+    day: "numeric",
+    month: "short",
+    ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  });
+}
+
+const questionCount = (count: number) => t("train:forms.questions", { count });
 
 function startOfDay(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -48,7 +58,7 @@ export function dayTime(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const days = Math.abs(dayOffset(d, now));
-  const day = days < 7 ? WEEKDAYS_SHORT[isoWeekday(d) - 1] : dayMonth(iso, now);
+  const day = days < 7 ? weekday(d, "short") : dayMonth(iso, now);
   return `${day} ${clockTime(iso)}`;
 }
 
@@ -78,10 +88,12 @@ export function minutesFor(questions: readonly Question[]): number {
 /** C10p "12 questions · about 5 min · photos". */
 export function sizeLine(questions: readonly Question[]): string {
   const parts = [
-    plural(questions.length, "question"),
-    `about ${minutesFor(questions)} min`,
+    questionCount(questions.length),
+    t("train:forms.aboutMinutes", { number: minutesFor(questions) }),
   ];
-  if (questions.some((q) => q.type === "photo")) parts.push("photos");
+  if (questions.some((q) => q.type === "photo")) {
+    parts.push(t("train:forms.photos"));
+  }
   return parts.join(" · ");
 }
 
@@ -110,16 +122,23 @@ export function dueLine(
     request.status === "missed" || (valid && due.getTime() < now.getTime());
   if (late) {
     return {
-      text: valid ? `Late · was due ${dayTime(request.dueAt!, now)}` : "Late",
+      text: valid
+        ? t("train:forms.due.lateWas", { when: dayTime(request.dueAt!, now) })
+        : t("train:forms.due.late"),
       tone: "late",
     };
   }
-  if (!valid) return { text: "No due date", tone: "none" };
+  if (!valid) return { text: t("train:forms.due.none"), tone: "none" };
   const days = dayOffset(due, now);
   const time = clockTime(request.dueAt!);
-  if (days === 0) return { text: `Due today ${time}`, tone: "due" };
-  if (days === 1) return { text: `Due tomorrow ${time}`, tone: "due" };
-  return { text: `Due ${dayTime(request.dueAt!, now)}`, tone: "due" };
+  if (days === 0) {
+    return { text: t("train:forms.due.today", { time }), tone: "due" };
+  }
+  if (days === 1) {
+    return { text: t("train:forms.due.tomorrow", { time }), tone: "due" };
+  }
+  const when = dayTime(request.dueAt!, now);
+  return { text: t("train:forms.due.on", { when }), tone: "due" };
 }
 
 /**
@@ -134,13 +153,13 @@ export function lateNote(
   const d = new Date(request.closesAt);
   if (Number.isNaN(d.getTime())) return null;
   const days = dayOffset(d, now);
-  if (days <= 0)
-    return `You can still send it until ${clockTime(request.closesAt)} today`;
-  const day =
-    days < 7
-      ? WEEKDAYS_LONG[isoWeekday(d) - 1]
-      : dayMonth(request.closesAt, now);
-  return `You can still send it until ${day}`;
+  if (days <= 0) {
+    return t("train:forms.lateNote.today", {
+      time: clockTime(request.closesAt),
+    });
+  }
+  const day = days < 7 ? weekday(d, "long") : dayMonth(request.closesAt, now);
+  return t("train:forms.lateNote.until", { day });
 }
 
 // ── Coach tab sections ───────────────────────────────────────────────────────
@@ -216,9 +235,11 @@ export function pastDay(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const days = -dayOffset(d, now);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 7) return `last ${WEEKDAYS_LONG[isoWeekday(d) - 1]}`;
+  if (days <= 0) return t("train:forms.past.today");
+  if (days === 1) return t("train:forms.past.yesterday");
+  if (days < 7) {
+    return t("train:forms.past.lastWeekday", { weekday: weekday(d, "long") });
+  }
   return dayMonth(iso, now);
 }
 
@@ -229,10 +250,6 @@ function sentLabel(iso: string, now: Date): string {
 
 const DONE_LIMIT = 5;
 
-/** PER-154: exact copy for a missed form (C10r). */
-export const MISSED_REPLACED = "Missed. The next one replaced it.";
-export const MISSED = "Missed.";
-
 /** "Ellie" from a coach's name; null without one. */
 function coachFirst(name: string | null): string | null {
   return firstName(name ?? "") || null;
@@ -240,12 +257,18 @@ function coachFirst(name: string | null): string | null {
 
 /** C10p "Ellie replied", also without a name. */
 export function repliedLine(coachName: string | null): string {
-  return `${coachFirst(coachName) ?? "Your coach"} replied`;
+  const name = coachFirst(coachName);
+  return name
+    ? t("train:forms.replied", { name })
+    : t("train:forms.coachReplied");
 }
 
 /** C10r "Paused by Ellie". Pauses have no end date, so no "until". */
 export function pausedLine(coachName: string | null): string {
-  return `Paused by ${coachFirst(coachName) ?? "your coach"}`;
+  const name = coachFirst(coachName);
+  return name
+    ? t("train:forms.pausedBy", { name })
+    : t("train:forms.pausedByCoach");
 }
 
 type TimedRow = { row: DoneRow; at: string };
@@ -291,8 +314,8 @@ export function coachFormsView(input: {
         due,
         detail:
           due.tone === "late"
-            ? (lateNote(r, now) ?? plural(questions.length, "question"))
-            : plural(questions.length, "question"),
+            ? (lateNote(r, now) ?? questionCount(questions.length))
+            : questionCount(questions.length),
         started: !!local && Object.keys(local.answers).length > 0,
       };
     });
@@ -317,7 +340,7 @@ export function coachFormsView(input: {
         row: doneRow({
           requestId: l.requestId,
           title,
-          subtitle: NO_LONGER_NEEDED,
+          subtitle: t("train:forms.noLongerNeeded"),
           closed: true,
         }),
         at,
@@ -327,7 +350,7 @@ export function coachFormsView(input: {
         row: doneRow({
           requestId: l.requestId,
           title,
-          subtitle: `Waiting to send · saved ${clockTime(at)}`,
+          subtitle: t("train:forms.waitingSaved", { time: clockTime(at) }),
           waiting: true,
         }),
         at,
@@ -337,7 +360,7 @@ export function coachFormsView(input: {
         row: doneRow({
           requestId: l.requestId,
           title,
-          subtitle: `Sent ${sentLabel(l.sentAt, now)}`,
+          subtitle: t("train:forms.sent", { when: sentLabel(l.sentAt, now) }),
         }),
         at,
       });
@@ -346,7 +369,7 @@ export function coachFormsView(input: {
   for (const h of history) {
     if (h.status === "completed") {
       const at = h.response?.submittedAt ?? h.sentAt;
-      const sentText = `Sent ${sentLabel(at, now)}`;
+      const sentText = t("train:forms.sent", { when: sentLabel(at, now) });
       rows.push({
         row: doneRow({
           requestId: h.requestId,
@@ -364,7 +387,9 @@ export function coachFormsView(input: {
         row: doneRow({
           requestId: h.requestId,
           title: `${h.title} · ${pastDay(at, now)}`,
-          subtitle: h.replaced ? MISSED_REPLACED : MISSED,
+          subtitle: h.replaced
+            ? t("train:forms.missedReplaced")
+            : t("train:forms.missed"),
           missed: true,
         }),
         at,
@@ -394,12 +419,12 @@ export function coachFormsView(input: {
 /** C10r offline note, naming what waits to send. */
 export function offlineLine(waitingTitles: readonly string[]): string {
   if (waitingTitles.length === 1) {
-    return `You’re offline. ${waitingTitles[0]} is saved on this phone and sends when you’re back.`;
+    return t("train:forms.offline.one", { title: waitingTitles[0] });
   }
   if (waitingTitles.length > 1) {
-    return `You’re offline. ${waitingTitles.length} forms are saved on this phone and send when you’re back.`;
+    return t("train:forms.offline.many", { number: waitingTitles.length });
   }
-  return "You’re offline. Forms you fill in are saved on this phone and send when you’re back.";
+  return t("train:forms.offline.none");
 }
 
 /**
@@ -454,23 +479,24 @@ export function shouldShowJoinIntro(
 }
 
 const NUMBER_WORDS = [
-  "No",
-  "One",
-  "Two",
-  "Three",
-  "Four",
-  "Five",
-  "Six",
-  "Seven",
-  "Eight",
-  "Nine",
-  "Ten",
-];
+  "train:forms.numberWord.n0",
+  "train:forms.numberWord.n1",
+  "train:forms.numberWord.n2",
+  "train:forms.numberWord.n3",
+  "train:forms.numberWord.n4",
+  "train:forms.numberWord.n5",
+  "train:forms.numberWord.n6",
+  "train:forms.numberWord.n7",
+  "train:forms.numberWord.n8",
+  "train:forms.numberWord.n9",
+  "train:forms.numberWord.n10",
+] as const;
 
 /** C10q "Two forms to get started". */
 export function joinHeadline(count: number): string {
-  const n = NUMBER_WORDS[count] ?? String(count);
-  return `${n} ${count === 1 ? "form" : "forms"} to get started`;
+  const word = NUMBER_WORDS[count];
+  const number = word ? t(word) : String(count);
+  return t("train:forms.join.headline", { count, number });
 }
 
 /** C10q strip: forms, questions, about N min. */

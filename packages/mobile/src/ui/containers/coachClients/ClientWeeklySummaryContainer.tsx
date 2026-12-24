@@ -10,6 +10,7 @@ import {
   ClientWeeklySummaryPresenter,
   type WeeklySummaryPlace,
 } from "@/ui/presenters/coach/ClientWeeklySummaryPresenter";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /** While another request makes the first summary, read again after this. */
 export const GENERATING_REREAD_MS = 5_000;
@@ -29,6 +30,7 @@ export function useWeeklySummaryView(
   clientId: string,
   refreshKey?: number,
 ): { view: WeeklySummaryView; retry: () => void } {
+  useLanguage(); // The services below give text in it.
   const online = useOnlineStatus();
   const summary = useCoachClientWeeklySummary(clientId);
   const { refresh } = summary;

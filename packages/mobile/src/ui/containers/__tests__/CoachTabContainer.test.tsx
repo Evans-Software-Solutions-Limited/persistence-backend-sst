@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { Alert } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -39,6 +40,7 @@ import type {
   TodaysTrainingItem,
 } from "@/domain/models/progress";
 import { usePlanSheets } from "@/state/plan-sheets";
+import { backToEnglish } from "../../../../__tests__/coachLeftInEnglish";
 
 const mockParams: { coachId?: string; nav?: string; sessionId?: string } = {};
 const mockFocus: { cb: (() => void | (() => void)) | null } = { cb: null };
@@ -474,6 +476,21 @@ describe("CoachTabContainer — forms (PER-130, C10p/q/r)", () => {
     expect(utils.getByText("Waiting")).toBeTruthy();
     expect(utils.getByText(/^Waiting to send · saved/)).toBeTruthy();
     expect(utils.queryByTestId("coach-form-card-d")).toBeNull();
+  });
+
+  it("form cards follow a language change while Plan is open (PER-246)", async () => {
+    const utils = setup({ server: [ELLIE], requests: [formRequest("a")] });
+    await act(async () => {});
+    expect(utils.getAllByText(/No due date/).length).toBeGreaterThan(0);
+    try {
+      await act(async () => setCurrentLanguage("de"));
+      expect(utils.queryByText(/No due date/)).toBeNull();
+      expect(
+        utils.getAllByText(/Kein Fälligkeitsdatum/).length,
+      ).toBeGreaterThan(0);
+    } finally {
+      await act(async () => setCurrentLanguage("en"));
+    }
   });
 
   it("online with nothing waiting: no offline note", async () => {
@@ -1972,5 +1989,26 @@ describe("CoachTabContainer — Leave coach (spec 25, AC-4.2)", () => {
     await act(async () => {});
     fireEvent.press(utils.getByTestId("coach-tab-leave"));
     expect(alertSpy.mock.calls[0]![0]).toBe("Leave this coach?");
+  });
+});
+
+describe("Ending coaching in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the header, the plan note and the question before leaving", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const utils = setup({ server: [quiet(ELLIE)] });
+    await act(async () => {});
+    act(() => setCurrentLanguage("de"));
+    expect(utils.getByText("Coaching mit Ellie")).toBeTruthy();
+    expect(utils.getByText("Coacht dich seit August")).toBeTruthy();
+    expect(
+      utils.getByText("Noch kein Programm oder Ernährungsplan von Ellie."),
+    ).toBeTruthy();
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    const [title, body] = alert.mock.calls.at(-1)!;
+    expect(`${title} ${body}`).toContain("Ellie");
+    expect(`${title} ${body}`).not.toMatch(/coaching with|Leave|they/i);
+    alert.mockRestore();
   });
 });

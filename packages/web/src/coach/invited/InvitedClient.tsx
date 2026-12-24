@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import type { SetupSection } from "../api/types";
 import { ClientTabs } from "../clients/ClientTabs";
 import { InviteStatePill } from "../clients/ClientsList";
@@ -62,10 +63,11 @@ export interface InvitedClientViewProps {
 }
 
 export function InvitedClientView(p: InvitedClientViewProps) {
+  const t = useT();
   const offline = p.offlineAsOf !== null;
   return (
     <>
-      <BackLink to="/coach/clients" label="Clients" />
+      <BackLink to="/coach/clients" label={t("webCoach:say.clients")} />
       <header
         style={{
           display: "flex",
@@ -98,7 +100,9 @@ export function InvitedClientView(p: InvitedClientViewProps) {
           disabled={p.state !== "active"}
         >
           {p.copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
-          {p.copied ? "Copied" : "Copy link"}
+          {p.copied
+            ? t("webCoach:invite.copied")
+            : t("webCoach:invite.copyLink")}
         </button>
         <button
           type="button"
@@ -108,17 +112,19 @@ export function InvitedClientView(p: InvitedClientViewProps) {
         >
           <IconSend size={16} />
           {p.resendBusy
-            ? "Sending…"
+            ? t("webCoach:say.sending")
             : p.state === "none"
-              ? "Send invite"
-              : "Resend invite"}
+              ? t("webCoach:invite.sendInvite")
+              : t("webCoach:invite.resendInvite")}
         </button>
       </header>
       <ClientTabs
         selected="Overview"
         open={["Overview"]}
         locked
-        lockedReason={`opens when ${p.clientFirst} accepts`}
+        lockedReason={t("webCoach:invited.opensWhenAccepts", {
+          name: p.clientFirst,
+        })}
         hrefFor={() => "#"}
         hidden={["Settings"]}
       />
@@ -140,10 +146,10 @@ export function InvitedClientView(p: InvitedClientViewProps) {
             }}
           >
             <span className="st" style={{ flex: 1 }}>
-              Ready when they accept
+              {t("webCoach:invited.readyWhenAccept")}
             </span>
             <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-              Open any to review or change
+              {t("webCoach:invited.openAny")}
             </span>
           </div>
           {p.rows.map((r) => (
@@ -157,7 +163,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
                 borderRadius: 0,
                 borderBottomColor: "var(--line-3)",
               }}
-              aria-label={`Open ${r.title}`}
+              aria-label={t("webCoach:invited.openSection", { title: r.title })}
               onClick={() => p.onOpen(r.section)}
             >
               <SectionIcon section={r.section} />
@@ -171,7 +177,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
                   style={{ minHeight: 0, marginRight: 4 }}
                   aria-hidden="true"
                 >
-                  + Add
+                  {t("webCoach:invited.add")}
                 </span>
               )}
               <IconChevron size={16} />
@@ -190,7 +196,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
             }}
           >
             <span className="st" style={{ flex: 1 }}>
-              Private notes
+              {t("webCoach:invited.privateNotes")}
             </span>
             {p.notesDraft === null && (
               <button
@@ -200,7 +206,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
                 onClick={p.onEditNotes}
                 disabled={offline}
               >
-                Edit
+                {t("webCoach:invited.edit")}
               </button>
             )}
           </div>
@@ -214,7 +220,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
                 whiteSpace: "pre-wrap",
               }}
             >
-              {p.notes || "No notes yet. Only you see these."}
+              {p.notes || t("webCoach:invited.noNotes")}
             </p>
           ) : (
             <div
@@ -226,7 +232,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
               }}
             >
               <label className="sr-only" htmlFor="invited-notes">
-                Private notes
+                {t("webCoach:invited.privateNotes")}
               </label>
               <textarea
                 id="invited-notes"
@@ -242,7 +248,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
                   className="btn xs ghost"
                   onClick={p.onCancelNotes}
                 >
-                  Cancel
+                  {t("common:cancel")}
                 </button>
                 <button
                   type="button"
@@ -250,7 +256,9 @@ export function InvitedClientView(p: InvitedClientViewProps) {
                   onClick={p.onSaveNotes}
                   disabled={p.notesBusy}
                 >
-                  {p.notesBusy ? "Saving…" : "Save"}
+                  {p.notesBusy
+                    ? t("webCoach:say.saving")
+                    : t("webCoach:say.save")}
                 </button>
               </div>
             </div>
@@ -264,7 +272,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
               marginTop: 22,
             }}
           >
-            The other tabs open once {p.clientFirst} accepts.
+            {t("webCoach:invited.otherTabs", { name: p.clientFirst })}
           </span>
           <button
             type="button"
@@ -272,18 +280,17 @@ export function InvitedClientView(p: InvitedClientViewProps) {
             onClick={p.onAskCancel}
             disabled={offline || p.cancelling}
           >
-            Cancel invite
+            {t("webCoach:invited.cancelInvite")}
           </button>
         </div>
       </div>
       {p.confirmCancel && (
         <Dialog
-          title={`Cancel ${p.clientFirst}'s invite?`}
+          title={t("webCoach:invited.cancelTitle", { name: p.clientFirst })}
           onClose={p.onKeepInvite}
         >
           <p className="sub" style={{ margin: 0 }}>
-            Their code stops working and {p.clientFirst} leaves your Invited
-            list. You can add them again at any time.
+            {t("webCoach:invited.cancelBody", { name: p.clientFirst })}
           </p>
           <div className="footer-bar">
             <button
@@ -291,7 +298,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
               className="btn sm ghost"
               onClick={p.onKeepInvite}
             >
-              Keep invite
+              {t("webCoach:invited.keepInvite")}
             </button>
             <button
               type="button"
@@ -299,7 +306,9 @@ export function InvitedClientView(p: InvitedClientViewProps) {
               onClick={p.onConfirmCancel}
               disabled={p.cancelling}
             >
-              {p.cancelling ? "Cancelling…" : "Cancel invite"}
+              {p.cancelling
+                ? t("webCoach:invited.cancelling")
+                : t("webCoach:invited.cancelInvite")}
             </button>
           </div>
         </Dialog>

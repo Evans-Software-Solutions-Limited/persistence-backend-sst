@@ -5,6 +5,8 @@
  * Backed by `GET /clients/me/relationships`. camelCase wire shape == this
  * domain shape, so the adapter needs no field mapping.
  */
+
+import type { CoachTranslations } from "./coachText";
 export type ClientRelationshipStatus = "pending" | "active";
 
 export type ClientTrainerRelationship = {
@@ -51,12 +53,12 @@ export type AthleteCoachingAssignment = {
     unit: string | null;
     targetDate: string | null;
   } | null;
-  visibleBriefs: {
+  visibleBriefs: ({
     id: string;
     title?: string | null;
     content: string;
     createdAt: string;
-  }[];
+  } & CoachTranslations<"content">)[];
 };
 
 /** Client's response to a pending coach request. */

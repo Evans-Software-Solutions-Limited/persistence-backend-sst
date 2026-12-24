@@ -5,6 +5,7 @@ import type { CoachResource } from "@/domain/models/coachResources";
 import { resourceMeta } from "@/domain/services/coachResources.service";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { ResourceRow, SearchField, SmallButton, TickBox } from "./resourceKit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C3.7c — "Add resources for {name}": search the library, tick several,
@@ -30,12 +31,13 @@ export type AddResourcesSheetPresenterProps = {
 };
 
 export function AddResourcesSheetPresenter(p: AddResourcesSheetPresenterProps) {
+  const t = useT();
   const n = p.selected.length;
   return (
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
-      title={`Add resources for ${p.firstName}`}
+      title={t("coachTools:resources.addFor", { name: p.firstName })}
       accent="trainer"
       height="tall"
       testID="add-resources-sheet"
@@ -48,20 +50,24 @@ export function AddResourcesSheetPresenter(p: AddResourcesSheetPresenterProps) {
           paddingTop={6}
         >
           <SmallButton
-            label="Upload"
+            label={t("coachTools:resources.upload")}
             onPress={p.onUpload}
             disabled={p.busy || p.offline}
             testID="add-resources-upload"
           />
           <SmallButton
-            label="Link"
+            label={t("coachTools:resources.type.link")}
             onPress={p.onLink}
             disabled={p.busy}
             testID="add-resources-link"
           />
           <View flex={1} />
           <SmallButton
-            label={n === 0 ? "Add" : `Add ${n}`}
+            label={
+              n === 0
+                ? t("coachTools:common.add")
+                : t("coachTools:resources.addNumber", { number: n })
+            }
             filled
             onPress={p.onAdd}
             disabled={n === 0 || p.busy}
@@ -73,14 +79,12 @@ export function AddResourcesSheetPresenter(p: AddResourcesSheetPresenterProps) {
       <SearchField
         value={p.query}
         onChangeText={p.onQuery}
-        placeholder="Search your resources"
+        placeholder={t("coachTools:resources.searchYours")}
         testID="add-resources-search"
       />
       {p.offline ? (
         <Note testID="add-resources-offline">
-          {
-            "Uploading needs a connection. Shares and links send when you're back."
-          }
+          {t("coachTools:resources.uploadOffline")}
         </Note>
       ) : null}
       {p.error ? <Note testID="add-resources-error">{p.error}</Note> : null}
@@ -93,10 +97,10 @@ export function AddResourcesSheetPresenter(p: AddResourcesSheetPresenterProps) {
           testID="add-resources-empty"
         >
           {p.libraryCount === 0
-            ? "Your Library has no resources yet. Upload a photo or add a link."
+            ? t("coachTools:resources.libraryEmpty")
             : p.query.trim()
-              ? "Nothing matches that search."
-              : `${p.firstName} already has everything in your Library.`}
+              ? t("coachTools:resources.noSearchMatch")
+              : t("coachTools:resources.hasEverything", { name: p.firstName })}
         </Text>
       ) : (
         <View marginTop={4}>
@@ -120,7 +124,7 @@ export function AddResourcesSheetPresenter(p: AddResourcesSheetPresenterProps) {
         </View>
       )}
       <Text marginTop={12} fontFamily="$body" fontSize={12} color="$text3">
-        Uploads go to your Library too, so you can share them again.
+        {t("coachTools:resources.uploadsToLibrary")}
       </Text>
     </BottomSheet>
   );

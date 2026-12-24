@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconShare } from "@/ui/components/icons";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { ErrorLine, GhostButton, PrimaryButton, Steps } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C11h — Add client · 3 Invite. The personal code just for this client
@@ -42,12 +43,13 @@ export type InviteStepPresenterProps = {
 };
 
 export function InviteStepPresenter(p: InviteStepPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const live = p.invite.kind === "code" ? p.invite : null;
   return (
     <ScreenShell
       template="pushed"
-      title={`Invite ${p.clientFirst}`}
+      title={t("coach:invite.title", { name: p.clientFirst })}
       onBack={p.onBack}
       backTestID="invite-back"
       testID="invite-step"
@@ -64,9 +66,7 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
           <Steps states={["done", "done", "current"]} />
         </View>
         {p.offline ? (
-          <Note testID="invite-offline">
-            You&apos;re offline. Sending an invite needs a connection.
-          </Note>
+          <Note testID="invite-offline">{t("coach:refusal.offline")}</Note>
         ) : null}
         <View
           alignItems="center"
@@ -84,7 +84,7 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
                 fontSize={12.5}
                 color="$text2"
               >
-                {`${p.clientFirst}'s code`}
+                {t("coach:invite.codeOf", { name: p.clientFirst })}
               </Text>
               <Text
                 fontFamily="$mono"
@@ -104,7 +104,10 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
                 color="$text3"
                 testID="invite-expires"
               >
-                {`Just for ${p.clientFirst} · ${live.expires}`}
+                {t("coach:invite.justFor", {
+                  name: p.clientFirst,
+                  expires: live.expires,
+                })}
               </Text>
               <Text
                 fontFamily="$body"
@@ -115,8 +118,8 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
                 testID="invite-sent"
               >
                 {p.email
-                  ? `We've emailed an invite to ${p.email}. You can also share the code below.`
-                  : `Share this code with ${p.clientFirst} so they can join you.`}
+                  ? t("coach:invite.emailed", { email: p.email })
+                  : t("coach:invite.shareHint", { name: p.clientFirst })}
               </Text>
             </>
           ) : (
@@ -129,12 +132,12 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
               testID="invite-state"
             >
               {p.invite.kind === "working"
-                ? `Making ${p.clientFirst}'s code…`
+                ? t("coach:invite.making", { name: p.clientFirst })
                 : p.invite.kind === "expired"
-                  ? `${p.clientFirst}'s code has expired. Send a new one.`
+                  ? t("coach:invite.expiredNamed", { name: p.clientFirst })
                   : p.invite.kind === "cancelled"
-                    ? "This invite was cancelled. Send a new one to invite them again."
-                    : `${p.clientFirst} doesn't have a code yet.`}
+                    ? t("coach:invite.wasCancelled")
+                    : t("coach:invite.noCodeNamed", { name: p.clientFirst })}
             </Text>
           )}
           {p.error ? (
@@ -151,13 +154,15 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
         {live ? (
           <>
             <PrimaryButton
-              label="Share invite"
+              label={t("coach:invite.shareButton")}
               icon={<IconShare size={18} color="#1E1B4B" />}
               onPress={p.onShare}
               testID="invite-share"
             />
             <GhostButton
-              label={p.copied ? "Copied" : "Copy code"}
+              label={
+                p.copied ? t("coach:invite.copied") : t("coach:invite.copyCode")
+              }
               onPress={p.onCopy}
               height={52}
               testID="invite-copy"
@@ -165,14 +170,18 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
           </>
         ) : p.invite.kind !== "working" ? (
           <PrimaryButton
-            label={p.invite.kind === "none" ? "Make a code" : "Send a new code"}
+            label={
+              p.invite.kind === "none"
+                ? t("coach:invite.make")
+                : t("coach:invite.sendNew")
+            }
             onPress={p.onIssue}
             disabled={p.busy || p.offline}
             testID="invite-issue"
           />
         ) : null}
         <GhostButton
-          label="Done"
+          label={t("done")}
           onPress={p.onDone}
           height={52}
           testID="invite-done"

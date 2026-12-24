@@ -1,3 +1,4 @@
+import { sameTypedNumber } from "@/shared/utils/typed-number";
 import { Type } from "@sinclair/typebox";
 import type {
   OnePhoneRatings,
@@ -11,6 +12,7 @@ import {
   weightToInputText,
   type WeightUnit,
 } from "@/shared/utils/units";
+import { t } from "@persistence/i18n";
 
 /**
  * PER-254 (P6): the workout a partner logged for me, as a form. Every set's
@@ -29,17 +31,17 @@ export interface ReviewValues {
   effort: number | null;
 }
 
-export const REPS_RULE = "Reps must be a whole number, up to 10,000.";
-export const WEIGHT_RULE = "Weight must be a number.";
-export const WEIGHT_MAX = "That's too heavy to save.";
+export const repsRule = () => t("together:review.rule.reps");
+export const weightRule = () => t("together:review.rule.weight");
+export const weightMax = () => t("together:review.rule.heavy");
 
 const reps = Type.String({
   pattern: "^\\s*(\\d{1,4}|10000)\\s*$",
-  errorMessage: REPS_RULE,
+  errorMessage: repsRule,
 });
 const weight = Type.String({
   pattern: "^\\s*(\\d+([.,]\\d*)?|[.,]\\d+)?\\s*$",
-  errorMessage: WEIGHT_RULE,
+  errorMessage: weightRule,
 });
 const schema = Type.Object({
   exercises: Type.Array(
@@ -68,7 +70,7 @@ function tooHeavy(unit: WeightUnit) {
     values.exercises.forEach((e, i) =>
       e.sets.forEach((s, j) => {
         if (exceedsSetWeightMax(kilograms(s.weight, unit)))
-          out[`exercises.${i}.sets.${j}.weight`] = WEIGHT_MAX;
+          out[`exercises.${i}.sets.${j}.weight`] = weightMax();
       }),
     );
     return out;
@@ -113,6 +115,18 @@ export function reviewValues(workout: Content, unit: WeightUnit): ReviewValues {
   };
 }
 
+/** The same form with each weight's text passed through `text`. */
+export const mapWeights = (
+  values: ReviewValues,
+  text: (weight: string) => string,
+): ReviewValues => ({
+  ...values,
+  exercises: values.exercises.map((e) => ({
+    ...e,
+    sets: e.sets.map((s) => ({ ...s, weight: text(s.weight) })),
+  })),
+});
+
 /**
  * What accept sends: the workout as logged, with only the cells that were
  * retyped changed. An untouched weight keeps its exact kilograms, so showing
@@ -141,10 +155,12 @@ export function reviewedExecution(
         return {
           ...s,
           reps: Number(cell.reps.trim()),
-          weightKg:
-            cell.weight === weightToInputText(s.weightKg, unit)
-              ? s.weightKg
-              : Math.round(kilograms(cell.weight, unit) * 100) / 100,
+          weightKg: sameTypedNumber(
+            cell.weight,
+            weightToInputText(s.weightKg, unit),
+          )
+            ? s.weightKg
+            : Math.round(kilograms(cell.weight, unit) * 100) / 100,
         };
       }),
     })),

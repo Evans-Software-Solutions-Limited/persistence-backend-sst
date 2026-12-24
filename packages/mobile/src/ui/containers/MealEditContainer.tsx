@@ -7,12 +7,17 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { isLocalMealId, useGetMeal } from "@/ui/hooks/useGetMeal";
 import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
 import { useUpdateMeal } from "@/ui/hooks/useUpdateMeal";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import {
   MealEditPresenter,
   type MealEditResultVM,
   type MealEditRowVM,
 } from "@/ui/presenters/fuel/MealEditPresenter";
 import { LibraryEditGatePresenter } from "@/ui/presenters/fuel/LibraryEditGatePresenter";
+import { displayLocale, plainNumber } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
@@ -23,6 +28,7 @@ import { parseTypedNumber } from "@/shared/utils/typed-number";
  * same body the coach web sends; the server re-totals.
  */
 export function MealEditContainer() {
+  const t = useT();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = typeof params.id === "string" ? params.id : "";
   const meal = useGetMeal(id);
@@ -37,7 +43,7 @@ export function MealEditContainer() {
   }
   return (
     <LibraryEditGatePresenter
-      title="Edit meal"
+      title={t("fuel:mealsEdit.title")}
       state={settled ? "unavailable" : "loading"}
       onBack={onBack}
       testID="meal-edit-gate"
@@ -59,11 +65,10 @@ type Row = {
   servingsText: string;
 };
 
-const UNAVAILABLE = "Food no longer available";
-
 const round = (n: number) => Math.round(n);
 
 export function MealEditForm({ meal }: { meal: Meal }) {
+  const t = useT();
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -85,7 +90,10 @@ export function MealEditForm({ meal }: { meal: Meal }) {
     [storage, userId],
   );
 
-  const [name, setName] = useState(meal.name);
+  // Null until edited: a default name is shown translated, saved as stored.
+  const [typedName, setName] = useState<string | null>(null);
+  const name = typedName ?? displayDefaultName(meal.name);
+  const savedName = typedName ?? meal.name;
   // An item whose food or recipe was deleted has no id left and adds nothing:
   // it's dropped. One that can't be read keeps its id, so a save names it
   // (the sync screen shows the server's refusal) and it can be removed.
@@ -94,7 +102,7 @@ export function MealEditForm({ meal }: { meal: Meal }) {
       .slice()
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .flatMap((item): Row[] => {
-        const servingsText = String(item.servings);
+        const servingsText = plainNumber(item.servings);
         if (item.foodId) {
           return [
             {
@@ -120,6 +128,13 @@ export function MealEditForm({ meal }: { meal: Meal }) {
         return [];
       }),
   );
+  useRewriteNumbers(
+    useCallback((again) => {
+      setRows((prev) =>
+        prev.map((r) => ({ ...r, servingsText: again(r.servingsText) })),
+      );
+    }, []),
+  );
   const [query, setQuery] = useState("");
   const search = useSearchFoods(query);
   const [saving, setSaving] = useState(false);
@@ -137,20 +152,31 @@ export function MealEditForm({ meal }: { meal: Meal }) {
   const rowName = (r: Row) =>
     r.name ??
     (r.kind === "food" ? getFood(r.id)?.name : getRecipe(r.id)?.name) ??
-    UNAVAILABLE;
+    t("fuel:mealsEdit.foodUnavailable");
   const rowVMs: MealEditRowVM[] = rows.map((r, i) => {
-    const t = mealItemsTotals([items[i]!], getFood, getRecipe);
+    const own = mealItemsTotals([items[i]!], getFood, getRecipe);
     const typed = parseTypedNumber(r.servingsText);
     return {
       key: r.key,
       name: rowName(r),
-      kind: r.kind === "food" ? "Food" : "Recipe · per portion",
-      kcal: typed !== null && typed > 0 ? `${round(t.kcal)} kcal` : "—",
+      kind:
+        r.kind === "food"
+          ? t("fuel:mealsEdit.kindFood")
+          : t("fuel:mealsEdit.kindRecipe"),
+      kcal:
+        typed !== null && typed > 0
+          ? t("fuel:unit.kcal", { number: round(own.kcal) })
+          : "—",
       servingsText: r.servingsText,
     };
   });
   const total = mealItemsTotals(items, getFood, getRecipe);
-  const totalText = `${round(total.kcal).toLocaleString("en-GB")} kcal · ${round(total.proteinG)}P ${round(total.carbsG)}C ${round(total.fatG)}F`;
+  const totalText = t("fuel:mealsEdit.total", {
+    kcal: round(total.kcal).toLocaleString(displayLocale("en-GB")),
+    protein: round(total.proteinG),
+    carbs: round(total.carbsG),
+    fat: round(total.fatG),
+  });
 
   const q = query.trim().toLowerCase();
   const recipeResults = useMemo(
@@ -166,12 +192,18 @@ export function MealEditForm({ meal }: { meal: Meal }) {
     ...recipeResults.map((r) => ({
       key: `recipe:${r.id}`,
       name: r.name,
-      detail: `Your recipe · ${round((r.totalKcal ?? 0) / (r.servings > 0 ? r.servings : 1))} kcal a portion`,
+      detail: t("fuel:mealsEdit.recipeDetail", {
+        kcal: round((r.totalKcal ?? 0) / (r.servings > 0 ? r.servings : 1)),
+      }),
     })),
     ...search.results.map((f) => ({
       key: `food:${f.id}`,
       name: f.name,
-      detail: `Per ${f.servingSize} ${f.servingUnit} · ${round(f.kcal)} kcal`,
+      detail: t("fuel:mealsEdit.foodDetail", {
+        size: plainNumber(f.servingSize),
+        unit: f.servingUnit,
+        kcal: round(f.kcal),
+      }),
     })),
   ];
 
@@ -223,19 +255,20 @@ export function MealEditForm({ meal }: { meal: Meal }) {
     }) &&
     !saving;
 
+  const leaveAfterSave = useLeaveAfterSave();
   const onSave = useCallback(async () => {
     if (!canSave) return;
     setSaving(true);
     try {
       const saved = await updateMeal.mutate(meal, {
-        name: name.trim(),
+        name: savedName.trim(),
         items,
       });
-      if (saved) router.back();
+      if (saved) leaveAfterSave(() => router.back());
     } finally {
       setSaving(false);
     }
-  }, [canSave, updateMeal, meal, name, items]);
+  }, [canSave, updateMeal, meal, savedName, items, leaveAfterSave]);
 
   return (
     <MealEditPresenter

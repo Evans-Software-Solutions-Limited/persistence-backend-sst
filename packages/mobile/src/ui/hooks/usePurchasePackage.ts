@@ -4,6 +4,7 @@ import type {
   PurchasesError,
 } from "@/domain/ports/purchases.port";
 import { usePurchases } from "@/ui/hooks/usePurchases";
+import { t } from "@persistence/i18n";
 
 /**
  * Run a RevenueCat purchase for a package id and surface the resulting active
@@ -27,7 +28,7 @@ export function usePurchasePackage() {
         const notConfigured: PurchasesError = {
           kind: "not_configured",
           code: null,
-          message: "Purchases are unavailable on this device.",
+          message: t("account:plan.buy.noStore"),
         };
         throw notConfigured;
       }

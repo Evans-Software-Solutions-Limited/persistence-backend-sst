@@ -4,13 +4,14 @@ import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { IconCheck } from "@/ui/components/icons";
 import {
-  DECLARATION_CONFIRM_LABEL,
-  DECLARATION_FOOTNOTE,
-  DECLARATION_INTRO,
-  DECLARATION_POINTS,
-  DECLARATION_TITLE,
+  declarationConfirmLabel,
+  declarationFootnote,
+  declarationIntro,
+  declarationPoints,
+  declarationTitle,
 } from "@/domain/models/coachDeclaration";
 import { ErrorLine } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The coach declaration (design A D6b), asked before the first personal
@@ -27,6 +28,7 @@ export type DeclarationSheetPresenterProps = {
 };
 
 export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
+  const t = useT();
   return (
     <Modal
       visible={p.visible}
@@ -57,7 +59,7 @@ export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
               color="$text"
               accessibilityRole="header"
             >
-              {DECLARATION_TITLE}
+              {declarationTitle()}
             </Text>
             <Text
               fontFamily="$body"
@@ -66,9 +68,9 @@ export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
               color="$text2"
               marginTop={8}
             >
-              {DECLARATION_INTRO}
+              {declarationIntro()}
             </Text>
-            {DECLARATION_POINTS.map((point) => (
+            {declarationPoints().map((point) => (
               <View key={point} flexDirection="row" gap={8} marginTop={8}>
                 <Text fontFamily="$body" fontSize={13} color="$text3">
                   •
@@ -91,7 +93,7 @@ export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
               color="$text3"
               marginTop={10}
             >
-              {DECLARATION_FOOTNOTE}
+              {declarationFootnote()}
             </Text>
             <Pressable
               onPress={() => p.onToggle(!p.agreed)}
@@ -120,7 +122,7 @@ export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
                   fontSize={14}
                   color="$text"
                 >
-                  {DECLARATION_CONFIRM_LABEL}
+                  {declarationConfirmLabel()}
                 </Text>
               </View>
             </Pressable>
@@ -137,7 +139,7 @@ export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
                   disabled={p.busy}
                   testID="declaration-cancel"
                 >
-                  Not now
+                  {t("coach:join.notNow")}
                 </Btn>
               </View>
               <View flex={1}>
@@ -149,7 +151,9 @@ export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
                   disabled={p.busy}
                   testID="declaration-confirm"
                 >
-                  {p.busy ? "Saving…" : "Confirm"}
+                  {p.busy
+                    ? t("coach:quickEdit.saving")
+                    : t("coach:declaration.confirm")}
                 </Btn>
               </View>
             </View>

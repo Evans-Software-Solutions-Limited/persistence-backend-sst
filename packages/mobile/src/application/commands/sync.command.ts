@@ -1,3 +1,4 @@
+import { langQuery } from "@/adapters/api/langParam";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import type { AuthPort } from "@/domain/ports/auth.port";
 import type {
@@ -25,9 +26,9 @@ import { parseEntitlementDeniedResponseText } from "@/shared/errors/parseEntitle
 import { resolveExercisePayloadReferences } from "@/application/commands/resolveExerciseReferences";
 import { captureSyncFailure } from "@/lib/sentry";
 import {
-  hasTemplatePreference,
-  stripSupersededTemplatePreferences,
-} from "./template-preference-queue";
+  orderedPreferences,
+  stripSupersededPreferences,
+} from "./profile-preference-queue";
 import { isUnrecordableSessionPayload } from "./session/complete-session.command";
 import type { UserMeal } from "@/domain/models/userMeals";
 import { localIdFactory } from "./localId";
@@ -118,6 +119,16 @@ function isMealprintPreferencesEcho(
     typeof row.effortLevel === "string"
   );
 }
+
+/**
+ * Where an entry is sent. A finished workout's reply brings back its records,
+ * so it asks for exercise names in the language on screen (PER-246). The
+ * language is the one now, not the one the workout was queued in.
+ */
+const addressOf = (entry: SyncQueueEntry) =>
+  entry.endpoint === "/sessions/record"
+    ? `${entry.endpoint}${langQuery()}`
+    : entry.endpoint;
 
 class SyncHttpError extends Error {
   constructor(
@@ -774,16 +785,12 @@ export function isMutationEligible(
   if (COACH_CLIENT_ENTITIES.includes(entry.entityType)) {
     return !isCoachClientChainBlocked(storage, entry);
   }
-  if (
-    entry.entityType !== "profile" ||
-    entry.entityId === null ||
-    !hasTemplatePreference(entry.payload)
-  ) {
-    return true;
-  }
+  if (entry.entityType !== "profile" || entry.entityId === null) return true;
+  const choices = orderedPreferences(entry.payload);
+  if (choices.length === 0) return true;
 
-  // A template-visibility PATCH is ordered intent: an older OFF must never
-  // arrive after a newer ON (or vice versa). Concurrent drains can claim
+  // A template-visibility, language or food-market PATCH is ordered intent: an older OFF
+  // must never arrive after a newer ON (or vice versa). Concurrent drains claim
   // different rows, so a per-row claim alone cannot preserve that order.
   return !storage
     .getQueuedEntriesForEntity("profile", entry.entityId)
@@ -791,7 +798,9 @@ export function isMutationEligible(
       (older) =>
         older.id < entry.id &&
         isAutoResolvableSyncEntry(older) &&
-        hasTemplatePreference(older.payload),
+        orderedPreferences(older.payload).some((name) =>
+          choices.includes(name),
+        ),
     );
 }
 
@@ -920,16 +929,23 @@ export async function processSyncQueue(
 
   for (let entry of entries) {
     if (batchHandled.has(entry.id)) continue;
-    if (
-      entry.entityType === "profile" &&
-      entry.entityId !== null &&
-      hasTemplatePreference(entry.payload)
-    ) {
+    if (entry.entityType === "profile" && entry.entityId !== null) {
+      // A choice may have joined this row since the list above was read, while
+      // an earlier entry was being sent. The checks below need what it holds now.
+      const userId = entry.entityId;
+      const current = storage.getMutationById(entry.id);
+      if (current === null) continue;
+      entry = current;
       // An older request may have been in flight when this newer preference
       // was written, then become terminal afterwards. Neutralise that stale
       // field now, before eligibility and before a later manual Retry can
       // replay it over the newer choice.
-      stripSupersededTemplatePreferences(storage, entry.entityId, entry.id);
+      stripSupersededPreferences(
+        storage,
+        userId,
+        orderedPreferences(entry.payload),
+        entry.id,
+      );
     }
 
     // Backoff: skip an entry whose retry window hasn't opened. Checked BEFORE
@@ -1079,7 +1095,7 @@ export async function processSyncQueue(
       const response =
         entry.entityType === WATER_LOG_ENTITY
           ? await sendWaterLog(storage, entry, apiBaseUrl, headers)
-          : await fetch(`${apiBaseUrl}${entry.endpoint}`, {
+          : await fetch(`${apiBaseUrl}${addressOf(entry)}`, {
               method: entry.method,
               headers,
               body: entry.method !== "DELETE" ? body : undefined,

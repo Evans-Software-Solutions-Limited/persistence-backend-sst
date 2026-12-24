@@ -9,6 +9,7 @@ import { resolveMuscles } from "@/domain/services/workoutSummary";
 import { TRAINING_LOG_TABLES } from "@/adapters/storage/tables";
 import { useAdapters } from "./useAdapters";
 import { useCacheRevision } from "./useCacheRevision";
+import { useExerciseNames } from "./useExerciseNames";
 
 /**
  * Muscles for an exercise id from the cached exercise library. Cached
@@ -100,12 +101,14 @@ export function useTrainingLog(
   const toIso = range?.to.toISOString();
   const { storage } = useAdapters();
   const revision = useCacheRevision(TRAINING_LOG_TABLES);
+  const names = useExerciseNames();
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
   return useMemo(() => {
     void revision;
     void tick;
+    void names;
     if (!userId)
       return {
         sessions: [],
@@ -136,5 +139,5 @@ export function useTrainingLog(
       ),
       reload,
     };
-  }, [storage, userId, revision, tick, reload, fromIso, toIso]);
+  }, [storage, userId, revision, names, tick, reload, fromIso, toIso]);
 }

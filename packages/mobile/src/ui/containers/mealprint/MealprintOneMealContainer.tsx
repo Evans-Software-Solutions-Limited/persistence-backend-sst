@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useForm } from "react-hook-form";
@@ -8,7 +8,6 @@ import { localIdFactory } from "@/application/commands/localId";
 import { logAllTodayCommand } from "@/application/commands/mealprintDay.command";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import {
-  MEAL_SEARCH_FULL_MESSAGE,
   addNotWantedMeals,
   draftFromSuggestion,
   type MealprintDraft,
@@ -22,10 +21,11 @@ import { defaultMealSlot } from "@/domain/services/nutrition.service";
 import {
   activeUserMeals,
   defaultUserMealIdForSlot,
+  displayDefaultName,
   logTargetForUserMeal,
 } from "@/domain/services/userMeals.service";
 import { firstMessage } from "@/shared/form";
-import { localDayISO, loggedAtNoonUtc } from "@/shared/utils";
+import { displayLocale, localDayISO, loggedAtNoonUtc } from "@/shared/utils";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import {
   mealprintSteerResolver,
@@ -33,6 +33,7 @@ import {
 } from "@/ui/forms/mealprintForms";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useT } from "@/ui/hooks/useT";
 import { useGetFuelToday } from "@/ui/hooks/useGetFuelToday";
 import {
   useMealSuggest,
@@ -43,6 +44,7 @@ import { useMealprintPreferences } from "@/ui/hooks/useMealprintPreferences";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useRecentMealprint } from "@/ui/hooks/useRecentMealprint";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import {
   MealprintHomePresenter,
@@ -82,11 +84,13 @@ export type MealprintOneMealContainerProps = {
 const EMPTY_SUGGESTIONS: readonly MealSuggestion[] = [];
 
 /** "Mon 23 Nov" for a day Log is on that isn't today. */
-const DAY = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
+function formatDay(date: Date): string {
+  return new Intl.DateTimeFormat(displayLocale("en-GB"), {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(date);
+}
 
 /** The state screen for a failed suggest call. */
 export function suggestFailureState(
@@ -103,6 +107,7 @@ export function MealprintOneMealContainer({
   slot,
   userMealId,
 }: MealprintOneMealContainerProps) {
+  const t = useT();
   const { auth, storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -129,29 +134,23 @@ export function MealprintOneMealContainer({
   const [confirming, setConfirming] = useState(false);
   const [added, setAdded] = useState(false);
   const [confirmError, setConfirmError] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchFull, setSearchFull] = useState(false);
   const notWantedRef = useRef<NotWantedMeal[]>([]);
   const confirmingRef = useRef(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (closeTimer.current) clearTimeout(closeTimer.current);
-    },
-    [],
-  );
+  const leaveAfterSave = useLeaveAfterSave();
 
   const isToday = activeDate === localDayISO();
-  const dayName = DAY.format(new Date(`${activeDate}T12:00:00`));
+  const dayName = formatDay(new Date(`${activeDate}T12:00:00`));
 
   const left = useMemo(() => {
-    const t = fuel.data?.targets;
-    if (!fuel.data || !t) return null;
+    const targets = fuel.data?.targets;
+    if (!fuel.data || !targets) return null;
     const c = fuel.data.consumed;
     return {
-      kcal: Math.max(0, t.dailyKcal - c.kcal),
-      proteinG: Math.max(0, t.proteinG - c.proteinG),
-      carbsG: Math.max(0, t.carbsG - c.carbsG),
-      fatG: Math.max(0, t.fatG - c.fatG),
+      kcal: Math.max(0, targets.dailyKcal - c.kcal),
+      proteinG: Math.max(0, targets.proteinG - c.proteinG),
+      carbsG: Math.max(0, targets.carbsG - c.carbsG),
+      fatG: Math.max(0, targets.fatG - c.fatG),
     };
   }, [fuel.data]);
 
@@ -176,7 +175,7 @@ export function MealprintOneMealContainer({
     (history: NotWantedMeal[], steerText: string) => {
       if (!online || suggest.stage === "generating") return;
       notWantedRef.current = history;
-      setSearchError(null);
+      setSearchFull(false);
       setDraft(null);
       void suggest.run({
         notWantedMeals: history,
@@ -229,7 +228,7 @@ export function MealprintOneMealContainer({
       })),
     );
     if (!history) {
-      setSearchError(MEAL_SEARCH_FULL_MESSAGE);
+      setSearchFull(true);
       return;
     }
     search(history, form.getValues("steer").trim());
@@ -307,10 +306,7 @@ export function MealprintOneMealContainer({
       } catch (err) {
         console.error("[Mealprint] queue flush failed:", err);
       }
-      closeTimer.current = setTimeout(() => {
-        closeTimer.current = null;
-        onClose();
-      }, 900);
+      setTimeout(() => leaveAfterSave(onClose), 900);
     } catch {
       notifyMutated();
       setConfirmError(true);
@@ -326,6 +322,7 @@ export function MealprintOneMealContainer({
     storage,
     auth,
     notifyMutated,
+    leaveAfterSave,
     onClose,
   ]);
 
@@ -336,10 +333,11 @@ export function MealprintOneMealContainer({
   const backToHome = useCallback(() => {
     suggest.reset();
     setDraft(null);
-    setSearchError(null);
+    setSearchFull(false);
   }, [suggest]);
 
   const dietaryPatterns = preferences.data?.dietaryPatterns ?? [];
+  const searchError = searchFull ? t("fuel:mealprint.searchFull") : null;
   const serverPartial = suggest.result?.partialEnforcementOnly ?? false;
 
   // -- Which screen ----------------------------------------------------------
@@ -347,7 +345,7 @@ export function MealprintOneMealContainer({
   if (draft !== null) {
     const kept = draft.items.filter((i) => i.on);
     const sum = (k: "kcal" | "proteinG" | "carbsG" | "fatG") =>
-      kept.reduce((t, i) => t + i[k], 0);
+      kept.reduce((total, i) => total + i[k], 0);
     return (
       <MealprintReviewPresenter
         name={draft.suggestion.name}
@@ -364,8 +362,15 @@ export function MealprintOneMealContainer({
           on: i.on,
         }))}
         onToggleItem={onToggleItem}
-        logToName={logToMeal?.name ?? "Pick a meal"}
-        logToMeals={meals.map((m) => ({ id: m.id, name: m.name }))}
+        logToName={
+          logToMeal
+            ? displayDefaultName(logToMeal.name)
+            : t("fuel:mealprintOneMeal.pickMeal")
+        }
+        logToMeals={meals.map((m) => ({
+          id: m.id,
+          name: displayDefaultName(m.name),
+        }))}
         logToSelectedId={logToMeal?.id ?? ""}
         logToOpen={logToOpen}
         onOpenLogTo={() => setLogToOpen(true)}
@@ -379,9 +384,7 @@ export function MealprintOneMealContainer({
         confirming={confirming}
         added={added}
         errorMessage={
-          confirmError
-            ? "Some items may not have been added. Check your meal log before trying again."
-            : null
+          confirmError ? t("fuel:mealprintOneMeal.partialAdd") : null
         }
         onLog={() => void onLog()}
         onBackToIdeas={() => setDraft(null)}
@@ -392,7 +395,7 @@ export function MealprintOneMealContainer({
   if (suggest.stage === "generating") {
     return (
       <MealprintWorkingPresenter
-        body="Fitting a meal to your remaining macros and preferences. This takes a few seconds."
+        body={t("fuel:mealprintOneMeal.working")}
         onBack={onClose}
         onCancel={onClose}
       />
@@ -448,7 +451,11 @@ export function MealprintOneMealContainer({
           fatG: s.fatG,
         }))}
         left={suggest.result.remaining}
-        leftLabel={isToday ? "kcal left today" : `kcal left on ${dayName}`}
+        leftLabel={
+          isToday
+            ? t("fuel:mealprintOneMeal.kcalLeftToday")
+            : t("fuel:mealprintOneMeal.kcalLeftOn", { date: dayName })
+        }
         dietaryPatterns={dietaryPatterns}
         serverPartialEnforcementOnly={serverPartial}
         onBack={backToHome}
@@ -483,7 +490,9 @@ export function MealprintOneMealContainer({
       onBack={onClose}
       onPreferences={onPreferences}
       meal={{
-        leftLabel: isToday ? "Left today" : `Left on ${dayName}`,
+        leftLabel: isToday
+          ? t("fuel:mealprintOneMeal.leftToday")
+          : t("fuel:mealprintOneMeal.leftOn", { date: dayName }),
         left,
         occasion,
         onOccasion: setOccasion,

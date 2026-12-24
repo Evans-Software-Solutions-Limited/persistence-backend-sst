@@ -8,9 +8,12 @@ import { Btn } from "@/ui/components/foundation/Btn";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { useGoalSheet } from "@/state/goal-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { createGoalCommand, updateGoalCommand } from "@/application/commands";
 import type { GoalType } from "@/domain/ports/api.port";
+import { useT } from "@/ui/hooks/useT";
+import { referenceName } from "@/shared/utils";
 
 /**
  * <GoalSheet> — the athlete adds a new goal or edits the target date of one it
@@ -30,12 +33,21 @@ import type { GoalType } from "@/domain/ports/api.port";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Kept as keys, so a shown error follows the language. */
+const ERRORS = {
+  save: "train:goals.sheet.saveError",
+  pick: "train:goals.sheet.pickType",
+  add: "train:goals.sheet.addError",
+} as const;
+
 export function GoalSheet() {
+  const t = useT();
   const open = useGoalSheet((s) => s.open);
   const editGoal = useGoalSheet((s) => s.editGoal);
   const takenGoalTypeIds = useGoalSheet((s) => s.takenGoalTypeIds);
   const onChanged = useGoalSheet((s) => s.onChanged);
   const closeSheet = useGoalSheet((s) => s.closeSheet);
+  const startSave = useCloseAfterSave(open, closeSheet);
 
   const { api, storage } = useAdapters();
   const { session } = useAuth();
@@ -45,7 +57,7 @@ export function GoalSheet() {
 
   const [goalTypeId, setGoalTypeId] = useState("");
   const [targetDate, setTargetDate] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<keyof typeof ERRORS | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [goalTypes, setGoalTypes] = useState<GoalType[]>([]);
   const [loadingTypes, setLoadingTypes] = useState(false);
@@ -98,6 +110,7 @@ export function GoalSheet() {
     if (!canSave || userId === null) return;
     setError(null);
     setSubmitting(true);
+    const save = startSave();
     const targetDateArg = targetDate === "" ? undefined : targetDate;
     const deps = { storage, api, userId };
 
@@ -108,17 +121,17 @@ export function GoalSheet() {
       setSubmitting(false);
       if (result.ok) {
         onChanged?.();
-        closeSheet();
+        save.close();
         return;
       }
-      setError("Couldn't save your goal. Please try again.");
+      setError("save");
       return;
     }
 
     const goalType = availableTypes.find((gt) => gt.id === goalTypeId);
     if (!goalType) {
       setSubmitting(false);
-      setError("Pick a goal type to continue.");
+      setError("pick");
       return;
     }
     const result = await createGoalCommand(deps, {
@@ -128,10 +141,10 @@ export function GoalSheet() {
     setSubmitting(false);
     if (result.ok) {
       onChanged?.();
-      closeSheet();
+      save.close();
       return;
     }
-    setError("Couldn't add your goal. Please try again.");
+    setError("add");
   }, [
     api,
     storage,
@@ -143,14 +156,18 @@ export function GoalSheet() {
     goalTypeId,
     targetDate,
     onChanged,
-    closeSheet,
+    startSave,
   ]);
 
   return (
     <BottomSheet
       visible={open}
       onClose={closeSheet}
-      title={isEdit ? "Edit goal" : "Add a goal"}
+      title={
+        isEdit
+          ? t("train:goals.sheet.editTitle")
+          : t("train:goals.sheet.addTitle")
+      }
       accent="primary"
       height="default"
     >
@@ -165,7 +182,7 @@ export function GoalSheet() {
               textTransform="uppercase"
               color="$text3"
             >
-              Goal
+              {t("train:goals.goal")}
             </Text>
             <Text
               fontFamily="$display"
@@ -174,7 +191,9 @@ export function GoalSheet() {
               color="$text"
               testID="goal-sheet-title"
             >
-              {editGoal?.goalTypeName ?? "Goal"}
+              {editGoal?.goalTypeName
+                ? referenceName("goal", editGoal.goalTypeName)
+                : t("train:goals.goal")}
             </Text>
           </View>
         ) : (
@@ -187,7 +206,7 @@ export function GoalSheet() {
               textTransform="uppercase"
               color="$text3"
             >
-              Goal type
+              {t("train:goals.sheet.type")}
             </Text>
             {loadingTypes ? (
               <View
@@ -198,13 +217,13 @@ export function GoalSheet() {
                 <LoadingSpinner
                   size="sm"
                   color={toneHex("primary").base}
-                  accessibilityLabel="Loading goal types"
+                  accessibilityLabel={t("train:goals.sheet.loadingTypes")}
                 />
               </View>
             ) : typesError ? (
               <View gap={8} testID="goal-sheet-types-error">
                 <Text fontFamily="$body" fontSize={13} color="$text3">
-                  Couldn’t load goal types.
+                  {t("train:goals.sheet.typesError")}
                 </Text>
                 <Btn
                   variant="soft"
@@ -213,7 +232,7 @@ export function GoalSheet() {
                   onPress={() => void loadGoalTypes()}
                   testID="goal-sheet-types-retry"
                 >
-                  Retry
+                  {t("retry")}
                 </Btn>
               </View>
             ) : availableTypes.length === 0 ? (
@@ -223,7 +242,7 @@ export function GoalSheet() {
                 color="$text3"
                 testID="goal-sheet-types-empty"
               >
-                You already have a goal for every type.
+                {t("train:goals.sheet.allUsed")}
               </Text>
             ) : (
               <ScrollView
@@ -259,7 +278,7 @@ export function GoalSheet() {
                           fontSize={14}
                           color={selected ? "$primary" : "$text"}
                         >
-                          {gt.name}
+                          {referenceName("goal", gt.name)}
                         </Text>
                         {gt.description ? (
                           <Text
@@ -268,7 +287,11 @@ export function GoalSheet() {
                             color="$text3"
                             marginTop={2}
                           >
-                            {gt.description}
+                            {referenceName(
+                              "goalDescription",
+                              gt.name,
+                              gt.description,
+                            )}
                           </Text>
                         ) : null}
                       </Pressable>
@@ -289,12 +312,12 @@ export function GoalSheet() {
             textTransform="uppercase"
             color="$text3"
           >
-            Target date (optional)
+            {t("train:goals.sheet.targetDate")}
           </Text>
           <TextInput
             value={targetDate}
             onChangeText={setTargetDate}
-            placeholder="YYYY-MM-DD"
+            placeholder={t("train:goals.sheet.datePlaceholder")}
             placeholderTextColor="#8A8A98"
             autoCapitalize="none"
             autoCorrect={false}
@@ -319,7 +342,7 @@ export function GoalSheet() {
             color="$error"
             testID="goal-sheet-error"
           >
-            {error}
+            {t(ERRORS[error])}
           </Text>
         ) : null}
 
@@ -332,11 +355,11 @@ export function GoalSheet() {
         >
           {submitting
             ? isEdit
-              ? "Saving…"
-              : "Adding…"
+              ? t("train:goals.sheet.saving")
+              : t("train:goals.sheet.adding")
             : isEdit
-              ? "Save goal"
-              : "Add goal"}
+              ? t("train:goals.sheet.save")
+              : t("train:goals.sheet.add")}
         </Btn>
       </View>
     </BottomSheet>

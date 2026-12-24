@@ -20,7 +20,6 @@ import {
   effectiveRule,
   fitRuleToTrigger,
   historyRows,
-  plural,
   previousResponse,
   questionCount,
   responseSummary,
@@ -42,6 +41,7 @@ import {
   ClientSetupSheetPresenter,
   FormPickerSheetPresenter,
 } from "@/ui/presenters/coachForms/ClientSetupSheetPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 const CLIENT_TRIGGERS: readonly string[] = ["once", "weekly", "daily"];
 
@@ -142,6 +142,7 @@ export function ClientCheckInsContainer(p: {
   /** Bumped by the page's pull-to-refresh. */
   refreshKey?: number;
 }) {
+  const t = useT();
   const router = useRouter();
   const forms = useCoachClientForms(p.clientId);
   const responses = useCoachFormResponses(p.clientId);
@@ -164,7 +165,8 @@ export function ClientCheckInsContainer(p: {
   });
   const [picking, setPicking] = useState(false);
   const library = useCoachFormsLibrary({ enabled: picking });
-  const firstName = p.clientName?.trim().split(/\s+/)[0] || "this client";
+  const firstName =
+    p.clientName?.trim().split(/\s+/)[0] || t("coach:words.thisClient");
 
   const refreshForms = forms.refresh;
   const refreshResponses = responses.refresh;
@@ -182,11 +184,11 @@ export function ClientCheckInsContainer(p: {
     if (!r) return null;
     return {
       responseId: r.id,
-      eyebrow: `${r.reviewedAt === null ? "New" : "Latest"} · ${shortDate(r.submittedAt)}`,
+      eyebrow: `${r.reviewedAt === null ? t("coach:checkIns.new") : t("coach:checkIns.latest")} · ${shortDate(r.submittedAt)}`,
       title: r.title,
       summary: responseSummary(r, previousResponse(list, r)),
     };
-  }, [list]);
+  }, [list, t]);
 
   const reloadAll = useCallback(() => {
     forms.reload();
@@ -205,10 +207,12 @@ export function ClientCheckInsContainer(p: {
 
   const status = setup
     ? setup.form.state === "paused" || setupPaused(setup.form)
-      ? "Paused"
+      ? t("coach:checkIns.paused")
       : setup.form.state === "done" && setup.form.lastDoneAt
-        ? `Last done ${shortDate(setup.form.lastDoneAt)}`
-        : "Not done yet"
+        ? t("coach:checkIns.lastDone", {
+            day: shortDate(setup.form.lastDoneAt),
+          })
+        : t("coach:checkIns.notDoneYet")
     : "";
 
   return (
@@ -293,7 +297,7 @@ export function ClientCheckInsContainer(p: {
             .map((f) => ({
               id: f.id,
               title: f.title,
-              subtitle: plural(questionCount(f), "question"),
+              subtitle: t("coach:words.questions", { count: questionCount(f) }),
             }))}
           onPick={(formId) => {
             setPicking(false);

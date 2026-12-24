@@ -12,10 +12,11 @@ import { TogetherEyebrow } from "./TogetherEyebrow";
 import { TogetherPill } from "./TogetherPill";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /** Said under the choice while One phone is picked (canvas A1). */
-export const ONE_PHONE_LINE =
-  "Up to three training partners. Each one saves their own half later.";
+export const onePhoneLine = () => t("together:start.onePhoneLine");
 
 /** Canvas row 1b: one sheet with how you connect and who can join, preset from Together settings. */
 export function TogetherStartSheet(p: {
@@ -41,6 +42,7 @@ export function TogetherStartSheet(p: {
     onChoosePartners(): void;
   };
 }) {
+  const t = useT();
   const online = p.connection === "online";
   const onePhone = !!p.picked?.onePhone.selected;
   return (
@@ -62,7 +64,7 @@ export function TogetherStartSheet(p: {
               letterSpacing={-0.5}
               color="$text"
             >
-              Train together
+              {t("together:title")}
             </Text>
             <Text
               fontFamily="$body"
@@ -71,17 +73,19 @@ export function TogetherStartSheet(p: {
               color="$text3"
             >
               {p.picked
-                ? `${p.picked.workoutName}. Picked from your Together settings; change them for this session here.`
-                : "Picked from your Together settings. Change them for this session here."}
+                ? t("together:start.pickedFor", {
+                    workout: p.picked.workoutName,
+                  })
+                : t("together:start.picked")}
             </Text>
           </View>
           <TogetherPill
             onPress={p.onClose}
-            accessibilityLabel="Close"
+            accessibilityLabel={t("close")}
             icon={<IconX {...iconDefaults({ size: 16 })} />}
           />
         </View>
-        <TogetherEyebrow>How you connect</TogetherEyebrow>
+        <TogetherEyebrow>{t("together:connect.title")}</TogetherEyebrow>
         <TogetherConnectionChoice
           value={p.connection}
           onChange={p.onConnectionChange}
@@ -91,12 +95,12 @@ export function TogetherStartSheet(p: {
         />
         {onePhone ? (
           <Text fontFamily="$body" fontSize={12} lineHeight={17} color="$text3">
-            {ONE_PHONE_LINE}
+            {onePhoneLine()}
           </Text>
         ) : (
           p.picked?.nearbyAvailable !== false && (
             <>
-              <TogetherEyebrow>Who can join</TogetherEyebrow>
+              <TogetherEyebrow>{t("together:audience.title")}</TogetherEyebrow>
               <TogetherAudienceSegment
                 value={p.audience}
                 online={online}
@@ -126,8 +130,7 @@ export function TogetherStartSheet(p: {
                 lineHeight={17}
                 color="$text2"
               >
-                Wi-Fi is off. Turn it on to host nearby. You don’t need to join
-                a network.
+                {t("together:radio.host")}
               </Text>
             </View>
             <View flexDirection="row" gap={8}>
@@ -137,7 +140,7 @@ export function TogetherStartSheet(p: {
                   variant="quiet"
                   onPress={() => p.onOpenSettings?.()}
                 >
-                  Open Settings
+                  {t("together:radio.settings")}
                 </TogetherBtn>
               </View>
               <View flex={1}>
@@ -146,7 +149,7 @@ export function TogetherStartSheet(p: {
                   variant="soft"
                   onPress={() => p.onRetry?.()}
                 >
-                  Try again
+                  {t("tryAgain")}
                 </TogetherBtn>
               </View>
             </View>
@@ -168,7 +171,9 @@ export function TogetherStartSheet(p: {
             disabled={p.busy}
             onPress={onePhone ? p.picked!.onChoosePartners : p.onStart}
           >
-            {onePhone ? "Choose partners" : "Start the session"}
+            {onePhone
+              ? t("together:start.partners")
+              : t("together:start.session")}
           </TogetherBtn>
         )}
       </View>

@@ -1,0 +1,134 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { loadLanguage, setCurrentLanguage } from "@persistence/i18n";
+import { SUBSCRIPTION_CATALOG } from "@persistence/subscription-catalog";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { MemoryRouter } from "react-router";
+import { WaitlistForm } from "@/marketing/LeadForms";
+import { FuelScreen } from "@/marketing/screens/FuelScreen";
+import { HomeScreen } from "@/marketing/screens/HomeScreen";
+import { renderPage } from "@/test-utils";
+import Home from "../Home";
+import Pricing from "../Pricing";
+import Terms from "../Terms";
+
+/** PER-246: the public site in German. */
+
+const PRICES = [
+  { tierName: "free", priceMonthly: 0, priceYearly: null },
+  { tierName: "premium", priceMonthly: 16.99, priceYearly: 139.99 },
+  { tierName: "coach", priceMonthly: 59.99, priceYearly: 499.99 },
+];
+
+beforeAll(() => loadLanguage("de"));
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ data: PRICES }) }),
+  );
+});
+afterEach(() => {
+  act(() => setCurrentLanguage("en"));
+  vi.unstubAllGlobals();
+});
+
+const priceOf = (tier: string) =>
+  screen
+    .getByTestId(`pricing-tier-${tier}`)
+    .querySelector(".catalog-price:not(.compact)")?.textContent;
+
+describe("the site in German", () => {
+  it("charges the same amounts, written the German way", async () => {
+    renderPage(<Pricing />);
+    const premium = screen.getByTestId("pricing-tier-premium");
+    await within(premium).findByText("139.99");
+    expect(priceOf("premium")).toBe("£139.99/yr");
+
+    act(() => setCurrentLanguage("de"));
+    expect(priceOf("premium")).toBe("139,99\u00a0£/Jahr");
+    expect(priceOf("free")).toBe("0\u00a0£");
+    expect(within(premium).getByText(/31 % sparen/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Monatlich" }));
+    expect(priceOf("premium")).toBe("16,99\u00a0£/Monat");
+  });
+
+  it("keeps every plan's name and client limit", () => {
+    setCurrentLanguage("de");
+    renderPage(<Pricing />);
+    for (const [tab, audience] of [
+      ["Für dich", "consumer"],
+      ["Coaches", "coach"],
+      ["Organisationen", "org"],
+    ] as const) {
+      fireEvent.click(screen.getByRole("tab", { name: tab }));
+      const tiers = SUBSCRIPTION_CATALOG.filter((t) => t.audience === audience);
+      expect(tiers.length).toBeGreaterThan(0);
+      for (const tier of tiers) {
+        const card = within(screen.getByTestId(`pricing-tier-${tier.id}`));
+        expect(card.getByText(tier.name)).toBeTruthy();
+        if (typeof tier.clients === "number")
+          expect(card.getByText(`Bis zu ${tier.clients}`)).toBeTruthy();
+      }
+    }
+  });
+
+  it("changes the page title and keeps the address search engines are given", () => {
+    renderPage(<Home />);
+    const canonical = () =>
+      document.head
+        .querySelector('link[rel="canonical"]')
+        ?.getAttribute("href");
+    const english = document.title;
+    const address = canonical();
+    expect(english).toContain("Workout & Nutrition Tracking App (UK)");
+    act(() => setCurrentLanguage("de"));
+    expect(document.title).not.toBe(english);
+    expect(document.title).toContain("Training & Ernährung");
+    expect(canonical()).toBe(address);
+  });
+
+  it("changes the phone pictures", () => {
+    setCurrentLanguage("de");
+    const { container } = render(
+      <>
+        <HomeScreen />
+        <FuelScreen />
+      </>,
+    );
+    expect(container.textContent).toContain("Guten Morgen,");
+    expect(container.textContent).toContain("148 / 180 g");
+    expect(container.textContent).not.toContain("REMAINING");
+  });
+
+  it("explains a refused form", () => {
+    setCurrentLanguage("de");
+    const { container } = render(
+      <MemoryRouter>
+        <WaitlistForm />
+      </MemoryRouter>,
+    );
+    fireEvent.submit(container.querySelector("form")!);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Gib eine gültige E-Mail-Adresse ein.",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("leaves the legal pages in English", () => {
+    setCurrentLanguage("de");
+    renderPage(<Terms />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(
+      /Terms/,
+    );
+  });
+});

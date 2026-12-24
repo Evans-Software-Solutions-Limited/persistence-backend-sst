@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import { useOnline } from "../hooks/coachQueries";
 import { clockTime } from "../lib/people";
@@ -14,11 +15,12 @@ import {
   useProgrammes,
 } from "./queries";
 import { duplicateInput } from "./workoutBuilder";
-import { WORKOUT_LIMIT } from "./WorkoutBuilderContainer";
+import { workoutLimitMessage } from "./workoutForm";
 import { WorkoutsLibrary } from "./WorkoutsLibrary";
 
 /** C12e Library → Workouts (`/coach/library/workouts?workout=`). */
 export function WorkoutsLibraryContainer() {
+  const t = useT();
   const api = useLibraryApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -35,8 +37,8 @@ export function WorkoutsLibraryContainer() {
   // the page unmounts, so it never sets state on an unmounted page.
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2500);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setToast(null), 2500);
+    return () => window.clearTimeout(timer);
   }, [toast]);
 
   const all = list.data ?? null;
@@ -70,14 +72,14 @@ export function WorkoutsLibraryContainer() {
       );
       await refreshWorkouts(queryClient);
       setSearch({ workout: copy.id });
-      show(`Created ${copy.name}`);
+      show(t("webCoachTools:workouts.created", { name: copy.name }));
     } catch (e) {
       setError(
         isCoachApiError(e) && e.offline
-          ? "You’re offline. Duplicating needs a connection."
+          ? t("webCoachTools:workouts.offlineDuplicate")
           : isCoachApiError(e) && e.status === 402
-            ? WORKOUT_LIMIT
-            : "We couldn’t duplicate that workout. Try again.",
+            ? workoutLimitMessage()
+            : t("webCoachTools:workouts.duplicateFailed"),
       );
     } finally {
       setBusy(false);
@@ -102,7 +104,7 @@ export function WorkoutsLibraryContainer() {
         }
         loadError={
           list.isError && !all
-            ? "Couldn’t load your workouts. Check your connection and try again."
+            ? t("webCoachTools:workouts.loadListFailed")
             : null
         }
         error={error}

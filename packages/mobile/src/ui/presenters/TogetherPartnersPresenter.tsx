@@ -35,6 +35,8 @@ import type {
   TemplateOffer,
 } from "@/domain/ports/togetherSocial.port";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 export interface PartnerRow extends SocialPerson {
   requestId?: string;
@@ -113,7 +115,8 @@ const Alert = ({ children }: { children: string }) => (
     {children}
   </Text>
 );
-const name = (p: SocialPerson) => p.displayName?.trim() || "Training partner";
+const name = (p: SocialPerson) =>
+  p.displayName?.trim() || t("together:partner");
 
 function Face({ person, size }: { person: PartnerRow; size: number }) {
   return person.avatarUrl ? (
@@ -131,19 +134,24 @@ function Face({ person, size }: { person: PartnerRow; size: number }) {
 
 /** Training partners and Add (canvas G2–G4). */
 export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
+  const t = useT();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const disabled = p.busy || !p.available;
+  const tabLabel: Record<PartnersTab, string> = {
+    Partners: t("together:audience.partners"),
+    Add: t("together:partners.addTab"),
+  };
   const isFriend = (person: PartnerRow) =>
     p.friends.some((f) => f.userId === person.userId);
   const standing = (person: PartnerRow) =>
     isFriend(person)
-      ? "Training partner"
+      ? t("together:partner")
       : !person.requestId
-        ? "Name and photo only"
+        ? t("together:partners.nameOnly")
         : person.outgoing
-          ? "Invitation sent"
-          : "Wants to be a training partner";
+          ? t("together:partners.sent")
+          : t("together:partners.wants");
   const incoming = p.requests.filter((r) => !r.outgoing);
   // People you invited sit with your partners until they answer.
   const partners = [...p.friends, ...p.requests.filter((r) => r.outgoing)];
@@ -177,10 +185,12 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
             isFriend(person) ? null : (
               <TextAction
                 disabled={disabled}
-                accessibilityLabel={`Invite ${name(person)} as a training partner`}
+                accessibilityLabel={t("together:partners.inviteName", {
+                  name: name(person),
+                })}
                 onPress={() => p.onRequest(person.userId)}
               >
-                Invite
+                {t("together:partners.invite")}
               </TextAction>
             )
           }
@@ -192,16 +202,18 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
   return (
     <ScreenShell
       template="pushed"
-      title="Training partners"
+      title={t("together:partners.title")}
       onBack={p.onBack}
-      backLabel="Go back"
+      backLabel={t("together:partners.back")}
       headerTestID="together-partners-header"
     >
       <View flex={1} testID="together-partners-root">
         <SubTabs
-          options={["Partners", "Add"] as const}
-          value={p.tab}
-          onChange={p.onTab}
+          options={[tabLabel.Partners, tabLabel.Add]}
+          value={tabLabel[p.tab]}
+          onChange={(label) =>
+            p.onTab(label === tabLabel.Add ? "Add" : "Partners")
+          }
         />
         <ScrollView
           style={{ flex: 1 }}
@@ -228,7 +240,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
               {incoming.length > 0 && (
                 <View>
                   <SectionHeading
-                    title="Wants to be a partner"
+                    title={t("together:partners.requests")}
                     meta={incoming.length}
                   />
                   {incoming.map((person, i) => (
@@ -237,29 +249,37 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                       first={i === 0}
                       leading={<Face person={person} size={36} />}
                       title={name(person)}
-                      detail="Wants to be a training partner"
-                      accessibilityLabel={`View ${name(person)}`}
+                      detail={t("together:partners.wants")}
+                      accessibilityLabel={t("together:partners.view", {
+                        name: name(person),
+                      })}
                       onPress={() => p.onSelect(person)}
                       trailing={
                         <View flexDirection="row" gap={4}>
                           <TextAction
                             tone="muted"
                             disabled={disabled}
-                            accessibilityLabel={`Decline ${name(person)}`}
+                            accessibilityLabel={t(
+                              "together:partners.declineName",
+                              { name: name(person) },
+                            )}
                             onPress={() =>
                               p.onDecide(person.requestId!, "reject")
                             }
                           >
-                            Decline
+                            {t("together:decline")}
                           </TextAction>
                           <TextAction
                             disabled={disabled}
-                            accessibilityLabel={`Accept ${name(person)}`}
+                            accessibilityLabel={t(
+                              "together:partners.acceptName",
+                              { name: name(person) },
+                            )}
                             onPress={() =>
                               p.onDecide(person.requestId!, "accept")
                             }
                           >
-                            Accept
+                            {t("together:partners.accept")}
                           </TextAction>
                         </View>
                       }
@@ -271,12 +291,15 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                 <View flex={1} alignItems="center" justifyContent="center">
                   <LoadingSpinner
                     size="lg"
-                    accessibilityLabel="Loading training partners"
+                    accessibilityLabel={t("together:partners.loading")}
                   />
                 </View>
               ) : (
                 <View>
-                  <SectionHeading title="Partners" meta={partners.length} />
+                  <SectionHeading
+                    title={t("together:audience.partners")}
+                    meta={partners.length}
+                  />
                   {partners.map((person, i) => (
                     <FlatRow
                       key={person.userId}
@@ -288,7 +311,9 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                         <Pressable
                           onPress={() => p.onSelect(person)}
                           accessibilityRole="button"
-                          accessibilityLabel={`Options for ${name(person)}`}
+                          accessibilityLabel={t("together:partners.options", {
+                            name: name(person),
+                          })}
                           hitSlop={6}
                         >
                           <View
@@ -308,14 +333,14 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                     />
                   ))}
                   {partners.length === 0 && (
-                    <Copy>No training partners yet.</Copy>
+                    <Copy>{t("together:partners.none")}</Copy>
                   )}
                 </View>
               )}
               {p.offers.length > 0 && (
                 <View>
                   <SectionHeading
-                    title="Shared workout plans"
+                    title={t("together:partners.plans")}
                     meta={p.offers.length}
                   />
                   {p.offers.map((offer, i) => (
@@ -324,8 +349,12 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                       first={i === 0}
                       leading={<RowIcon icon={IconClipboard} tone="neutral" />}
                       title={offer.plan.name}
-                      detail={`${offer.plan.exercises.length} exercises`}
-                      accessibilityLabel={`Review ${offer.plan.name}`}
+                      detail={t("together:partners.planExercises", {
+                        count: offer.plan.exercises.length,
+                      })}
+                      accessibilityLabel={t("together:waiting.reviewName", {
+                        workout: offer.plan.name,
+                      })}
                       disabled={disabled}
                       onPress={() => p.onOffer(offer)}
                     />
@@ -355,12 +384,14 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                             disabled={!p.available}
                             onPress={p.onRetryCode}
                           >
-                            Try again
+                            {t("tryAgain")}
                           </TextAction>
                         ) : (
                           <LoadingSpinner
                             size="md"
-                            accessibilityLabel="Preparing your code"
+                            accessibilityLabel={t(
+                              "together:partners.preparing",
+                            )}
                           />
                         ))}
                     </View>
@@ -371,7 +402,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                       color="$text3"
                       textAlign="center"
                     >
-                      They scan this with Persistence to add you.
+                      {t("together:partners.scanThis")}
                     </Text>
                   </View>
                   <View flexDirection="row" gap={8}>
@@ -380,14 +411,14 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                       disabled={!p.codeReady}
                       onPress={p.onShareLink}
                     >
-                      Share
+                      {t("together:share")}
                     </OutlineButton>
                     <OutlineButton
                       icon={CopyIcon}
                       disabled={!p.codeReady}
                       onPress={p.onCopyLink}
                     >
-                      Copy link
+                      {t("together:partners.copyLink")}
                     </OutlineButton>
                   </View>
                 </>
@@ -397,15 +428,15 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                 <FlatRow
                   first
                   leading={<RowIcon icon={QrCode} />}
-                  title="Scan their QR"
-                  detail="Opens the camera"
+                  title={t("together:partners.scan")}
+                  detail={t("together:partners.scanDetail")}
                   disabled={disabled}
                   onPress={p.onScan}
                 />
                 <FlatRow
                   leading={<RowIcon icon={IconSearch} />}
-                  title="Find by name"
-                  detail="Search people who allow it"
+                  title={t("together:partners.find")}
+                  detail={t("together:partners.findDetail")}
                   onPress={() => p.onFinding(true)}
                 />
               </View>
@@ -417,7 +448,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
           testID="together-partner-scan-sheet"
           visible={!!p.scanner}
           onClose={scanDismissed}
-          title="Scan partner QR"
+          title={t("together:partners.scanTitle")}
           height="default"
           scrollable={false}
         >
@@ -428,37 +459,32 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
           testID="together-partner-find-sheet"
           visible={p.finding}
           onClose={findDismissed}
-          title="Find by name"
+          title={t("together:partners.find")}
           height="default"
         >
           <View gap={14}>
             {messages}
             <Field
-              label="Find by name"
+              label={t("together:partners.find")}
               value={p.query}
               onChange={p.onQuery}
-              placeholder="Search for a training partner"
+              placeholder={t("together:partners.search")}
               onSubmit={p.onSearch}
             />
-            <Copy>
-              Only people who have turned on being findable appear. A name alone
-              never reveals somebody who has not.
-            </Copy>
+            <Copy>{t("together:partners.findable")}</Copy>
             <PageButton
               disabled={disabled || p.query.trim().length < 2}
               onPress={p.onSearch}
             >
-              Search
+              {t("together:partners.searchAction")}
             </PageButton>
             {results}
-            <Copy>
-              or use a partner’s code or QR, including when name search is off.
-            </Copy>
+            <Copy>{t("together:partners.orCode")}</Copy>
             <Field
-              label="Partner code"
+              label={t("together:partners.code")}
               value={p.code}
               onChange={p.onCode}
-              placeholder="Paste partner code"
+              placeholder={t("together:partners.pasteCode")}
               verbatim
             />
             <PageButton
@@ -466,7 +492,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
               disabled={disabled || !p.codeValid}
               onPress={p.onResolve}
             >
-              Find by code
+              {t("together:partners.findByCode")}
             </PageButton>
           </View>
         </BottomSheet>
@@ -502,16 +528,17 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
         >
           {p.selectedOffer && (
             <View gap={16}>
+              <Copy>{t("together:partners.planOnly")}</Copy>
               <Copy>
-                Plan only — no loads or results. Save an independent copy to
-                your workouts.
+                {t("together:partners.planExercises", {
+                  count: p.selectedOffer.plan.exercises.length,
+                })}
               </Copy>
-              <Copy>{p.selectedOffer.plan.exercises.length} exercises</Copy>
               <PageButton
                 disabled={disabled}
                 onPress={() => p.onCopy(p.selectedOffer!.id)}
               >
-                Save my own copy
+                {t("together:partners.copyPlan")}
               </PageButton>
             </View>
           )}
@@ -564,6 +591,7 @@ function PartnerOptions(p: {
   onReporting(value: boolean): void;
   onDone(): void;
 }) {
+  const t = useT();
   const id = p.person.userId;
   const first = p.person.displayName?.trim().split(/\s+/)[0];
   return (
@@ -586,26 +614,21 @@ function PartnerOptions(p: {
           </Text>
         </View>
       </View>
-      {!first && (
-        <Copy>
-          This person has not added a display name yet. Confirm their identity
-          with them before accepting.
-        </Copy>
-      )}
+      {!first && <Copy>{t("together:partners.unnamed")}</Copy>}
       {p.reporting ? (
         <View>
-          <Copy>Report privately to the Persistence team</Copy>
+          <Copy>{t("together:report.about")}</Copy>
           {REASONS.map((reason, i) => (
             <FlatRow
               key={reason}
               first={i === 0}
-              title={`Report ${reason}`}
+              title={t(`together:report.reason.${reason}`)}
               disabled={p.disabled}
               onPress={() => p.onReport(id, reason)}
             />
           ))}
           <FlatRow
-            title="Cancel report"
+            title={t("together:report.cancel")}
             titleTone="muted"
             onPress={() => p.onReporting(false)}
             trailing={null}
@@ -624,9 +647,9 @@ function PartnerOptions(p: {
             <FlatRow
               first={!p.onePhone}
               leading={<RowIcon icon={UserX} tone="danger" />}
-              title="Remove partner"
+              title={t("together:partners.remove")}
               titleTone="danger"
-              detail="Also removes any workouts waiting between you."
+              detail={t("together:partners.removeDetail")}
               disabled={p.disabled}
               onPress={() => p.onRemove(id)}
               trailing={null}
@@ -635,12 +658,16 @@ function PartnerOptions(p: {
           <FlatRow
             first={!p.friend}
             leading={<RowIcon icon={Ban} tone="danger" />}
-            title={first ? `Block ${first}` : "Block"}
+            title={
+              first
+                ? t("together:block.name", { name: first })
+                : t("together:block.title")
+            }
             titleTone="danger"
             detail={
               p.friend
-                ? "Takes effect now. Waiting workouts are deleted."
-                : "Takes effect now. Ends shared access both ways. Unblock in Together settings."
+                ? t("together:block.partnerDetail")
+                : t("together:block.detail")
             }
             disabled={p.disabled}
             onPress={() => p.onBlock(id)}
@@ -648,8 +675,8 @@ function PartnerOptions(p: {
           />
           <FlatRow
             leading={<RowIcon icon={IconFlag} tone="neutral" />}
-            title="Report"
-            detail="Privately, to the Persistence team"
+            title={t("together:report.title")}
+            detail={t("together:report.detail")}
             disabled={p.disabled}
             onPress={() => p.onReporting(true)}
           />
@@ -657,7 +684,7 @@ function PartnerOptions(p: {
       )}
       {p.friend && !!p.onePhone?.notice && <Alert>{p.onePhone.notice}</Alert>}
       <PageButton look="outline" onPress={p.onDone}>
-        Done
+        {t("done")}
       </PageButton>
     </View>
   );

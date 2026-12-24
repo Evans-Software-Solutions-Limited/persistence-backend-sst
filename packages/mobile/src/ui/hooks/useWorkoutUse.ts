@@ -12,6 +12,7 @@ import { keptWorkoutUse, type WorkoutUseRecord } from "@/state/workout-use";
 import { bootstrapSettled } from "@/application/bootstrap/gate";
 import { useAdapters } from "./useAdapters";
 import { useCacheRevision } from "./useCacheRevision";
+import { useExerciseNames } from "./useExerciseNames";
 
 /** How far back the phone's training log is read to count workouts. */
 const LOG_DAYS = 180;
@@ -87,6 +88,7 @@ export function useWorkoutUse(
   const { api, storage } = useAdapters();
   const ownerLibraryOnly = useUserMode((s) => s.isTrainerEligible);
   const revision = useCacheRevision(USE_TABLES);
+  const names = useExerciseNames();
   const [kept, setKept] = useState<{
     userId: string;
     record: WorkoutUseRecord | null;
@@ -179,6 +181,7 @@ export function useWorkoutUse(
 
   return useMemo(() => {
     void revision;
+    void names;
     if (!userId || !record || !ready) return { use: NONE, mine, refresh };
     // A workout deleted since has left the cache, and goes from here too.
     const listed = new Set(mine.map((w) => w.id));
@@ -199,5 +202,5 @@ export function useWorkoutUse(
       if (seen) use.set(id, seen);
     }
     return { use, mine: [...mine, ...more], refresh };
-  }, [storage, userId, mine, record, ready, revision, refresh]);
+  }, [storage, userId, mine, record, ready, revision, names, refresh]);
 }

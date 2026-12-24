@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { bundledTextProblems } from "@persistence/i18n/bundled-text";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -32,6 +33,17 @@ export default defineConfig({
     // its own /manifest.webmanifest (name "@persistence/web", wrong theme) as a
     // SECOND <link rel="manifest">, overriding the hand-authored /site.webmanifest.
     VitePWA({ selfDestroying: true, manifest: false }),
+    // Another language, the app's text or the reviewers' notes must not come
+    // with a page that doesn't need them (PER-246).
+    {
+      name: "only-the-text-in-use",
+      generateBundle(_, bundle) {
+        const problems = bundledTextProblems(
+          Object.values(bundle).filter((file) => file.type === "chunk"),
+        );
+        if (problems.length > 0) this.error(problems.join("\n"));
+      },
+    },
   ],
   resolve: {
     alias: {

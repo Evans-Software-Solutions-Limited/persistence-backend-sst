@@ -23,6 +23,8 @@ import { SubscriptionLegalFooter } from "@/ui/components/subscription/Subscripti
 import { TrainerSubscriptionCard } from "@/ui/components/subscription/TrainerSubscriptionCard";
 import { color } from "@/ui/theme/tokens";
 import type { OnboardingRecommendationMode } from "@/ui/presenters/IOSPurchaseFlowPresenter";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * Pure presenter for the Subscription Selection screen. Ported 1:1
@@ -84,6 +86,7 @@ export interface SubscriptionSelectionPresenterProps {
 export function SubscriptionSelectionPresenter(
   props: SubscriptionSelectionPresenterProps,
 ) {
+  const t = useT();
   const {
     subscriptionTiers,
     isLoading,
@@ -246,14 +249,14 @@ export function SubscriptionSelectionPresenter(
         <View style={styles.loadingContainer}>
           <PLogoDrawLoader />
           <Text style={styles.loadingText}>
-            Loading subscription options...
+            {t("account:plan.pick.loading")}
           </Text>
           {isSlowLoading && (
             <Text
               style={styles.slowLoadingText}
               testID="subscription-selection-slow-loading"
             >
-              Still loading subscription information...
+              {t("account:plan.pick.stillLoading")}
             </Text>
           )}
         </View>
@@ -270,7 +273,7 @@ export function SubscriptionSelectionPresenter(
         <View style={styles.errorContainer}>
           <Ionicons name="warning" size={48} color={color.$error} />
           <Text style={styles.errorTitle}>
-            Failed to Load Subscription Options
+            {t("account:plan.pick.loadFailed")}
           </Text>
           <Text style={styles.errorMessage}>{errorMessage}</Text>
           <TouchableOpacity
@@ -278,7 +281,7 @@ export function SubscriptionSelectionPresenter(
             onPress={onRetry}
             testID="subscription-selection-retry"
           >
-            <Text style={styles.retryButtonText}>Retry</Text>
+            <Text style={styles.retryButtonText}>{t("retry")}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -295,20 +298,22 @@ export function SubscriptionSelectionPresenter(
           onPress={onBack}
           testID="subscription-selection-back"
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t("account:goBack")}
         >
           <Ionicons name="arrow-back" size={24} color={color.$text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Choose your plan</Text>
+        <Text style={styles.headerTitle}>{t("account:plan.flow.title")}</Text>
         {onboardingRecommendation ? (
           <TouchableOpacity
             style={styles.headerSkip}
             onPress={onboardingRecommendation.onSkip}
             testID="onboarding-recommendation-skip"
             accessibilityRole="button"
-            accessibilityLabel="Skip recommendation"
+            accessibilityLabel={t("account:plan.flow.skipLabel")}
           >
-            <Text style={styles.headerSkipText}>Skip</Text>
+            <Text style={styles.headerSkipText}>
+              {t("account:onboarding.skip")}
+            </Text>
           </TouchableOpacity>
         ) : (
           <View style={styles.headerSpacer} />
@@ -325,18 +330,18 @@ export function SubscriptionSelectionPresenter(
           <View style={styles.onboardingRecommendationIntro}>
             <Text style={styles.onboardingEyebrow}>
               {onboardingRecommendation.fromAnswers
-                ? "BASED ON YOUR ANSWERS"
-                : "OUR MOST COMPLETE PLAN"}
+                ? t("account:plan.flow.basedOnAnswers")
+                : t("account:plan.flow.mostComplete")}
             </Text>
             <Text style={styles.onboardingTitle}>
               {onboardingRecommendation.fromAnswers
-                ? "Your recommended plan"
-                : "Start with everything"}
+                ? t("account:plan.flow.yourPlan")
+                : t("account:plan.flow.everything")}
             </Text>
             <Text style={styles.onboardingBody}>
               {onboardingRecommendation.fromAnswers
-                ? "Here is what it gives you. Every other plan is below it."
-                : "You skipped the questions, so this is the plan with every feature. Every other plan is below it."}
+                ? t("account:plan.flow.basedBody")
+                : t("account:plan.flow.skippedBody")}
             </Text>
             {onboardingRecommendation.reasons.slice(0, 3).map((reason) => (
               <Text key={reason} style={styles.onboardingReason}>
@@ -361,7 +366,7 @@ export function SubscriptionSelectionPresenter(
                   selectedRole === "user" && styles.roleToggleTextActive,
                 ]}
               >
-                I&apos;m a User
+                {t("account:plan.pick.user")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -378,7 +383,7 @@ export function SubscriptionSelectionPresenter(
                   selectedRole === "trainer" && styles.roleToggleTextActive,
                 ]}
               >
-                I&apos;m a Trainer
+                {t("account:plan.pick.trainer")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -392,7 +397,7 @@ export function SubscriptionSelectionPresenter(
               testID="onboarding-continue-free"
             >
               <Text style={styles.onboardingFreeButtonLabel}>
-                Continue with Free
+                {t("account:plan.flow.continueWithFree")}
               </Text>
             </TouchableOpacity>
           </>
@@ -409,7 +414,9 @@ export function SubscriptionSelectionPresenter(
         )}
 
         <View style={styles.billingToggleContainer}>
-          <Text style={styles.billingToggleLabel}>Monthly</Text>
+          <Text style={styles.billingToggleLabel}>
+            {t("account:plan.cycle.monthly")}
+          </Text>
           <TouchableOpacity
             style={styles.billingToggle}
             onPress={() =>
@@ -419,7 +426,7 @@ export function SubscriptionSelectionPresenter(
             }
             testID="billing-cycle-toggle"
             accessibilityRole="switch"
-            accessibilityLabel="Billing cycle"
+            accessibilityLabel={t("account:plan.pick.billing")}
             accessibilityState={{ checked: billingCycle === "yearly" }}
           >
             <View
@@ -434,13 +441,15 @@ export function SubscriptionSelectionPresenter(
             />
           </TouchableOpacity>
           <Text style={styles.billingToggleLabel}>
-            Yearly{" "}
+            {t("account:plan.cycle.yearly")}{" "}
             {/* Was "(Save 20%)" — overstated. Every seeded annual price is
                   10x monthly (£12.99 -> £129.99, £29.99 -> £299.99,
                   £14.99 -> £149.99, £75 -> £750, £300 -> £3000), i.e. 16.7%
                   off, not 20%. "2 months free" is exact for every tier and
                   matches the marketing site. Brad, 2026-07-25. */}
-            <Text style={styles.billingToggleSavings}>(2 months free)</Text>
+            <Text style={styles.billingToggleSavings}>
+              {t("account:plan.pick.twoMonths")}
+            </Text>
           </Text>
         </View>
 
@@ -453,18 +462,14 @@ export function SubscriptionSelectionPresenter(
           {selectedRole === "trainer" ? (
             <>
               <Text style={styles.trainerDescriptionText}>
-                The AI Buddy gives your clients the ability to enhance their
-                training experience with you, giving them support of needing to
-                swap exercises out or ask any generic questions about their
-                program.
+                {t("account:plan.pick.aiBuddy")}
               </Text>
               {trainerTierCards.length > 0 ? (
                 <View style={styles.tierCards}>{trainerTierCards}</View>
               ) : (
                 <View style={styles.emptyStateContainer}>
                   <Text style={styles.emptyStateText}>
-                    No trainer subscription tiers available. Please check
-                    backend configuration.
+                    {t("account:plan.pick.noTiers")}
                   </Text>
                 </View>
               )}
@@ -487,7 +492,9 @@ export function SubscriptionSelectionPresenter(
               testID="cancel-subscription-button"
             >
               <Ionicons name="close-circle" size={16} color={color.$error} />
-              <Text style={styles.cancelButtonText}>Cancel Subscription</Text>
+              <Text style={styles.cancelButtonText}>
+                {t("account:plan.cancel.confirm")}
+              </Text>
             </TouchableOpacity>
           </View>
         )}
@@ -516,7 +523,9 @@ export function getFeaturesList(
 
   if (isTrainer) {
     if (tier.trainerClientLimit) {
-      features.push(`${tier.trainerClientLimit} client slots`);
+      features.push(
+        t("account:plan.clientSlots", { count: tier.trainerClientLimit }),
+      );
     }
     // "Analytics & Reporting" and "Data Export" used to be pushed here off
     // tier.analyticsAccess / tier.exportAccess. Removed 2026-07-25 (Brad):
@@ -530,24 +539,26 @@ export function getFeaturesList(
     // TrainerSubscriptionCard and was removed there too. Kept in sync so
     // this branch doesn't reintroduce the claim if it is ever wired up.
     if (tier.features.ai_buddy || tier.tierName.endsWith("_pro")) {
-      features.push("AI Buddy Included");
+      features.push(t("account:plan.feature.aiBuddy"));
     }
     return features;
   }
 
   // User tier features
   if (tier.features.workouts === "unlimited" || tier.workoutLimit === null) {
-    features.push("Unlimited workouts");
+    features.push(t("account:onboarding.unlimitedWorkouts"));
   } else if (typeof tier.features.workouts === "number") {
     // A TOTAL, not a monthly allowance — see ProfilePresenter's note and
     // `evaluateWorkoutTotalCapLock`. Advertising it as monthly promised a
     // renewing allowance the backend does not grant.
-    features.push(`${tier.features.workouts} workouts`);
+    features.push(
+      t("account:plan.workouts", { count: tier.features.workouts }),
+    );
   } else if (tier.workoutLimit !== null) {
-    features.push(`${tier.workoutLimit} workouts`);
+    features.push(t("account:plan.workouts", { count: tier.workoutLimit }));
   }
 
-  if (tier.features.progress) features.push("Progress tracking");
+  if (tier.features.progress) features.push(t("account:plan.feature.progress"));
 
   // Brad, 2026-07-25: the only unshipped features we advertise are Loadout
   // and Mealprint. The old rows here were "N AI workouts per month" and
@@ -560,7 +571,7 @@ export function getFeaturesList(
   // from a photo or free text (M9.5, shipped). That is the honest Premium
   // differentiator, so it takes their place.
   if (tier.features.ai || tier.aiAccess) {
-    features.push("Log food from a photo or a quick description (AI)");
+    features.push(t("account:plan.feature.foodAi"));
   }
 
   // The adaptive suite — Premium+'s entire reason to exist (M19-P0).
@@ -569,10 +580,10 @@ export function getFeaturesList(
   // these two rows the £29.99 card renders bullets identical to the £12.99
   // one, i.e. it sells nothing.
   if (tier.features.loadout) {
-    features.push("Workouts built around your gym’s equipment (Loadout)");
+    features.push(t("account:onboarding.loadoutWorkouts"));
   }
   if (tier.features.mealprint) {
-    features.push("AI meal plans around your targets (Mealprint)");
+    features.push(t("account:plan.feature.mealprint"));
   }
 
   return features;

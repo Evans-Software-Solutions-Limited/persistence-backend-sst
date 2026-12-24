@@ -1,3 +1,4 @@
+import { useLanguage } from "@/ui/hooks/useT";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useGetPrograms } from "@/ui/hooks/useGetPrograms";
@@ -61,6 +62,7 @@ export function ClientProgrammesContainer({
     () => recordSlots(week.data?.sessions ?? []),
     [week.data],
   );
+  useLanguage(); // The services below give text in it.
   const refreshPrograms = programs.refresh;
   const [details, setDetails] = useState<ProgramDetail[] | null>(null);
   const [singles, setSingles] = useState<CoachClientAssignment[] | null>(null);

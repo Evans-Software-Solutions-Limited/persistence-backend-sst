@@ -10,6 +10,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import {
   assertEntitlement,
   EntitlementError,
@@ -36,7 +37,10 @@ export const workoutsCreateHandler = new Elysia()
 
       if (!name || name.trim().length === 0) {
         ctx.set.status = 400;
-        return { error: "Workout name is required" };
+        return {
+          code: "workout_name_required",
+          error: "Workout name is required",
+        };
       }
 
       if (exercises) {
@@ -44,6 +48,7 @@ export const workoutsCreateHandler = new Elysia()
         if (badIndex !== null) {
           ctx.set.status = 400;
           return {
+            code: "exercise_reps_range_invalid",
             error: "targetRepsMin cannot exceed targetRepsMax for any exercise",
           };
         }
@@ -73,6 +78,7 @@ export const workoutsCreateHandler = new Elysia()
         const replay = await ctx.WorkoutRepository.findByClientRequestId(
           userId,
           clientRequestId,
+          exerciseLanguage(ctx.query.lang),
         );
         if (replay) {
           ctx.set.status = 201;
@@ -112,12 +118,14 @@ export const workoutsCreateHandler = new Elysia()
           exercises: exercises ?? [],
         },
         clientRequestId,
+        exerciseLanguage(ctx.query.lang),
       );
 
       ctx.set.status = 201;
       return { data: workout };
     },
     {
+      query: t.Object({ lang: langQuery }),
       body: t.Object({
         name: t.String(),
         description: t.Optional(t.Union([t.String(), t.Null()])),

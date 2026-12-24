@@ -1,3 +1,4 @@
+import { t as translate } from "@persistence/i18n";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
@@ -8,7 +9,7 @@ import {
   TodaysTrainingSection,
 } from "@/ui/components/composite";
 import { IconApple, IconDumbbell } from "@/ui/components/icons";
-import { coachMention, firstName } from "@/domain/models/myCoaching";
+import { firstName } from "@/domain/models/myCoaching";
 import type {
   ActiveProgramme,
   TodaysTrainingItem,
@@ -19,6 +20,8 @@ import { ProgrammeInOrderPresenter } from "@/ui/presenters/ProgrammeInOrderPrese
 import { PlanGoal } from "@/ui/presenters/plan/PlanGoal";
 import { PlanHabits, type HabitHits } from "@/ui/presenters/plan/PlanHabits";
 import { PlanNotes } from "@/ui/presenters/plan/PlanNotes";
+import { useT } from "@/ui/hooks/useT";
+import { displayLocale, plainNumber } from "@/shared/utils";
 
 /**
  * <TrainOverviewPresenter> — the training part of Train › Plan (M16; flat
@@ -96,9 +99,12 @@ export function TrainOverviewPresenter({
   onOpenNutrition,
   mealPlan = null,
 }: TrainOverviewPresenterProps) {
+  const t = useT();
   const sequence = isSequenceProgramme(activeProgramme);
   const showOrder = sequence || inOrder.length > 0;
-  const coach = coaching ? coachMention(firstName(coaching.coachName)) : null;
+  const coach = coaching
+    ? firstName(coaching.coachName).trim() || t("train:trainHub.yourCoachMid")
+    : null;
   // Only the coach's own habits are "from" them; a set with any of the
   // athlete's own keeps the plain heading.
   const coachsHabits =
@@ -133,7 +139,7 @@ export function TrainOverviewPresenter({
       {/* Active (dated) programme — hidden when the athlete has no live plan. */}
       {activeProgramme && !sequence ? (
         <View gap={6} testID="train-active-programme">
-          <SectionHeading title="Active programme" />
+          <SectionHeading title={t("train:workout.overview.activeProgramme")} />
           <FlatRow
             first
             title={activeProgramme.name}
@@ -154,39 +160,45 @@ export function TrainOverviewPresenter({
 
       {coaching && todaysTraining.length === 0 && !showOrder ? (
         <CoachingEmpty
-          title="No upcoming workouts"
-          body="Your coach hasn't scheduled another workout yet."
+          title={t("train:workout.overview.noUpcomingTitle")}
+          body={t("train:workout.overview.noUpcomingBody")}
           testID="train-workouts-empty"
         />
       ) : null}
 
       {habits.length > 0 ? (
         <PlanHabits
-          title={coachsHabits ? `Habits from ${coach}` : "Your targets"}
-          note={
+          title={
             coachsHabits
-              ? null
-              : "What your coach has set for you to aim for each week."
+              ? t("train:workout.overview.habitsFrom", { name: coach })
+              : t("train:workout.overview.yourTargets")
           }
+          note={coachsHabits ? null : t("train:workout.overview.targetsNote")}
           habits={habits}
           hits={habitHits}
           onManage={coaching ? onManageHabits : undefined}
         />
       ) : coaching ? (
         <CoachingEmpty
-          title="No habits assigned"
-          body="Your coach hasn't set any habit targets yet."
+          title={t("train:workout.overview.noHabitsTitle")}
+          body={t("train:workout.overview.noHabitsBody")}
           testID="train-habits-empty"
         />
       ) : null}
 
       {target ? (
         <View gap={6} testID="train-nutrition-target">
-          <SectionHeading title="Nutrition target" />
+          <SectionHeading title={t("train:workout.overview.nutritionTarget")} />
           <FlatRow
             first
-            title={`${target.dailyKcal.toLocaleString("en-GB")} kcal a day`}
-            detail={`${target.proteinG} g protein · ${target.carbsG} g carbs · ${target.fatG} g fat`}
+            title={t("train:workout.overview.kcalADay", {
+              kcal: target.dailyKcal.toLocaleString(displayLocale("en-GB")),
+            })}
+            detail={t("train:workout.overview.macros", {
+              protein: plainNumber(target.proteinG),
+              carbs: plainNumber(target.carbsG),
+              fat: plainNumber(target.fatG),
+            })}
             leading={<RowIcon icon={IconApple} tone="gold" />}
             onPress={onOpenNutrition}
             testID="train-nutrition-open"
@@ -194,8 +206,8 @@ export function TrainOverviewPresenter({
         </View>
       ) : coaching ? (
         <CoachingEmpty
-          title="No nutrition target"
-          body="Your coach hasn't set a nutrition target yet."
+          title={t("train:workout.overview.noNutritionTitle")}
+          body={t("train:workout.overview.noNutritionBody")}
           testID="train-nutrition-empty"
         />
       ) : null}
@@ -204,8 +216,8 @@ export function TrainOverviewPresenter({
         <PlanGoal goal={coaching.activeGoal} />
       ) : coaching ? (
         <CoachingEmpty
-          title="No active goal"
-          body="Your coach hasn't assigned a goal yet."
+          title={t("train:workout.overview.noGoalTitle")}
+          body={t("train:workout.overview.noGoalBody")}
           testID="train-goal-empty"
         />
       ) : null}
@@ -213,11 +225,15 @@ export function TrainOverviewPresenter({
       {mealPlan}
 
       {coach && coaching?.visibleBriefs.length ? (
-        <PlanNotes coachMention={coach} notes={coaching.visibleBriefs} />
+        <PlanNotes
+          coachMention={coach}
+          coachName={coaching.coachName}
+          notes={coaching.visibleBriefs}
+        />
       ) : coaching ? (
         <CoachingEmpty
-          title="No coach briefs"
-          body="Messages and plan notes your coach shares will appear here."
+          title={t("train:workout.overview.noBriefsTitle")}
+          body={t("train:workout.overview.noBriefsBody")}
           testID="train-briefs-empty"
         />
       ) : null}
@@ -242,10 +258,19 @@ function datedProgrammeLine(p: ActiveProgramme): string {
   const left = p.totalWeeks === null ? 0 : p.totalWeeks - p.week;
   return [
     p.totalWeeks === null
-      ? `Week ${p.week} · Ongoing`
-      : `Week ${p.week} / ${p.totalWeeks}`,
-    left > 0 ? `${left} ${left === 1 ? "week" : "weeks"} remaining` : null,
-    p.assignedByName ? `Assigned by Coach ${p.assignedByName}` : null,
+      ? translate("train:workout.overview.weekOngoing", { week: p.week })
+      : translate("train:workout.overview.week", {
+          week: p.week,
+          total: p.totalWeeks,
+        }),
+    left > 0
+      ? translate("train:workout.overview.weeksLeft", { count: left })
+      : null,
+    p.assignedByName
+      ? translate("train:workout.overview.assignedByCoach", {
+          name: p.assignedByName,
+        })
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");

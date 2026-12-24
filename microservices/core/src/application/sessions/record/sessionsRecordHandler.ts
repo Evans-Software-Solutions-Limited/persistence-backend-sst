@@ -8,6 +8,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import type { RecordSessionInput } from "../../repositories/sessionRepository";
 import {
   assertEntitlement,
@@ -177,11 +178,17 @@ export const sessionsRecordHandler = new Elysia()
       // workout_assignments occurrence (specs/19-programs) — only wired
       // when the session references a workout template, since linking is
       // keyed on (client, workout).
+      const language = exerciseLanguage(ctx.query.lang);
       const recorded = await ctx.SessionRepository.recordSession(
         userId,
         payload,
         (uid, sessionId, tx) =>
-          ctx.PersonalRecordsRepository.recordPRsForSession(uid, sessionId, tx),
+          ctx.PersonalRecordsRepository.recordPRsForSession(
+            uid,
+            sessionId,
+            tx,
+            language,
+          ),
         payload.workoutId
           ? (uid, sessionId, tx) =>
               ctx.ProgramAssignmentRepository.linkCompletedSession(
@@ -200,6 +207,7 @@ export const sessionsRecordHandler = new Elysia()
             uid,
             sessionId,
             tx,
+            language,
           ),
       );
 
@@ -243,6 +251,7 @@ export const sessionsRecordHandler = new Elysia()
       return { data: recorded };
     },
     {
+      query: t.Object({ lang: langQuery }),
       body: t.Object({
         // M13 sync-hardening: client-generated stable id for retry-dedup. See
         // RecordSessionInput.clientSessionId. Optional — legacy clients omit it.

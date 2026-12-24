@@ -8,11 +8,14 @@ import type {
   HealthError,
 } from "@/domain/ports/health.port";
 import { fail, type Result } from "@/shared/errors";
+import { t } from "@persistence/i18n";
 
 const UNAVAILABLE: HealthError = {
   kind: "health",
   code: "unavailable",
-  message: "Health integration not yet available",
+  get message() {
+    return t("account:health.error.stub");
+  },
 };
 
 const NOT_DETERMINED: HealthPermissionStatus = {

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { applyServerErrors } from "@/lib/form";
+import { useT } from "@/lib/useT";
+import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
 import { isCoachApiError } from "../../api/coachApi";
 import { Dialog, Notice } from "../../ui/parts";
 import { stateLine } from "../sections/stateLine";
@@ -10,8 +12,8 @@ import { dayMonth, monthOf, num, signed, type Pace } from "../sections/lib";
 import {
   EMPTY_MEASUREMENT,
   MEASUREMENT_FIELDS,
-  MEASUREMENT_SERVER_FIELDS,
   measurementResolver,
+  measurementServerFields,
   weightResolver,
   type MeasurementFormValues,
 } from "./forms";
@@ -66,19 +68,21 @@ export function BodyTabView({
   /** Throws when the API refuses; resolves when saved. */
   onSave: (values: MeasurementFormValues) => Promise<void>;
 }) {
+  const t = useT();
   const [history, setHistory] = useState(false);
   return (
     <div className="ctab-grid body-grid">
-      <section aria-label="Weight">
+      <section aria-label={t("webCoach:say.weight")}>
         <HeroBlock hero={hero} clientFirst={clientFirst} />
       </section>
       <section aria-labelledby="measure-head">
         <div className="ctab-head">
           <h2 id="measure-head" className="eb">
-            Measurements
             {table.kind === "ready" && table.data.latestAt
-              ? ` · ${dayMonth(table.data.latestAt)}`
-              : ""}
+              ? t("webCoach:body.measurementsOn", {
+                  date: dayMonth(table.data.latestAt),
+                })
+              : t("webCoach:body.measurements")}
           </h2>
           {table.kind === "ready" && table.data.history.length > 0 && (
             <button
@@ -87,14 +91,18 @@ export function BodyTabView({
               aria-expanded={history}
               onClick={() => setHistory((v) => !v)}
             >
-              {history ? "Hide history" : "History"}
+              {history
+                ? t("webCoach:body.hideHistory")
+                : t("webCoach:body.history")}
             </button>
           )}
         </div>
         {stateLine(table, { what: "measurements", clientFirst }) ??
           (table.kind === "ready" &&
             (table.data.rows.length === 0 ? (
-              <SectionLine>No measurements from {clientFirst} yet.</SectionLine>
+              <SectionLine>
+                {t("webCoach:body.noMeasurements", { name: clientFirst })}
+              </SectionLine>
             ) : (
               <MeasureTable rows={table.data.rows} />
             )))}
@@ -107,19 +115,23 @@ export function BodyTabView({
             className="btn v sm"
             onClick={() => onOpen("weight")}
           >
-            Log weight for {clientFirst}
+            {t("webCoach:body.logWeightFor", { name: clientFirst })}
           </button>
           <button
             type="button"
             className="btn sm ghost"
             onClick={() => onOpen("measurement")}
           >
-            Add measurement
+            {t("webCoach:body.addMeasurement")}
           </button>
         </div>
         <span className="body-foot">
-          Logged by you shows as “by {coachFirst ?? "you"}” in {clientFirst}’s
-          history (audited).
+          {coachFirst != null
+            ? t("webCoach:body.footnoteCoach", {
+                coach: coachFirst,
+                name: clientFirst,
+              })
+            : t("webCoach:body.footnoteYou", { name: clientFirst })}
         </span>
       </section>
       {dialog && (
@@ -141,30 +153,43 @@ function HeroBlock({
   hero: SectionState<BodyHero>;
   clientFirst: string;
 }) {
+  const t = useT();
   const line = stateLine(hero, { what: "weight", clientFirst });
   if (line || hero.kind !== "ready") return <>{line}</>;
   const h = hero.data;
   if (h.weightKg == null)
-    return <SectionLine>No weigh-ins from {clientFirst} yet.</SectionLine>;
+    return (
+      <SectionLine>
+        {t("webCoach:body.noWeighIns", { name: clientFirst })}
+      </SectionLine>
+    );
   const first = h.points[0];
   return (
     <>
       <div className="body-hero">
-        <b className="mono body-big" aria-label={`${num(h.weightKg)} kg`}>
+        <b
+          className="mono body-big"
+          aria-label={t("webCoach:body.kg", { kg: num(h.weightKg) })}
+        >
           {num(h.weightKg)}
         </b>
         <span className="body-unit" aria-hidden="true">
-          kg
+          {t("webCoach:body.kgUnit")}
         </span>
         <span style={{ flex: 1 }} />
         {h.weekChangeKg != null && (
           <span className={`pl ${h.pace === "behind" ? "warn" : "ok"}`}>
-            {signed(h.weekChangeKg)} this week
             {h.pace === "on"
-              ? " · on pace"
+              ? t("webCoach:body.thisWeekOnPace", {
+                  change: signed(h.weekChangeKg),
+                })
               : h.pace === "behind"
-                ? " · behind pace"
-                : ""}
+                ? t("webCoach:body.thisWeekBehindPace", {
+                    change: signed(h.weekChangeKg),
+                  })
+                : t("webCoach:body.thisWeek", {
+                    change: signed(h.weekChangeKg),
+                  })}
           </span>
         )}
       </div>
@@ -172,24 +197,34 @@ function HeroBlock({
       <div className="strip body-strip">
         <div>
           <b className="mono">{first ? num(first.kg) : "—"}</b>
-          <span>Start{first ? ` · ${dayMonth(first.date)}` : ""}</span>
+          <span>
+            {first
+              ? t("webCoach:body.startOn", { date: dayMonth(first.date) })
+              : t("webCoach:body.start")}
+          </span>
         </div>
         <div>
           <b className="mono" style={{ color: "var(--cyan)" }}>
             {num(h.weightKg)}
           </b>
-          <span>Now</span>
+          <span>{t("webCoach:body.now")}</span>
         </div>
         <div>
           <b className="mono">{h.targetKg != null ? num(h.targetKg) : "—"}</b>
-          <span>Target{h.targetDate ? ` · ${monthOf(h.targetDate)}` : ""}</span>
+          <span>
+            {h.targetDate
+              ? t("webCoach:body.targetMonth", {
+                  month: monthOf(h.targetDate),
+                })
+              : t("webCoach:body.target")}
+          </span>
         </div>
         <div>
           <b className="mono">
             {h.weeks}
-            <i>wk</i>
+            <i>{t("webCoach:body.weeksUnit")}</i>
           </b>
-          <span>Logged weekly</span>
+          <span>{t("webCoach:body.loggedWeekly")}</span>
         </div>
       </div>
     </>
@@ -204,13 +239,21 @@ function WeightChart({
   points: { date: string; kg: number }[];
   targetKg: number | null;
 }) {
+  const t = useT();
   const g = chartGeometry(points, targetKg);
   if (!g) return null;
   const first = points[0]!;
   const last = points[points.length - 1]!;
-  const label = `Weight from ${num(first.kg)} kg on ${dayMonth(first.date)} to ${num(last.kg)} kg on ${dayMonth(last.date)}${
-    targetKg != null ? `, target ${num(targetKg)} kg` : ""
-  }`;
+  const ends = {
+    from: num(first.kg),
+    fromDate: dayMonth(first.date),
+    to: num(last.kg),
+    toDate: dayMonth(last.date),
+  };
+  const label =
+    targetKg != null
+      ? t("webCoach:body.chartTarget", { ...ends, target: num(targetKg) })
+      : t("webCoach:body.chart", ends);
   return (
     <svg
       className="body-chart"
@@ -237,7 +280,7 @@ function WeightChart({
             fontSize="9.5"
             fill="#c4b5fd"
           >
-            Target {num(targetKg!)}
+            {t("webCoach:body.targetLine", { kg: num(targetKg!) })}
           </text>
         </>
       )}
@@ -260,14 +303,15 @@ function WeightChart({
 }
 
 function MeasureTable({ rows }: { rows: MeasureRow[] }) {
+  const t = useT();
   return (
     <table className="body-table">
       <thead>
         <tr>
-          <th scope="col">Measure</th>
-          <th scope="col">Now</th>
-          <th scope="col">Week</th>
-          <th scope="col">Start</th>
+          <th scope="col">{t("webCoach:body.measure")}</th>
+          <th scope="col">{t("webCoach:body.now")}</th>
+          <th scope="col">{t("webCoach:body.week")}</th>
+          <th scope="col">{t("webCoach:body.start")}</th>
         </tr>
       </thead>
       <tbody>
@@ -291,14 +335,15 @@ function MeasureTable({ rows }: { rows: MeasureRow[] }) {
 
 /** Every measurement read, newest first: the day and what was taken. */
 function HistoryList({ rows }: { rows: Measurement[] }) {
+  const t = useT();
   return (
-    <ol className="body-history" aria-label="Measurement history">
+    <ol className="body-history" aria-label={t("webCoach:body.historyLabel")}>
       {rows.map((m) => {
         const parts = MEASUREMENT_FIELDS.flatMap((f) => {
           const v = m[f.name];
           return v == null || v === ""
             ? []
-            : [`${f.label} ${num(Number(v))} ${f.unit}`];
+            : [`${t(f.labelKey)} ${num(Number(v))} ${f.unit}`];
         });
         return (
           <li key={m.id}>
@@ -333,11 +378,17 @@ function MeasurementDialog({
   onClose: () => void;
   onSave: (values: MeasurementFormValues) => Promise<void>;
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<MeasurementFormValues>({
     resolver: kind === "weight" ? weightResolver : measurementResolver,
     defaultValues: EMPTY_MEASUREMENT,
   });
+  useRewriteNumbers((inNewLanguage) =>
+    MEASUREMENT_FIELDS.forEach((f) =>
+      form.setValue(f.name, inNewLanguage(form.getValues(f.name))),
+    ),
+  );
   const { errors, isSubmitting } = form.formState;
   const fields =
     kind === "weight"
@@ -349,14 +400,14 @@ function MeasurementDialog({
     try {
       await onSave(values);
     } catch (e) {
-      if (applyServerErrors(e, form.setError, MEASUREMENT_SERVER_FIELDS))
+      if (applyServerErrors(e, form.setError, measurementServerFields()))
         return;
       setError(
         isCoachApiError(e) && e.offline
-          ? "You're offline. Try again when you're back online."
+          ? t("webCoach:say.offlineRetry")
           : isCoachApiError(e)
             ? e.message
-            : "We couldn't save that. Try again.",
+            : t("webCoach:say.saveThatFailed"),
       );
     }
   });
@@ -364,7 +415,9 @@ function MeasurementDialog({
   return (
     <Dialog
       title={
-        kind === "weight" ? `Log weight for ${clientFirst}` : "Add measurement"
+        kind === "weight"
+          ? t("webCoach:body.logWeightFor", { name: clientFirst })
+          : t("webCoach:body.addMeasurement")
       }
       onClose={onClose}
     >
@@ -377,7 +430,7 @@ function MeasurementDialog({
             return (
               <div key={f.name}>
                 <label className="fl" htmlFor={id}>
-                  {f.label} ({f.unit})
+                  {t(f.labelKey)} ({f.unit})
                 </label>
                 <input
                   id={id}
@@ -394,14 +447,14 @@ function MeasurementDialog({
           })}
         </div>
         <span className="hint">
-          Saved to {clientFirst}’s history as logged by you.
+          {t("webCoach:body.savedTo", { name: clientFirst })}
         </span>
         <div className="body-form-actions">
           <button type="button" className="btn sm ghost" onClick={onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button type="submit" className="btn v sm" disabled={isSubmitting}>
-            {isSubmitting ? "Saving…" : "Save"}
+            {isSubmitting ? t("webCoach:say.saving") : t("webCoach:say.save")}
           </button>
         </div>
       </form>

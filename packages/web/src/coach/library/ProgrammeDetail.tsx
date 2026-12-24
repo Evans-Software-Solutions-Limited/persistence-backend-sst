@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT } from "@/lib/useT";
 import {
   IconChevronDown,
   IconCopy,
@@ -14,7 +15,7 @@ import {
   isLive,
   progressLine,
   progressShare,
-  REMOVE_NOTE,
+  removeNote,
   totalWorkouts,
   workoutLine,
 } from "./programmes";
@@ -46,6 +47,7 @@ export interface ProgrammeDetailProps {
 
 /** C12b Programme detail, S15 and S16. No dates or weekdays. */
 export function ProgrammeDetail(p: ProgrammeDetailProps) {
+  const t = useT();
   const prog = p.programme;
   const offline = p.offlineAsOf !== null;
   const total = totalWorkouts(prog);
@@ -54,7 +56,10 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
   const [open, setOpen] = useState<string | null>(ordered[0]?.id ?? null);
   return (
     <>
-      <BackLink to="/coach/library/programmes" label="Programmes" />
+      <BackLink
+        to="/coach/library/programmes"
+        label={t("webCoachTools:say.programmes")}
+      />
       <header className="lib-head">
         <div>
           <h1 className="h1">{prog.name}</h1>
@@ -67,7 +72,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
           disabled={offline || p.duplicating}
         >
           <IconCopy size={16} />
-          Duplicate
+          {t("webCoachTools:programmes.duplicate")}
         </button>
         <button
           type="button"
@@ -76,7 +81,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
           disabled={offline}
         >
           <IconPencil size={16} />
-          Edit
+          {t("webCoachTools:programmes.edit")}
         </button>
         <button
           type="button"
@@ -85,7 +90,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
           disabled={offline}
         >
           <IconUserPlus size={16} />
-          Assign
+          {t("webCoachTools:programmes.assign")}
         </button>
       </header>
       {offline && <OfflineBanner subject={prog.name} asOf={p.offlineAsOf} />}
@@ -99,36 +104,40 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
         <div>
           <b>
             {prog.durationWeeks === null ? (
-              "Ongoing"
+              t("webCoachTools:say.ongoing")
             ) : (
               <>
                 {prog.durationWeeks}
-                <i>wk</i>
+                <i>{t("webCoachTools:programmes.wk")}</i>
               </>
             )}
           </b>
-          <span>Length</span>
+          <span>{t("webCoachTools:programmes.lengthStat")}</span>
         </div>
         <div>
           <b>{prog.daysPerWeek}</b>
-          <span>A week</span>
+          <span>{t("webCoachTools:programmes.aWeekStat")}</span>
         </div>
         {total !== null && (
           <div>
             <b>{total}</b>
-            <span>Workouts in all</span>
+            <span>{t("webCoachTools:programmes.workoutsInAll")}</span>
           </div>
         )}
         <div>
           <b>{live.length}</b>
-          <span>{live.length === 1 ? "Client on it" : "Clients on it"}</span>
+          <span>
+            {t("webCoachTools:programmes.clientsOnItStat", {
+              count: live.length,
+            })}
+          </span>
         </div>
       </div>
       <div className="lib-split">
         <section aria-labelledby="order-h">
           <div className="lib-head-row">
             <h2 className="st" id="order-h">
-              Workouts in order
+              {t("webCoachTools:programmes.workoutsInOrder")}
             </h2>
             {!offline && (
               <button
@@ -137,18 +146,15 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
                 style={{ minHeight: 0 }}
                 onClick={p.onEdit}
               >
-                Edit order
+                {t("webCoachTools:programmes.editOrder")}
               </button>
             )}
           </div>
           <span className="hint">
-            Clients do these in this order. Next moves on when one is done. No
-            dates or weekdays.
+            {t("webCoachTools:programmes.orderHint")}
           </span>
           {ordered.length === 0 && (
-            <p className="hint">
-              No workouts yet. Add one in Edit before you assign it.
-            </p>
+            <p className="hint">{t("webCoachTools:programmes.noWorkouts")}</p>
           )}
           {ordered.map((entry, i) => {
             const w = p.workouts.get(entry.workoutId);
@@ -186,13 +192,16 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
                         .map((ex) => (
                           <div key={ex.id} className="lib-ex">
                             <IconDumbbell size={16} />
-                            <span>{ex.exercise?.name ?? "Exercise"}</span>
+                            <span>
+                              {ex.exercise?.name ??
+                                t("webCoachTools:exercises.fallback")}
+                            </span>
                             <span className="mono">{exerciseLine(ex)}</span>
                           </div>
                         ))
                     ) : (
                       <span className="hint">
-                        Exercises load with your workouts.
+                        {t("webCoachTools:programmes.exercisesLoad")}
                       </span>
                     )}
                     {w && (
@@ -202,7 +211,9 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
                         style={{ minHeight: 36 }}
                         onClick={() => p.onOpenWorkout(entry.workoutId)}
                       >
-                        Open {entry.name}
+                        {t("webCoachTools:programmes.openNamed", {
+                          name: entry.name,
+                        })}
                       </button>
                     )}
                   </div>
@@ -221,7 +232,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
           <div>
             <div className="lib-head-row">
               <h2 className="st" id="on-h">
-                Clients on it
+                {t("webCoachTools:programmes.clientsOnIt")}
               </h2>
               {!offline && (
                 <button
@@ -230,29 +241,37 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
                   style={{ minHeight: 0 }}
                   onClick={p.onAssign}
                 >
-                  Assign
+                  {t("webCoachTools:programmes.assign")}
                 </button>
               )}
             </div>
-            <span className="hint">Where each client is up to.</span>
+            <span className="hint">
+              {t("webCoachTools:programmes.whereUpTo")}
+            </span>
           </div>
           <div>
             {live.length === 0 ? (
-              <p className="hint">No one is on this programme yet.</p>
+              <p className="hint">{t("webCoachTools:programmes.noOneOnIt")}</p>
             ) : (
               live.map((a) => <ClientRow key={a.id} {...p} a={a} />)
             )}
           </div>
-          <span className="hint">{REMOVE_NOTE}</span>
+          <span className="hint">{removeNote()}</span>
         </section>
       </div>
       {p.removing && (
         <Dialog
-          title={`Remove ${p.removing.clientName || "this client"}?`}
+          title={
+            p.removing.clientName
+              ? t("webCoachTools:programmes.removeNamedTitle", {
+                  name: p.removing.clientName,
+                })
+              : t("webCoachTools:programmes.removeThisClientTitle")
+          }
           onClose={p.onCancelRemove}
         >
           <p className="sub" style={{ margin: 0 }}>
-            {REMOVE_NOTE}
+            {removeNote()}
           </p>
           <div className="footer-bar">
             <button
@@ -260,7 +279,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
               className="btn ghost sm"
               onClick={p.onCancelRemove}
             >
-              Cancel
+              {t("common:cancel")}
             </button>
             <button
               type="button"
@@ -268,7 +287,9 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
               onClick={p.onConfirmRemove}
               disabled={p.removeBusy}
             >
-              {p.removeBusy ? "Removing…" : "Remove"}
+              {p.removeBusy
+                ? t("webCoachTools:programmes.removing")
+                : t("webCoachTools:programmes.remove")}
             </button>
           </div>
         </Dialog>
@@ -279,8 +300,9 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
 
 /** C12b: Next pill, "Lower A · workout 22 of 48", a bar, round × on hover. */
 function ClientRow(p: ProgrammeDetailProps & { a: ProgramAssignmentEntry }) {
+  const t = useT();
   const { a } = p;
-  const name = a.clientName || "Client";
+  const name = a.clientName || t("webCoachTools:say.client");
   const next = a.next ?? null;
   const share = next ? progressShare(next) : null;
   return (
@@ -291,12 +313,16 @@ function ClientRow(p: ProgrammeDetailProps & { a: ProgramAssignmentEntry }) {
         <span className="s">
           {next ? (
             <>
-              <span className="lib-nextpl">Next</span>
-              {` ${next.workoutName} · workout `}
+              <span className="lib-nextpl">
+                {t("webCoachTools:programmes.next")}
+              </span>
+              {t("webCoachTools:programmes.nextWorkout", {
+                name: next.workoutName,
+              })}
               <span className="mono">{next.number}</span>
               {next.of !== null && (
                 <>
-                  {" of "}
+                  {t("webCoachTools:programmes.of")}
                   <span className="mono">{next.of}</span>
                 </>
               )}
@@ -316,8 +342,14 @@ function ClientRow(p: ProgrammeDetailProps & { a: ProgramAssignmentEntry }) {
         className="lib-round"
         onClick={() => p.onAskRemove(a.id)}
         disabled={p.offlineAsOf !== null}
-        aria-label={`Remove ${a.clientName || "client"} from this programme`}
-        title="Remove"
+        aria-label={
+          a.clientName
+            ? t("webCoachTools:programmes.removeNamedFrom", {
+                name: a.clientName,
+              })
+            : t("webCoachTools:programmes.removeClientFrom")
+        }
+        title={t("webCoachTools:programmes.remove")}
       >
         <IconX size={16} />
       </button>

@@ -1,4 +1,6 @@
-import { useCallback, useRef, useState } from "react";
+import { t } from "@persistence/i18n";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useLanguage } from "./useT";
 import type { PlanSwapInput, PlanSwapResult } from "@/domain/models/mealprint";
 import { useAdapters } from "./useAdapters";
 
@@ -37,39 +39,38 @@ export type UsePlanSwap = {
   readonly cancel: () => void;
 };
 
-function classify(status: number | undefined): PlanSwapFailure {
+/** The message and next step for a failed swap, in the language on screen. */
+export function planSwapFailure(status: number | undefined): PlanSwapFailure {
   if (status === 402) {
     return {
-      message: "Mealprint is a Premium+ feature.",
+      message: t("train:plans.mealprint.premium"),
       retryable: false,
       entitlementDenied: true,
     };
   }
   if (status === 429) {
     return {
-      message: "You've used all of today's swaps — they reset tomorrow.",
+      message: t("train:plans.mealprint.noSwaps"),
       retryable: false,
       entitlementDenied: false,
     };
   }
   if (status === 422) {
     return {
-      message:
-        "Couldn't find a swap that fits your feedback and food preferences. Try again or edit your feedback.",
+      message: t("train:plans.mealprint.noSwapFit"),
       retryable: true,
       entitlementDenied: false,
     };
   }
   if (status === 503) {
     return {
-      message:
-        "Mealprint is unavailable right now. Try again in a few minutes.",
+      message: t("train:plans.mealprint.unavailable"),
       retryable: true,
       entitlementDenied: false,
     };
   }
   return {
-    message: "Couldn't reach Mealprint. Check your connection and try again.",
+    message: t("train:plans.mealprint.offline"),
     retryable: true,
     entitlementDenied: false,
   };
@@ -79,7 +80,19 @@ export function usePlanSwap(): UsePlanSwap {
   const { api } = useAdapters();
   const [stage, setStage] = useState<PlanSwapStage>("idle");
   const [result, setResult] = useState<PlanSwapResult | null>(null);
-  const [failure, setFailure] = useState<PlanSwapFailure | null>(null);
+  // The status is kept and the message read from it, so it follows the
+  // language.
+  const [failed, setFailed] = useState<{ status?: number } | null>(null);
+  const language = useLanguage();
+  const failure = useMemo<PlanSwapFailure | null>(
+    () =>
+      failed
+        ? { ...planSwapFailure(failed.status), status: failed.status }
+        : null,
+    // The text is read in the language on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [failed, language],
+  );
   // Ref guard: a swap is one meal card's own request — see this file's
   // docstring in `state/plan-flow.ts` on why only one meal can be mid-swap.
   const inFlightRef = useRef(false);
@@ -92,16 +105,13 @@ export function usePlanSwap(): UsePlanSwap {
       inFlightRef.current = true;
       const generation = generationRef.current;
       setStage("swapping");
-      setFailure(null);
+      setFailed(null);
       setResult(null);
       try {
         const response = await api.swapPlanMeal(input);
         if (generation !== generationRef.current) return;
         if (!response.ok) {
-          setFailure({
-            ...classify(response.error.status),
-            status: response.error.status,
-          });
+          setFailed({ status: response.error.status });
           setStage("error");
           return;
         }
@@ -118,7 +128,7 @@ export function usePlanSwap(): UsePlanSwap {
     if (inFlightRef.current) return;
     setStage("idle");
     setResult(null);
-    setFailure(null);
+    setFailed(null);
   }, []);
 
   const cancel = useCallback(() => {
@@ -126,7 +136,7 @@ export function usePlanSwap(): UsePlanSwap {
     inFlightRef.current = false;
     setStage("idle");
     setResult(null);
-    setFailure(null);
+    setFailed(null);
   }, []);
 
   return { stage, result, failure, run, reset, cancel };

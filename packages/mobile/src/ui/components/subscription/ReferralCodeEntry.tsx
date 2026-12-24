@@ -11,6 +11,7 @@ import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { useAppliedReferral } from "@/ui/hooks/useAppliedReferral";
 import { useClaimReferral } from "@/ui/hooks/useClaimReferral";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 export interface ReferralCodeEntryHandle {
   cancelPendingClaim: () => void;
@@ -20,6 +21,7 @@ export const ReferralCodeEntry = forwardRef<
   ReferralCodeEntryHandle,
   { onboarding?: boolean }
 >(function ReferralCodeEntry({ onboarding = false }, ref) {
+  const t = useT();
   const appliedQuery = useAppliedReferral();
   const claim = useClaimReferral();
   const [expanded, setExpanded] = useState(false);
@@ -48,7 +50,12 @@ export const ReferralCodeEntry = forwardRef<
         <View style={styles.appliedRow}>
           <Ionicons name="checkmark-circle" size={18} color={color.$success} />
           <Text style={styles.appliedText}>
-            {onboarding ? "Applied" : "Referral"}: {applied.label}
+            {t(
+              onboarding
+                ? "account:plan.code.applied"
+                : "account:plan.code.referral",
+              { code: applied.label },
+            )}
           </Text>
           {!isLocked && !onboarding && (
             <TouchableOpacity
@@ -60,7 +67,9 @@ export const ReferralCodeEntry = forwardRef<
               accessibilityRole="button"
               testID="referral-change"
             >
-              <Text style={styles.changeText}>· Change</Text>
+              <Text style={styles.changeText}>
+                {t("account:plan.code.change")}
+              </Text>
             </TouchableOpacity>
           )}
         </View>
@@ -76,9 +85,7 @@ export const ReferralCodeEntry = forwardRef<
         accessibilityRole="button"
         testID="referral-entry-toggle"
       >
-        <Text style={styles.collapsedText}>
-          Have a referral or partner code?
-        </Text>
+        <Text style={styles.collapsedText}>{t("account:plan.code.ask")}</Text>
         <Ionicons name="chevron-down" size={18} color={color.$text3} />
       </TouchableOpacity>
     );
@@ -86,7 +93,7 @@ export const ReferralCodeEntry = forwardRef<
 
   return (
     <View style={styles.card} testID="referral-entry-form">
-      <Text style={styles.label}>Referral or partner code</Text>
+      <Text style={styles.label}>{t("account:plan.code.label")}</Text>
       <View style={styles.inputRow}>
         <TextInput
           value={code}
@@ -97,11 +104,11 @@ export const ReferralCodeEntry = forwardRef<
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={24}
-          placeholder="Enter code"
+          placeholder={t("account:plan.code.enter")}
           placeholderTextColor={color.$text4}
           style={styles.input}
           testID="referral-code-input"
-          accessibilityLabel="Referral or partner code"
+          accessibilityLabel={t("account:plan.code.label")}
         />
         <TouchableOpacity
           style={[
@@ -116,7 +123,7 @@ export const ReferralCodeEntry = forwardRef<
           {claim.isPending ? (
             <LoadingSpinner size="sm" color={color.$bg} />
           ) : (
-            <Text style={styles.applyText}>Apply</Text>
+            <Text style={styles.applyText}>{t("account:plan.code.apply")}</Text>
           )}
         </TouchableOpacity>
       </View>

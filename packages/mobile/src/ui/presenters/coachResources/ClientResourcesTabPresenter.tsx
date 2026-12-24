@@ -9,6 +9,7 @@ import {
 } from "@/domain/services/coachResources.service";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { OpenedPill, ResourceRow } from "./resourceKit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C3.7b — the client's Resources tab on iPhone: what they have and whether
@@ -32,18 +33,17 @@ export type ClientResourcesTabPresenterProps = {
 export function ClientResourcesTabPresenter(
   p: ClientResourcesTabPresenterProps,
 ) {
+  const t = useT();
   return (
     <View paddingHorizontal={20} testID="client-resources">
       {p.offline ? (
         <Note testID="client-resources-offline">
-          {
-            "You're offline. Shares and links are saved on this phone and send when you're back. Uploads need a connection."
-          }
+          {t("coachTools:resources.clientOffline")}
         </Note>
       ) : null}
       {p.refused ? (
         <Note onDismiss={p.onDismissRefused} testID="client-resources-refused">
-          {`Resources are switched off for ${p.firstName}, so that wasn't shared. Switch Resources on in ${p.firstName}'s settings to share.`}
+          {t("coachTools:resources.offThat", { name: p.firstName })}
         </Note>
       ) : null}
       {p.notice ? (
@@ -59,7 +59,7 @@ export function ClientResourcesTabPresenter(
             color="$text3"
             testID="client-resources-loading"
           >
-            Loading resources…
+            {t("coachTools:resources.loading")}
           </Text>
         ) : p.rows.length === 0 ? (
           <Text
@@ -69,7 +69,7 @@ export function ClientResourcesTabPresenter(
             color="$text3"
             testID="client-resources-empty"
           >
-            {`Nothing shared with ${p.firstName} yet. Add something from your Library, or upload a photo or add a link.`}
+            {t("coachTools:resources.nothingShared", { name: p.firstName })}
           </Text>
         ) : (
           p.rows.map((row) => (
@@ -102,7 +102,7 @@ export function ClientResourcesTabPresenter(
           onPress={p.onAdd}
           testID="client-resources-add"
         >
-          Add resources
+          {t("coachTools:resources.add")}
         </Btn>
       </View>
     </View>
