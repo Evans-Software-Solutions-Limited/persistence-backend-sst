@@ -148,6 +148,25 @@ Two paths, both gated on a GitHub release:
 - **Android build is wired but unsigned.** The workflows accept `platform: android` but you'll need to set up Android signing via `eas credentials` first. Skip until iOS is shipping cleanly.
 - **EAS env vs `eas.json` env.** Public values (anon keys, API URLs) live in `eas.json`'s `env` block — simplest, fully self-contained. EAS-managed env (`eas env:create` + the `"environment"` field on each profile) is reserved for genuinely sensitive values (Stripe secrets, etc) that shouldn't be in source. EAS env wins over `eas.json` env when both define the same key — useful if you want to override one value without re-deploying code.
 
+## Making a new version required
+
+The app asks `/app-policy` for the oldest version it may run, on each fresh open and
+each return, and asks for an update when it is older.
+
+- **iPhone (production):** automatic. The API reads the live version from Apple's
+  public lookup and requires it once it has been out for more than 24 hours.
+  `APP_MIN_IOS_VERSION` still applies when it is higher, and decides alone when
+  Apple can't answer. To turn the automatic part off, set the GitHub variable
+  `APP_MIN_IOS_FROM_APP_STORE` to `false` and run the production deploy. Do that
+  before a phased release too, or it would be required of everyone after a day.
+- **Android:** by hand. Once the release is available to everyone on Google Play
+  (100% rollout), set `APP_MIN_ANDROID_VERSION` to it and run the production deploy.
+- **Staging and dev:** the two variables only.
+
+An iPhone is never asked for a version its iOS can't install. If a release raises the
+minimum iOS, first update the versions in
+`microservices/core/src/application/appPolicy/iosMinimum.ts`.
+
 ## First-time validation checklist
 
 Before relying on the workflow for an actual TestFlight push:

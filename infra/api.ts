@@ -1,3 +1,4 @@
+import { appStoreMinimumEnvironment } from "./appStoreMinimumFlag";
 import { languageEnvironment } from "./languageFlag";
 import { translationEnvironment } from "./translationFlag";
 import { getEnvironment } from "../packages/api-utils/src/domains";
@@ -205,6 +206,10 @@ export const coreRoute = coreAPI.route("$default", {
     ...languageEnvironment($app.stage),
     APP_MIN_IOS_VERSION: process.env.APP_MIN_IOS_VERSION || "1.1.3",
     APP_MIN_ANDROID_VERSION: process.env.APP_MIN_ANDROID_VERSION || "1.1.3",
+    ...appStoreMinimumEnvironment(
+      $app.stage,
+      process.env.APP_MIN_IOS_FROM_APP_STORE,
+    ),
     // PER-108 (design A D6b): the coach declaration version coaches must accept
     // before the personal-invite route issues a code. Bumping it asks every
     // coach again. Empty = the default in coaching/declaration.ts.
