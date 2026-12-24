@@ -283,12 +283,19 @@ export function newCoachPlans(cache: NutritionPlansCache): PlanFromCoach[] {
 
 // -- Merging reads -------------------------------------------------------------
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
  * What to send as `?since=`. A changes-only read can't say that a translation
  * stopped being offered (coaching ended), so while any are saved everything is
- * read again.
+ * read again. It can't ask again for one that never came either (the coach's
+ * daily limit, a failure), so that is a full read once a day.
  */
-function plansReadSince(cache: NutritionPlansCache | null): string | null {
+function plansReadSince(
+  cache: NutritionPlansCache | null,
+  now: number,
+): string | null {
+  if (cache?.translationsDueAt && now >= cache.translationsDueAt) return null;
   const translated = cache?.fromCoaches.some(
     (c) =>
       c.translations ||
@@ -307,10 +314,11 @@ function plansReadSince(cache: NutritionPlansCache | null): string | null {
 export async function readPlans(
   api: Pick<ApiPort, "getNutritionPlans">,
   cache: NutritionPlansCache | null,
+  now = Date.now(),
 ): Promise<
   Result<{ response: NutritionPlansResponse; isDelta: boolean }, ApiError>
 > {
-  const since = plansReadSince(cache);
+  const since = plansReadSince(cache, now);
   let isDelta = since !== null;
   let result = await api.getNutritionPlans(since);
   if (
@@ -333,12 +341,18 @@ export function mergePlansResponse(
   cache: NutritionPlansCache | null,
   response: NutritionPlansResponse,
   isDelta: boolean,
+  now = Date.now(),
 ): NutritionPlansCache {
   const conflictPlanIds = cache?.conflictPlanIds ?? [];
   // PER-197: counts come in full on every read; an older server sends none,
   // so the last known counts stay.
   const clientCounts = response.clientCounts ?? cache?.clientCounts;
+  // Only a full read can say that nothing is missing, or put the day off.
+  const dueAt =
+    (isDelta && cache?.translationsDueAt) ||
+    (response.translationsPending ? now + DAY_MS : undefined);
   const aliases = {
+    ...(dueAt ? { translationsDueAt: dueAt } : {}),
     ...(cache?.aliases ? { aliases: cache.aliases } : {}),
     ...(cache?.ownRevisions ? { ownRevisions: cache.ownRevisions } : {}),
     ...(clientCounts ? { clientCounts } : {}),

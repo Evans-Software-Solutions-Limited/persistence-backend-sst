@@ -136,6 +136,8 @@ export type NutritionPlansResponse = {
    * Absent while translation is off.
    */
   translatedInto?: string;
+  /** PER-246: some of `fromCoaches` should be translated and isn't yet. */
+  translationsPending?: boolean;
 };
 
 /** The phone's copy of the person's plans (one row per user). */
@@ -146,6 +148,11 @@ export type NutritionPlansCache = {
   asOf: string | null;
   /** The last read's `translatedInto`. */
   translatedInto?: string;
+  /**
+   * When to read in full again for a translation that hasn't come (this
+   * phone's clock, ms). A changes-only read never asks for it again.
+   */
+  translationsDueAt?: number;
   /**
    * Plans whose queued edit lost a revision race (409): the server's copy
    * was kept. The Plan screen says so once, then forgets.

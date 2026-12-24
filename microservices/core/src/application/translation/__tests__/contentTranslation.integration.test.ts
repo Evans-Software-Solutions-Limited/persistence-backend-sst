@@ -191,6 +191,14 @@ const moves = [randomUUID(), randomUUID()] as const;
 const insert = (table: PgTable, values: object | object[]) =>
   db.insert(table).values(values as never);
 
+/** Cora has used up today's translations. */
+const limitReached = () =>
+  Array.from({ length: DAILY_LIMIT }, () => ({
+    userId: cora,
+    endpoint: CONTENT_TRANSLATION_ENDPOINT,
+    createdAt: new Date(),
+  }));
+
 const EVERYTHING = [
   "/workouts?type=assigned",
   `/workouts/${id.workout}`,
@@ -639,6 +647,27 @@ describe("what a client reads", () => {
       expect(next.fromCoaches[0].plan.translations.name.text).toBe(
         "EN(Aufbauplan)",
       );
+    });
+
+    it("says so while one is still to come, and stops when all have", async () => {
+      expect(await plans()).toMatchObject({ translationsPending: true });
+      // The coach's daily limit is used up: the job ends with nothing saved.
+      await insert(schema.aiUsageLog, limitReached());
+      await drain();
+      expect(await rows()).toEqual([]);
+      const full = await plans();
+      expect(full).toMatchObject({ translationsPending: true });
+      // Only a full read asks again: this one has nothing to ask about.
+      jobs = [];
+      expect(await plans(full.asOf)).not.toHaveProperty("translationsPending");
+      expect(jobs).toEqual([]);
+
+      await db.delete(schema.aiUsageLog);
+      await plans();
+      await drain();
+      expect(await plans()).not.toHaveProperty("translationsPending");
+      vi.stubEnv("TRANSLATION_ENABLED", "");
+      expect(await plans()).not.toHaveProperty("translationsPending");
     });
 
     it("isn't missed when it is saved while the full read is being answered", async () => {
@@ -1122,14 +1151,7 @@ describe("the switch, the limit and failures", () => {
   });
 
   it("leaves the original when the limit is reached", async () => {
-    await insert(
-      schema.aiUsageLog,
-      Array.from({ length: DAILY_LIMIT }, () => ({
-        userId: cora,
-        endpoint: CONTENT_TRANSLATION_ENDPOINT,
-        createdAt: new Date(),
-      })),
-    );
+    await insert(schema.aiUsageLog, limitReached());
     const { body } = await read(`/workouts/${id.workout}`);
     expect(body.data.name).toBe("Beintag");
     expect(body.data.translations).toBeUndefined();

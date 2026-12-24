@@ -226,11 +226,16 @@ export async function withSentPlanTranslations<
     readerId,
     sent.flatMap((s) => planTexts({ ...s, trainerId: s.coach.id })),
   );
-  return sent.map((s) => ({
-    ...s,
-    ...t.of(s.assignmentId, { note: s.note }),
-    plan: translatedPlan(t, s.plan),
-  }));
+  return {
+    fromCoaches: sent.map((s) => ({
+      ...s,
+      ...t.of(s.assignmentId, { note: s.note }),
+      plan: translatedPlan(t, s.plan),
+    })),
+    // A changes-only read never asks about an unchanged plan again, so the app
+    // reads in full once a day while this is said.
+    ...(t.pending ? { translationsPending: true } : {}),
+  };
 }
 
 export async function withPlanTranslations<

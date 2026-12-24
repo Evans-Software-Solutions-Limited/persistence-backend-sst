@@ -223,6 +223,46 @@ describe("useNutritionPlans", () => {
     expect(saved()[0]!.translations?.note).toEqual(note);
   });
 
+  it("asks in full once a day for a translation that never came (PER-246)", async () => {
+    const { api, wrapper } = setup();
+    const hour = 60 * 60 * 1000;
+    let now = Date.parse("2026-12-24T08:00:00Z");
+    const clock = jest.spyOn(Date, "now").mockImplementation(() => now);
+    const sent = { ...fromCoach(plan("c1", "coach-1")), note: "Iss zuerst." };
+    let ready = false;
+    // As the server does: only a read that includes the plan can say so.
+    jest.spyOn(api, "getNutritionPlans").mockImplementation(async (since) => {
+      api.nutritionPlansCalls.push(since ?? null);
+      return ok({
+        mine: [],
+        fromCoaches: since ? [] : [sent],
+        deletedIds: [],
+        asOf: "t",
+        translatedInto: "en",
+        ...(!since && !ready ? { translationsPending: true } : {}),
+      });
+    });
+    const hook = renderHook(() => useNutritionPlans(false), { wrapper });
+    const after = async (hours: number) => {
+      now += hours * hour;
+      api.nutritionPlansCalls = [];
+      await act(async () => void (await hook.result.current.refresh()));
+      return api.nutritionPlansCalls;
+    };
+    expect(await after(0)).toEqual([null]);
+    expect(await after(1)).toEqual(["t"]);
+    expect(await after(22)).toEqual(["t"]);
+    // A day on: once, then only changes again for another day.
+    expect(await after(1)).toEqual([null]);
+    expect(await after(0)).toEqual(["t"]);
+    expect(await after(23)).toEqual(["t"]);
+    // Nothing is missing any more, so it stops.
+    ready = true;
+    expect(await after(1)).toEqual([null]);
+    expect(await after(48)).toEqual(["t"]);
+    clock.mockRestore();
+  });
+
   it("reads in full once when translation comes on, goes off or changes language (PER-246)", async () => {
     const { api, wrapper } = setup();
     const answer = (asOf: string, translatedInto?: string) => {
