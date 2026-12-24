@@ -1,6 +1,7 @@
 import React from "react";
 import { Text } from "react-native";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -13,6 +14,7 @@ import {
   Price,
   type IOSPurchaseFlowPresenterProps,
 } from "@/ui/presenters/IOSPurchaseFlowPresenter";
+import { loadLanguage, setCurrentLanguage } from "@persistence/i18n";
 import { catalogTier, tiersFor } from "@persistence/subscription-catalog";
 
 function defaultProps(): IOSPurchaseFlowPresenterProps {
@@ -97,6 +99,41 @@ function defaultProps(): IOSPurchaseFlowPresenterProps {
 }
 
 describe("IOSPurchaseFlowPresenter", () => {
+  it("describes every plan in German (PER-246)", async () => {
+    await loadLanguage("de");
+    setCurrentLanguage("de");
+    try {
+      render(
+        <IOSPurchaseFlowPresenter
+          {...defaultProps()}
+          onboardingRecommendation={{
+            recommendedTier: "premium_plus",
+            reasons: [],
+            fromAnswers: true,
+            onContinueFree: jest.fn(),
+            onSkip: jest.fn(),
+          }}
+        />,
+      );
+      // The compact line leaves out "Everything in Free", in German too.
+      expect(
+        screen.getByTestId("subscription-card-premium-compact-features").props
+          .children,
+      ).toBe(compactFeatureLine(catalogTier("premium")!));
+      expect(compactFeatureLine(catalogTier("premium")!)).toMatch(
+        /^Unbegrenzt viele Workouts · /,
+      );
+      for (const id of ["free", "premium", "premium_plus"] as const) {
+        const tier = catalogTier(id)!;
+        expect(screen.queryByText(tier.tagline)).toBeNull();
+        for (const feature of tier.features)
+          expect(screen.queryByText(feature)).toBeNull();
+      }
+    } finally {
+      act(() => setCurrentLanguage("en"));
+    }
+  });
+
   it("renders referral entry content beneath the native tier cards", () => {
     render(
       <IOSPurchaseFlowPresenter

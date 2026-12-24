@@ -1,6 +1,7 @@
 /**
  * What the server sends beside text a coach wrote for a client who reads the
- * app in another language (PER-246, `coachTextReads.ts` in core). The original
+ * app in another language, or a client wrote for their coach (PER-246,
+ * `coachTextReads.ts` and `clientTextReads.ts` in core). The original
  * is always there too, and is the only one ever edited, copied or sent back.
  */
 export type CoachTextTranslation = {

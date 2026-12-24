@@ -4,6 +4,7 @@ import { Pressable } from "react-native";
 
 import { IconChevronR, iconDefaults } from "../icons";
 import { Skeleton } from "../Skeleton";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <DrawerRow> — icon tile + title/sub stack + trailing slot + chevron.
@@ -80,6 +81,7 @@ export function DrawerRow({
               letterSpacing={-0.3}
               color="$text"
               numberOfLines={1}
+              {...fitWord(title)}
             >
               {title}
             </Text>

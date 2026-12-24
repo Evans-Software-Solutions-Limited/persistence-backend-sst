@@ -400,14 +400,115 @@ describe("messages that aren't translated", () => {
     expect((await tryAgain("m1", greta)).status).toBe(404);
     expect(asked).toEqual([]);
   });
-  it("once either account is deleted", async () => {
-    write({ id: "m1", text: "Hello" });
-    await db
-      .update(schema.profiles)
-      .set({ deletedAt: new Date() })
-      .where(eq(schema.profiles.id, greta));
-    expect(await work("m1")).toEqual({ status: "not_found" });
-    expect(asked).toEqual([]);
+  describe.each([
+    ["client", greta],
+    ["coach", coach],
+  ])("while the %s's account is set for deletion", (_, who) => {
+    const leaving = (deletedAt: Date | null) =>
+      db
+        .update(schema.profiles)
+        .set({ deletedAt })
+        .where(eq(schema.profiles.id, who));
+
+    it("in either direction, asked for or not, until it is cancelled", async () => {
+      write({ id: "m1", text: "Hello" });
+      write({ id: "m2", text: "Knie besser", userId: greta });
+      await leaving(new Date());
+      for (const id of ["m1", "m2"]) {
+        expect(await work(id)).toEqual({ status: "not_found" });
+        for (const person of [greta, coach])
+          expect((await tryAgain(id, person)).status).toBe(404);
+      }
+      expect(asked).toEqual([]);
+      expect(saves()).toEqual([]);
+
+      await leaving(null);
+      for (const id of ["m1", "m2"])
+        expect(await work(id)).toEqual({ status: "saved" });
+    });
+
+    it("when they ask while Claude is working", async () => {
+      write({ id: "m1", text: "Hello" });
+      let asking: Promise<unknown> | undefined;
+      claude = (text) => {
+        asking = leaving(new Date()).then();
+        return { source: "en", text: `DE(${text})` };
+      };
+      expect(await work("m1")).toEqual({ status: "not_found" });
+      await asking;
+      expect(asked).toEqual(["Hello"]);
+      expect(saves()).toEqual([]);
+    });
+
+    describe("when they ask while Stream is saving it", () => {
+      beforeEach(() => {
+        setStreamClientForTests(
+          new StreamChatClient(
+            { apiKey: TEST_STREAM_KEY, apiSecret: TEST_STREAM_SECRET },
+            async (input, init) => {
+              const res = await stream.fetch(input, init);
+              if (
+                init.method === "PUT" &&
+                (init.body as string).includes('"set"')
+              )
+                await leaving(new Date());
+              return res;
+            },
+          ),
+        );
+      });
+      const other = { color: "red" };
+
+      it("takes it off again, and nothing else", async () => {
+        const m = write({ id: "m1", text: "Hello", extra: { ...other } });
+        expect(await work("m1")).toEqual({ status: "not_found" });
+        expect(m.text).toBe("Hello");
+        expect(m.extra).toEqual(other);
+        expect(saves().map((c) => c.body)).toEqual([
+          expect.objectContaining({ set: expect.anything() }),
+          {
+            unset: ["translation"],
+            user_id: coach,
+            skip_push: true,
+            skip_enrich_url: true,
+          },
+        ]);
+      });
+
+      it("does the same for Try again", async () => {
+        const m = write({ id: "m1", text: "Hello" });
+        expect((await tryAgain("m1", greta)).status).toBe(404);
+        expect(saved(m)).toBeUndefined();
+      });
+
+      it("takes it off at the next try if Stream fails", async () => {
+        const m = write({ id: "m1", text: "Hello", extra: { ...other } });
+        const clear = vi
+          .spyOn(StreamChatClient.prototype, "clearMessageTranslation")
+          .mockRejectedValueOnce(new Error("down"));
+        await expect(work("m1")).rejects.toThrow("will be retried");
+        expect(saved(m)).toBeDefined();
+        expect(await work("m1")).toEqual({ status: "not_found" });
+        expect(m.extra).toEqual(other);
+        expect(clear).toHaveBeenCalledTimes(2);
+        expect(asked).toEqual(["Hello"]);
+      });
+
+      it("copes with the message going first", async () => {
+        write({ id: "m1", text: "Hello" });
+        const client = new StreamChatClient(
+          { apiKey: TEST_STREAM_KEY, apiSecret: TEST_STREAM_SECRET },
+          stream.fetch,
+        );
+        await expect(
+          client.clearMessageTranslation("gone", coach),
+        ).resolves.toBeUndefined();
+        stream.failOn(/PUT/);
+        await expect(
+          client.clearMessageTranslation("m1", coach),
+        ).rejects.toThrow();
+      });
+    });
   });
 });
 
@@ -618,11 +719,11 @@ describe("the reader's app", () => {
 });
 
 describe("the key the apps get", () => {
-  const key = async () => {
+  const key = async (user = greta) => {
     const res = await chatRoutes.handle(
       new Request("http://localhost/chat/token", {
         method: "POST",
-        headers: { authorization: `Bearer ${greta}` },
+        headers: { authorization: `Bearer ${user}` },
       }),
     );
     expect(res.status).toBe(200);
@@ -641,6 +742,26 @@ describe("the key the apps get", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await key()).toBeNull();
   });
+
+  it.each([
+    ["client", greta],
+    ["coach", coach],
+  ])(
+    "is null for a %s whose account is set for deletion, until it is cancelled",
+    async (_, who) => {
+      const real = translationKeys(TEST_STREAM_SECRET).publicKeyText;
+      const leaving = (deletedAt: Date | null) =>
+        db
+          .update(schema.profiles)
+          .set({ deletedAt })
+          .where(eq(schema.profiles.id, who));
+      await leaving(new Date());
+      expect(await key(who)).toBeNull();
+      expect(await key(who === greta ? coach : greta)).toBe(real);
+      await leaving(null);
+      expect(await key(who)).toBe(real);
+    },
+  );
 });
 
 describe("when it fails", () => {

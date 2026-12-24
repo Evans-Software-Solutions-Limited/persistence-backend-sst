@@ -5,7 +5,7 @@
     "achievements": "Erfolge",
     "unlocked": "{{number}} freigeschaltet",
     "viewAchievements": "Sieh dir deine Erfolge an",
-    "health": "Gesundheit & Verbindungen",
+    "health": "Health & Apps",
     "appleHealthConnected": "Apple Health verbunden",
     "healthConnectConnected": "Health Connect verbunden",
     "notConnected": "Nicht verbunden",
@@ -28,11 +28,11 @@
   "mode": {
     "coaching": "Du betreust {{number}} Kunden",
     "coachingYours": "Du betreust deine Kunden",
-    "trainer": "Trainermodus",
+    "trainer": "Coaching",
     "athleteHint": "Athleten nutzen die App ganz normal",
-    "manageClients": "Wechseln, um Kunden zu betreuen",
-    "toAthlete": "Zum Athletenmodus wechseln",
-    "toCoach": "Zum Trainermodus wechseln",
+    "manageClients": "Kunden betreuen",
+    "toAthlete": "Zum Athletenmodus",
+    "toCoach": "Zum Coaching",
     "athlete": "Athlet",
     "switch": "Wechseln"
   },
@@ -40,7 +40,7 @@
     "title": "Abmelden?",
     "body": "Du musst dich wieder anmelden, um deine Workouts zu sehen.",
     "action": "Abmelden",
-    "working": "Wird abgemeldet …",
+    "working": "Abmelden …",
     "dismiss": "Abmelden abbrechen"
   },
   "avatar": {
@@ -76,7 +76,7 @@
     "offline": "Du bist offline. Die App ist schon auf Deutsch. Übungsnamen folgen, sobald du wieder online bist."
   },
   "foodMarket": {
-    "title": "Land für Lebensmittel",
+    "title": "Lebensmittel-Land",
     "uk": "Vereinigtes Königreich",
     "ukSub": "Lebensmittel, die es im Vereinigten Königreich gibt",
     "germany": "Deutschland",
@@ -275,7 +275,7 @@
     "backToSignIn": "Zurück zur Anmeldung",
     "createPassword": "Lege ein Passwort fest",
     "confirmPasswordTitle": "Passwort bestätigen",
-    "confirmYourPassword": "Gib dein Passwort noch einmal ein",
+    "confirmYourPassword": "Passwort wiederholen",
     "passwordsDiffer": "Die Passwörter stimmen nicht überein",
     "passwordsMatch": "Die Passwörter stimmen überein",
     "creatingAccount": "Konto wird erstellt …",
@@ -291,9 +291,9 @@
     "updated": "Passwort geändert. Du wirst angemeldet",
     "chooseNew": "Wähle ein neues Passwort für dein Konto",
     "newPassword": "Neues Passwort",
-    "enterNew": "Gib ein neues Passwort ein",
+    "enterNew": "Neues Passwort eingeben",
     "confirmPassword": "Passwort bestätigen",
-    "reenterNew": "Gib dein neues Passwort noch einmal ein",
+    "reenterNew": "Neues Passwort wiederholen",
     "saving": "Wird gespeichert …",
     "savePassword": "Passwort speichern",
     "connecting": "Wird verbunden …",
@@ -392,19 +392,19 @@
       "workoutAssigned": "Workout zugewiesen",
       "friendRequest": "Freundschaftsanfragen",
       "ptRequest": "Trainer-Anfragen",
-      "ptAccepted": "Trainer-Anfrage angenommen",
+      "ptAccepted": "Trainer hat zugesagt",
       "physioRequest": "Physio-Anfragen",
-      "physioAccepted": "Physio-Anfrage angenommen",
+      "physioAccepted": "Physio hat zugesagt",
       "workoutReminder": "Workout-Erinnerungen",
       "goalMilestone": "Etappenziele",
       "trainerFeedback": "Feedback vom Trainer",
-      "goalAssigned": "Vom Coach gesetzte Ziele",
-      "workoutLogged": "Vom Coach eingetragene Workouts",
-      "measurementLogged": "Vom Coach eingetragene Messwerte",
-      "nutritionTarget": "Vom Coach gesetzte Ernährungsziele",
-      "coachBrief": "Briefings von deinem Coach",
+      "goalAssigned": "Ziele vom Coach",
+      "workoutLogged": "Workouts vom Coach",
+      "measurementLogged": "Messwerte vom Coach",
+      "nutritionTarget": "Ernährungsziele vom Coach",
+      "coachBrief": "Briefings vom Coach",
       "clientLimit": "Kundenlimit erreicht",
-      "coachAccepted": "Coach hat deine Anfrage angenommen",
+      "coachAccepted": "Coach hat zugesagt",
       "other": "Mitteilung"
     },
     "channel": "Standard",
@@ -595,7 +595,7 @@
     "trainer": "Kann ich mich mit einem Personal Trainer verbinden?",
     "trainerAnswer": "Ja! Du kannst dich in der App mit einem Personal Trainer verbinden. So kannst du Workouts zugewiesen bekommen und deinen Fortschritt begleiten lassen.",
     "health": "Wie synchronisiere ich meine Gesundheitsdaten?",
-    "healthAnswer": "Öffne Profil > Gesundheit & Verbindungen, um Apple Health oder Health Connect zu verbinden. So können wir Schritte, Kalorien und andere Gesundheitswerte synchronisieren.",
+    "healthAnswer": "Öffne Profil > Health & Apps, um Apple Health oder Health Connect zu verbinden. So können wir Schritte, Kalorien und andere Gesundheitswerte synchronisieren.",
     "subscription": "Wie ändere ich mein Abo?",
     "subscriptionAnswer": "Öffne Profil > Abo und tippe auf „Abo verwalten“, um dein Abo zu erweitern, zu reduzieren oder zu kündigen.",
     "title": "Hilfe",
@@ -645,7 +645,7 @@
       "termsLabel": "Nutzungsbedingungen, öffnet im Browser",
       "terms": "Nutzungsbedingungen (EULA)",
       "privacyLabel": "Datenschutzerklärung, öffnet im Browser",
-      "privacy": "Datenschutzerklärung",
+      "privacy": "Datenschutz",
       "card": "Der Betrag wird mit der Kaufbestätigung über deine Zahlungsmethode abgebucht. Abos verlängern sich automatisch um denselben Zeitraum zum selben Preis, es sei denn, die automatische Verlängerung wird mindestens 24 Stunden vor Ende des aktuellen Zeitraums ausgeschaltet. Du kannst dein Abo hier jederzeit verwalten oder kündigen.",
       "google": "Der Betrag wird mit der Kaufbestätigung über dein Google Play-Konto abgebucht. Abos verlängern sich automatisch um denselben Zeitraum zum selben Preis, es sei denn, die automatische Verlängerung wird mindestens 24 Stunden vor Ende des aktuellen Zeitraums ausgeschaltet. Du verwaltest oder kündigst dein Abo in den Abo-Einstellungen von Google Play.",
       "apple": "Der Betrag wird mit der Kaufbestätigung über deinen Apple Account abgebucht. Abos verlängern sich automatisch um denselben Zeitraum zum selben Preis, es sei denn, die automatische Verlängerung wird mindestens 24 Stunden vor Ende des aktuellen Zeitraums ausgeschaltet. Du verwaltest oder kündigst dein Abo in den Einstellungen deines Apple Accounts."
@@ -800,10 +800,10 @@
       "granted": "Gewährter Zugang",
       "currentPeriod": "Aktueller Abrechnungszeitraum",
       "change": "Abo wechseln",
-      "fixedTerm": "Befristeter Zugang",
+      "fixedTerm": "Befristet",
       "noRenewal": "Keine automatische Verlängerung",
       "payment": "Zahlung, Belege und Kündigung",
-      "period": "Abrechnungszeitraum",
+      "period": "Abrechnung",
       "until": "aktiv bis {{date}}",
       "ends": "endet am {{date}}",
       "renews": "verlängert sich am {{date}}",
@@ -816,8 +816,8 @@
       "loadFailed": "Abo-Optionen konnten nicht geladen werden",
       "user": "Ich trainiere",
       "trainer": "Ich bin Trainer",
-      "billing": "Abrechnungszeitraum",
-      "twoMonths": "(2 Monate gratis)",
+      "billing": "Abrechnung",
+      "twoMonths": "(2 Mon. gratis)",
       "aiBuddy": "Der KI-Buddy unterstützt deine Kunden beim Training mit dir. Sie können damit Übungen austauschen oder allgemeine Fragen zu ihrem Programm stellen.",
       "noTiers": "Keine Trainer-Abos verfügbar. Bitte prüfe die Backend-Konfiguration."
     },
@@ -861,6 +861,72 @@
       "month_other": "{{count}} Monate",
       "year_one": "{{count}} Jahr",
       "year_other": "{{count}} Jahre"
+    },
+    "lines": {
+      "free": {
+        "tagline": "Komm in Bewegung",
+        "feature1": "Jedes Workout, jeden Satz und jede Wiederholung eintragen",
+        "feature2": "Kalorien erfassen und Barcodes scannen",
+        "feature3": "Serien, Bestleistungen und Fortschritt",
+        "feature4": "Bis zu 3 eigene Workouts speichern"
+      },
+      "premium": {
+        "tagline": "Für regelmäßiges Training",
+        "feature1": "Alles aus Free",
+        "feature2": "Unbegrenzt viele Workouts",
+        "feature3": "Eigene Ernährungspläne erstellen",
+        "feature4": "Live mit anderen trainieren (Train Together)"
+      },
+      "premium_plus": {
+        "tagline": "Alles aus Premium, dazu alle KI-Funktionen",
+        "feature1": "Alles aus Premium",
+        "feature2": "Essen per Foto oder kurzer Beschreibung mit KI eintragen",
+        "feature3": "Rezeptimport mit KI, die Nährwerte werden für dich berechnet",
+        "feature4": "KI-Ernährungspläne mit einfachem Austausch (Mealprint)",
+        "feature5": "Workouts passend zu den Geräten in deinem Studio (Loadout)"
+      },
+      "individual_trainer": {
+        "tagline": "Mit dem Coaching anfangen",
+        "feature1": "Deine Kunden und ihr Training verwalten",
+        "feature2": "Programme für deine Kunden erstellen",
+        "feature3": "Bis zu 5 Kunden"
+      },
+      "start_up_coach_plus": {
+        "tagline": "Coaching plus die KI-Werkzeuge",
+        "feature1": "Alles aus Start Up Coach",
+        "feature2": "KI-Ernährungspläne und Workouts passend zum Studio (Mealprint und Loadout)",
+        "feature3": "Bis zu 5 Kunden"
+      },
+      "coach": {
+        "tagline": "Wenn dein Kundenstamm wächst",
+        "feature1": "Coaching-Werkzeuge, dazu KI-Ernährungspläne und Workouts passend zum Studio (Mealprint und Loadout)",
+        "feature2": "Ein Programm an viele Kunden auf einmal senden",
+        "feature3": "Bis zu 15 Kunden"
+      },
+      "coach_pro": {
+        "tagline": "Für einen vollen Kundenstamm",
+        "feature1": "Coaching-Werkzeuge, dazu KI-Ernährungspläne und Workouts passend zum Studio (Mealprint und Loadout)",
+        "feature2": "Bevorzugter Zugang zu KI-Funktionen",
+        "feature3": "Bis zu 30 Kunden"
+      },
+      "studio": {
+        "tagline": "Für Studios und Fitnessstudios",
+        "feature1": "Für Fitnessstudios, Studios, Praxen und Teams",
+        "feature2": "Mitgliederplätze verwalten und anonymisierte Auswertungen ansehen",
+        "feature3": "Bis zu 75 Mitglieder"
+      },
+      "studio_pro": {
+        "tagline": "Für mehrere Standorte",
+        "feature1": "Alles aus Studio",
+        "feature2": "Mitgliederplätze über Standorte hinweg teilen",
+        "feature3": "Bis zu 200 Mitglieder"
+      },
+      "enterprise": {
+        "tagline": "Individuell und auf Rechnung",
+        "feature1": "Alles aus Studio Pro",
+        "feature2": "Single Sign-on (SSO), ein Auftragsverarbeitungsvertrag und Unterstützung für den Betriebsrat",
+        "feature3": "Ab 200 Mitgliedern, auf Rechnung"
+      }
     }
   },
   "sync": {
@@ -870,7 +936,7 @@
       "support": "Support kontaktieren",
       "supportBody": "Du hast schon unser größtes Abo. Schreib an admin@evans-software-solutions.com und wir helfen dir weiter.",
       "none": "Dein Abo blockiert gerade keine Einträge.",
-      "topTier": "Du hast schon das größte Abo",
+      "topTier": "Schon das größte Abo",
       "upgradeRetry": "Upgrade auf {{plan}} und erneut versuchen",
       "discard": "Diese Einträge verwerfen",
       "bannerPlan_one": "{{count}} Eintrag blockiert: Upgrade auf {{plan}}",
@@ -886,8 +952,8 @@
       "discardWorkout": "Der Eintrag wird aus deiner Warteschlange entfernt. Weil es ein abgeschlossenes Workout ist, geht es dabei verloren. Es ist nur auf diesem Gerät gespeichert und kommt nie auf dem Server an.",
       "discardBody": "Der Eintrag wird aus deiner Warteschlange entfernt und nie synchronisiert.",
       "none": "Gerade hängt nichts fest. Alles ist synchronisiert.",
-      "banner_one": "{{count}} Eintrag nicht synchronisiert",
-      "banner_other": "{{count}} Einträge nicht synchronisiert"
+      "banner_one": "Sync-Fehler: {{count}} Eintrag",
+      "banner_other": "Sync-Fehler: {{count}} Einträge"
     },
     "clear": "Alles erledigt",
     "items_one": "{{count}} Eintrag",
@@ -1070,7 +1136,7 @@
     },
     "manual": {
       "selected": "{{number}} AUSGEWÄHLT",
-      "namePlaceholder": "Name des Studios (z. B. Hotel)",
+      "namePlaceholder": "Studioname (z. B. Hotel)",
       "saveLabel": "Studio für das nächste Mal speichern",
       "save": "Merken",
       "adaptTo": "An {{items}} anpassen",

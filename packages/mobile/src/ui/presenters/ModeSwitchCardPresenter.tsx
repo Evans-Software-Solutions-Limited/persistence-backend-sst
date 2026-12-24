@@ -4,6 +4,7 @@ import { Btn } from "@/ui/components/foundation";
 import { IconSwap, IconUsers, iconDefaults } from "@/ui/components/icons";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <ModeSwitchCardPresenter> — the athlete↔coach mode-switch card inside the
@@ -88,6 +89,7 @@ export function ModeSwitchCardPresenter({
             fontSize={15}
             letterSpacing={-0.3}
             color="$text"
+            {...fitWord(title)}
           >
             {title}
           </Text>

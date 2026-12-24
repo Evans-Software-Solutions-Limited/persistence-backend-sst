@@ -14,6 +14,7 @@ import { IconWarning } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * Shared pieces of the Mealprint screens (PER-134, canvas N4 · N15–N27):
@@ -255,6 +256,7 @@ export function StatStrip({
             letterSpacing={1.6}
             textTransform="uppercase"
             color="$text3"
+            {...fitWord(c.label)}
           >
             {c.label}
           </Text>

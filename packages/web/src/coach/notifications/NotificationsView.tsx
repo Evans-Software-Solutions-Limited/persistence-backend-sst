@@ -1,3 +1,4 @@
+import { useTranslatedText } from "../ui/useTranslatedText";
 import { Link } from "react-router";
 import { useT } from "@/lib/useT";
 import { Avatar, Notice, OfflineBanner } from "../ui/parts";
@@ -65,6 +66,12 @@ const PILL: Record<FeedTone, string> = {
 /** A row shows its action while there is one, else its status pill (C10e). */
 function EventRow({ row, name }: { row: NoteRow; name?: string }) {
   const t = useT();
+  const {
+    texts: [detail],
+    line,
+  } = useTranslatedText([
+    { original: row.detail, translation: row.detailTranslation },
+  ]);
   return (
     <li className={`nt-erow${row.unread ? " unread" : ""}`}>
       <RowIcon icon={row.icon} />
@@ -76,7 +83,8 @@ function EventRow({ row, name }: { row: NoteRow; name?: string }) {
             <span className="sr-only">{t("webCoach:notifications.isNew")}</span>
           )}
         </span>
-        {row.detail && <span className="nt-facts">{row.detail}</span>}
+        {detail && <span className="nt-facts">{detail}</span>}
+        {line}
       </span>
       {row.action ? (
         <Link to={row.action.href} className="act nt-act">

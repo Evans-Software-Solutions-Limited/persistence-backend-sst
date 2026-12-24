@@ -650,6 +650,54 @@ describe("C3.3b Check-ins", () => {
     });
   });
 
+  it("words a translated answer like the answer itself", () => {
+    const tr = (text: string) => ({ id: text, text, sourceLanguage: "de" });
+    const q = (id: string, type: Question["type"]): Question => ({
+      id,
+      type,
+      prompt: id,
+      required: true,
+    });
+    const asked = {
+      ...latest,
+      answers: {
+        short: "Schlecht",
+        long: "Knie tut weh",
+        pain: { value: true, details: "Links" },
+      },
+      version: {
+        ...latest.version,
+        questions: [
+          q("short", "short_text"),
+          q("long", "long_text"),
+          q("pain", "yes_no"),
+        ],
+      },
+    };
+    const translated = {
+      ...asked,
+      translations: {
+        answers: {
+          short: tr("Badly"),
+          long: tr("Knee hurts"),
+          pain: tr("Left"),
+        },
+      },
+    };
+    const rows = compareRows(translated, asked);
+    expect(rows.map((r) => [r.latest, r.latestTranslation?.text])).toEqual([
+      ["“Schlecht”", "“Badly”"],
+      ["Knie tut weh", "Knee hurts"],
+      ["Yes · Links", "Yes · Left"],
+    ]);
+    // The earlier one has none: it shows as written.
+    expect(rows.every((r) => !("previousTranslation" in r))).toBe(true);
+    expect(compareRows(asked, translated)[2]).toMatchObject({
+      latest: "Yes · Links",
+      previousTranslation: { text: "Yes · Left" },
+    });
+  });
+
   const clientForm = (
     state: ClientForm["state"],
     extra: Partial<ClientForm> = {},

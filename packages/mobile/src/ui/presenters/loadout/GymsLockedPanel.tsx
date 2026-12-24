@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { color, radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * <GymsLockedPanel> — what the Train hub's `Gyms` segment shows to a user who
@@ -39,7 +40,7 @@ export function GymsLockedPanel({ onUpgrade }: GymsLockedPanelProps) {
       </View>
 
       <TouchableOpacity
-        style={styles.cta}
+        style={[styles.cta, buttonHeight(46)]}
         onPress={onUpgrade}
         testID="gyms-locked-upgrade"
         accessibilityRole="button"

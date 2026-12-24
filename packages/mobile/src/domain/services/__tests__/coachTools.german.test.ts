@@ -191,7 +191,7 @@ describe("coach tools text in German", () => {
       questionSubtitle(question({ prefill: prefill as Question["prefill"] })),
     );
     expect(lines).toHaveLength(5);
-    for (const line of lines) expect(line).toMatch(/^Automatisch aus /);
+    for (const line of lines) expect(line).toMatch(/^Aus /);
   });
 
   it("writes dates the German way", () => {
@@ -382,7 +382,7 @@ describe("coach tools text in German", () => {
       assignedAt: "2026-10-20T10:00:00",
       openedAt: null,
     };
-    expect(sharedLine(assigned)).toBe("Bild · geteilt am 20. Okt.");
+    expect(sharedLine(assigned)).toBe("Bild · geteilt 20. Okt.");
     expect(openedLabel(assigned)).toBe("Nicht geöffnet");
     expect(openedLabel({ openedAt: SUNDAY })).toBe("Geöffnet");
     expect(openedLabel({ openedAt: SUNDAY, openCount: 3 })).toBe(

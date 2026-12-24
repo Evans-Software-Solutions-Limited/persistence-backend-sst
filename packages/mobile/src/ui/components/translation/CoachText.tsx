@@ -14,7 +14,7 @@ import { useLanguage } from "@/ui/hooks/useT";
 import { TranslationLine } from "./TranslationLine";
 
 /**
- * Which text to show for something a coach wrote: its translation, or the
+ * Which text to show for something a coach wrote, or a client for their coach: its translation, or the
  * original when there is none or the reader asked for it. For display only:
  * whatever is edited, sent or copied into a form is the original.
  */
@@ -32,19 +32,19 @@ export function useCoachText(): (
 /** Holding translated text, or a screen reader's action on its line. */
 export function openCoachTextOptions(
   shown: TranslatedCoachText,
-  coachName: string | null,
+  authorName: string | null,
 ): void {
   useCoachTranslations.getState().openOptions({
     line: shown.line,
     shown: shown.texts.filter(Boolean).join("\n"),
-    coachName,
+    authorName,
   });
 }
 
 /** M8's line on its own, for a row that handles its own long press. */
 export function CoachTextLine(p: {
   shown: TranslatedCoachText;
-  coachName: string | null;
+  authorName: string | null;
 }) {
   const toggleOriginal = useCoachTranslations((s) => s.toggleOriginal);
   const { line } = p.shown;
@@ -53,7 +53,7 @@ export function CoachTextLine(p: {
     <TranslationLine
       line={{ kind: "translated", ...line }}
       onToggleOriginal={() => toggleOriginal(line)}
-      onOptions={() => openCoachTextOptions(p.shown, p.coachName)}
+      onOptions={() => openCoachTextOptions(p.shown, p.authorName)}
       testID={`coach-translation-${key}`}
       actionTestID={`coach-translation-action-${key}`}
     />
@@ -61,28 +61,28 @@ export function CoachTextLine(p: {
 }
 
 /**
- * Text a coach wrote, with the line under it while it is translated. With no
+ * Text a coach or client wrote, with the line under it while it is translated. With no
  * translation this is `children` and nothing else.
  */
 export function CoachText(p: {
   shown: ShownCoachText;
-  coachName: string | null;
+  authorName: string | null;
   children: ReactNode;
 }) {
-  const { shown, coachName } = p;
+  const { shown, authorName } = p;
   if (!shown.line) return <>{p.children}</>;
   return (
     <View>
       {/* Not one element to a screen reader: the text inside stays as it was. */}
       <Pressable
         accessible={false}
-        onLongPress={() => openCoachTextOptions(shown, coachName)}
+        onLongPress={() => openCoachTextOptions(shown, authorName)}
         testID={`coach-translated-${lineKey(shown.line)}`}
       >
         {p.children}
       </Pressable>
       <View marginTop={6}>
-        <CoachTextLine shown={shown} coachName={coachName} />
+        <CoachTextLine shown={shown} authorName={authorName} />
       </View>
     </View>
   );

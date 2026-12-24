@@ -68,7 +68,7 @@ function open(screen: CoachTextScreen, on = true) {
 }
 
 describe.each(SCREENS)("$name", (screen) => {
-  it("shows the translation, and swaps to the coach's words and back", () => {
+  it("shows the translation, and swaps to the writer's words and back", () => {
     const { v } = open(screen);
     expect(v.getAllByText(screen.translated).length).toBeGreaterThan(0);
     expect(v.queryByText(screen.original)).toBeNull();
@@ -93,12 +93,11 @@ describe.each(SCREENS)("$name", (screen) => {
     );
   });
 
-  it("shows the coach's words when the phone changed to their language", () => {
+  it("shows the writer's words when the phone changed to their language", () => {
     act(() => setCurrentLanguage("de"));
     const { v } = open(screen);
-    // A quoted note takes German quotation marks; the words are the same.
-    const words = screen.original.replace(/^“(.*)”$/, "„$1“");
-    expect(v.getAllByText(words).length).toBeGreaterThan(0);
+    const original = screen.originalInGerman ?? screen.original;
+    expect(v.getAllByText(original).length).toBeGreaterThan(0);
     expect(v.queryByTestId(/^coach-translation-/)).toBeNull();
   });
 
@@ -140,7 +139,7 @@ describe("the options", () => {
     fireEvent(v.getByTestId("train-note-b1"), "longPress");
     expect(useCoachTranslations.getState()).toMatchObject({
       open: true,
-      options: { shown: "Nice work Monday.", coachName: "Jordan Reid" },
+      options: { shown: "Nice work Monday.", authorName: "Jordan Reid" },
     });
   });
 
@@ -150,7 +149,7 @@ describe("the options", () => {
       ids: ["fr"],
       ui: () => (
         <CoachText
-          coachName={null}
+          authorName={null}
           shown={{
             texts: ["Eat first."],
             line: { ids: ["fr"], from: null, showsOriginal: false },

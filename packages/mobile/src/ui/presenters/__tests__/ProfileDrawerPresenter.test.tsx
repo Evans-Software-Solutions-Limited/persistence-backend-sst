@@ -386,7 +386,7 @@ describe("the Language row (PER-246, canvas L1 and L5)", () => {
       "Konto",
       "Profildaten",
       "Erfolge",
-      "Gesundheit & Verbindungen",
+      "Health & Apps",
       "Apple Health verbunden",
       "Einstellungen",
       "Mitteilungen",

@@ -4,6 +4,7 @@ import { Text, View } from "@tamagui/core";
 
 import { color } from "@/ui/theme/tokens";
 import { IconChevronR, IconPlay } from "../icons";
+import { buttonHeight, fitWord } from "@/shared/utils/fitWord";
 
 /**
  * The flat layout shared by Home, Gyms, Together and the coach screens
@@ -657,7 +658,7 @@ export function PageButton(p: {
       style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
     >
       <View
-        height={48}
+        {...buttonHeight(48)}
         borderRadius={14}
         flexDirection="row"
         alignItems="center"
@@ -675,6 +676,7 @@ export function PageButton(p: {
           fontWeight="600"
           fontSize={15}
           style={{ color: ink }}
+          {...fitWord(p.children)}
         >
           {p.children}
         </Text>

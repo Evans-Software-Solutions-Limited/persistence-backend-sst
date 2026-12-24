@@ -5,6 +5,7 @@ import { color, radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { fixedNumber, plainNumber } from "@/shared/utils/locale";
 import { t } from "@persistence/i18n";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * <LoadoutUpsellSheet> — the Premium+ conversion surface behind a locked entry
@@ -101,7 +102,7 @@ export function LoadoutUpsellSheet({
         ) : null}
 
         <TouchableOpacity
-          style={styles.cta}
+          style={[styles.cta, buttonHeight(52)]}
           onPress={onUpgrade}
           testID="loadout-upsell-upgrade"
           accessibilityRole="button"

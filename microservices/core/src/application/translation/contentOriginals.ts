@@ -1,5 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import {
+  coachEvents,
+  coachFormRequests,
+  coachFormResponses,
   coachForms,
   coachFormVersions,
   coachResources,
@@ -7,19 +10,25 @@ import {
   nutritionPlanAssignments,
   nutritionPlanMeals,
   nutritionPlans,
+  profiles,
+  ptClientRelationships,
   type TranslatedEntity,
   workoutExercises,
   workoutPrograms,
   workouts,
+  workoutSessions,
 } from "@persistence/db";
+import { sharingForRelationship } from "../relationships/sharingAreas";
 import type { DbOrTx } from "../repositories/personalRecordsRepository";
 import { briefAuthor } from "./briefAuthor";
-import { formTexts } from "./formTexts";
+import { formTexts, typedAnswers } from "./formTexts";
 
 export interface Originals {
-  /** The coach who wrote them. */
+  /** The coach who wrote them, or the client for `byClient`. */
   authorId: string | null;
-  /** Set when only one client may ever read them. */
+  /** A client's words, for the one coach in `onlyFor`. */
+  byClient?: true;
+  /** Set when only one person may ever read them. */
   onlyFor?: string;
   texts: (string | null)[];
 }
@@ -30,11 +39,32 @@ interface Lockable<T> extends PromiseLike<T> {
 }
 
 /**
+ * A coach's notification keeps a copy of the workout's note. Once the client
+ * deletes the workout or changes the note, the leftover copy isn't translated.
+ * Nor is the note on a workout their coach logged: that is the coach's own.
+ */
+export const noteStillStands = and(
+  eq(coachEvents.kind, "workout_completed"),
+  eq(workoutSessions.userId, coachEvents.clientId),
+  isNull(workoutSessions.loggedByUserId),
+  sql`${workoutSessions.userNotes} = ${coachEvents.payload} ->> 'note'`,
+);
+
+/** This coach is coaching this client now, and the client's account stays. */
+const coachingNow = and(
+  eq(ptClientRelationships.status, "active"),
+  eq(ptClientRelationships.isAiTrainer, false),
+  isNull(profiles.deletedAt),
+);
+
+/**
  * The words the worker may translate, read fresh from their own table. This is
  * the whole list of what is covered: anything not here is never sent.
  *
  * With `hold`, the rows can't be edited or deleted until the transaction ends,
  * so the trigger that removes old translations always sees the ones it saves.
+ * For a client's words that includes the coaching itself, which every change to
+ * what they share locks first: so none can be saved after a withdrawal.
  * It never waits: if someone is saving right now this throws, and the job is
  * retried. Waiting while holding other rows could deadlock and fail THEIR save.
  */
@@ -185,6 +215,87 @@ export async function loadOriginals(
         onlyFor: n.onlyFor,
         texts: [n.message],
       };
+    }
+    // As `visibleRequests` for an active coach (coaching/forms). A former
+    // coach can still read an exit form, but only the original.
+    case "coach_form_response": {
+      const [r] = await read(
+        db
+          .select({
+            clientId: coachFormRequests.clientId,
+            trainerId: coachFormRequests.trainerId,
+            versionId: coachFormRequests.formVersionId,
+            answers: coachFormResponses.answers,
+          })
+          .from(coachFormResponses)
+          .innerJoin(
+            coachFormRequests,
+            eq(coachFormRequests.id, coachFormResponses.requestId),
+          )
+          .innerJoin(
+            ptClientRelationships,
+            and(
+              eq(ptClientRelationships.trainerId, coachFormRequests.trainerId),
+              eq(ptClientRelationships.clientId, coachFormRequests.clientId),
+            ),
+          )
+          .innerJoin(profiles, eq(profiles.id, coachFormRequests.clientId))
+          .where(
+            and(
+              eq(coachFormResponses.id, id),
+              coachingNow,
+              sql`(${coachFormRequests.trigger} = 'on_end' or (${coachFormRequests.relationshipId} = ${ptClientRelationships.id} and ${coachFormRequests.sentAt} >= coalesce(${ptClientRelationships.activatedAt}, '-infinity')))`,
+            ),
+          ),
+      );
+      if (!r) return null;
+      const [v] = await db
+        .select({ questions: coachFormVersions.questions })
+        .from(coachFormVersions)
+        .where(eq(coachFormVersions.id, r.versionId));
+      return {
+        authorId: r.clientId,
+        byClient: true,
+        onlyFor: r.trainerId,
+        texts: Object.values(typedAnswers(v?.questions, r.answers)),
+      };
+    }
+    case "coach_event": {
+      const [e] = await read(
+        db
+          .select({
+            clientId: ptClientRelationships.clientId,
+            trainerId: coachEvents.trainerId,
+            relationshipId: ptClientRelationships.id,
+            note: workoutSessions.userNotes,
+          })
+          .from(coachEvents)
+          .innerJoin(
+            ptClientRelationships,
+            eq(ptClientRelationships.id, coachEvents.relationshipId),
+          )
+          .innerJoin(profiles, eq(profiles.id, ptClientRelationships.clientId))
+          .innerJoin(
+            workoutSessions,
+            eq(workoutSessions.id, coachEvents.entityId),
+          )
+          .where(and(eq(coachEvents.id, id), coachingNow, noteStillStands)),
+      );
+      if (!e) return null;
+      // A second query, after the lock: the first could have started just
+      // before the client's change was saved.
+      const { workouts: shared } = await sharingForRelationship(
+        db,
+        e.relationshipId,
+      );
+      return shared
+        ? {
+            authorId: e.clientId,
+            byClient: true,
+            onlyFor: e.trainerId,
+            texts: [e.note],
+          }
+        : null;
     }
     default:
       return null;

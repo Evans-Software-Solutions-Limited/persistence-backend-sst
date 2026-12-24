@@ -3,6 +3,7 @@ import { Modal, Pressable } from "react-native";
 
 import { Btn } from "@/ui/components/foundation";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <SignOutConfirmDialog> — centred confirm modal for the ProfileDrawer's
@@ -70,6 +71,7 @@ export function SignOutConfirmDialog({
               letterSpacing={-0.4}
               color="$text"
               marginBottom={8}
+              {...fitWord(t("account:signOut.title"))}
             >
               {t("account:signOut.title")}
             </Text>

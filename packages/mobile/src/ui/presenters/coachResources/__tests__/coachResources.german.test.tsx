@@ -150,7 +150,7 @@ describe("coach resources screens in German", () => {
       />
     );
     const view = german(tab(null));
-    expect(view.getByText("Link · geteilt am 20. Okt.")).toBeTruthy();
+    expect(view.getByText("Link · geteilt 20. Okt.")).toBeTruthy();
     expect(view.getByText("Nicht geöffnet")).toBeTruthy();
     expect(view.texts().join("|")).toContain("Einstellungen für Sam");
     view.rerender(tab(3));

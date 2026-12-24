@@ -11,6 +11,7 @@ import type { SyncQueueEntry } from "@/domain/ports/storage.port";
 import { color } from "@/ui/theme/tokens";
 import { syncEntryParts } from "@/ui/components/subscription/planText";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * Failed-sync review screen — pure presenter.
@@ -100,7 +101,9 @@ export function SyncFailedPresenter({
               activeOpacity={0.7}
               testID={`sync-failed-retry-${entry.id}`}
             >
-              <Text style={styles.primaryButtonText}>{t("retry")}</Text>
+              <Text style={styles.primaryButtonText} {...fitWord(t("retry"))}>
+                {t("retry")}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -109,7 +112,10 @@ export function SyncFailedPresenter({
               activeOpacity={0.7}
               testID={`sync-failed-discard-${entry.id}`}
             >
-              <Text style={styles.secondaryButtonText}>
+              <Text
+                style={styles.secondaryButtonText}
+                {...fitWord(t("account:profile.discard"))}
+              >
                 {t("account:profile.discard")}
               </Text>
             </TouchableOpacity>

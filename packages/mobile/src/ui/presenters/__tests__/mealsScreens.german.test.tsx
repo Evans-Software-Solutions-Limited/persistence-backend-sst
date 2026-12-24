@@ -60,7 +60,7 @@ describe("meals screens in German", () => {
     expect(r.getByText("40 g KH")).toBeTruthy();
     expect(r.getByText("1.200")).toBeTruthy();
     expect(r.getByLabelText("Bowl erfassen")).toBeTruthy();
-    expect(r.getByText("Eigene Mahlzeiten")).toBeTruthy();
+    expect(r.getByText("Eigene")).toBeTruthy();
   });
 
   it("saves nothing when a translated default is left as it opened", async () => {

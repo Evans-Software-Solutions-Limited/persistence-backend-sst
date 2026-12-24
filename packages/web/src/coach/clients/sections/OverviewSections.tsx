@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useT } from "@/lib/useT";
 import type { FormResponse } from "../../api/types";
 import { compareRows, shortDate } from "../../lib/forms";
+import { useTranslatedText } from "../../ui/useTranslatedText";
 import { PhotoTile } from "../../photos/PhotosTab";
 import { dateLabel, photoFor } from "../../photos/lib";
 import { POSES, POSE_KEY, type ClientPhotoSet } from "../../photos/types";
@@ -552,6 +553,45 @@ export function NotesSection({
   );
 }
 
+/** One answer, with the line under it while it is translated (PER-246). */
+function AnswerLine({
+  row: { q, now, trend, nowTranslation },
+}: {
+  row: ReturnType<typeof compareRows>[number];
+}) {
+  const t = useT();
+  const { texts, line } = useTranslatedText(
+    [{ original: now, translation: nowTranslation }],
+    "under end",
+  );
+  return (
+    <>
+      <KeyValue
+        k={q.prompt}
+        // K2a: a drop since the last check-in reads amber (sleep 6.5 h ↓).
+        tone={trend === "down" ? "low" : null}
+        v={
+          <>
+            {texts[0]}
+            {trend && (
+              <>
+                {" "}
+                <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
+                <span className="sr-only">
+                  {trend === "up"
+                    ? t("webCoach:overview.upFromBefore")
+                    : t("webCoach:overview.downFromBefore")}
+                </span>
+              </>
+            )}
+          </>
+        }
+      />
+      {line}
+    </>
+  );
+}
+
 /** Latest check-in: the newest response's first answers, with Review. */
 export function CheckInSection({
   state,
@@ -617,29 +657,8 @@ export function CheckInSection({
           <span className="pl plV">{t("webCoach:overview.new")}</span>
         )}
       </div>
-      {rows.map(({ q, now, trend }) => (
-        <KeyValue
-          key={q.id}
-          k={q.prompt}
-          // K2a: a drop since the last check-in reads amber (sleep 6.5 h ↓).
-          tone={trend === "down" ? "low" : null}
-          v={
-            <>
-              {now}
-              {trend && (
-                <>
-                  {" "}
-                  <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
-                  <span className="sr-only">
-                    {trend === "up"
-                      ? t("webCoach:overview.upFromBefore")
-                      : t("webCoach:overview.downFromBefore")}
-                  </span>
-                </>
-              )}
-            </>
-          }
-        />
+      {rows.map((row) => (
+        <AnswerLine key={`${latest.id}-${row.q.id}`} row={row} />
       ))}
       <Link className="btn v sm ov-review" to={link.to}>
         {t("webCoach:overview.reviewCheckIn")}

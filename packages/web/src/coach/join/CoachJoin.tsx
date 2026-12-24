@@ -3,7 +3,6 @@ import { useForm } from "react-hook-form";
 import { Link, useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ADAPTIVE_SUITE_PLAIN,
   COACH_CLIENT_BANDS,
   catalogTier,
   recommendCoachTier,
@@ -13,6 +12,7 @@ import {
 } from "@persistence/subscription-catalog";
 import { t as translate } from "@persistence/i18n";
 import { messageAt } from "@/lib/form";
+import { planText } from "@/lib/planText";
 import { useT } from "@/lib/useT";
 import { fetchLiveTierPricing } from "@/lib/tierPricing";
 import "../coach.css";
@@ -430,14 +430,14 @@ export function JoinPlansView({
               </div>
               <span className="sub" style={{ display: "block" }}>
                 {t("webCoachTools:join.upTo", { count: tier.clients })}
-                {tier.suite ? ` · ${ADAPTIVE_SUITE_PLAIN}` : ""}
+                {tier.suite ? ` · ${t("webCoachTools:join.suite")}` : ""}
               </span>
               {id === recommended && (
                 <ul
                   className="sub"
                   style={{ margin: "6px 0 0", paddingLeft: 18 }}
                 >
-                  {tier.features.map((feature) => (
+                  {planText(tier, t).features.map((feature) => (
                     <li key={feature}>{feature}</li>
                   ))}
                 </ul>

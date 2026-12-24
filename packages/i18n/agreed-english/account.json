@@ -130,5 +130,9 @@
   "Food search now looks in the UK first": "New: the Food market setting (PER-246).",
   "Food search now looks in Germany first": "New: the Food market setting (PER-246).",
   "You're offline. Food search changes when you're back online.": "New: the Food market setting (PER-246).",
-  "We couldn't save this yet. Food search changes once it's saved.": "New: the Food market setting (PER-246)."
+  "We couldn't save this yet. Food search changes once it's saved.": "New: the Food market setting (PER-246).",
+  "For consistent training": "PER-246: the same words on screen, already in marketing.json for the website; the app now has its own copy.",
+  "Unlimited workouts": "PER-246: the same words on screen, already in marketing.json for the website; the app now has its own copy.",
+  "Build your own meal plans": "PER-246: the same words on screen, already in marketing.json for the website; the app now has its own copy.",
+  "Everything in Premium, plus every AI feature": "PER-246: the same words on screen, already in marketing.json for the website; the app now has its own copy."
 }

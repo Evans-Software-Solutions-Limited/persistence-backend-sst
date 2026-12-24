@@ -17,6 +17,7 @@ import { SectionShell } from "@/ui/presenters/coach/ClientSectionsPresenters";
 import { ActPill } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
 import { useT } from "@/ui/hooks/useT";
 import { aroundPlaceholder } from "./aroundPlaceholder";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * PER-128: the coach's AI weekly summary on iPhone. Pure.
@@ -368,6 +369,7 @@ function AreaRow(p: { line: SummaryLineView; id: string }) {
         letterSpacing={1.4}
         textTransform="uppercase"
         color="$text3"
+        {...fitWord(line.label)}
       >
         {line.label}
       </Text>
@@ -425,6 +427,7 @@ function RowSummary(p: { view: Ready; clientFirst: string; id: string }) {
             fontSize={12}
             lineHeight={16}
             color="$text3"
+            {...fitWord(line.label)}
           >
             {line.label}
           </Text>

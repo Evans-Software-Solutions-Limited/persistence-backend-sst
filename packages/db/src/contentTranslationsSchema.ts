@@ -8,7 +8,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { profiles } from "./schema";
 
-/** What holds a coach's words. `entity_id` is a row of the matching table. */
+/**
+ * What holds the words. `entity_id` is a row of the matching table. The last
+ * two are a client's, for their coach; the rest are a coach's, for clients.
+ */
 export type TranslatedEntity =
   | "workout"
   | "workout_program"
@@ -17,13 +20,17 @@ export type TranslatedEntity =
   | "nutrition_plan"
   | "nutrition_plan_assignment"
   | "coach_resource"
-  | "notification";
+  | "notification"
+  | "coach_form_response"
+  | "coach_event";
 
 /**
- * Machine translations of what coaches write for clients (PER-246). Never read
- * on its own: look one up by an original the reader was already allowed to
- * read. Triggers remove it when that original is edited or deleted
- * (20261224090000_content_translations.sql).
+ * Machine translations of what coaches and clients write for each other
+ * (PER-246). Never read on its own: look one up by an original the reader was
+ * already allowed to read. Triggers remove it when that original is edited or
+ * deleted (20261224090000_content_translations.sql), and a client's words also
+ * when their coach may no longer read them
+ * (20261224110000_client_text_translations.sql).
  */
 export const contentTranslations = pgTable(
   "content_translations",

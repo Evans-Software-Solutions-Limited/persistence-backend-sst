@@ -8,6 +8,7 @@ import { Btn } from "@/ui/components/foundation";
 import { IconCheck, IconChevronD } from "@/ui/components/icons";
 import type { CompareRow } from "@/domain/services/coachForms.service";
 import { REPLY_MAX } from "@/domain/models/coachForms";
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
 import { FieldInput, FieldLabel, OfflineNote, StatusPill } from "./kit";
 import { useT } from "@/ui/hooks/useT";
 
@@ -36,6 +37,79 @@ export type FormResponsePresenterProps = {
   offline: boolean;
   onBack: () => void;
 };
+
+/**
+ * One question, the latest answer and the earlier one. While either is
+ * translated (PER-246), one line under the row stands for both, so the columns
+ * keep their widths.
+ */
+function AnswerRow({
+  row: r,
+  comparing,
+}: {
+  row: CompareRow;
+  comparing: boolean;
+}) {
+  const text = useCoachText();
+  const shown = text(
+    { original: r.latest, translation: r.latestTranslation },
+    ...(comparing
+      ? [{ original: r.previous ?? "", translation: r.previousTranslation }]
+      : []),
+  );
+  const [latest, previous] = shown.texts;
+  const testID = `form-response-row-${r.id}`;
+  const cells = (
+    <>
+      <Text flex={1.2} fontFamily="$body" fontSize={13} color="$text2">
+        {r.prompt}
+      </Text>
+      <Text
+        flex={1}
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={13}
+        color="$text"
+      >
+        {r.arrow ? `${latest} ${r.arrow}` : latest}
+      </Text>
+      {comparing ? (
+        <Text flex={1} fontFamily="$body" fontSize={13} color="$text3">
+          {previous}
+        </Text>
+      ) : null}
+    </>
+  );
+  if (!shown.line) {
+    return (
+      <View
+        flexDirection="row"
+        alignItems="flex-start"
+        gap={8}
+        paddingVertical={10}
+        borderBottomWidth={1}
+        borderBottomColor="$border"
+        testID={testID}
+      >
+        {cells}
+      </View>
+    );
+  }
+  return (
+    <View
+      paddingVertical={10}
+      borderBottomWidth={1}
+      borderBottomColor="$border"
+      testID={testID}
+    >
+      <CoachText shown={shown} authorName={null}>
+        <View flexDirection="row" alignItems="flex-start" gap={8}>
+          {cells}
+        </View>
+      </CoachText>
+    </View>
+  );
+}
 
 export function FormResponsePresenter(p: FormResponsePresenterProps) {
   const t = useT();
@@ -208,44 +282,11 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
               </View>
             ) : null}
             {p.rows.map((r) => (
-              <View
+              <AnswerRow
                 key={r.id}
-                flexDirection="row"
-                alignItems="flex-start"
-                gap={8}
-                paddingVertical={10}
-                borderBottomWidth={1}
-                borderBottomColor="$border"
-                testID={`form-response-row-${r.id}`}
-              >
-                <Text
-                  flex={1.2}
-                  fontFamily="$body"
-                  fontSize={13}
-                  color="$text2"
-                >
-                  {r.prompt}
-                </Text>
-                <Text
-                  flex={1}
-                  fontFamily="$body"
-                  fontWeight="600"
-                  fontSize={13}
-                  color="$text"
-                >
-                  {r.arrow ? `${r.latest} ${r.arrow}` : r.latest}
-                </Text>
-                {p.compareOptions.length > 0 ? (
-                  <Text
-                    flex={1}
-                    fontFamily="$body"
-                    fontSize={13}
-                    color="$text3"
-                  >
-                    {r.previous ?? ""}
-                  </Text>
-                ) : null}
-              </View>
+                row={r}
+                comparing={p.compareOptions.length > 0}
+              />
             ))}
 
             {p.existingReply ? (

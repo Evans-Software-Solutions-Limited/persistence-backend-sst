@@ -10,6 +10,7 @@ import {
 } from "@/domain/services/coachClientBody.service";
 import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * PER-213: the coach's iPhone client Body tab (C3.5b). The hero weight and
@@ -368,7 +369,7 @@ export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
           testID="body-log-weight"
         >
           <View
-            height={44}
+            {...buttonHeight(44)}
             borderRadius={14}
             backgroundColor="$accentTrainer"
             alignItems="center"

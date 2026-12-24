@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { type Tone, toneHex, toneTokens } from "./tones";
+import { buttonHeight, fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <Btn> — primary button. 4 variants × 6 tones × 3 sizes.
@@ -111,6 +112,11 @@ export function Btn({
   testID,
 }: BtnProps) {
   const spec = SIZE_SPEC[size];
+  // A long word gets the side space first, and only then a smaller size. The
+  // label is centred, so in a full-width button that space isn't seen.
+  const fit = fitWord(children);
+  const paddingHorizontal =
+    full && fit.numberOfLines ? 6 : spec.paddingHorizontal;
   const vs = variantStyle(variant, tone);
 
   // Tint the icon glyph to match the button's text colour — lucide/SVG can't
@@ -152,9 +158,9 @@ export function Btn({
       })}
     >
       <View
-        height={spec.height}
         minHeight={spec.height}
-        paddingHorizontal={spec.paddingHorizontal}
+        {...buttonHeight(spec.height)}
+        paddingHorizontal={paddingHorizontal}
         borderRadius={spec.radius}
         flexDirection="row"
         alignItems="center"
@@ -170,6 +176,7 @@ export function Btn({
           fontWeight="600"
           fontSize={spec.fontSize}
           color={vs.color}
+          {...fit}
         >
           {children}
         </Text>

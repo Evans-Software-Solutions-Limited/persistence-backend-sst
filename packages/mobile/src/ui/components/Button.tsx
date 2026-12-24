@@ -2,6 +2,7 @@ import { styled, View, Text as TamaguiText } from "@tamagui/core";
 import type { ReactNode } from "react";
 import { LoadingSpinner } from "./LoadingSpinner";
 import { useT } from "@/ui/hooks/useT";
+import { buttonHeight, fitWord } from "@/shared/utils/fitWord";
 
 const ButtonFrame = styled(View, {
   flexDirection: "row",
@@ -107,6 +108,9 @@ const ButtonText = styled(TamaguiText, {
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
 
+/** The heights set in the variants above. */
+const HEIGHT: Record<ButtonSize, number> = { sm: 36, md: 44, lg: 52 };
+
 type ButtonProps = {
   label: string;
   onPress: () => void;
@@ -143,6 +147,7 @@ export function Button({
     <ButtonFrame
       variant={variant}
       size={size}
+      {...buttonHeight(HEIGHT[size])}
       fullWidth={fullWidth}
       disabled={isDisabled || isLoading}
       onPress={onPress}
@@ -161,7 +166,7 @@ export function Button({
       ) : (
         <>
           {leftIcon}
-          <ButtonText variant={variant} size={size}>
+          <ButtonText variant={variant} size={size} {...fitWord(label)}>
             {label}
           </ButtonText>
         </>

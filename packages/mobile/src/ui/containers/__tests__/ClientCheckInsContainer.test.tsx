@@ -551,6 +551,37 @@ describe("FormResponseContainer (review)", () => {
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
+  it("shows a saved translation offline, still after a queued review (PER-246)", async () => {
+    const h = setupCoachForms({ online: false });
+    seed(h);
+    h.server.offline = true;
+    const [written] = Object.entries(LATEST.answers).find(
+      ([, a]) => a === "Work deadline",
+    )!;
+    h.storage.cacheCoachFormResponses(COACH, "c1", [
+      {
+        ...LATEST,
+        translations: {
+          answers: {
+            [written]: { id: "t1", text: "Abgabefrist", sourceLanguage: "de" },
+          },
+        },
+      },
+      EARLIER,
+    ]);
+    mockParams = { id: "c1", responseId: "r2" };
+    const view = h.render(<FormResponseContainer />);
+    expect(view.getByText("“Abgabefrist”")).toBeTruthy();
+    expect(view.queryByText("“Work deadline”")).toBeNull();
+    fireEvent.press(view.getByTestId("form-response-mark"));
+    await waitFor(() =>
+      expect(view.getByTestId("form-response-reviewed")).toBeTruthy(),
+    );
+    expect(view.getByText("Translated from German")).toBeTruthy();
+    fireEvent.press(view.getByText("Show original"));
+    expect(view.getByText("“Work deadline”")).toBeTruthy();
+  });
+
   it("the oldest has nothing to compare; a missing one says so", async () => {
     const h = setupCoachForms();
     seed(h);

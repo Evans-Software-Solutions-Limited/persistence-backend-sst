@@ -107,7 +107,7 @@ export function AthleteProgramPresenter({
           ) : null}
 
           {program?.description ? (
-            <CoachText shown={description} coachName={null}>
+            <CoachText shown={description} authorName={null}>
               <Text
                 fontFamily="$body"
                 fontSize={13.5}

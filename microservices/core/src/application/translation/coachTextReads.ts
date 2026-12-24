@@ -137,7 +137,7 @@ export async function withFormRequestTranslations<
   }));
 }
 
-/** The answers, and the coach's reply to them, are never translated. */
+/** The client's own answers, and the coach's reply to them, stay as written. */
 export async function withFormHistoryTranslations<
   H extends {
     formId: string;

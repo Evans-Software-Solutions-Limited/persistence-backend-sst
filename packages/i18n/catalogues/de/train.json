@@ -400,7 +400,7 @@
       "fuel": "ESSEN",
       "ofGoals": "DER ZIELE",
       "label": "{{percent}} % der Ziele",
-      "steps": "Schritte"
+      "steps": "Schr."
     }
   },
   "records": {
@@ -570,7 +570,7 @@
       "emptyBody": "Zieh zum Aktualisieren nach unten oder erstelle eine Übung.",
       "create": "Übung erstellen",
       "search": "Übungen suchen",
-      "pull": "Zum Aktualisieren ziehen",
+      "pull": "Zum Laden ziehen",
       "refreshFailed": "Aktualisieren fehlgeschlagen",
       "deleteTitle": "{{name}} löschen?",
       "deleteBody": "Das kann nicht rückgängig gemacht werden.",
@@ -730,7 +730,7 @@
     "coachMode": "Coach-Modus",
     "athleteMode": "Athletenmodus",
     "coachPanel": "Schnellaktionen für Coaches",
-    "panel": "Schnellaktionen",
+    "panel": "Aktionen",
     "close": "Schnellaktionen schließen",
     "quickLog": "Schnell eintragen",
     "running": "Workout läuft, {{elapsed}}. {{name}}",
@@ -767,7 +767,7 @@
     },
     "itemMacros": "{{carbs}} KH · {{fat}} F · {{protein}} E",
     "grams": "{{number}} g",
-    "addedToLog": "{{name}} zum heutigen Protokoll hinzugefügt.",
+    "addedToLog": "{{name}} zum heutigen Tagebuch hinzugefügt.",
     "duplicated": "Als {{name}} in deine Pläne kopiert.",
     "switch": {
       "fromCoach": "Coach-Plan · {{name}}",
@@ -777,7 +777,7 @@
     },
     "addToPlan": {
       "full": "{{name}} ist voll. Wähle eine andere Mahlzeit.",
-      "note": "Wird zu deinem Plan {{name}} hinzugefügt, nicht zum heutigen Protokoll",
+      "note": "Wird zu deinem Plan {{name}} hinzugefügt, nicht zum heutigen Tagebuch",
       "addTo": "Zu {{name}} hinzufügen",
       "add": "Zum Plan hinzufügen"
     },
@@ -825,7 +825,7 @@
       "planRow_other": "{{count}} Mahlzeiten · {{kcal}} kcal"
     },
     "builder": {
-      "notOnPhone": "Dieser Tag ist nicht auf diesem Handy gespeichert. Öffne ihn einmal im Protokoll und versuche es noch einmal.",
+      "notOnPhone": "Dieser Tag ist nicht auf diesem Handy gespeichert. Öffne ihn einmal im Tagebuch und versuche es noch einmal.",
       "saveFailed": "Der Plan konnte nicht gespeichert werden. Versuche es noch einmal.",
       "nothingLogged": "An diesem Tag wurde bei {{name}} nichts erfasst.",
       "saveChanges": "Änderungen speichern",
@@ -983,8 +983,8 @@
     "prefill": {
       "sessions_one": "{{count}} Einheit",
       "sessions_other": "{{count}} Einheiten",
-      "rowTrain": "{{label}} · aus Training",
-      "rowBody": "{{label}} · aus Körper",
+      "rowTrain": "{{label}} · Training",
+      "rowBody": "{{label}} · Körper",
       "noteTrain": "Für dich ausgefüllt · aus Training",
       "noteBody": "Für dich ausgefüllt · aus Körper"
     },
@@ -1208,7 +1208,7 @@
       "discardBody": "Dieses Workout wird nicht gespeichert. Deine Trainingspartner behalten ihren eigenen Fortschritt.",
       "endBody": "Dein bisheriger Fortschritt ({{elapsed}}) wird nicht als abgeschlossenes Workout gespeichert.",
       "keep": "Behalten",
-      "keepGoing": "Weitermachen",
+      "keepGoing": "Weiter",
       "discard": "Verwerfen",
       "end": "Beenden",
       "dismiss": "Dialog zum Beenden schließen"
@@ -1390,7 +1390,7 @@
   "sessionRecap": {
     "thisWeek": "Diese Woche",
     "thisMonth": "Dieser Monat",
-    "threeMonths": "3 Monate",
+    "threeMonths": "3 Mon.",
     "volumeChange": "{{change}} % Volumen ggü. den 3 Monaten davor",
     "sameWeek": "So viele wie letzte Woche",
     "sameMonth": "So viele wie im {{month}}",

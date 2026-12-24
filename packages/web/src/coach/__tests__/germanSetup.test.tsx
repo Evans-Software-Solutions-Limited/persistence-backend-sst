@@ -42,10 +42,10 @@ describe("set-up in German", () => {
     const forms = [item("a"), item("b")];
     setCurrentLanguage("de");
     expect(checklistSummary("starter_form", [item("a")], lib, "Lena")).toBe(
-      "1 Formular · wird gesendet, wenn Lena beitritt",
+      "1 Formular · sobald Lena beitritt",
     );
     expect(checklistSummary("starter_form", forms, lib, "Lena")).toBe(
-      "2 Formulare · werden gesendet, wenn Lena beitritt",
+      "2 Formulare · sobald Lena beitritt",
     );
     expect(formatKcal(2450)).toBe("2.450");
     expect(questionTypeLabel("yes_no")).toBe("Ja / Nein");

@@ -1,3 +1,4 @@
+import type { CoachTextTranslation } from "@/domain/models/coachText";
 import { t } from "@persistence/i18n";
 import type {
   CoachChannel,
@@ -151,6 +152,8 @@ export type FeedTone = "done" | "outstanding" | "trained" | "record" | "info";
 export type EventView = {
   title: string;
   detail: string;
+  /** `detail` with the client's note translated (PER-246). */
+  detailTranslation?: CoachTextTranslation;
   tone: FeedTone;
   /** Pill text on the right ("Done", "Not done"…), if any. */
   pill: string | null;
@@ -237,19 +240,29 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
     case "workout_completed": {
       const rating = num(p.rating);
       const difficulty = num(p.difficulty);
-      const note = str(p.note);
-      return {
-        title: t("coach:events.nameDone", {
-          name: str(p.workoutName) ?? t("coach:events.aWorkout"),
-        }),
-        detail: join(
+      const detail = (note: string | null) =>
+        join(
           when,
           rating !== null
             ? t("coach:events.rated", { rating })
             : difficulty !== null &&
                 t("coach:events.difficulty", { difficulty }),
           note && t("coach:events.note", { note }),
-        ),
+        );
+      const translated = e.translations?.note;
+      return {
+        title: t("coach:events.nameDone", {
+          name: str(p.workoutName) ?? t("coach:events.aWorkout"),
+        }),
+        detail: detail(str(p.note)),
+        ...(translated
+          ? {
+              detailTranslation: {
+                ...translated,
+                text: detail(translated.text),
+              },
+            }
+          : {}),
         tone: "trained",
         pill: t("coach:events.trained"),
         action: null,

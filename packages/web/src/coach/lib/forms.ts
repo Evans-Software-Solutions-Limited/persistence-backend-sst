@@ -11,6 +11,7 @@ import type {
   PrefillSource,
   QuestionType,
   RuleOverride,
+  TextTranslation,
 } from "../api/types";
 import {
   weekdayName,
@@ -721,6 +722,23 @@ export function trend(
   return now > before ? "up" : now < before ? "down" : null;
 }
 
+/** A typed answer's translation, worded like the answer itself (PER-246). */
+function translatedAnswer(
+  q: FormQuestion,
+  r: FormResponse,
+): TextTranslation | undefined {
+  const tr = r.translations?.answers?.[q.id];
+  if (!tr) return undefined;
+  const value = r.answers[q.id];
+  return {
+    ...tr,
+    text: formatAnswer(
+      q,
+      typeof value === "object" ? { ...value, details: tr.text } : tr.text,
+    ),
+  };
+}
+
 /** Rows for the compare grid: the latest version's questions, in order. */
 export function compareRows(
   latest: FormResponse,
@@ -730,16 +748,22 @@ export function compareRows(
   now: string;
   before: string;
   trend: "up" | "down" | null;
+  nowTranslation?: TextTranslation;
+  beforeTranslation?: TextTranslation;
 }[] {
   return latest.version.questions.map((q) => {
     const prev = earlier?.version.questions.find((p) => p.id === q.id);
     const nowValue = latest.answers[q.id];
     const beforeValue = prev ? earlier!.answers[q.id] : undefined;
+    const nowTranslation = translatedAnswer(q, latest);
+    const beforeTranslation = prev && translatedAnswer(prev, earlier!);
     return {
       q,
       now: formatAnswer(q, nowValue),
       before: prev ? formatAnswer(prev, beforeValue) : "",
       trend: prev ? trend(q, nowValue, beforeValue) : null,
+      ...(nowTranslation ? { nowTranslation } : {}),
+      ...(beforeTranslation ? { beforeTranslation } : {}),
     };
   });
 }

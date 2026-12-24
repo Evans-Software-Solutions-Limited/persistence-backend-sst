@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useT } from "@/lib/useT";
-import { IconForm, IconLanguage, IconPlus, IconSend, IconX } from "../ui/icons";
+import { IconForm, IconPlus, IconSend, IconX } from "../ui/icons";
+import { TranslationLine } from "../ui/TranslationLine";
 import {
   clockTime,
   isReadByOther,
@@ -14,10 +15,7 @@ import {
   leaveDraft,
   QUICK_TEXT_REPLIES,
 } from "./chatModel";
-import type {
-  MessageTranslation,
-  TranslationLines,
-} from "./useTranslationLines";
+import type { TranslationLines } from "./useTranslationLines";
 
 /**
  * One conversation (C6a centre, C3.6a; PER-136): bubbles (the coach's in
@@ -87,51 +85,6 @@ function LinkCard({ link }: { link: ChatLink }) {
     </Link>
   ) : (
     <span className="chat-link">{body}</span>
-  );
-}
-
-/**
- * W1: the quiet line under a message's text, "Translated from German · Show
- * original", or "Couldn’t translate yet · Try again" under the original.
- */
-function TranslationLine({
-  line,
-  onToggleOriginal,
-  onTryAgain,
-}: {
-  line: MessageTranslation;
-  onToggleOriginal(): void;
-  onTryAgain(): void;
-}) {
-  const t = useT();
-  const failed = line.kind === "failed";
-  return (
-    <span className="chat-translation">
-      <IconLanguage size={14} />
-      <span>
-        {failed
-          ? t("webCoachTools:chat.translation.failed")
-          : line.showsOriginal
-            ? t(
-                `webCoachTools:chat.translation.original.${line.from ?? "other"}`,
-              )
-            : t(`webCoachTools:chat.translation.from.${line.from ?? "other"}`)}
-      </span>
-      <span aria-hidden="true" className="dot">
-        ·
-      </span>
-      <button
-        type="button"
-        disabled={failed && line.asking}
-        onClick={failed ? onTryAgain : onToggleOriginal}
-      >
-        {failed
-          ? t("common:tryAgain")
-          : line.showsOriginal
-            ? t("webCoachTools:chat.translation.showTranslation")
-            : t("webCoachTools:chat.translation.showOriginal")}
-      </button>
-    </span>
   );
 }
 
