@@ -75,13 +75,13 @@
     "offline": "You're offline. The app is already in English. Exercise names follow when you're back online."
   },
   "foodMarket": {
-    "title": "Food market",
+    "title": "Country",
     "uk": "United Kingdom",
     "ukSub": "Foods sold in the UK",
     "germany": "Germany",
     "germanySub": "Foods sold in Germany",
     "note": "Food search looks here first, and Mealprint plans meals with these foods.",
-    "footer": "Your own foods always show, and you can scan products from either country.",
+    "footer": "Your own foods always show, and you can scan products from any country.",
     "switchedUk": "Food search now looks in the UK first",
     "switchedGermany": "Food search now looks in Germany first",
     "offline": "You're offline. Food search changes when you're back online.",
@@ -248,6 +248,8 @@
     "step": {
       "profile": "Your profile",
       "profileBody": "Name, date of birth and the units you use",
+      "health": "Health data",
+      "healthBody": "Steps, sleep and weight from your phone",
       "role": "How you'll use it",
       "roleBody": "Training for yourself, or coaching others",
       "habits": "Your daily habits",
@@ -295,7 +297,20 @@
       "manage": "Build programmes and manage your clients",
       "summaries": "AI weekly summaries of each client",
       "covered": "Your current plan already covers these choices"
-    }
+    },
+    "languageAndCountry": "Language and country",
+    "country": {
+      "title": "Where do you live?",
+      "note": "Food search shows foods from here first, and Mealprint plans meals with them. You can scan barcodes from any country."
+    },
+    "health": {
+      "title": "Connect your health data",
+      "body": "Your steps, sleep and weight come in from {{provider}}, so there's less to log yourself.",
+      "connect": "Connect",
+      "notNow": "Not now"
+    },
+    "stepOf": "Step {{step}} of {{total}}",
+    "introWithHealth": "Six short steps, about three minutes. You can change any of it later."
   },
   "auth": {
     "brand": "PERSISTENCE",

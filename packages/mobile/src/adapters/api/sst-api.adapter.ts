@@ -57,10 +57,11 @@ import {
 } from "@/domain/models/exercise";
 import type { ExercisePerformanceSummary } from "@/domain/models/exercisePerformance";
 import type { ProfilePageData } from "@/domain/models/profilePage";
-import type {
-  AnalyticsEventInput,
-  OnboardingState,
-  OnboardingUpdateInput,
+import {
+  ADDED_ONBOARDING_PAGES,
+  type AnalyticsEventInput,
+  type OnboardingState,
+  type OnboardingUpdateInput,
 } from "@/domain/models/onboarding";
 import type {
   Notification,
@@ -415,6 +416,8 @@ const BOOTSTRAP_REQUEST_TIMEOUT_MS = 20_000;
 
 /** Onboarding routing cannot remain pending forever; expiry enables Retry. */
 export const ONBOARDING_REQUEST_TIMEOUT_MS = 10_000;
+/** Without `pages` the server leaves out the pages older apps don't have. */
+const ONBOARDING_PATH = `/users/me/onboarding?pages=${ADDED_ONBOARDING_PAGES.join(",")}`;
 
 /**
  * SST API adapter implementing ApiPort.
@@ -904,16 +907,15 @@ export class SSTApiAdapter implements ApiPort {
   }
 
   async getOnboarding(): Promise<Result<OnboardingState | null, ApiError>> {
-    return this.requestEnvelope<OnboardingState | null>(
-      "/users/me/onboarding",
-      { timeoutMs: ONBOARDING_REQUEST_TIMEOUT_MS },
-    );
+    return this.requestEnvelope<OnboardingState | null>(ONBOARDING_PATH, {
+      timeoutMs: ONBOARDING_REQUEST_TIMEOUT_MS,
+    });
   }
 
   async updateOnboarding(
     input: OnboardingUpdateInput,
   ): Promise<Result<OnboardingState, ApiError>> {
-    return this.requestEnvelope<OnboardingState>("/users/me/onboarding", {
+    return this.requestEnvelope<OnboardingState>(ONBOARDING_PATH, {
       method: "PUT",
       body: input,
     });

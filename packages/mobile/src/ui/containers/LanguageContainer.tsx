@@ -2,13 +2,8 @@ import type { Language } from "@persistence/i18n";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
-import { getApiBaseUrl } from "@/adapters/api";
-import { preferenceGivenUp } from "@/application/commands/profile-preference-queue";
-import { processSyncQueue } from "@/application/commands/sync.command";
-import { updateProfileCommand } from "@/application/commands/update-profile.command";
-import { languagesOffered, showLanguage } from "@/application/language";
-import { useAdapters } from "@/ui/hooks/useAdapters";
-import { useAuth } from "@/ui/hooks/useAuth";
+import { languagesOffered } from "@/application/language";
+import { useLanguageChoice } from "@/ui/hooks/useLanguageChoice";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useLanguage } from "@/ui/hooks/useT";
 import { useTogetherToast } from "@/ui/hooks/useTogetherToast";
@@ -26,8 +21,6 @@ import { t } from "@persistence/i18n";
 /** The Language setting (PER-246, canvas L1–L4). Works offline. */
 export function LanguageContainer() {
   const router = useRouter();
-  const { auth, storage } = useAdapters();
-  const { session } = useAuth();
   const language = useLanguage();
   const online = useOnlineStatus();
   const [switched, setSwitched] = useState(false);
@@ -42,31 +35,12 @@ export function LanguageContainer() {
     }, [refreshConsents]),
   );
 
+  const chooseLanguage = useLanguageChoice(
+    // Which coaches use another language depends on this one.
+    () => refreshConsents({ silent: true, waitForInFlight: true }),
+  );
   const onChoose = (next: Language) => {
-    const userId = session?.userId;
-    const save = () => {
-      // Nothing is saved while there is only one language to choose.
-      if (!userId || languagesOffered().length < 2) return;
-      updateProfileCommand({ storage, userId }, { language: next });
-      // Which coaches use another language depends on this one.
-      void processSyncQueue(storage, auth, getApiBaseUrl())
-        .then(() => refreshConsents({ silent: true, waitForInFlight: true }))
-        .catch(() => {});
-    };
-    if (next === language) {
-      // Still a choice when the account isn't known to hold it: its own
-      // language could arrive later and replace this one. An older server
-      // doesn't say (undefined), and then nothing arrives.
-      const page = userId ? storage.getCachedProfilePage(userId) : null;
-      const held = page ? page.payload.profile.language : null;
-      // So is one the app has stopped trying to send.
-      const givenUp =
-        !!userId && preferenceGivenUp(storage, userId, "language", next);
-      if ((held !== undefined && held !== next) || givenUp) save();
-      return;
-    }
-    showLanguage(next);
-    save();
+    if (!chooseLanguage(next)) return;
     setSwitched(true);
     showToast(t("account:language.switched"));
   };

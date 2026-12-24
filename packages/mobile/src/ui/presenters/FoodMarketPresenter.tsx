@@ -13,7 +13,7 @@ export type FoodMarketPresenterProps = {
   onBack: () => void;
 };
 
-/** The Food market setting (PER-246), laid out like Language. */
+/** The Country setting (PER-246), laid out like Language. */
 export function FoodMarketPresenter({
   markets,
   selected,

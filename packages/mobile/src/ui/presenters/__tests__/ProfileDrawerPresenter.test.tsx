@@ -400,11 +400,11 @@ describe("the Language row (PER-246, canvas L1 and L5)", () => {
   });
 });
 
-describe("the Food market row (PER-246)", () => {
+describe("the Country row (PER-246)", () => {
   it("is left out while the UK is the only market", () => {
     const view = renderDrawer({ foodMarket: "en-GB" });
     expect(view.queryByTestId("row-food-market")).toBeNull();
-    expect(view.queryByText("Food market")).toBeNull();
+    expect(view.queryByText("Country")).toBeNull();
   });
 
   it.each([
@@ -414,7 +414,7 @@ describe("the Food market row (PER-246)", () => {
   ] as const)("shows the market %s as %s and opens it", (foodMarket, name) => {
     const onOpenFoodMarket = jest.fn();
     const view = renderDrawer({ foodMarket, onOpenFoodMarket });
-    expect(view.getByText("Food market")).toBeTruthy();
+    expect(view.getByText("Country")).toBeTruthy();
     expect(view.getByText(name)).toBeTruthy();
     fireEvent.press(view.getByTestId("row-food-market"));
     expect(onOpenFoodMarket).toHaveBeenCalledTimes(1);

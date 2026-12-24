@@ -520,7 +520,7 @@ describe("ProfileDrawerContainer", () => {
     // Drawer stays open on failure (closeDrawer only runs on success).
   });
 
-  it("offers Food market only when there is one to choose (PER-246)", () => {
+  it("offers Country only when there is one to choose (PER-246)", () => {
     try {
       mockExtra.appVariant = "production";
       renderWithTheme(<ProfileDrawerContainer />);

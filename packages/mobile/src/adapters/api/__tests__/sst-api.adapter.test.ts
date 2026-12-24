@@ -20,6 +20,8 @@ import {
   SSTApiAdapter,
 } from "@/adapters/api/sst-api.adapter";
 // eslint-disable-next-line import/first
+import type { OnboardingUpdateInput } from "@/domain/models/onboarding";
+// eslint-disable-next-line import/first
 import { ok } from "@/shared/errors";
 // eslint-disable-next-line import/first
 import { setCurrentLanguage } from "@persistence/i18n";
@@ -32,6 +34,25 @@ const originalFetch = globalScope.fetch;
 afterEach(() => {
   globalScope.fetch = originalFetch;
   jest.useRealTimers();
+});
+
+describe("SSTApiAdapter onboarding", () => {
+  it("says which added pages it has, reading and saving (PER-242)", async () => {
+    // Without this the server hides them, and answers a save from the health
+    // page with the page after it.
+    const urls: string[] = [];
+    installFetchMock(async (input, init) => {
+      urls.push(`${init?.method ?? "GET"} ${String(input)}`);
+      return new Response(JSON.stringify({ data: null }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    const adapter = new SSTApiAdapter();
+    await adapter.getOnboarding();
+    await adapter.updateOnboarding({} as OnboardingUpdateInput);
+    const path = "http://test.local/users/me/onboarding?pages=language,health";
+    expect(urls).toEqual([`GET ${path}`, `PUT ${path}`]);
+  });
 });
 
 describe("SSTApiAdapter API Gateway error mapping", () => {

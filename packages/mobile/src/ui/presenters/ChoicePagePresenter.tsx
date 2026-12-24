@@ -28,7 +28,7 @@ export type ChoicePagePresenterProps<Id extends string> = {
   testID: string;
 };
 
-/** A setting with one choice (canvas L2–L4): Language and Food market. */
+/** A setting with one choice (canvas L2–L4): Language and Country. */
 export function ChoicePagePresenter<Id extends string>({
   title,
   choices,

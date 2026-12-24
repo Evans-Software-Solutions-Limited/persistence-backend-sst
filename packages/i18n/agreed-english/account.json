@@ -120,7 +120,7 @@
   "Elite": "PER-246: Was the stored fitness level with a capital letter, in EditProfilePresenter.tsx.",
   "Persistence v{}": "PER-246: The version number is a piece of its own beside the text, as a test expects.",
   "Persistence v": "PER-246: The version number is a piece of its own beside the text, as a test expects.",
-  "Food market": "New: the Food market setting (PER-246).",
+  "Food market": "Brad's request (PER-242): the Food market setting is now called Country.",
   "United Kingdom": "New: the Food market setting (PER-246).",
   "Foods sold in the UK": "New: the Food market setting (PER-246).",
   "Germany": "New: the Food market setting (PER-246).",
@@ -167,5 +167,17 @@
   "Remove notification": "PER-242: new with removing notifications.",
   "Clear all": "PER-242: new with removing notifications.",
   "Clear all your notifications?": "PER-242: new with removing notifications.",
-  "Remove": "PER-242: new with removing notifications."
+  "Remove": "PER-242: new with removing notifications.",
+  "Language and country": "New: language, country and health data in onboarding (PER-242).",
+  "Where do you live?": "New: language, country and health data in onboarding (PER-242).",
+  "Food search shows foods from here first, and Mealprint plans meals with them. You can scan barcodes from any country.": "New: language, country and health data in onboarding (PER-242).",
+  "Step {} of {}": "New: language, country and health data in onboarding (PER-242).",
+  "Health data": "New: language, country and health data in onboarding (PER-242).",
+  "Steps, sleep and weight from your phone": "New: language, country and health data in onboarding (PER-242).",
+  "Six short steps, about three minutes. You can change any of it later.": "New: language, country and health data in onboarding (PER-242).",
+  "Connect your health data": "New: language, country and health data in onboarding (PER-242).",
+  "Your steps, sleep and weight come in from {}, so there's less to log yourself.": "New: language, country and health data in onboarding (PER-242).",
+  "Connect": "New: language, country and health data in onboarding (PER-242).",
+  "Country": "Brad's request (PER-242): the Food market setting is now called Country.",
+  "Your own foods always show, and you can scan products from any country.": "Brad's request (PER-242): the barcode scanner works for any country."
 }
