@@ -6,6 +6,7 @@ import type { SyncQueueEntry } from "@/domain/ports/storage.port";
 import { SyncFailedPresenter } from "@/ui/presenters/SyncFailedPresenter";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useFailedSyncEntries } from "@/ui/hooks/useFailedSyncEntries";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Container for the `/sync-failed` review screen.
@@ -25,6 +26,7 @@ import { useFailedSyncEntries } from "@/ui/hooks/useFailedSyncEntries";
  *     it loses that workout forever (no server copy to fall back on).
  */
 export function SyncFailedContainer() {
+  const t = useT();
   const { storage, auth } = useAdapters();
   const failed = useFailedSyncEntries();
 
@@ -51,14 +53,14 @@ export function SyncFailedContainer() {
     (entry: SyncQueueEntry) => {
       const isSession = entry.entityType === "session";
       Alert.alert(
-        "Discard this item?",
+        t("account:sync.failed.discardTitle"),
         isSession
-          ? "This will be removed from your sync queue. Because it's a completed workout, discarding it means that workout is lost — it only exists on this device and will never reach the server."
-          : "This will be removed from your sync queue and will never sync.",
+          ? t("account:sync.failed.discardWorkout")
+          : t("account:sync.failed.discardBody"),
         [
-          { text: "Cancel", style: "cancel" },
+          { text: t("cancel"), style: "cancel" },
           {
-            text: "Discard",
+            text: t("account:profile.discard"),
             style: "destructive",
             onPress: () => {
               storage.discardEntries([entry.id]);
@@ -68,7 +70,7 @@ export function SyncFailedContainer() {
         ],
       );
     },
-    [storage, failed],
+    [storage, failed, t],
   );
 
   return (

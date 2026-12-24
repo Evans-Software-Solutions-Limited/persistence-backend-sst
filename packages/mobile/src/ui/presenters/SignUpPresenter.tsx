@@ -15,6 +15,7 @@ import {
 } from "@/ui/components";
 import { useBrandTitleStyle } from "@/ui/hooks/useBrandTitleStyle";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
+import { useT } from "@/ui/hooks/useT";
 
 type SignUpPresenterProps = {
   email: string;
@@ -55,6 +56,7 @@ export function SignUpPresenter({
   confirmationSent,
   mayAlreadyExist = false,
 }: SignUpPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const isAnyLoading = isLoading || oauthLoading !== null;
 
@@ -96,7 +98,7 @@ export function SignUpPresenter({
                 numberOfLines={1}
                 testID="brand-title"
               >
-                PERSISTENCE
+                {t("account:auth.brand")}
               </TamaguiText>
               <Text
                 variant="h3"
@@ -104,10 +106,10 @@ export function SignUpPresenter({
                 marginTop="$lg"
                 testID="screen-title"
               >
-                Create Account
+                {t("account:auth.createAccount")}
               </Text>
               <Text variant="bodySmall" muted align="center" marginTop="$xs">
-                Start tracking your progress
+                {t("account:auth.startTracking")}
               </Text>
             </View>
           </Animated.View>
@@ -156,15 +158,12 @@ export function SignUpPresenter({
                       // hint misfires, a genuine new registrant told to stop
                       // looking for their confirmation email is a worse dead end
                       // than the bug this fixes. Both readings stay true here.
-                      "If you already have an account for this email, sign in " +
-                      "instead — and if you deleted it within the last 30 days, " +
-                      "signing in restores it. If you've just registered, check " +
-                      "your email to confirm."
-                    : "Check your email to confirm your account, then sign in."}
+                      t("account:auth.mayExist")
+                    : t("account:auth.checkEmail")}
                 </Text>
                 <View width="100%" marginTop="$base">
                   <Button
-                    label="Back to Sign In"
+                    label={t("account:auth.backToSignIn")}
                     onPress={onSignIn}
                     variant="outline"
                     fullWidth
@@ -180,7 +179,7 @@ export function SignUpPresenter({
               <Animated.View style={oauthStyle}>
                 <Column gap="base">
                   <OAuthButton
-                    label="Continue with Google"
+                    label={t("account:auth.google")}
                     onPress={() => onOAuth("google")}
                     isLoading={oauthLoading === "google"}
                     isDisabled={isAnyLoading}
@@ -215,7 +214,7 @@ export function SignUpPresenter({
                     letterSpacing={3}
                     fontWeight="500"
                   >
-                    or
+                    {t("account:auth.or")}
                   </TamaguiText>
                   <View
                     flex={1}
@@ -254,8 +253,8 @@ export function SignUpPresenter({
               <Animated.View style={formStyle}>
                 <Column gap="base">
                   <Input
-                    label="Email"
-                    placeholder="your@email.com"
+                    label={t("account:auth.email")}
+                    placeholder={t("account:auth.emailExample")}
                     value={email}
                     onChangeText={onEmailChange}
                     autoCapitalize="none"
@@ -264,8 +263,8 @@ export function SignUpPresenter({
                     testID="email"
                   />
                   <Input
-                    label="Password"
-                    placeholder="Create a password"
+                    label={t("account:auth.password")}
+                    placeholder={t("account:auth.createPassword")}
                     value={password}
                     onChangeText={onPasswordChange}
                     secureTextEntry
@@ -276,8 +275,8 @@ export function SignUpPresenter({
                     testID="password"
                   />
                   <Input
-                    label="Confirm Password"
-                    placeholder="Confirm your password"
+                    label={t("account:auth.confirmPasswordTitle")}
+                    placeholder={t("account:auth.confirmYourPassword")}
                     value={confirmPassword}
                     onChangeText={onConfirmPasswordChange}
                     secureTextEntry
@@ -287,12 +286,12 @@ export function SignUpPresenter({
                     autoComplete="new-password"
                     error={
                       confirmPassword.length > 0 && password !== confirmPassword
-                        ? "Passwords do not match"
+                        ? t("account:auth.passwordsDiffer")
                         : undefined
                     }
                     helperText={
                       confirmPassword.length > 0 && password === confirmPassword
-                        ? "Passwords match"
+                        ? t("account:auth.passwordsMatch")
                         : undefined
                     }
                     testID="confirm-password"
@@ -304,7 +303,11 @@ export function SignUpPresenter({
 
               <Animated.View style={ctaStyle}>
                 <Button
-                  label={isLoading ? "Creating account..." : "Create Account"}
+                  label={
+                    isLoading
+                      ? t("account:auth.creatingAccount")
+                      : t("account:auth.createAccount")
+                  }
                   onPress={onSubmit}
                   isLoading={isLoading}
                   isDisabled={isAnyLoading}
@@ -324,14 +327,14 @@ export function SignUpPresenter({
                   >
                     <Row gap="xs">
                       <Text variant="bodySmall" muted>
-                        Already have an account?
+                        {t("account:auth.haveAccount")}
                       </Text>
                       <Text
                         variant="bodySmall"
                         color="$primary"
                         fontWeight="600"
                       >
-                        Sign In
+                        {t("account:auth.signIn")}
                       </Text>
                     </Row>
                   </Pressable>

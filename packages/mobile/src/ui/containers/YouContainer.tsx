@@ -334,7 +334,8 @@ export function YouContainer({
         earned: tier.earned,
         icon: BADGE_ICONS[i] ?? "flame",
       })),
-    [achievements.data],
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [achievements.data, language],
   );
 
   const tiles = useMemo(() => {

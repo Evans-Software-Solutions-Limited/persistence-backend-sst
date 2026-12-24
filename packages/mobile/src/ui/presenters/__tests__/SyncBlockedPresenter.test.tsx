@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import type { EntitlementFeature } from "@/domain/models/entitlement";
+import type { SubscriptionTierName } from "@/domain/models/subscription";
 import type { SyncQueueEntry } from "@/domain/ports/storage.port";
 import {
   SyncBlockedPresenter,
@@ -70,6 +72,35 @@ describe("SyncBlockedPresenter", () => {
     expect(screen.getByText("Requires Premium")).toBeTruthy();
     expect(screen.getByText("2 items")).toBeTruthy();
     expect(screen.getByText("£12.99/month")).toBeTruthy();
+  });
+
+  it("names a plan and a feature this version of the app doesn't know", () => {
+    const entry = makeEntry({
+      entitlementVerdict: {
+        feature: "form_check" as EntitlementFeature,
+        currentTier: "free",
+        upgradeTo: "team_coach" as SubscriptionTierName,
+        upgradePriceMonthly: null,
+        blockedAt: "2026-05-24T10:00:00.000Z",
+      },
+    });
+    render(
+      <SyncBlockedPresenter
+        groups={[
+          {
+            key: "team_coach",
+            upgradeTo: "team_coach" as SubscriptionTierName,
+            upgradePriceMonthly: null,
+            entries: [entry],
+          },
+        ]}
+        onUpgrade={jest.fn()}
+        onDiscardGroup={jest.fn()}
+        onContactSupport={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("Requires Team Coach")).toBeTruthy();
+    expect(screen.getByText(/Form Check/)).toBeTruthy();
   });
 
   it("fires onUpgrade with the group when the upgrade CTA is tapped", () => {

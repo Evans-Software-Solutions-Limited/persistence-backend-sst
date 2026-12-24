@@ -14,6 +14,7 @@ import { keptPartnerCode } from "@/state/partner-code";
 import { keptWorkoutUse } from "@/state/workout-use";
 import { unregisterDeviceCommand } from "@/application/notifications";
 import { useAdapters } from "./useAdapters";
+import { t } from "@persistence/i18n";
 
 export type AuthState = {
   session: AuthSession | null;
@@ -95,7 +96,7 @@ export function useAuth(): AuthState {
         fail({
           kind: "auth",
           code: "token_expired",
-          message: "getSession failed",
+          message: t("account:auth.error.getSession"),
         }),
     );
 

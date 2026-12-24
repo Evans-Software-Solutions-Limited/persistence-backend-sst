@@ -2,6 +2,9 @@ import React from "react";
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
 
 /**
  * Cancellation-confirmation modal. Ported 1:1 from legacy
@@ -24,12 +27,15 @@ export interface CancelSubscriptionModalProps {
   isProcessing: boolean;
 }
 
-function formatEndDate(dateString?: string): string {
-  if (!dateString) return "the end of your current billing period";
-  return new Date(dateString).toLocaleDateString("en-GB", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
+/** What stays available, and until when. */
+function perksText(dateString?: string): string {
+  if (!dateString) return t("account:plan.cancel.perksPeriod");
+  return t("account:plan.cancel.perks", {
+    date: new Date(dateString).toLocaleDateString(displayLocale("en-GB"), {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }),
   });
 }
 
@@ -39,6 +45,7 @@ export function CancelSubscriptionModal({
   onDismiss,
   isProcessing,
 }: CancelSubscriptionModalProps) {
+  const t = useT();
   return (
     <Modal
       visible
@@ -51,11 +58,13 @@ export function CancelSubscriptionModal({
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
             <Ionicons name="warning" size={48} color={color.$warning} />
-            <Text style={styles.modalTitle}>Cancel Subscription?</Text>
+            <Text style={styles.modalTitle}>
+              {t("account:plan.cancel.title")}
+            </Text>
           </View>
 
           <Text style={styles.modalMessage}>
-            Are you sure you want to cancel your subscription?
+            {t("account:plan.cancel.sure")}
           </Text>
 
           <View style={styles.modalInfoBox}>
@@ -65,9 +74,7 @@ export function CancelSubscriptionModal({
               color={color.$primary}
             />
             <Text style={styles.modalInfoText}>
-              Your subscription perks will remain active until{" "}
-              {formatEndDate(subscriptionEndsAt)}. You&apos;ll continue to have
-              access to all features until then.
+              {perksText(subscriptionEndsAt)}
             </Text>
           </View>
 
@@ -79,7 +86,7 @@ export function CancelSubscriptionModal({
               testID="cancel-modal-dismiss"
             >
               <Text style={styles.modalButtonCancelText}>
-                Keep Subscription
+                {t("account:plan.cancel.keep")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -89,7 +96,9 @@ export function CancelSubscriptionModal({
               testID="cancel-modal-confirm"
             >
               <Text style={styles.modalButtonConfirmText}>
-                {isProcessing ? "Cancelling..." : "Cancel Subscription"}
+                {isProcessing
+                  ? t("account:plan.cancel.busy")
+                  : t("account:plan.cancel.confirm")}
               </Text>
             </TouchableOpacity>
           </View>

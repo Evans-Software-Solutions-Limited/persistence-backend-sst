@@ -2,6 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { fillSlots, slots } from "./textSlots";
 
 /**
  * <LoadoutSavedStep> — the success screen (T-2.8, design D7 step 7).
@@ -36,6 +38,7 @@ export function LoadoutSavedStep({
   replaced = false,
   onDone,
 }: LoadoutSavedStepProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
 
   return (
@@ -51,15 +54,26 @@ export function LoadoutSavedStep({
           <Ionicons name="checkmark" size={36} color={color.$primaryInk} />
         </View>
         <Text style={styles.title}>
-          {replaced ? "Setup re-adapted" : "Variation saved"}
+          {replaced
+            ? t("account:loadout.saved.readapted")
+            : t("account:loadout.saved.title")}
         </Text>
         <Text style={styles.blurb}>
-          <Text style={styles.blurbStrong}>
-            {workoutName} · {gymLabel}
-          </Text>{" "}
-          {replaced
-            ? "now matches your gym's current equipment. Your original stays exactly as it was."
-            : "is saved under your workout. Your original stays exactly as it was."}
+          {fillSlots(
+            t(
+              replaced
+                ? "account:loadout.saved.readaptedBody"
+                : "account:loadout.saved.body",
+              slots("setup"),
+            ),
+            {
+              setup: (
+                <Text style={styles.blurbStrong}>
+                  {workoutName} · {gymLabel}
+                </Text>
+              ),
+            },
+          )}
         </Text>
         <TouchableOpacity
           style={styles.cta}
@@ -68,7 +82,9 @@ export function LoadoutSavedStep({
           accessibilityRole="button"
         >
           <Text style={styles.ctaText}>
-            {replaced ? "View updated setup" : "View saved setups"}
+            {replaced
+              ? t("account:loadout.saved.viewUpdated")
+              : t("account:loadout.saved.view")}
           </Text>
         </TouchableOpacity>
       </View>

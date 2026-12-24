@@ -229,11 +229,11 @@ describe("EditProfilePresenter", () => {
   });
 
   it.each([
-    ["en", "de", "1.125", "1,125"],
-    ["de", "en", "1,125", "1.125"],
+    ["en", "de", "1.125", "1,125", "155,3"],
+    ["de", "en", "1,125", "1.125", "155.3"],
   ] as const)(
     "%s to %s: typed inches keep their value when feet are edited (PER-246)",
-    (from, to, before, after) => {
+    (from, to, before, after, cm) => {
       setCurrentLanguage(from);
       try {
         const onHeightCmChange = jest.fn();
@@ -252,7 +252,7 @@ describe("EditProfilePresenter", () => {
           after,
         );
         fireEvent.changeText(getByTestId("edit-profile-height-feet"), "5");
-        expect(onHeightCmChange).toHaveBeenLastCalledWith("155.3"); // 61.125in
+        expect(onHeightCmChange).toHaveBeenLastCalledWith(cm); // 61.125in
       } finally {
         act(() => setCurrentLanguage("en"));
       }

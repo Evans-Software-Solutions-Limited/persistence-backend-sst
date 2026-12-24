@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type {
   CoachClientBand,
   OnboardingIntentKey,
@@ -31,14 +32,26 @@ const INTENT_TIER: Record<OnboardingIntentKey, SubscriptionTierName> = {
   training_loadout: "premium_plus",
 };
 
-const INTENT_REASON: Record<OnboardingIntentKey, string> = {
-  nutrition_barcode: "Track calories and scan barcodes",
-  nutrition_meal_plans: "Build your own meal plans",
-  nutrition_photo_estimate: "Log food from a photo or a quick description",
-  nutrition_mealprint: "AI meal plans with easy swaps (Mealprint)",
-  training_three_workouts: "Up to three of your own workouts",
-  training_unlimited_workouts: "Unlimited workouts",
-  training_loadout: "Workouts built around your gym’s equipment (Loadout)",
+/** Reasons are kept as text keys: the text is read when the page needs it. */
+type ReasonKey =
+  | "account:onboarding.barcode.title"
+  | "account:onboarding.ownMealPlans"
+  | "account:onboarding.photoOrText"
+  | "account:onboarding.mealprintSwaps"
+  | "account:onboarding.unlimitedWorkouts"
+  | "account:onboarding.loadoutWorkouts"
+  | "account:onboarding.trainTogether"
+  | "account:onboarding.recipeImport"
+  | `account:onboarding.reason.${"threeWorkouts" | "everythingInPremium" | "clients30" | "clients15" | "clients5" | "suite" | "suiteForYou" | "manage" | "summaries" | "covered"}`;
+
+const INTENT_REASON: Record<OnboardingIntentKey, ReasonKey> = {
+  nutrition_barcode: "account:onboarding.barcode.title",
+  nutrition_meal_plans: "account:onboarding.ownMealPlans",
+  nutrition_photo_estimate: "account:onboarding.photoOrText",
+  nutrition_mealprint: "account:onboarding.mealprintSwaps",
+  training_three_workouts: "account:onboarding.reason.threeWorkouts",
+  training_unlimited_workouts: "account:onboarding.unlimitedWorkouts",
+  training_loadout: "account:onboarding.loadoutWorkouts",
 };
 
 /**
@@ -47,18 +60,18 @@ const INTENT_REASON: Record<OnboardingIntentKey, string> = {
  * topped up from here, so the plan is never justified by a Free-level answer
  * and Premium always gets to name Train Together.
  */
-const TIER_ADDS: Partial<Record<SubscriptionTierName, readonly string[]>> = {
+const TIER_ADDS: Partial<Record<SubscriptionTierName, readonly ReasonKey[]>> = {
   premium: [
-    "Unlimited workouts",
-    "Build your own meal plans",
-    "Train live with a partner (Train Together)",
+    "account:onboarding.unlimitedWorkouts",
+    "account:onboarding.ownMealPlans",
+    "account:onboarding.trainTogether",
   ],
   premium_plus: [
-    "Log food from a photo or a quick description",
-    "AI meal plans with easy swaps (Mealprint)",
-    "Workouts built around your gym’s equipment (Loadout)",
-    "AI recipe import, with the nutrition worked out",
-    "Everything in Premium",
+    "account:onboarding.photoOrText",
+    "account:onboarding.mealprintSwaps",
+    "account:onboarding.loadoutWorkouts",
+    "account:onboarding.recipeImport",
+    "account:onboarding.reason.everythingInPremium",
   ],
 };
 
@@ -142,7 +155,7 @@ function resolveLiveTier(
 function athleteReasons(
   tierName: SubscriptionTierName,
   intentKeys: readonly OnboardingIntentKey[],
-): string[] {
+): ReasonKey[] {
   // Lead with the answers this plan is needed for, then what else it adds.
   const picked = intentKeys
     .filter((intent) => INTENT_TIER[intent] === tierName)
@@ -155,22 +168,22 @@ function coachReasons(
   tierName: SubscriptionTierName,
   band: CoachClientBand | null,
   trainsSelf: boolean | null,
-): string[] {
+): ReasonKey[] {
   const capacity =
     band === "16_30"
-      ? "Room for up to 30 active clients"
+      ? "account:onboarding.reason.clients30"
       : band === "6_15"
-        ? "Room for up to 15 active clients"
-        : "Room for up to 5 active clients";
+        ? "account:onboarding.reason.clients15"
+        : "account:onboarding.reason.clients5";
   const hasSuite = tierName !== "individual_trainer";
   return [
     capacity,
     hasSuite
       ? trainsSelf === false
-        ? "AI meal plans and gym-ready workouts (Mealprint and Loadout)"
-        : "AI meal plans and gym-ready workouts for your own training"
-      : "Build programmes and manage your clients",
-    "AI weekly summaries of each client",
+        ? "account:onboarding.reason.suite"
+        : "account:onboarding.reason.suiteForYou"
+      : "account:onboarding.reason.manage",
+    "account:onboarding.reason.summaries",
   ];
 }
 
@@ -201,8 +214,8 @@ export function recommendOnboardingPlan({
       ? coachReasons(tierName, coachClientBand, coachTrainsSelf)
       : athleteReasons(tierName, intentKeys);
   if (tierName === currentTier && tierName !== minimumTier) {
-    reasons.unshift("Your current plan already covers these choices");
+    reasons.unshift("account:onboarding.reason.covered");
   }
 
-  return { tierName, reasons };
+  return { tierName, reasons: reasons.map((key) => t(key)) };
 }

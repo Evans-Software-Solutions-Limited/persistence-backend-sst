@@ -18,6 +18,7 @@
 
 import type { NotificationType } from "./notification";
 import { NOTIFICATION_TYPES } from "./notification";
+import { t } from "@persistence/i18n";
 
 /**
  * Per-type opt-in map. Partial because both the wire payload (a partial
@@ -45,10 +46,22 @@ export type NotificationCategory = {
 };
 
 export const CATEGORIES: readonly NotificationCategory[] = [
-  { title: "Workouts", types: ["workout_assigned", "workout_reminder"] },
-  { title: "Goals", types: ["goal_milestone"] },
   {
-    title: "Trainer & Physio",
+    get title() {
+      return t("account:notices.group.workouts");
+    },
+    types: ["workout_assigned", "workout_reminder"],
+  },
+  {
+    get title() {
+      return t("account:notices.group.goals");
+    },
+    types: ["goal_milestone"],
+  },
+  {
+    get title() {
+      return t("account:notices.group.trainer");
+    },
     types: [
       "pt_request",
       "pt_accepted",
@@ -73,7 +86,12 @@ export const CATEGORIES: readonly NotificationCategory[] = [
       "coach_request_accepted",
     ],
   },
-  { title: "Social", types: ["friend_request"] },
+  {
+    get title() {
+      return t("account:notices.group.social");
+    },
+    types: ["friend_request"],
+  },
 ];
 
 /** Sent only to coaches: a client joined, accepted, or hit the plan's cap. */

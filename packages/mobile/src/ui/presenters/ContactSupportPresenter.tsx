@@ -5,6 +5,7 @@ import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScr
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Btn } from "@/ui/components/foundation";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 // [08-profile-settings shell refresh 2026]
 // Header chrome moved to <HeaderBar> + <IconBtn> and the Send Message CTA to
@@ -21,6 +22,8 @@ import { color } from "@/ui/theme/tokens";
  * readonly + subject + message), same button label, same direct-email
  * footer line.
  */
+
+export const SUPPORT_EMAIL = "admin@evans-software-solutions.com";
 
 export type ContactSupportPresenterProps = {
   email: string;
@@ -43,12 +46,13 @@ export function ContactSupportPresenter({
   onOpenDirectEmail,
   onBack,
 }: ContactSupportPresenterProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title="Contact Support"
+      title={t("account:support.title")}
       onBack={onBack}
-      backLabel="Go back"
+      backLabel={t("account:goBack")}
       backTestID="contact-support-back"
     >
       {/* PER-68: the multiline message and Send sit low in this scroller and
@@ -61,13 +65,12 @@ export function ContactSupportPresenter({
       >
         <View style={styles.section}>
           <Text style={styles.sectionDescription}>
-            Have a question or need help? Send us a message and we&apos;ll get
-            back to you as soon as possible.
+            {t("account:support.intro")}
           </Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.label}>Your Email</Text>
+          <Text style={styles.label}>{t("account:support.yourEmail")}</Text>
           <TextInput
             style={styles.input}
             value={email}
@@ -78,24 +81,24 @@ export function ContactSupportPresenter({
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.label}>Subject</Text>
+          <Text style={styles.label}>{t("account:support.subject")}</Text>
           <TextInput
             style={styles.input}
             value={subject}
             onChangeText={onSubjectChange}
-            placeholder="What can we help you with?"
+            placeholder={t("account:support.subjectExample")}
             placeholderTextColor={color.$text3}
             testID="contact-support-subject"
           />
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.label}>Message</Text>
+          <Text style={styles.label}>{t("account:support.message")}</Text>
           <TextInput
             style={[styles.input, styles.textArea]}
             value={message}
             onChangeText={onMessageChange}
-            placeholder="Describe your issue or question..."
+            placeholder={t("account:support.messageExample")}
             placeholderTextColor={color.$text3}
             multiline
             numberOfLines={6}
@@ -112,19 +115,19 @@ export function ContactSupportPresenter({
             onPress={onSend}
             testID="contact-support-send"
           >
-            Send Message
+            {t("account:support.send")}
           </Btn>
         </View>
 
         <View style={styles.section}>
           <Text style={styles.sectionDescription}>
-            You can also reach us directly at:{" "}
+            {t("account:support.direct")}{" "}
             <Text
               style={styles.link}
               onPress={onOpenDirectEmail}
               testID="contact-support-direct-email"
             >
-              admin@evans-software-solutions.com
+              {SUPPORT_EMAIL}
             </Text>
           </Text>
         </View>

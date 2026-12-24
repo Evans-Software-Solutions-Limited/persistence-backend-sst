@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { FilterAxisDetailPresenter } from "../../../../src/ui/presenters/FilterAxisDetailPresenter";
 import { useExerciseFiltersPending } from "../../../../src/ui/hooks/useExerciseFiltersPending";
+import { equipmentName } from "../../../../src/domain/services/loadout.service";
 import { useReferenceLists } from "../../../../src/ui/hooks/useReferenceLists";
+import { useT } from "../../../../src/ui/hooks/useT";
 
 /**
  * Equipment axis detail screen. Same shape as muscles — reference-list
@@ -9,6 +11,7 @@ import { useReferenceLists } from "../../../../src/ui/hooks/useReferenceLists";
  * `displayName ?? name`. See muscles.tsx for the pre-M0 enum bug.
  */
 export default function EquipmentScreen() {
+  const t = useT();
   const pending = useExerciseFiltersPending();
   const { equipment: refEntries } = useReferenceLists();
   const [search, setSearch] = useState("");
@@ -17,9 +20,10 @@ export default function EquipmentScreen() {
     () =>
       refEntries.map((entry) => ({
         key: entry.id,
-        label: entry.displayName ?? entry.name,
+        label: equipmentName(entry),
       })),
-    [refEntries],
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [refEntries, t],
   );
 
   return (
@@ -28,7 +32,7 @@ export default function EquipmentScreen() {
       selectedKeys={pending.equipment}
       onToggle={(key) => pending.toggleEquipment(key)}
       searchable
-      searchPlaceholder="Search equipment"
+      searchPlaceholder={t("account:gym.searchEquipment")}
       searchValue={search}
       onSearchChange={setSearch}
       testID="filters-equipment"

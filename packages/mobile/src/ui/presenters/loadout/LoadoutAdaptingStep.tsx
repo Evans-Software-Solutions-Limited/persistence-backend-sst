@@ -3,6 +3,9 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { LoadoutScaffold } from "./LoadoutScaffold";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
+import { fillSlots, slots } from "./textSlots";
 
 /**
  * <LoadoutAdaptingStep> — the skeleton shown while the preview is in flight
@@ -66,15 +69,15 @@ export function adaptingErrorCopy(error: LoadoutAdaptingError): ErrorCopy {
   switch (error) {
     case "entitlement":
       return {
-        title: "Loadout is a Premium+ feature",
-        body: "Upgrade to adapt your workouts to any gym.",
+        title: t("account:loadout.adapt.locked"),
+        body: t("account:loadout.adapt.lockedBody"),
         retryable: false,
         upgrade: true,
       };
     case "limit":
       return {
-        title: "That's your adaptations for today",
-        body: "You've used today's limit — it resets tomorrow. You can still pick your kit and swap exercises by hand.",
+        title: t("account:loadout.adapt.limit"),
+        body: t("account:loadout.adapt.limitBody"),
         retryable: false,
         upgrade: false,
       };
@@ -83,15 +86,15 @@ export function adaptingErrorCopy(error: LoadoutAdaptingError): ErrorCopy {
         // Named plainly. The alternative — a generic "something went wrong" — sends
         // the user back to retry a call that is going to fail for as long as the
         // outage lasts.
-        title: "Loadout can't adapt right now",
-        body: "The adaptation service is unavailable. Pick your equipment and swap what you need by hand — your workout still works.",
+        title: t("account:loadout.adapt.down"),
+        body: t("account:loadout.adapt.downBody"),
         retryable: true,
         upgrade: false,
       };
     case "generic":
       return {
-        title: "Couldn't adapt this workout",
-        body: "Check your connection and try again, or pick your equipment and swap by hand.",
+        title: t("account:loadout.adapt.failed"),
+        body: t("account:loadout.adapt.failedBody"),
         retryable: true,
         upgrade: false,
       };
@@ -107,11 +110,12 @@ export function LoadoutAdaptingStep({
   onPickManually,
   onUpgrade,
 }: LoadoutAdaptingStepProps) {
+  const t = useT();
   if (error !== null) {
     const copy = adaptingErrorCopy(error);
     return (
       <LoadoutScaffold
-        title="Loadout"
+        title={t("account:onboarding.benefit.loadout")}
         onBack={onBack}
         testID="loadout-adapting-error"
       >
@@ -133,7 +137,9 @@ export function LoadoutAdaptingStep({
               testID="loadout-adapting-upgrade"
               accessibilityRole="button"
             >
-              <Text style={styles.primaryCtaText}>See Premium+</Text>
+              <Text style={styles.primaryCtaText}>
+                {t("account:loadout.seePremium")}
+              </Text>
             </TouchableOpacity>
           ) : null}
 
@@ -144,7 +150,7 @@ export function LoadoutAdaptingStep({
               testID="loadout-adapting-retry"
               accessibilityRole="button"
             >
-              <Text style={styles.primaryCtaText}>Try again</Text>
+              <Text style={styles.primaryCtaText}>{t("tryAgain")}</Text>
             </TouchableOpacity>
           ) : null}
 
@@ -154,7 +160,9 @@ export function LoadoutAdaptingStep({
             testID="loadout-adapting-manual"
             accessibilityRole="button"
           >
-            <Text style={styles.secondaryCtaText}>Pick equipment instead</Text>
+            <Text style={styles.secondaryCtaText}>
+              {t("account:loadout.adapt.pickInstead")}
+            </Text>
           </TouchableOpacity>
         </View>
       </LoadoutScaffold>
@@ -163,18 +171,23 @@ export function LoadoutAdaptingStep({
 
   return (
     <LoadoutScaffold
-      title="Adapting…"
+      title={t("account:loadout.adapt.title")}
       onBack={onBack}
       testID="loadout-adapting"
     >
       <View style={styles.statusRow}>
         <LoadingSpinner
           color={color.$primary}
-          accessibilityLabel="Adapting workout"
+          accessibilityLabel={t("account:loadout.adapt.label")}
         />
         <Text style={styles.statusText}>
-          Re-mapping <Text style={styles.statusStrong}>{workoutName}</Text> to{" "}
-          <Text style={styles.statusAccent}>{gymLabel}</Text>…
+          {fillSlots(
+            t("account:loadout.adapt.status", slots("workout", "gym")),
+            {
+              workout: <Text style={styles.statusStrong}>{workoutName}</Text>,
+              gym: <Text style={styles.statusAccent}>{gymLabel}</Text>,
+            },
+          )}
         </Text>
       </View>
 
