@@ -28,6 +28,9 @@ const reader = (over: Partial<TranslationReader> = {}): TranslationReader => ({
   myId: "me",
   language: "en",
   canAsk: true,
+  agreed: true,
+  agreedAt: null,
+  saysNotTranslated: false,
   now: SENT + TRANSLATION_GRACE_MS,
   ...over,
 });

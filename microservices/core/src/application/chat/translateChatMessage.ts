@@ -1,7 +1,6 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   chatChannels,
-  profiles,
   ptClientRelationships,
   type ChatChannel,
 } from "@persistence/db";
@@ -13,6 +12,7 @@ import {
   recipientLanguages,
 } from "../notifications/text/recipientLanguage";
 import type { AiUsageLogRepository } from "../repositories/aiUsageLogRepository";
+import { mayTranslate } from "../translation/translationConsent";
 import { translationOn } from "../translation/translationSwitch";
 import {
   hasWords,
@@ -21,6 +21,7 @@ import {
 } from "../translation/text";
 import { metered } from "../translation/metered";
 import { translateText } from "../translation/translator";
+import { forgetTranslation, recordTranslation } from "./chatTranslationRemoval";
 import {
   currentTranslation,
   fitsOnMessage,
@@ -40,7 +41,8 @@ import {
  *
  * Everything is checked here again, from Stream and our own tables, because
  * things change while a message waits: the switch, either person's language,
- * the message itself, and whether they still work together.
+ * the message itself, whether they still work together, and whether the client
+ * still agrees to it.
  *
  * Message text is held in memory only. Nothing here logs it or stores it in
  * our database, and no error carries it.
@@ -61,7 +63,10 @@ export type TranslateOutcome =
   | { status: "saved" | "already"; translation: StoredTranslation }
   /** Both read the same language, or there are no words in it. */
   | { status: "not_needed" }
-  /** Deleted, or not a message between two people who work together. */
+  /**
+   * Deleted, or not a message between two people who work together, or one the
+   * client hasn't agreed to have translated.
+   */
   | { status: "not_found" }
   /** Edited while it was being translated; the edit is translated instead. */
   | { status: "changed" }
@@ -72,8 +77,8 @@ export type TranslateOutcome =
   | { status: "not_available" };
 
 /**
- * The open chat with this Stream id: coaching is active and neither account is
- * deleted. Ending coaching is how one person blocks the other here, and it
+ * The open chat with this Stream id: coaching is active, neither account is
+ * deleted, and the client agrees to translating what the two write. Ending coaching is how one person blocks the other here, and it
  * stops translation straight away, even before Stream has frozen the channel.
  */
 async function openChat(channelId: string): Promise<ChatChannel | null> {
@@ -96,16 +101,7 @@ async function openChat(channelId: string): Promise<ChatChannel | null> {
     .limit(1);
   const channel = rows[0]?.channel;
   if (!channel) return null;
-  const people = await db
-    .select({ id: profiles.id })
-    .from(profiles)
-    .where(
-      and(
-        inArray(profiles.id, [channel.trainerId, channel.clientId]),
-        isNull(profiles.deletedAt),
-      ),
-    );
-  return people.length === 2 ? channel : null;
+  return (await mayTranslate(db, channel, true)) ? channel : null;
 }
 
 export interface ReaderLanguages {
@@ -172,7 +168,8 @@ export async function translateChatMessage(
     // was saved as the chat closed and an earlier try couldn't clear it.
     await stream.clearMessageTranslation(messageId, message.senderId);
   }
-  const reader = chat && (await readerOf(chat, message.senderId));
+  if (!chat) return { status: "not_found" };
+  const reader = await readerOf(chat, message.senderId);
   if (!reader) return { status: "not_found" };
   const { language } = reader;
   if (!language || !hasWords(message.text)) return { status: "not_needed" };
@@ -182,7 +179,19 @@ export async function translateChatMessage(
     language,
     stream.translationKeys,
   );
-  if (existing) return { status: "already", translation: existing };
+  // From here the message has a translation, or is about to: note which one it
+  // is, so it can be taken off again when the client stops agreeing.
+  const claim = () => recordTranslation(chat, message);
+  if (existing) {
+    const claimed = await claim();
+    if (!claimed) return { status: "not_found" };
+    if (claimed === "listed")
+      return { status: "already", translation: existing };
+    // The client turned it off and on again, and a removal may have cleared it
+    // or be about to, even after its call timed out here. Reading it again
+    // couldn't tell, so it is translated again. A clear that lands later still
+    // is left to "Try again".
+  }
 
   const save = async (
     t: Pick<StoredTranslation, "status" | "sourceLanguage" | "text">,
@@ -201,8 +210,11 @@ export async function translateChatMessage(
     const now = await stream.getMessage(messageId);
     if (!now || !isWritten(now)) return { status: "not_found" };
     if (now.text !== message.text) return { status: "changed" };
-    // So may the coaching have ended, or either account been set for deletion.
-    if (!(await openChat(message.channelId))) return { status: "not_found" };
+    // So may the coaching or the agreement have ended, or either account been
+    // set for deletion.
+    if (!(await openChat(message.channelId)) || !(await claim())) {
+      return { status: "not_found" };
+    }
     const put = () =>
       stream.saveMessageTranslation(messageId, message.senderId, translation);
     let saved = await put();
@@ -220,9 +232,9 @@ export async function translateChatMessage(
     }
     if (saved === "gone") return { status: "not_found" };
     // Stream can't be locked, so the chat may have closed during the write. If
-    // clearing fails this throws, and the queue's next try clears it (above).
+    // clearing fails this throws. It is on the list to be cleared by then.
     if (!(await openChat(message.channelId))) {
-      await stream.clearMessageTranslation(messageId, message.senderId);
+      await forgetTranslation(stream, chat, message);
       return { status: "not_found" };
     }
     return { status: "saved", translation };
@@ -231,6 +243,9 @@ export async function translateChatMessage(
   if (message.text.length > MAX_TRANSLATABLE_CHARS) {
     return save({ status: "too_long", sourceLanguage: null, text: null });
   }
+
+  // Reading the message from Stream took a moment.
+  if (!(await openChat(message.channelId))) return { status: "not_found" };
 
   // Automatic translations count towards the sender's allowance, "Try again"
   // towards the person who asked. The count is taken before the paid call.

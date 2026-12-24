@@ -150,5 +150,7 @@
   "Copy original": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
   "Report translation": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
   "Tell us it reads wrong. {} isn’t told.": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
-  "Tell us it reads wrong. They aren’t told.": "PER-246: New with chat translation (canvas M1 to M5 and W1)."
+  "Tell us it reads wrong. They aren’t told.": "PER-246: New with chat translation (canvas M1 to M5 and W1).",
+  "Not translated": "PER-246: new with translation consent (canvas LangConsent, H1 to H11).",
+  "Translation not turned on": "PER-246: new with translation consent. Not in the canvas; listed in the PR for approval."
 }

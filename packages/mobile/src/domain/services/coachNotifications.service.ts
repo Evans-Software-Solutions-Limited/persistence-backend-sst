@@ -197,6 +197,10 @@ export function sessionKindLabel(kind: string): string {
 const join = (...bits: (string | null | false)[]) =>
   bits.filter((b): b is string => !!b).join(" · ");
 
+/** What the client typed for this event, if anything: a workout note. */
+export const clientNote = (e: CoachEvent): string | null =>
+  e.kind === "workout_completed" ? str(e.payload.note) : null;
+
 /** What one feed event says, and where its action goes. */
 export function describeEvent(e: CoachEvent, now: Date): EventView {
   const p = e.payload;

@@ -105,6 +105,11 @@ import type {
 import type { Result, ApiError } from "@/shared/errors";
 import type { ReferralsPort } from "@/domain/ports/referrals.port";
 import type { CoachPractice } from "@/domain/models/coachPractice";
+import type {
+  TranslationConsent,
+  TranslationConsentChoice,
+  TranslationConsentSource,
+} from "@/domain/models/translationConsent";
 import type { PaginatedResult, PaginationParams } from "@/shared/types";
 import type { PersonalRecord } from "@/domain/models/record";
 import type { Achievement } from "@/domain/models/achievement";
@@ -2081,6 +2086,20 @@ export interface ApiPort extends ReferralsPort {
    * line stands for: one report. Sends no text.
    */
   reportTranslation(ids: readonly string[]): Promise<Result<void, ApiError>>;
+  /**
+   * PER-246: where translation stands with each coach or client who uses
+   * another language. Empty while it is switched off.
+   */
+  getTranslationConsents(): Promise<Result<TranslationConsent[], ApiError>>;
+  /**
+   * PER-246: the client's answer for one coach, and where everything then
+   * stands. 409 `consent_wording_changed`: this app asks in older words.
+   */
+  saveTranslationConsent(
+    relationshipId: string,
+    choice: TranslationConsentChoice,
+    source: TranslationConsentSource,
+  ): Promise<Result<TranslationConsent[], ApiError>>;
   /**
    * `GET /chat/channels`: the caller's coaching channels. Coaches see active
    * and frozen; athletes active only.

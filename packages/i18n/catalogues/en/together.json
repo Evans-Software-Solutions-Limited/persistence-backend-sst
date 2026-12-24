@@ -104,7 +104,9 @@
       "copyOriginal": "Copy original",
       "report": "Report translation",
       "reportNote": "Tell us it reads wrong. {{name}} isn’t told.",
-      "reportNoteUnnamed": "Tell us it reads wrong. They aren’t told."
+      "reportNoteUnnamed": "Tell us it reads wrong. They aren’t told.",
+      "off": "Not translated",
+      "notOn": "Translation not turned on"
     }
   },
   "onePhone": {

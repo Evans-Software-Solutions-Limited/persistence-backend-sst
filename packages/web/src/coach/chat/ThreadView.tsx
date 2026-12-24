@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useT } from "@/lib/useT";
 import { IconForm, IconPlus, IconSend, IconX } from "../ui/icons";
-import { TranslationLine } from "../ui/TranslationLine";
+import { NotTranslatedLine, TranslationLine } from "../ui/TranslationLine";
 import {
   clockTime,
   isReadByOther,
@@ -130,7 +130,8 @@ function Bubble({
         ),
       )}
       {text && <span className="chat-text">{text}</span>}
-      {line && translations && (
+      {line?.kind === "off" && <NotTranslatedLine />}
+      {line && line.kind !== "off" && translations && (
         <TranslationLine
           line={line}
           onToggleOriginal={() => translations.onToggleOriginal(m.id)}
@@ -169,6 +170,11 @@ export function ThreadView(p: ThreadViewProps) {
   const c = p.composer;
   return (
     <div className="chat-thread">
+      {p.translations?.notOn && (
+        <p className="hint chat-not-on">
+          {t("webCoachTools:chat.translation.notOn")}
+        </p>
+      )}
       <div className="chat-list" aria-live="polite">
         {count === 0 && (
           <p className="hint" style={{ textAlign: "center" }}>

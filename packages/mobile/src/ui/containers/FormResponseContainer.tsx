@@ -1,3 +1,11 @@
+import {
+  agreedOnly,
+  consentWith,
+  isLeftAsWritten,
+  takesTyping,
+  typedAnswer,
+} from "@/domain/services/translationConsent.service";
+import { useTranslationConsents } from "@/ui/hooks/useTranslationConsents";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { replyResolver, type ReplyValues } from "@/ui/forms/coachFormForms";
@@ -33,7 +41,16 @@ export function FormResponseContainer() {
     onLocalWrite: () => responses.reload(),
   });
   const online = useOnlineStatus();
-  const list = useMemo(() => responses.data ?? [], [responses.data]);
+  // PER-246: typed answers are translated only while the client agrees.
+  const canType = !!responses.data?.some((r) =>
+    r.version.questions.some(takesTyping),
+  );
+  const consents = useTranslationConsents({ enabled: canType });
+  const consent = consentWith(consents.data, "coach", clientId);
+  const list = useMemo(
+    () => (responses.data ?? []).map((r) => agreedOnly(r, consent)),
+    [responses.data, consent],
+  );
   const response = list.find((r) => r.id === responseId) ?? null;
   const earlier = useMemo(
     () =>
@@ -81,7 +98,13 @@ export function FormResponseContainer() {
             })
           : null
       }
-      rows={response ? compareRows(response, compare) : []}
+      rows={(response ? compareRows(response, compare) : []).map((row) => ({
+        ...row,
+        notTranslated: isLeftAsWritten(
+          [response, compare].map((r) => typedAnswer(r, row.id)),
+          consent,
+        ),
+      }))}
       compareOptions={earlier.map((r) => ({
         id: r.id,
         label: shortDate(r.submittedAt),

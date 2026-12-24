@@ -69,7 +69,6 @@
   "language": {
     "englishSub": "English (UK)",
     "germanSub": "German",
-    "note": "Messages and notes from people who write in another language are translated for you. You can always see the original.",
     "footer": "Notifications and emails follow this language too. Your phone’s language is used until you pick one.",
     "footerSwitched": "Notifications and emails now come in English too.",
     "switched": "Persistence is now in English",
@@ -118,6 +117,51 @@
     "stop": "You can stop sharing at any time by leaving your coach, which immediately ends all data sharing.",
     "agree": "I agree to share the data above with my coach.",
     "policy": "Read our Privacy Policy"
+  },
+  "translationConsent": {
+    "prompt": {
+      "writes": {
+        "de": "{{name}} writes in German",
+        "en": "{{name}} writes in English"
+      },
+      "body": "We can translate what you write to each other.",
+      "turnOn": "Turn on translation",
+      "notNow": "Not now"
+    },
+    "sheet": {
+      "eyebrow": "Translation",
+      "title": "Translate text with your coach",
+      "what": "You and your coach use different languages. We can translate what you write to each other: messages, notes and your form answers. This includes up to 100 of your most recent messages.",
+      "health": "This can include health details, such as injuries or medical conditions. The text is sent to be translated by AI from Anthropic, a company in the US.",
+      "without": "Without it, everything shows as it was written. You can turn it off any time in Language. We then delete the translations already made.",
+      "agree": "I agree that health details in this text can be sent to Anthropic to be translated.",
+      "failed": "Couldn’t turn it on. Check your connection and try again."
+    },
+    "quiet": {
+      "off": "Translation is off",
+      "turnOn": "Turn on"
+    },
+    "form": {
+      "reads": {
+        "de": "{{name}} reads German",
+        "en": "{{name}} reads English"
+      },
+      "body": "Without translation, {{name}} sees your answers as you wrote them."
+    },
+    "page": {
+      "title": "With your coach",
+      "titleNamed": "With {{name}}",
+      "row": "Translate what we write to each other",
+      "what": "Messages, notes and form answers, including health details in them.",
+      "whatOn": "Messages, notes and form answers, including health details in them. On since {{date}}.",
+      "note": "Workouts, forms and meal plans from your coach are always translated. You can always see the original."
+    },
+    "turnOff": {
+      "title": "Turn off translation?",
+      "body": "You and your coach will see messages, notes and form answers as they were written. We’ll delete the translations already made.",
+      "confirm": "Turn off",
+      "keep": "Keep it on"
+    }
   },
   "onboarding": {
     "unlimitedWorkouts": "Unlimited workouts",

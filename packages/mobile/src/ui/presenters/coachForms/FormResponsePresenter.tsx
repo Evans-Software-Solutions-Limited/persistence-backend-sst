@@ -9,6 +9,7 @@ import { IconCheck, IconChevronD } from "@/ui/components/icons";
 import type { CompareRow } from "@/domain/services/coachForms.service";
 import { REPLY_MAX } from "@/domain/models/coachForms";
 import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
+import { NotTranslatedLine } from "@/ui/components/translation/TranslationLine";
 import { FieldInput, FieldLabel, OfflineNote, StatusPill } from "./kit";
 import { useT } from "@/ui/hooks/useT";
 
@@ -17,13 +18,18 @@ import { useT } from "@/ui/hooks/useT";
  * response of the same form ("vs {date} ▾"), Mark reviewed, and a reply.
  * Text replies only (no voice replies; BRIEF).
  */
+export type AnswerRowVM = CompareRow & {
+  /** H9: the client typed it, and hasn't turned translation on. */
+  notTranslated?: boolean;
+};
+
 export type FormResponsePresenterProps = {
   found: boolean;
   title: string;
   dateLabel: string;
   late: boolean;
   reviewedLabel: string | null;
-  rows: CompareRow[];
+  rows: AnswerRowVM[];
   compareOptions: { id: string; label: string }[];
   compareId: string | null;
   onCompare: (id: string | null) => void;
@@ -47,7 +53,7 @@ function AnswerRow({
   row: r,
   comparing,
 }: {
-  row: CompareRow;
+  row: AnswerRowVM;
   comparing: boolean;
 }) {
   const text = useCoachText();
@@ -80,6 +86,22 @@ function AnswerRow({
       ) : null}
     </>
   );
+  if (r.notTranslated) {
+    return (
+      <View
+        gap={6}
+        paddingVertical={10}
+        borderBottomWidth={1}
+        borderBottomColor="$border"
+        testID={testID}
+      >
+        <View flexDirection="row" alignItems="flex-start" gap={8}>
+          {cells}
+        </View>
+        <NotTranslatedLine testID={`${testID}-not-translated`} />
+      </View>
+    );
+  }
   if (!shown.line) {
     return (
       <View

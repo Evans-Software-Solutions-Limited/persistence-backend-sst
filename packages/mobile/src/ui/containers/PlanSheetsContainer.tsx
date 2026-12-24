@@ -5,6 +5,11 @@ import { useLanguage } from "@/ui/hooks/useT";
 import { displayLocale, plainNumber } from "@/shared/utils";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useTranslationConsents } from "@/ui/hooks/useTranslationConsents";
+import {
+  agreedOnly,
+  consentWith,
+} from "@/domain/services/translationConsent.service";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useMealprintGate } from "@/ui/hooks/useMealprintGate";
@@ -197,6 +202,10 @@ export function PlanSheetsContainer() {
     ? (visibleCoachPlans(plans.cache).find((c) => c.plan.id === coachPlanId) ??
       null)
     : null;
+  // PER-246: the note is theirs alone, so it is translated only while agreed.
+  const consents = useTranslationConsents({
+    enabled: sheet === "coachPlan" && coach?.translations?.note !== undefined,
+  });
   const target = userId ? storage.getCachedNutritionTarget(userId) : null;
 
   const mealRef = planMealRef
@@ -261,7 +270,12 @@ export function PlanSheetsContainer() {
           coachInitials={initials(coach.coach.name)}
           planName={coach.plan.name}
           note={coach.note}
-          noteTranslation={coach.translations?.note}
+          noteTranslation={
+            agreedOnly(
+              coach,
+              consentWith(consents.data, "client", coach.coach.id),
+            ).translations?.note
+          }
           comparison={compareWithTarget(coach.plan.totals, target)}
           planned={coach.plan.totals}
           macros={macrosVsTarget(coach.plan.totals, target)}

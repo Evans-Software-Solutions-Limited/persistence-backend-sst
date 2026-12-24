@@ -1,5 +1,6 @@
 import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
 import type { ShownCoachText } from "@/domain/services/coachText.service";
+import { TranslationPrompt } from "@/ui/components/translation/TranslationPrompt";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -58,6 +59,8 @@ export type FormFillPresenterProps = {
   onAddPhoto(index: number, pose?: ProgressPhotoPose): void;
   onSend(): void;
   onClose(): void;
+  /** PER-246 (H6): offer translation above Send. Send never waits for it. */
+  translationOffer?: { title: string; body: string; onTurnOn(): void } | null;
 };
 
 /** Space kept above a question scrolled to. */
@@ -362,29 +365,31 @@ function FormPage(p: FormFillPresenterProps) {
           />
         ))}
       </KeyboardAwareScroll>
-      <View
-        paddingHorizontal={20}
-        paddingTop={8}
-        paddingBottom={footerPad}
-        onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
-      >
-        {p.banner ? (
-          <View marginBottom={10}>
-            <Note testID="form-fill-banner">{p.banner}</Note>
-          </View>
+      <View onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
+        {p.translationOffer ? (
+          <TranslationPrompt {...p.translationOffer} />
         ) : null}
-        <Btn
-          variant="filled"
-          tone="trainer"
-          size="lg"
-          full
-          onPress={p.onSend}
-          disabled={p.busy}
-          accessibilityState={{ disabled: p.busy, busy: p.busy }}
-          testID="form-fill-send"
-        >
-          {p.busy ? t("train:forms.fill.sending") : t("train:forms.fill.send")}
-        </Btn>
+        <View paddingHorizontal={20} paddingTop={8} paddingBottom={footerPad}>
+          {p.banner ? (
+            <View marginBottom={10}>
+              <Note testID="form-fill-banner">{p.banner}</Note>
+            </View>
+          ) : null}
+          <Btn
+            variant="filled"
+            tone="trainer"
+            size="lg"
+            full
+            onPress={p.onSend}
+            disabled={p.busy}
+            accessibilityState={{ disabled: p.busy, busy: p.busy }}
+            testID="form-fill-send"
+          >
+            {p.busy
+              ? t("train:forms.fill.sending")
+              : t("train:forms.fill.send")}
+          </Btn>
+        </View>
       </View>
     </KeyboardAvoider>
   );

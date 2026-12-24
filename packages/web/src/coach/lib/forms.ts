@@ -739,6 +739,20 @@ function translatedAnswer(
   };
 }
 
+/** What the client typed in their own words, if this answer has any. */
+function typedAnswer(q: FormQuestion, value: unknown): string | undefined {
+  if (q.type === "short_text" || q.type === "long_text") {
+    return typeof value === "string" ? value : undefined;
+  }
+  if (q.type !== "yes_no" || typeof value !== "object" || value === null) {
+    return undefined;
+  }
+  const answer = value as { value?: unknown; details?: unknown };
+  return answer.value === true && typeof answer.details === "string"
+    ? answer.details
+    : undefined;
+}
+
 /** Rows for the compare grid: the latest version's questions, in order. */
 export function compareRows(
   latest: FormResponse,
@@ -750,6 +764,8 @@ export function compareRows(
   trend: "up" | "down" | null;
   nowTranslation?: TextTranslation;
   beforeTranslation?: TextTranslation;
+  nowTyped?: string;
+  beforeTyped?: string;
 }[] {
   return latest.version.questions.map((q) => {
     const prev = earlier?.version.questions.find((p) => p.id === q.id);
@@ -757,6 +773,8 @@ export function compareRows(
     const beforeValue = prev ? earlier!.answers[q.id] : undefined;
     const nowTranslation = translatedAnswer(q, latest);
     const beforeTranslation = prev && translatedAnswer(prev, earlier!);
+    const nowTyped = typedAnswer(q, nowValue);
+    const beforeTyped = prev && typedAnswer(prev, beforeValue);
     return {
       q,
       now: formatAnswer(q, nowValue),
@@ -764,6 +782,8 @@ export function compareRows(
       trend: prev ? trend(q, nowValue, beforeValue) : null,
       ...(nowTranslation ? { nowTranslation } : {}),
       ...(beforeTranslation ? { beforeTranslation } : {}),
+      ...(nowTyped ? { nowTyped } : {}),
+      ...(beforeTyped ? { beforeTyped } : {}),
     };
   });
 }

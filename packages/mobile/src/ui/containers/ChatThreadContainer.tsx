@@ -32,7 +32,19 @@ import {
   ChatLinkPickerPresenter,
   type LinkPickerSection,
 } from "@/ui/presenters/chat/ChatLinkPickerPresenter";
-import { ChatThreadPresenter } from "@/ui/presenters/chat/ChatThreadPresenter";
+import {
+  ChatThreadPresenter,
+  type TranslationOffer,
+} from "@/ui/presenters/chat/ChatThreadPresenter";
+import { TranslationConsentSheet } from "@/ui/presenters/translation/TranslationConsentSheet";
+import { useTranslationAgreement } from "@/ui/hooks/useTranslationAgreement";
+import type { TranslationConsent } from "@/domain/models/translationConsent";
+import {
+  calledBy,
+  canTurnOn,
+  shouldAsk,
+  showsNotTranslated,
+} from "@/domain/services/translationConsent.service";
 import { ChatTranslationSheet } from "@/ui/presenters/chat/ChatTranslationSheet";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
@@ -245,6 +257,28 @@ export function ChatThreadContainer() {
     }
   };
 
+  // PER-246 (H1, H5, H9). A thread that has ended has no agreement to give.
+  const agreement = useTranslationAgreement("chat");
+  const openAgreement = (c: TranslationConsent) => {
+    Keyboard.dismiss();
+    agreement.open(c);
+  };
+  const consent = access.canSend ? chat.consent : null;
+  const translationOffer: TranslationOffer | null = shouldAsk(consent)
+    ? {
+        kind: "ask",
+        title: t(
+          `account:translationConsent.prompt.writes.${consent.other.language}`,
+          { name: calledBy(consent, t("together:chat.yourCoach")) },
+        ),
+        onTurnOn: () => openAgreement(consent),
+        onNotNow: () => agreement.notNow(consent),
+      }
+    : canTurnOn(consent)
+      ? { kind: "off", onTurnOn: () => openAgreement(consent) }
+      : showsNotTranslated(consent)
+        ? { kind: "client_off" }
+        : null;
   const quickReplies =
     role === "coach" && access.canSend
       ? [
@@ -318,6 +352,7 @@ export function ChatThreadContainer() {
         onDiscard={chat.discard}
         onOpenLink={(link) => router.push(linkRoute(link, role) as never)}
         quickReplies={quickReplies}
+        translationOffer={translationOffer}
         translations={{
           byId,
           onToggleOriginal: toggleOriginal,
@@ -370,6 +405,7 @@ export function ChatThreadContainer() {
           if (optionsFor) void reportTranslation(optionsFor);
         }}
       />
+      <TranslationConsentSheet {...agreement.sheet} />
     </>
   );
 }

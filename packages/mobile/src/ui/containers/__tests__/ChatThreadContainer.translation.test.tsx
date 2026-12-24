@@ -13,10 +13,12 @@ import { useUserMode } from "@/state/user-mode";
 import { ChatThreadContainer } from "@/ui/containers/ChatThreadContainer";
 import { useChatStatus } from "@/ui/hooks/useChatSession";
 import { channel, chatHarness, ME, message } from "./chatTestKit";
+import { agreedOn } from "./translationConsentKit";
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
   useLocalSearchParams: () => ({ channelId: "coach-rel-1" }),
+  useFocusEffect: jest.fn(),
 }));
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn() }));
 jest.mock("@/ui/hooks/useWorkouts", () => ({
@@ -82,7 +84,10 @@ async function open(
     ...h.api.chatToken,
     translationKey: opts.key === undefined ? TEST_TRANSLATION_KEY : opts.key,
   };
+  // Agreed: what happens without that is in the consent tests.
+  h.api.translationConsents = [agreedOn()];
   if (opts.online === false) {
+    h.storage.cacheTranslationConsents(ME, h.api.translationConsents);
     h.storage.cacheChatThreads(ME, [
       {
         ...h.api.chatChannels[0]!,

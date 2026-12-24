@@ -14,6 +14,7 @@ import { coachKeys, useCoachProfile, useRoster } from "../hooks/coachQueries";
 import { initials } from "../lib/people";
 import { LoadError, Loading } from "../ui/parts";
 import { CoachShell } from "./CoachShell";
+import { TranslationConsentsProvider } from "../translation/TranslationConsents";
 import { ChatProvider } from "../chat/ChatProvider";
 import { placeFor } from "./places";
 import type { CoachLayoutContext } from "./layoutContext";
@@ -174,31 +175,33 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
 
   const name = profile.data!.fullName ?? t("tabs.coach");
   return (
-    <ChatProvider>
-      <CoachShell
-        active={placeFor(location.pathname)}
-        todayCount={today.data ? today.data.counts.total : null}
-        unreadCount={feed.data ? feed.data.unreadCount : null}
-        coachName={name}
-        coachInitials={initials(name)}
-        accountMenu={
-          languagesOffered().length > 1 ? (
-            <AccountMenuContainer
-              name={name}
-              onChoose={(next) => void language.choose(next)}
-              error={language.error}
-              onSignOut={onSignOut}
-            />
-          ) : undefined
-        }
-        activeCount={
-          roster.data
-            ? roster.data.data.filter((c) => c.status === "active").length
-            : null
-        }
-      >
-        <Outlet context={{ onSignOut } satisfies CoachLayoutContext} />
-      </CoachShell>
-    </ChatProvider>
+    <TranslationConsentsProvider>
+      <ChatProvider>
+        <CoachShell
+          active={placeFor(location.pathname)}
+          todayCount={today.data ? today.data.counts.total : null}
+          unreadCount={feed.data ? feed.data.unreadCount : null}
+          coachName={name}
+          coachInitials={initials(name)}
+          accountMenu={
+            languagesOffered().length > 1 ? (
+              <AccountMenuContainer
+                name={name}
+                onChoose={(next) => void language.choose(next)}
+                error={language.error}
+                onSignOut={onSignOut}
+              />
+            ) : undefined
+          }
+          activeCount={
+            roster.data
+              ? roster.data.data.filter((c) => c.status === "active").length
+              : null
+          }
+        >
+          <Outlet context={{ onSignOut } satisfies CoachLayoutContext} />
+        </CoachShell>
+      </ChatProvider>
+    </TranslationConsentsProvider>
   );
 }

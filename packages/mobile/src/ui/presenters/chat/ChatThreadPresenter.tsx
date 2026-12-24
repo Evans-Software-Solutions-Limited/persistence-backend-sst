@@ -25,7 +25,14 @@ import {
   IconWifiOff,
   IconX,
 } from "@/ui/components/icons";
-import { TranslationLine } from "@/ui/components/translation/TranslationLine";
+import {
+  NotTranslatedLine,
+  TranslationLine,
+} from "@/ui/components/translation/TranslationLine";
+import {
+  TranslationOffLine,
+  TranslationPrompt,
+} from "@/ui/components/translation/TranslationPrompt";
 import type { ChatLink } from "@/domain/models/chat";
 import {
   clockTime,
@@ -98,7 +105,22 @@ export type ChatThreadPresenterProps = {
     /** Long press on a translated message. */
     onOptions(id: string): void;
   };
+  /**
+   * PER-246 (H1, H5, H9): the client is offered translation, has said no, or
+   * the coach is told the client hasn't turned it on. Null: none of these.
+   */
+  translationOffer?: TranslationOffer | null;
 };
+
+export type TranslationOffer =
+  | {
+      kind: "ask";
+      title: string;
+      onTurnOn(): void;
+      onNotNow(): void;
+    }
+  | { kind: "off"; onTurnOn(): void }
+  | { kind: "client_off" };
 
 export type QuickReply = {
   label: string;
@@ -250,7 +272,9 @@ function Bubble(p: {
           {text}
         </Text>
       ) : null}
-      {p.translation ? (
+      {p.translation?.kind === "off" ? (
+        <NotTranslatedLine ruled testID={`chat-not-translated-${message.id}`} />
+      ) : p.translation ? (
         <TranslationLine
           ruled
           testID={`chat-translation-${message.id}`}
@@ -385,6 +409,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
   const input = useRef<TextInputInstance>(null);
   const c = p.composer;
   const lines = p.translations;
+  const offer = p.translationOffer ?? null;
   // A line that opens, swaps or arrives changes the height of an older
   // message: keep the reader's place unless they are at the newest one.
   const newest = p.items[p.items.length - 1]?.message.id ?? null;
@@ -455,6 +480,28 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             </Text>
           </View>
         ) : null}
+        {offer?.kind === "ask" ? (
+          <TranslationPrompt
+            title={offer.title}
+            body={t("account:translationConsent.prompt.body")}
+            onTurnOn={offer.onTurnOn}
+            onNotNow={offer.onNotNow}
+          />
+        ) : null}
+        {offer?.kind === "client_off" ? (
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={17}
+            color="$text3"
+            textAlign="center"
+            paddingHorizontal={20}
+            paddingBottom={8}
+            testID="chat-translation-client-off"
+          >
+            {t("together:chat.translation.notOn")}
+          </Text>
+        ) : null}
         <ScrollView
           ref={scroll}
           style={{ flex: 1 }}
@@ -523,6 +570,9 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
           </View>
         ) : (
           <View paddingBottom={insets.bottom + 10}>
+            {offer?.kind === "off" ? (
+              <TranslationOffLine onTurnOn={offer.onTurnOn} />
+            ) : null}
             {p.quickReplies && p.quickReplies.length > 0 ? (
               <ScrollView
                 horizontal

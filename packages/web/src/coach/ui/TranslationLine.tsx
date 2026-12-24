@@ -8,6 +8,20 @@ export type TranslationLineState =
   | { kind: "failed"; asking: boolean };
 
 /**
+ * H9 (PER-246): under what a client wrote while they haven't turned
+ * translation on. Nothing to press: only the client can.
+ */
+export function NotTranslatedLine({ className }: { className?: string }) {
+  const t = useT();
+  return (
+    <span className={`chat-translation${className ? ` ${className}` : ""}`}>
+      <IconLanguage size={14} />
+      <span>{t("webCoachTools:chat.translation.off")}</span>
+    </span>
+  );
+}
+
+/**
  * W1 (PER-246): the quiet line under translated text, "Translated from
  * German · Show original", or "Couldn’t translate yet · Try again" under the
  * original of a chat message.

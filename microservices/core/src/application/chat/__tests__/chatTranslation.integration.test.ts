@@ -1,9 +1,8 @@
 import { createHmac, randomUUID } from "node:crypto";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import * as schema from "@persistence/db/schema";
-import { eq, is, SQL } from "drizzle-orm";
-import { getTableConfig, PgDialect, type PgTable } from "drizzle-orm/pg-core";
-import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
+import { eq } from "drizzle-orm";
+import type { PgliteDatabase } from "drizzle-orm/pglite";
 import {
   afterAll,
   afterEach,
@@ -33,6 +32,16 @@ import { resetRateLimits } from "../../leads/rateLimit";
 import type { NotificationDispatcher } from "../../notifications/push/notificationDispatcher";
 import { MAX_TRANSLATABLE_CHARS } from "../../translation/text";
 import { setTranslatorClientForTests } from "../../translation/translator";
+import {
+  agree,
+  CLIENT_TEXT,
+  COACH_TEXT,
+  CONSENTS,
+  drizzleOn,
+  emptyDatabase,
+  sqlFile,
+  truncateAll,
+} from "../../translation/__tests__/translationTestKit";
 import { setStreamClientForTests } from "../chatChannels";
 import { chatRoutes } from "../chatHandlers";
 import { TRY_AGAIN_PER_MINUTE } from "../chatTranslationHandler";
@@ -56,22 +65,6 @@ import {
   TEST_STREAM_KEY,
   TEST_STREAM_SECRET,
 } from "./fakeStream";
-
-const dialect = new PgDialect();
-const ddl = (table: PgTable) => {
-  const { name, columns } = getTableConfig(table);
-  return `create table "${name}" (${columns
-    .map((c) => {
-      const value = c.hasDefault ? c.default : undefined;
-      const initial = is(value, SQL)
-        ? ` default ${dialect.sqlToQuery(value).sql}`
-        : typeof value === "boolean"
-          ? ` default ${value}`
-          : "";
-      return `"${c.name}" ${c.enumValues?.length ? "text" : c.getSQLType()}${c.primary ? " primary key" : ""}${initial}`;
-    })
-    .join(",")});`;
-};
 
 const coach = randomUUID();
 const greta = randomUUID();
@@ -163,16 +156,10 @@ const speaks = (userId: string, language: string | null) =>
     .where(eq(schema.profiles.id, userId));
 
 beforeAll(async () => {
-  pg = await PGlite.create();
-  for (const table of [
-    schema.profiles,
-    schema.ptClientRelationships,
-    schema.chatChannels,
-    schema.aiUsageLog,
-    schema.notifications,
-  ])
-    await pg.exec(ddl(table));
-  db = drizzle(pg, { schema });
+  pg = await emptyDatabase();
+  for (const name of [COACH_TEXT, CLIENT_TEXT, CONSENTS])
+    await pg.exec(sqlFile("migrations", name));
+  db = drizzleOn(pg);
   holder.db = db;
 });
 afterAll(async () => {
@@ -234,9 +221,7 @@ beforeEach(async () => {
       stream.fetch,
     ),
   );
-  await pg.exec(
-    "truncate profiles, pt_client_relationships, chat_channels, ai_usage_log, notifications",
-  );
+  await truncateAll(pg);
   await db.insert(schema.profiles).values([
     { id: coach, fullName: "Ellie" },
     { id: greta, fullName: "Greta", language: "de" },
@@ -249,6 +234,11 @@ beforeEach(async () => {
     status: "active",
     isAiTrainer: false,
   } as typeof schema.ptClientRelationships.$inferInsert);
+  await agree(db, {
+    relationshipId: relationship,
+    trainerId: coach,
+    clientId: greta,
+  });
   await db.insert(schema.chatChannels).values({
     relationshipId: relationship,
     streamChannelType: "coaching",

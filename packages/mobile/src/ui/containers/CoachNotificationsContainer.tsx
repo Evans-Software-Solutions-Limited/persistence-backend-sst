@@ -4,6 +4,7 @@ import type { CoachEvent } from "@/domain/models/coachNotifications";
 import {
   FEED_TYPES,
   NO_FEED_FILTER,
+  clientNote,
   describeEvent,
   feedPeople,
   filterFeed,
@@ -22,6 +23,12 @@ import {
   useCoachFeed,
   useCoachNotificationMarks,
 } from "@/ui/hooks/useCoachNotifications";
+import {
+  agreedOnly,
+  consentWith,
+  isLeftAsWritten,
+} from "@/domain/services/translationConsent.service";
+import { useTranslationConsents } from "@/ui/hooks/useTranslationConsents";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
 import {
@@ -54,6 +61,10 @@ export function CoachNotificationsContainer({
   const language = useLanguage();
   const router = useRouter();
   const feed = useCoachFeed();
+  // PER-246: only events with a client's own words need to know.
+  const { data: consents, refresh: refreshConsents } = useTranslationConsents({
+    enabled: !!feed.data?.data.some((e) => clientNote(e) !== null),
+  });
   const online = useOnlineStatus();
   const { markRead } = useCoachNotificationMarks({
     onLocalWrite: feed.reload,
@@ -68,7 +79,8 @@ export function CoachNotificationsContainer({
   useRefreshOnFocus(
     useCallback(() => {
       void refresh({ silent: true });
-    }, [refresh]),
+      void refreshConsents({ silent: true });
+    }, [refresh, refreshConsents]),
   );
 
   const events = useMemo(() => feed.data?.data ?? [], [feed.data]);
@@ -97,12 +109,14 @@ export function CoachNotificationsContainer({
     unread: g.unread,
     canOpen: whoTarget(g.who) !== null,
     rows: g.events.map((e) => {
-      const view = describeEvent(e, at);
+      const consent = consentWith(consents, "coach", e.client?.id);
+      const view = describeEvent(agreedOnly(e, consent), at);
       return {
         id: e.id,
         title: view.title,
         detail: view.detail,
         detailTranslation: view.detailTranslation,
+        notTranslated: isLeftAsWritten([clientNote(e)], consent),
         clientName: e.client?.name ?? null,
         tone: view.tone,
         pill: view.pill,

@@ -254,6 +254,7 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
   return (
     <>
       <CheckinsTab
+        clientId={client.id}
         clientFirst={clientFirst}
         entries={entries}
         history={history}

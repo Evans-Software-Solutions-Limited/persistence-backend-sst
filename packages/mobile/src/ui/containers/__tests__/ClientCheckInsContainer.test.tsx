@@ -1,4 +1,4 @@
-import { fireEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import {
   ClientCheckInsContainer,
   initialSetup,
@@ -14,6 +14,7 @@ import {
   makeResponse,
   setupCoachForms,
 } from "./coachFormsTestKit";
+import { agreedOn, consentOf } from "./translationConsentKit";
 import { settle } from "../../../../__tests__/settle";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
@@ -569,6 +570,11 @@ describe("FormResponseContainer (review)", () => {
       },
       EARLIER,
     ]);
+    const client = { id: "c1", name: "Sam" };
+    h.api.translationConsents = [
+      agreedOn({ role: "coach", since: null, other: client }),
+    ];
+    h.storage.cacheTranslationConsents(COACH, h.api.translationConsents);
     mockParams = { id: "c1", responseId: "r2" };
     const view = h.render(<FormResponseContainer />);
     expect(view.getByText("“Abgabefrist”")).toBeTruthy();
@@ -580,6 +586,26 @@ describe("FormResponseContainer (review)", () => {
     expect(view.getByText("Translated from German")).toBeTruthy();
     fireEvent.press(view.getByText("Show original"));
     expect(view.getByText("“Work deadline”")).toBeTruthy();
+
+    // The client turns it off (H9): as they wrote it, and nothing to press.
+    act(() =>
+      h.storage.cacheTranslationConsents(COACH, [
+        consentOf({ role: "coach", state: "off", other: client }),
+      ]),
+    );
+    expect(view.getByText("“Work deadline”")).toBeTruthy();
+    expect(view.queryByText("“Abgabefrist”")).toBeNull();
+    expect(view.getAllByText("Not translated")).toHaveLength(1);
+    expect(view.queryByText("Show original")).toBeNull();
+    expect(view.queryByText("Show translation")).toBeNull();
+    // Someone else's agreement never counts.
+    act(() =>
+      h.storage.cacheTranslationConsents(COACH, [
+        agreedOn({ role: "coach", other: { id: "c2" } }),
+      ]),
+    );
+    expect(view.queryByText("“Abgabefrist”")).toBeNull();
+    expect(view.queryByText("Not translated")).toBeNull();
   });
 
   it("the oldest has nothing to compare; a missing one says so", async () => {

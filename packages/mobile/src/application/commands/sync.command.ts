@@ -81,6 +81,7 @@ import {
   COACH_RESOURCE_ENTITY,
 } from "./coachResources.command";
 import { isGoneTodayActioned } from "./coachNotifications.command";
+import { isGoneTranslationChoice } from "./translationConsent.command";
 import {
   applyLibraryEditSynced,
   isGoneNutritionEntryWrite,
@@ -1720,6 +1721,16 @@ export async function processSyncQueue(
           err.status,
           message.slice(message.indexOf(": ") + 2),
         )
+      ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
+      // PER-246: a "Not now" or "Turn off" with nothing left to turn off.
+      if (
+        err instanceof SyncHttpError &&
+        isGoneTranslationChoice(entry, err.status)
       ) {
         storage.markMutationCompleted(entry.id);
         succeeded++;

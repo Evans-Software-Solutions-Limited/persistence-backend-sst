@@ -19,7 +19,7 @@ import {
   type TranslationReader,
 } from "../chat/chatTranslation";
 import { StreamTransport, type ChatLiveEvent } from "../chat/streamTransport";
-import { channel, ME, msg, setup } from "./chatTestKit";
+import { channel, consentFrom, ME, msg, setup } from "./chatTestKit";
 import { CLIENT_ID, setOnline } from "./helpers";
 
 /** Made by the server: core's `messageTranslation.test.ts` pins the same. */
@@ -141,6 +141,8 @@ describe("translationLine", () => {
     myId: ME,
     language: "en" as const,
     canAsk: true,
+    consent: "on" as const,
+    agreedAt: null,
     now: SENT + TRANSLATION_GRACE_MS,
     ...over,
   });
@@ -177,6 +179,17 @@ describe("translationLine", () => {
     ["the same language", { senderLanguage: "en" }, {}],
     ["no words", { text: "👍 https://a.example/x @sam" }, {}],
     ["asking can't work", {}, { canAsk: false }],
+    ["not known whether they agreed", { translation }, { consent: null }],
+    [
+      "not agreed, and nothing to translate",
+      { text: "👍", translation },
+      { consent: "off" },
+    ],
+    [
+      "they agreed a moment ago",
+      {},
+      { agreedAt: SENT + TRANSLATION_GRACE_MS - 1000 },
+    ],
     ["still waiting", {}, { now: SENT + TRANSLATION_GRACE_MS - 1 }],
   ] as [string, Partial<ChatMessage>, Partial<TranslationReader>][])(
     "no line: %s",
@@ -184,6 +197,14 @@ describe("translationLine", () => {
       expect(translationLine(german(over), reader(r))).toBeNull();
     },
   );
+
+  it("not agreed: says so, and never waits for a translation", () => {
+    const off = reader({ consent: "off" });
+    expect(translationLine(german({ translation }), off)).toEqual({
+      kind: "off",
+    });
+    expect(nextLineIn([german()], { ...off, now: SENT })).toBeNull();
+  });
 
   it("offers Try again once a message has waited long enough", () => {
     expect(translationLine(german(), reader())).toEqual({ kind: "failed" });
@@ -344,9 +365,16 @@ describe("a translated conversation (W1)", () => {
 
   async function open(
     messages: ChatMessage[],
-    opts: { key?: string | null; state?: "active" | "frozen" } = {},
+    opts: {
+      key?: string | null;
+      state?: "active" | "frozen";
+      consent?: "on" | "off" | null;
+    } = {},
   ) {
-    const s = setup({ channels: [channel({ state: opts.state ?? "active" })] });
+    const s = setup({
+      channels: [channel({ state: opts.state ?? "active" })],
+      consent: opts.consent === undefined ? "on" : opts.consent,
+    });
     s.t.server.set("coach-rel-1", messages);
     s.t.summaries = [];
     s.api.chatToken.mockResolvedValue({
@@ -489,6 +517,62 @@ describe("a translated conversation (W1)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("not agreed (H9): as written, says so, and has nothing to press", async () => {
+    await open([german(), german({ id: "m2", text: "👍" })], {
+      consent: "off",
+    });
+    expect(await screen.findByText("Translation not turned on")).toBeTruthy();
+    expect(bubble("m1").textContent).toContain(GERMAN);
+    expect(bubble("m1").textContent).toContain("Not translated");
+    expect(bubble("m1").querySelector("button")).toBeNull();
+    expect(bubble("m2").querySelector(".chat-translation")).toBeNull();
+    expect(screen.queryByText(ENGLISH)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("not known, or switched off: as written, and nothing is said", async () => {
+    for (const opts of [
+      { consent: null },
+      { consent: "off" as const, key: null },
+    ]) {
+      const { view } = await open([german()], opts);
+      await act(async () => {});
+      expect(bubble("m1").textContent).toContain(GERMAN);
+      expect(bubble("m1").querySelector(".chat-translation")).toBeNull();
+      expect(screen.queryByText("Translation not turned on")).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it("follows the client turning it on and off while the thread is open", async () => {
+    const waiting = german({ translation: undefined });
+    const { api, t } = await open([waiting], { consent: "off" });
+    expect(await screen.findByText("Not translated")).toBeTruthy();
+    const change = (state: "on" | "off", message: ChatMessage) => {
+      api.translationConsents.mockResolvedValue([consentFrom(state)]);
+      return act(async () =>
+        t.emit({ type: "updated", channelId: "coach-rel-1", message }),
+      );
+    };
+    await change("on", german());
+    await waitFor(() => expect(bubble("m1").textContent).toContain(ENGLISH));
+    expect(screen.queryByText("Translation not turned on")).toBeNull();
+    await change("off", waiting);
+    expect(await screen.findByText("Not translated")).toBeTruthy();
+    expect(bubble("m1").textContent).toContain(GERMAN);
+    expect(screen.queryByText("Couldn’t translate yet")).toBeNull();
+  });
+
+  it("a Try again that fails checks whether it is still agreed", async () => {
+    const { api } = await open([german({ translation: undefined })]);
+    const again = await screen.findByRole("button", { name: "Try again" });
+    api.retryChatTranslation.mockRejectedValueOnce(new Error("404"));
+    api.translationConsents.mockResolvedValue([consentFrom("off")]);
+    await act(async () => fireEvent.click(again));
+    expect(await screen.findByText("Not translated")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("offers no Try again once coaching has ended", async () => {

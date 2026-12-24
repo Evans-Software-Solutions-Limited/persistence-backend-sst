@@ -144,6 +144,7 @@ import type {
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { CoachPractice } from "@/domain/models/coachPractice";
+import type { TranslationConsent } from "@/domain/models/translationConsent";
 
 const DB_NAME = "persistence.db";
 
@@ -1211,6 +1212,14 @@ ${indentSyncQueueDdl(8)}
       -- PER-216 the coach's practice numbers for Coach You, one payload per
       -- coach. New TABLE, so CREATE TABLE IF NOT EXISTS covers upgrades too.
       CREATE TABLE IF NOT EXISTS cached_coach_practice (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
+
+      -- PER-246 where translation stands with each coach or client, one
+      -- payload per person. New TABLE, so this covers upgrades too.
+      CREATE TABLE IF NOT EXISTS cached_translation_consents (
         user_id TEXT PRIMARY KEY,
         payload TEXT NOT NULL,
         synced_at TEXT NOT NULL
@@ -4889,6 +4898,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_coach_client_changes;
       DELETE FROM cached_coach_client_weekly_summary;
       DELETE FROM cached_coach_practice;
+      DELETE FROM cached_translation_consents;
     `);
   }
 
@@ -5397,6 +5407,17 @@ ${indentSyncQueueDdl(12)}
 
   cacheCoachPractice(userId: string, value: CoachPractice): void {
     this.writeBlob("cached_coach_practice", userId, value);
+  }
+
+  getCachedTranslationConsents(userId: string): TranslationConsent[] | null {
+    return this.readBlob<TranslationConsent[]>(
+      "cached_translation_consents",
+      userId,
+    );
+  }
+
+  cacheTranslationConsents(userId: string, value: TranslationConsent[]): void {
+    this.writeBlob("cached_translation_consents", userId, value);
   }
 }
 

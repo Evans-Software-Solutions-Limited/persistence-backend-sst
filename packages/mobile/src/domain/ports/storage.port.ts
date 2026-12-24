@@ -108,6 +108,7 @@ import type {
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { CoachPractice } from "@/domain/models/coachPractice";
+import type { TranslationConsent } from "@/domain/models/translationConsent";
 
 /**
  * One row in the recent-sets cache. Keyed by (userId, exerciseId,
@@ -1618,6 +1619,14 @@ export interface StoragePort {
   /** The last practice read (`cached_coach_practice`), for offline. */
   getCachedCoachPractice(userId: string): CoachPractice | null;
   cacheCoachPractice(userId: string, value: CoachPractice): void;
+
+  // -- PER-246: agreeing to translation --
+  /**
+   * Where translation stands with each coach or client
+   * (`cached_translation_consents`), for offline. Null: never read.
+   */
+  getCachedTranslationConsents(userId: string): TranslationConsent[] | null;
+  cacheTranslationConsents(userId: string, value: TranslationConsent[]): void;
 }
 
 /**

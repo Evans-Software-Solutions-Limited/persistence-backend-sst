@@ -104,7 +104,9 @@
       "copyOriginal": "Original kopieren",
       "report": "Übersetzung melden",
       "reportNote": "Sag uns, dass sie nicht stimmt. {{name}} erfährt nichts davon.",
-      "reportNoteUnnamed": "Sag uns, dass sie nicht stimmt. Die andere Person erfährt nichts davon."
+      "reportNoteUnnamed": "Sag uns, dass sie nicht stimmt. Die andere Person erfährt nichts davon.",
+      "off": "Nicht übersetzt",
+      "notOn": "Übersetzung nicht eingeschaltet"
     }
   },
   "onePhone": {

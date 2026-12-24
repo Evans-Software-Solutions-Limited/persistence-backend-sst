@@ -2,7 +2,11 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { loadLanguage, setCurrentLanguage } from "@persistence/i18n";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FormResponse, TextTranslation } from "../api/types";
+import type {
+  FormResponse,
+  TextTranslation,
+  TranslationConsent,
+} from "../api/types";
 import { ClientWeekPanel } from "../chat/ClientWeekPanel";
 import { weekRows } from "../chat/clientWeek";
 import { ClientPage } from "../clients/ClientPage";
@@ -81,8 +85,26 @@ const earlier = (on: boolean) =>
     on ? { stress: tr("t3", "Calm") } : null,
   );
 
+const consent = (
+  state: TranslationConsent["state"],
+  clientId = CLIENT_ID,
+): TranslationConsent => ({
+  relationshipId: "rel-1",
+  role: "coach",
+  other: { id: clientId, name: "Sam Patel", language: "de" },
+  differs: true,
+  state,
+  since: null,
+});
+/** What the client has agreed to (H9). By default, everything on this page. */
+let consents: TranslationConsent[] = [];
+const agreed = () => ({
+  translationConsents: vi.fn().mockResolvedValue(consents),
+});
+
 const withCheckIns = (on: boolean) =>
   fakeApi({
+    ...agreed(),
     responses: vi.fn().mockResolvedValue({
       data: [latest(on), earlier(on)],
       nextCursor: null,
@@ -122,12 +144,13 @@ const PLACES: Place[] = [
     show: async (on) => {
       const { container } = renderCoach(
         <CheckInSection
+          clientId={CLIENT_ID}
           state={{ kind: "ready", data: [latest(on)] }}
           clientFirst="Sam"
           link={{ label: "All check-ins", to: "/check-ins" }}
           settingsHref="/settings"
         />,
-        { route: "/", path: "/", api: fakeApi() },
+        { route: "/", path: "/", api: fakeApi(agreed()) },
       );
       return container;
     },
@@ -141,10 +164,11 @@ const PLACES: Place[] = [
       const now = new Date("2026-11-23T10:00:00.000Z").getTime();
       const { container } = renderCoach(
         <ClientWeekPanel
+          clientId={CLIENT_ID}
           name="Sam Patel"
           rows={weekRows(ROSTER.data[0]!, null, latest(on), now)}
         />,
-        { route: "/", path: "/", api: fakeApi() },
+        { route: "/", path: "/", api: fakeApi(agreed()) },
       );
       return container;
     },
@@ -170,7 +194,7 @@ const PLACES: Place[] = [
       renderCoach(<NotificationsContainer now={() => NOW} />, {
         route: "/coach/notifications",
         path: "/coach/notifications",
-        api: fakeApi(),
+        api: fakeApi(agreed()),
         notifications: fakeNotificationsApi({
           feed: vi.fn().mockResolvedValue(feedPage({ data: [done] })),
         }),
@@ -182,6 +206,7 @@ const PLACES: Place[] = [
 ];
 
 beforeEach(() => {
+  consents = [consent("on")];
   localStorage.clear();
   setOnline(true);
 });
@@ -192,6 +217,7 @@ afterEach(() => {
 
 describe.each(PLACES)("$name", (place) => {
   it("off, it is exactly as before", async () => {
+    consents = [];
     const shown = await place.show(false);
     expect(within(shown).getByText(place.original)).toBeTruthy();
     expect(shown.outerHTML).toMatchSnapshot();
@@ -199,7 +225,7 @@ describe.each(PLACES)("$name", (place) => {
 
   it("shows the translation with its line, one press from the client's words", async () => {
     const at = within(await place.show(true));
-    expect(at.getByText(place.translated)).toBeTruthy();
+    expect(await at.findByText(place.translated)).toBeTruthy();
     expect(at.queryByText(place.original)).toBeNull();
     // The line is never missing beside a translation.
     expect(at.getAllByText("Translated from German").length).toBeGreaterThan(0);
@@ -212,6 +238,31 @@ describe.each(PLACES)("$name", (place) => {
     expect(at.getByText(place.translated)).toBeTruthy();
     // Reporting is in the app only.
     expect(at.queryByText(/report/i)).toBeNull();
+  });
+
+  it("not agreed: their words, and that they aren't translated (H9)", async () => {
+    consents = [consent("off")];
+    const at = within(await place.show(true));
+    expect((await at.findAllByText("Not translated")).length).toBeGreaterThan(
+      0,
+    );
+    expect(at.getByText(place.original)).toBeTruthy();
+    expect(at.queryByText(place.translated)).toBeNull();
+    // Only the client can turn it on: nothing to press here.
+    expect(at.queryByRole("button", { name: /translat|original/i })).toBeNull();
+  });
+
+  it("another client's agreement, or none we know of, shows just their words", async () => {
+    for (const known of [[consent("on", "someone-else")], []]) {
+      consents = known;
+      const shown = await place.show(true);
+      await act(async () => {});
+      const at = within(shown);
+      expect(at.getByText(place.original)).toBeTruthy();
+      expect(at.queryByText(place.translated)).toBeNull();
+      expect(at.queryByText("Not translated")).toBeNull();
+      cleanup();
+    }
   });
 
   it("in the client's own language, their words and no line", async () => {

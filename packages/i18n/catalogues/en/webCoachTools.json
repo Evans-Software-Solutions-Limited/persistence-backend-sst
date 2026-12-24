@@ -989,7 +989,9 @@
       },
       "showOriginal": "Show original",
       "showTranslation": "Show translation",
-      "failed": "Couldn’t translate yet"
+      "failed": "Couldn’t translate yet",
+      "off": "Not translated",
+      "notOn": "Translation not turned on"
     }
   },
   "join": {

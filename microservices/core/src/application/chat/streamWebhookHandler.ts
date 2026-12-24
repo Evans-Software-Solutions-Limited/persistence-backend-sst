@@ -6,6 +6,7 @@ import {
   deliverCoachEvents,
   recordCoachEvent,
 } from "../coaching/events/coachEvents";
+import { mayTranslate } from "../translation/translationConsent";
 import { translationOn } from "../translation/translationSwitch";
 import { hasWords } from "../translation/text";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
@@ -130,7 +131,9 @@ async function queueTranslation(
       reader.language,
       translationKeys(secret),
     );
-    if (!saved) await queue.send(message.id);
+    if (!saved && (await mayTranslate(getDb(), chat, true))) {
+      await queue.send(message.id);
+    }
   } catch (err) {
     console.error("[chat-translation] not queued", {
       messageId: message.id,

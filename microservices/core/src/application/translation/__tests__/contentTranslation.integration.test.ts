@@ -64,14 +64,16 @@ import {
 import { accountsLive } from "../accountsLive";
 import { setTranslatorClientForTests } from "../translator";
 import {
+  agree,
+  CLIENT_TEXT,
+  COACH_TEXT,
+  CONSENTS,
   drizzleOn,
   emptyDatabase,
   fakeClaude,
   sqlFile,
   truncateAll,
 } from "./translationTestKit";
-
-const COACH_TEXT = "20261224090000_content_translations";
 
 /** Cora coaches Emma and Ben. Otto coaches Ella. Coaches write German. */
 const cora = randomUUID();
@@ -184,6 +186,8 @@ beforeAll(async () => {
   await pg.exec(sqlFile("rollbacks", COACH_TEXT));
   await pg.exec(sqlFile("rollbacks", COACH_TEXT));
   await pg.exec(sqlFile("migrations", COACH_TEXT));
+  await pg.exec(sqlFile("migrations", CLIENT_TEXT));
+  await pg.exec(sqlFile("migrations", CONSENTS));
   db = drizzleOn(pg);
   holder.db = db;
 });
@@ -246,6 +250,11 @@ beforeEach(async () => {
     between(rel.ben, cora, ben),
     between(rel.ella, otto, ella),
   ]);
+  for (const [relationshipId, trainerId, clientId] of [
+    [rel.emma, cora, emma],
+    [rel.ella, otto, ella],
+  ] as const)
+    await agree(db, { relationshipId, trainerId, clientId });
   await insert(schema.workouts, {
     id: id.workout,
     name: "Beintag",
@@ -508,16 +517,16 @@ describe("what a client reads", () => {
     const into = async () =>
       (await call("/nutrition/meal-plans?since=2026-06-01T00:00:00.000Z", emma))
         .body.data;
-    expect((await into()).translatedInto).toBe("en");
+    expect((await into()).translatedInto).toMatch(/^en:\d+$/);
     await db
       .update(schema.profiles)
       .set({ language: "de" })
       .where(eq(schema.profiles.id, emma));
-    expect((await into()).translatedInto).toBe("de");
+    expect((await into()).translatedInto).toMatch(/^de:\d+$/);
     await new AccountRepository().softDelete(emma);
     expect(await into()).not.toHaveProperty("translatedInto");
     await new AccountRepository().restore(emma);
-    expect((await into()).translatedInto).toBe("de");
+    expect((await into()).translatedInto).toMatch(/^de:\d+$/);
     vi.stubEnv("TRANSLATION_ENABLED", "");
     expect(await into()).not.toHaveProperty("translatedInto");
   });

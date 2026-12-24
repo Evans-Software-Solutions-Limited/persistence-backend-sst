@@ -296,6 +296,7 @@ export function ClientOverviewContainer({
         ),
         checkIn: (
           <CheckInSection
+            clientId={client.id}
             state={stateOf(responses, online, {
               off: checkInsOff,
               select: (page) => page.data,

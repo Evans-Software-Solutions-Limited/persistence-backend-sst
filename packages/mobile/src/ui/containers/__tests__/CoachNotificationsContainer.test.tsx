@@ -22,6 +22,9 @@ import {
   harness,
 } from "./coachNotificationsKit";
 
+import type { TranslationConsent } from "@/domain/models/translationConsent";
+import { agreedOn, consentOf } from "./translationConsentKit";
+
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
@@ -101,6 +104,53 @@ const reads = (h: ReturnType<typeof harness>) =>
     .getUncompletedMutations()
     .filter((e) => e.entityType === COACH_EVENT_READ_ENTITY)
     .map((e) => JSON.parse(e.payload) as unknown);
+
+describe("a client's note, translated (PER-246, H9)", () => {
+  const note = { id: "t1", text: "Schwer", sourceLanguage: "de" };
+  async function open(consents: TranslationConsent[]) {
+    const h = harness();
+    h.api.coachFeed = {
+      data: [
+        coachEvent({
+          id: "s2",
+          kind: "workout_completed",
+          payload: { workoutName: "Upper B", rating: 4, note: "Heavy" },
+          translations: { note },
+        }),
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+    };
+    h.api.translationConsents = consents;
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    return v;
+  }
+  const withSam = { role: "coach" as const, other: { id: SAM.id } };
+
+  it("shows it once agreed", async () => {
+    const v = await open([agreedOn(withSam)]);
+    expect(v.getByText(/Schwer/)).toBeTruthy();
+    expect(v.queryByText("Not translated")).toBeNull();
+  });
+
+  it("without agreement: as written, says so, and offers nothing", async () => {
+    const v = await open([consentOf({ ...withSam, state: "off" })]);
+    expect(v.getByText(/Heavy/)).toBeTruthy();
+    expect(v.queryByText(/Schwer/)).toBeNull();
+    expect(v.getByText("Not translated")).toBeTruthy();
+    expect(v.queryByText("Show translation")).toBeNull();
+  });
+
+  it("switched off, or agreed with someone else: just as written", async () => {
+    for (const consents of [[], [agreedOn({ role: "coach" })]]) {
+      const v = await open(consents);
+      expect(v.getByText(/Heavy/)).toBeTruthy();
+      expect(v.queryByText(/Schwer|Not translated/)).toBeNull();
+      v.unmount();
+    }
+  });
+});
 
 describe("CoachNotificationsContainer (C10k)", () => {
   it("groups by client with counts; quiet clients fold away", async () => {
