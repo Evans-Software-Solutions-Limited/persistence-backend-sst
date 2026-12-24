@@ -3,6 +3,7 @@ import { contentTranslations } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import type { Language } from "@persistence/i18n";
 import { AI_COSTS } from "@persistence/subscription-catalog/ai-costs";
+import { accountsLive } from "./accountsLive";
 import { loadOriginals } from "./contentOriginals";
 import type {
   ContentRef,
@@ -18,8 +19,8 @@ import { MAX_TRANSLATABLE_CHARS, TranslationError } from "./text";
  * client wrote for their coach (PER-246).
  *
  * Everything is checked again here, because things change while a job waits:
- * the switch, both languages, that they still work together, what the client
- * still shares, and the text itself. Text is held in memory only and never logged.
+ * the switch, both languages, both accounts, that they still work together, what
+ * the client still shares, and the text itself. Text is held in memory only and never logged.
  */
 
 export const CONTENT_TRANSLATION_ENDPOINT =
@@ -75,14 +76,19 @@ async function translateOne(
   }
 }
 
-/** Saves what is still true: a text edited or deleted meanwhile is dropped. */
+/**
+ * Saves what is still true: a text edited or deleted meanwhile is dropped, and
+ * so is everything if the reader or the author asked to delete their account.
+ */
 async function save(
   { entity, id }: ContentRef,
+  people: [readerId: string, authorId: string],
   language: Language,
   made: Map<string, Row>,
 ): Promise<number> {
   if (made.size === 0) return 0;
   return getDb().transaction(async (tx) => {
+    if (!(await accountsLive(tx, people, { hold: true }))) return 0;
     const now = await loadOriginals(tx, entity, id, { hold: true });
     const current = new Set((now?.texts ?? []).map((t) => t && sourceHash(t)));
     const values = [...made]
@@ -183,7 +189,7 @@ export async function translateContent(
         }
       });
       // What worked is kept, so a retry only pays for the rest.
-      saved += await save(ref, language, made);
+      saved += await save(ref, [job.readerId, authorId], language, made);
       const failed = results.find((r) => r.status === "rejected");
       if (failed) {
         const { reason } = failed as PromiseRejectedResult;

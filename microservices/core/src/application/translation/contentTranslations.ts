@@ -10,7 +10,7 @@ import {
   or,
   type SQL,
 } from "drizzle-orm";
-import type { PgColumn } from "drizzle-orm/pg-core";
+import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import {
   contentTranslations,
   profiles,
@@ -27,6 +27,7 @@ import {
   type ContentRef,
   contentTranslationQueue,
 } from "./contentTranslationQueue";
+import { accountsLive } from "./accountsLive";
 import { hasWords, isBareAnswer } from "./text";
 import { translationOn } from "./translationSwitch";
 
@@ -96,8 +97,10 @@ interface Wanted {
 /**
  * Whose words, of these people's, this person gets translated, and into what:
  * the coaches actively coaching them now or, for a coach, the clients they are
- * coaching now, whose account isn't being deleted and who use another language.
- * Ending coaching therefore stops it at once.
+ * coaching now, who use another language. Neither account may be set for
+ * deletion, though its owner can still be signed in. Ending coaching or asking
+ * to delete either account therefore stops it at once, and cancelling the
+ * deletion starts it again.
  */
 export async function translatedAuthors(
   readerId: string,
@@ -110,10 +113,12 @@ export async function translatedAuthors(
   const { trainerId, clientId } = ptClientRelationships;
   const [reader, author] =
     readerIs === "client" ? [clientId, trainerId] : [trainerId, clientId];
+  const readerProfile = alias(profiles, "reader_profile");
   const rows = await getDb()
     .select({ id: author })
     .from(ptClientRelationships)
     .innerJoin(profiles, eq(profiles.id, author))
+    .innerJoin(readerProfile, eq(readerProfile.id, reader))
     .where(
       and(
         eq(reader, readerId),
@@ -122,6 +127,7 @@ export async function translatedAuthors(
         eq(ptClientRelationships.isAiTrainer, false),
         ne(author, readerId),
         isNull(profiles.deletedAt),
+        isNull(readerProfile.deletedAt),
       ),
     );
   if (rows.length === 0) return null;
@@ -158,12 +164,14 @@ export async function translatedAuthors(
 /**
  * `{ translatedInto }` for a list an app keeps and refreshes with `?since=`:
  * when it changes, what the app saved may be missing translations, or hold
- * ones no longer offered, so it reads everything again. `{}` while off.
+ * ones no longer offered, so it reads everything again. `{}` while off, and
+ * for someone whose account is set for deletion.
  */
 export async function translatedInto(
   readerId: string,
 ): Promise<{ translatedInto?: Language }> {
   if (!translationOn() || !languagesOffered()) return {};
+  if (!(await accountsLive(getDb(), [readerId]))) return {};
   return { translatedInto: (await recipientLanguages([readerId]))(readerId) };
 }
 

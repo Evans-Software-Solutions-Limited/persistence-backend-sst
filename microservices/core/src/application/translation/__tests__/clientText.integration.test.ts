@@ -42,6 +42,7 @@ import {
   type ContentTranslationJob,
   setContentTranslationQueueForTests,
 } from "../contentTranslationQueue";
+import { clientTextTranslationsFor } from "../contentTranslations";
 import { handleContentTranslationEvent } from "../contentTranslationWorker";
 import { typedAnswers } from "../formTexts";
 import { CONTENT_TRANSLATION_ENDPOINT, DAILY_LIMIT } from "../translateContent";
@@ -748,6 +749,66 @@ describe("when the client withdraws, or anything goes", () => {
     await new AccountRepository().softDelete(id);
     expect(await kindsFor("emma")).toEqual([]);
     expect(await kindsFor("ella")).toEqual(BOTH);
+  });
+
+  describe.each([
+    ["client", emma],
+    ["coach", cora],
+  ])("while the %s's account is set for deletion", (_, who) => {
+    const accounts = new AccountRepository();
+
+    it("stores nothing for a job that was already waiting", async () => {
+      await accounts.softDelete(who);
+      await expectGone();
+    });
+
+    it("stores nothing if they ask while Claude is working", async () => {
+      await pg.exec("delete from content_translations");
+      const real = claude;
+      const asking: Promise<unknown>[] = [];
+      claude = (text) => {
+        asking.push(accounts.softDelete(who));
+        return real(text);
+      };
+      for (const item of waiting().items) {
+        await work({ ...waiting(), items: [item] });
+        await Promise.all(asking);
+        expect(asked).not.toEqual([]);
+        expect(await kindsFor("emma")).toEqual([]);
+        await accounts.restore(who);
+        asked = [];
+      }
+    });
+
+    it("shows the signed-in coach none and queues none, until it is cancelled", async () => {
+      await accounts.softDelete(who);
+      // The routes themselves refuse, or leave the client out.
+      const seen = [
+        (await call(answersPath(emma), cora)).body,
+        (await call(FEED, cora)).body,
+      ];
+      expect(JSON.stringify(seen)).not.toContain("emma");
+      // So would the lookup behind them, for a route that didn't.
+      const found = await clientTextTranslationsFor(cora, async () => [
+        {
+          entity: "coach_form_response",
+          id: response.emma,
+          clientId: emma,
+          texts: ["Knie tut weh emma"],
+        },
+      ]);
+      expect(found.pending).toBe(false);
+      expect(jobs).toEqual([]);
+
+      await accounts.restore(who);
+      await read(answersPath(emma), cora);
+      await read(FEED, cora);
+      expect(await kindsFor("emma")).toEqual(BOTH);
+      const { body } = await call(answersPath(emma), cora);
+      expect(body.data[0].translations.answers.long.text).toBe(
+        "EN(Knie tut weh emma)",
+      );
+    });
   });
 
   it("goes when the client's account is purged", async () => {

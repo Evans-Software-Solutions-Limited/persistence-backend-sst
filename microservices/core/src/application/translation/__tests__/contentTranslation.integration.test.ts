@@ -61,6 +61,7 @@ import {
   REPORTS_PER_MINUTE,
   translationReportRoutes,
 } from "../translationReportHandler";
+import { accountsLive } from "../accountsLive";
 import { setTranslatorClientForTests } from "../translator";
 import {
   drizzleOn,
@@ -512,6 +513,10 @@ describe("what a client reads", () => {
       .update(schema.profiles)
       .set({ language: "de" })
       .where(eq(schema.profiles.id, emma));
+    expect((await into()).translatedInto).toBe("de");
+    await new AccountRepository().softDelete(emma);
+    expect(await into()).not.toHaveProperty("translatedInto");
+    await new AccountRepository().restore(emma);
     expect((await into()).translatedInto).toBe("de");
     vi.stubEnv("TRANSLATION_ENABLED", "");
     expect(await into()).not.toHaveProperty("translatedInto");
@@ -1067,6 +1072,85 @@ describe("when the original, the account or the coaching goes", () => {
     // The brief is Emma's notification and stays hers, as it did before.
     const left = await rows();
     expect(left.map((r) => r.entityType)).toEqual(["notification"]);
+  });
+
+  describe.each([
+    ["client", emma],
+    ["coach", cora],
+  ])("while the %s's account is set for deletion", (_, who) => {
+    const accounts = new AccountRepository();
+    const waiting: ContentTranslationJob = {
+      readerId: emma,
+      items: [
+        { entity: "workout", id: id.workout },
+        { entity: "notification", id: id.brief },
+      ],
+    };
+
+    it("stores nothing for a job that was already waiting", async () => {
+      await accounts.softDelete(who);
+      await work(waiting);
+      expect(asked).toEqual([]);
+      expect(await rows()).toEqual([]);
+    });
+
+    it("stores nothing if they ask while Claude is working", async () => {
+      const asking: Promise<unknown>[] = [];
+      claude = (text) => {
+        asking.push(accounts.softDelete(who));
+        return { source: "de", text: `EN(${text})` };
+      };
+      await work(waiting);
+      await Promise.all(asking);
+      expect(asked).not.toEqual([]);
+      expect(await rows()).toEqual([]);
+    });
+
+    it("gives the signed-in client only originals, until it is cancelled", async () => {
+      const seen = async () => {
+        const found: string[] = [];
+        for (const path of EVERYTHING)
+          found.push(
+            ...(JSON.stringify((await call(path, emma)).body).match(
+              /EN\([^)]*\)/g,
+            ) ?? []),
+          );
+        return found;
+      };
+      for (const path of EVERYTHING) await read(path);
+      const before = await seen();
+      expect(before.length).toBeGreaterThan(EVERYTHING.length);
+      await accounts.softDelete(who);
+      expect(await seen()).toEqual([]);
+      expect(jobs).toEqual([]);
+
+      await accounts.restore(who);
+      expect(await seen()).toEqual(before);
+      // And new text is translated again.
+      await pg.exec("delete from content_translations");
+      await read(`/workouts/${id.workout}`);
+      expect(await rowsOf(id.workout)).not.toEqual([]);
+    });
+  });
+
+  it("holds both accounts still while it saves", async () => {
+    const seen: string[] = [];
+    const query = pg.query.bind(pg);
+    const spy = vi.spyOn(pg, "query").mockImplementation(((
+      sql: string,
+      ...rest: unknown[]
+    ) => {
+      seen.push(`${sql} ${JSON.stringify(rest[0])}`);
+      return (query as (...a: unknown[]) => unknown)(sql, ...rest);
+    }) as never);
+    expect(await accountsLive(db as never, [emma, cora], { hold: true })).toBe(
+      true,
+    );
+    spy.mockRestore();
+    const locking = seen.filter((q) => q.includes("for share nowait"));
+    expect(locking).toHaveLength(1);
+    for (const part of ['"profiles"', emma, cora])
+      expect(locking[0]).toContain(part);
   });
 
   it("goes when the client's account is purged, if only they could read it", async () => {

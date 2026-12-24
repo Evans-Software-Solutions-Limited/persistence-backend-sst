@@ -400,14 +400,45 @@ describe("messages that aren't translated", () => {
     expect((await tryAgain("m1", greta)).status).toBe(404);
     expect(asked).toEqual([]);
   });
-  it("once either account is deleted", async () => {
-    write({ id: "m1", text: "Hello" });
-    await db
-      .update(schema.profiles)
-      .set({ deletedAt: new Date() })
-      .where(eq(schema.profiles.id, greta));
-    expect(await work("m1")).toEqual({ status: "not_found" });
-    expect(asked).toEqual([]);
+  describe.each([
+    ["client", greta],
+    ["coach", coach],
+  ])("while the %s's account is set for deletion", (_, who) => {
+    const leaving = (deletedAt: Date | null) =>
+      db
+        .update(schema.profiles)
+        .set({ deletedAt })
+        .where(eq(schema.profiles.id, who));
+
+    it("in either direction, asked for or not, until it is cancelled", async () => {
+      write({ id: "m1", text: "Hello" });
+      write({ id: "m2", text: "Knie besser", userId: greta });
+      await leaving(new Date());
+      for (const id of ["m1", "m2"]) {
+        expect(await work(id)).toEqual({ status: "not_found" });
+        for (const person of [greta, coach])
+          expect((await tryAgain(id, person)).status).toBe(404);
+      }
+      expect(asked).toEqual([]);
+      expect(saves()).toEqual([]);
+
+      await leaving(null);
+      for (const id of ["m1", "m2"])
+        expect(await work(id)).toEqual({ status: "saved" });
+    });
+
+    it("when they ask while Claude is working", async () => {
+      write({ id: "m1", text: "Hello" });
+      let asking: Promise<unknown> | undefined;
+      claude = (text) => {
+        asking = leaving(new Date()).then();
+        return { source: "en", text: `DE(${text})` };
+      };
+      expect(await work("m1")).toEqual({ status: "not_found" });
+      await asking;
+      expect(asked).toEqual(["Hello"]);
+      expect(saves()).toEqual([]);
+    });
   });
 });
 
@@ -618,11 +649,11 @@ describe("the reader's app", () => {
 });
 
 describe("the key the apps get", () => {
-  const key = async () => {
+  const key = async (user = greta) => {
     const res = await chatRoutes.handle(
       new Request("http://localhost/chat/token", {
         method: "POST",
-        headers: { authorization: `Bearer ${greta}` },
+        headers: { authorization: `Bearer ${user}` },
       }),
     );
     expect(res.status).toBe(200);
@@ -641,6 +672,26 @@ describe("the key the apps get", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await key()).toBeNull();
   });
+
+  it.each([
+    ["client", greta],
+    ["coach", coach],
+  ])(
+    "is null for a %s whose account is set for deletion, until it is cancelled",
+    async (_, who) => {
+      const real = translationKeys(TEST_STREAM_SECRET).publicKeyText;
+      const leaving = (deletedAt: Date | null) =>
+        db
+          .update(schema.profiles)
+          .set({ deletedAt })
+          .where(eq(schema.profiles.id, who));
+      await leaving(new Date());
+      expect(await key(who)).toBeNull();
+      expect(await key(who === greta ? coach : greta)).toBe(real);
+      await leaving(null);
+      expect(await key(who)).toBe(real);
+    },
+  );
 });
 
 describe("when it fails", () => {

@@ -196,6 +196,8 @@ export async function translateChatMessage(
     const now = await stream.getMessage(messageId);
     if (!now || !isWritten(now)) return { status: "not_found" };
     if (now.text !== message.text) return { status: "changed" };
+    // So may the coaching have ended, or either account been set for deletion.
+    if (!(await openChat(message.channelId))) return { status: "not_found" };
     const put = () =>
       stream.saveMessageTranslation(messageId, message.senderId, translation);
     let saved = await put();
