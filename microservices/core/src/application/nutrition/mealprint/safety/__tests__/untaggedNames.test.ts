@@ -541,6 +541,75 @@ describe("sausages and hot dogs, for halal and kosher", () => {
     (["halal", "kosher"] as const).filter((diet) => !judge(name, diet).allowed);
 
   // Foods that only start with a meat's name.
+  describe.each(["casing", "casings", "skin", "skins"])(
+    "sausage %s",
+    (casing) => {
+      it.each([
+        "Sausage $",
+        "Natural sausage $",
+        "Natural hog $",
+        "Hog $",
+        "Hog sausage $",
+        "Pork sausage $",
+        "Collagen sausage $",
+        "Beef flavour sausage $",
+        "Goats cheese sausage $",
+        "Natural $ for sausages",
+      ])("%s may be pork", (shape) => {
+        offerGerman(false);
+        expect(brokenByPork(shape.replace("$", casing))).toEqual([
+          "halal",
+          "kosher",
+        ]);
+      });
+
+      it.each([
+        "Lamb sausage $",
+        "Sheep sausage $",
+        "Natural sheep sausage $",
+        "Beef collagen sausage $",
+        "Halal sausage $",
+        "Halal beef collagen sausage $",
+        "Vegan sausage $",
+        "Sausage $ (halal)",
+        "Sausage $, vegan",
+        "Sausage $ (lamb)",
+        "Lamb $ for sausages",
+      ])("%s is not pork", (shape) => {
+        offerGerman(false);
+        expect(brokenByPork(shape.replace("$", casing))).toEqual([]);
+      });
+    },
+  );
+
+  it("judges skinless sausages like any others", () => {
+    offerGerman(false);
+    for (const meat of ["", "Pork ", "Chicken ", "Vegan "]) {
+      expect(brokenByPork(`Skinless ${meat}sausages`)).toEqual(
+        brokenByPork(`${meat}sausages`),
+      );
+    }
+  });
+
+  it.each([
+    "Beef collagen sausages",
+    "Sheeps cheese sausages",
+    "Natural casings",
+  ])("%s may be pork", (name) => {
+    offerGerman(false);
+    expect(brokenByPork(name)).toEqual(["halal", "kosher"]);
+  });
+
+  it.each([
+    "Potato skins",
+    "Potato skins for dipping",
+    "Chicken skin",
+    "Skinless chicken breast",
+  ])("%s has nothing to do with sausages", (name) => {
+    offerGerman(false);
+    expect(brokenByPork(name)).toEqual([]);
+  });
+
   it.each([
     "Goats cheese sausages",
     "Goat's cheese sausages",

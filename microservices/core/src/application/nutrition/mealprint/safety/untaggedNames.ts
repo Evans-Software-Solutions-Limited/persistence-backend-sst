@@ -239,7 +239,7 @@ const PORK_BY_NAME: readonly (string | UntaggedWord)[] = [
     notAfter: OTHER_MEATS,
     notBefore: ["candy", "chocolate", "fireside", "log"],
   },
-  { word: "hog", onlyBefore: ["pudding", "roast"] },
+  { word: "hog", onlyBefore: ["casing", "pudding", "roast", "skin"] },
   { word: "toad", onlyBefore: ["in"] },
 ];
 
@@ -256,6 +256,7 @@ const NOT_PORK = [
   "mutton",
   "ostrich",
   "reindeer",
+  "sheep",
   "steak",
   "wagyu",
   "chickpea",
@@ -345,12 +346,23 @@ const PIGS_IN_BLANKETS: readonly UntaggedWord[] = ["pig", "piggy"].map(
   }),
 );
 
+/** What a sausage is filled into. */
+const CASINGS = ["casing", "skin"];
+
 /** Usually pork in the UK and Germany, but often made of something else. */
 const PORK_UNLESS_SAID: readonly UntaggedWord[] = [
   {
     word: "sausage",
     notAfter: ["for"],
-    notBefore: ["casing", "flavour", "seasoning", "skin"],
+    notBefore: ["flavour", "seasoning"],
+    unlessMadeOf: NOT_PORK,
+  },
+  // Natural casings are usually pork, "for sausages" or not.
+  { word: "casing", notAfter: ["sausage"], unlessMadeOf: NOT_PORK },
+  {
+    word: "skin",
+    onlyBefore: ["for"],
+    closesWith: ["sausage"],
     unlessMadeOf: NOT_PORK,
   },
   { word: "sausagemeat", unlessMadeOf: NOT_PORK },
@@ -2144,6 +2156,8 @@ function isClaimedAfter(
     LOOKS.has(singularise(text)) ||
     isOneOf(text, SHAPES) ||
     isOneOf(text, forms) ||
+    // "sausage casings (halal)".
+    (food.unlessMadeOf !== undefined && isOneOf(text, CASINGS)) ||
     (isOneOf(food.text, COATINGS) &&
       (isOneOf(text, fillings) || isOneOf(text, ["goujon"])));
 
@@ -2231,6 +2245,10 @@ function isMadeOf(
   const isSource = (index: number) =>
     isOneOf(words[index]?.text, sources) &&
     !isOneOf(words[index + 1]?.text, ONLY_TASTES_OF);
+  // "beef collagen sausage casings", but not "beef collagen sausages".
+  const isCollagen = (text: string) =>
+    text === "collagen" &&
+    [food.text, words[food.end]?.text].some((word) => isOneOf(word, CASINGS));
   // "goats cheese sausages" and "beef tomato and basil sausages" name no meat.
   const describesFood = (index: number) => {
     const between = words.slice(index + 1, food.start).map(({ text }) => text);
@@ -2241,13 +2259,16 @@ function isMadeOf(
     return between.slice(0, joinedAt === -1 ? undefined : joinedAt).every(
       (text) =>
         LOOKS.has(singularise(text)) ||
+        isCollagen(text) ||
         isOneOf(text, [...sources, ...SAUSAGE_KINDS, ...AFTER_THE_MEAT]) ||
         // "Plant Menu" and "Plant Kitchen" are brands.
         (words[index].text === "plant" && ["kitchen", "menu"].includes(text)),
     );
   };
   const isExtra = (text: string) =>
-    isOneOf(text, SAUSAGE_EXTRAS) || FLAVOURS.has(singularise(text));
+    isOneOf(text, SAUSAGE_EXTRAS) ||
+    FLAVOURS.has(singularise(text)) ||
+    isCollagen(text);
 
   const isInMeal = words
     .slice(food.end)
@@ -2315,7 +2336,7 @@ function isMadeOf(
     !isSource(index) &&
     (isDescription(words[index].text) ||
       isOneOf(words[index].text, SHAPES) ||
-      isOneOf(words[index].text, SAUSAGE_KINDS))
+      isOneOf(words[index].text, [...SAUSAGE_KINDS, ...CASINGS]))
   ) {
     index += 1;
   }
