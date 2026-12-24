@@ -216,6 +216,7 @@ async function baseDatabase(): Promise<PGlite> {
   );
   for (const file of [
     "20261123120117_coach_events_notifications.sql",
+    "20261224182000_coach_events_dismissed_at.sql",
     "20261123230832_progress_photos_private_media.sql",
     "20261125101829_coach_resources.sql",
     "20261206120000_coach_resource_open_count.sql",

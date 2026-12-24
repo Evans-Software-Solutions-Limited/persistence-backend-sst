@@ -1,15 +1,18 @@
 import { useCallback, useMemo, useState } from "react";
+import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 import type { CoachEvent } from "@/domain/models/coachNotifications";
 import {
   FEED_TYPES,
   NO_FEED_FILTER,
+  clearTarget,
   clientNote,
   describeEvent,
   feedPeople,
   filterFeed,
   groupByClient,
   groupSummary,
+  isFiltered,
   markAllTarget,
   unreadByType,
   whoOf,
@@ -66,7 +69,7 @@ export function CoachNotificationsContainer({
     enabled: !!feed.data?.data.some((e) => clientNote(e) !== null),
   });
   const online = useOnlineStatus();
-  const { markRead } = useCoachNotificationMarks({
+  const { markRead, remove } = useCoachNotificationMarks({
     onLocalWrite: feed.reload,
   });
   const stored = useCoachNotificationsFilter((s) => s.filter);
@@ -203,6 +206,28 @@ export function CoachNotificationsContainer({
         onMarkAll={() => {
           const target = feed.data ? markAllTarget(feed.data) : null;
           if (target) void markRead(target);
+        }}
+        onRemove={(id) => void remove({ ids: [id] })}
+        onClearAll={() => {
+          // Fixed now, not on confirm: something can arrive while it asks.
+          const target = feed.data ? clearTarget(feed.data, filter) : null;
+          if (!target) return;
+          Alert.alert(
+            isFiltered(filter)
+              ? t("coach:notices.clearFilteredConfirm", {
+                  count: target.ids.length,
+                })
+              : t("account:notices.clearAllConfirm"),
+            undefined,
+            [
+              { text: t("cancel"), style: "cancel" },
+              {
+                text: t("account:notices.clearAll"),
+                style: "destructive",
+                onPress: () => void remove(target),
+              },
+            ],
+          );
         }}
         onAction={(id) => {
           const e = eventFor(id);

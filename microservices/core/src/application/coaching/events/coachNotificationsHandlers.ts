@@ -12,6 +12,7 @@ import {
   FEED_DEFAULT_LIMIT,
   FEED_MAX_LIMIT,
   decodeCursor,
+  dismissEvents,
   getSettings,
   listFeed,
   markActioned,
@@ -126,6 +127,46 @@ export const coachNotificationsRoutes = trainerOnly()
       body: t.Object({
         ids: t.Optional(t.Array(uuid, { maxItems: 500 })),
         all: t.Optional(t.Boolean()),
+      }),
+    },
+  )
+  .post(
+    "/trainers/me/notifications/dismiss",
+    async (ctx) => {
+      const { ids, older } = ctx.body;
+      const cursor = older && decodeCursor(older.cursor);
+      if (cursor === null) return badRequest(ctx.set, "bad cursor");
+      const kinds = older?.kinds;
+      const bad = kinds?.find((k) => !isCoachEventKind(k));
+      if (bad) return badRequest(ctx.set, `unknown kind: ${bad}`);
+      const dismissed = await dismissEvents(
+        getUser(ctx).sub,
+        ids,
+        cursor && {
+          cursor,
+          kinds: kinds as CoachEventKind[] | undefined,
+          clientIds: older?.clientIds,
+        },
+      );
+      return { data: { dismissed } };
+    },
+    {
+      body: t.Object({
+        ids: t.Array(uuid, { minItems: 1, maxItems: 500 }),
+        older: t.Optional(
+          t.Object({
+            cursor: t.String({ maxLength: 200 }),
+            kinds: t.Optional(
+              t.Array(t.String({ maxLength: 40 }), {
+                minItems: 1,
+                maxItems: 50,
+              }),
+            ),
+            clientIds: t.Optional(
+              t.Array(uuid, { minItems: 1, maxItems: 500 }),
+            ),
+          }),
+        ),
       }),
     },
   )

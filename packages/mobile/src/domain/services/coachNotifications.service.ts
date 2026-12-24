@@ -4,6 +4,7 @@ import type {
   CoachChannel,
   CoachEvent,
   CoachEventClient,
+  CoachEventRemoval,
   CoachFeedPage,
   CoachPracticeAdherence,
   CoachTodayItem,
@@ -434,15 +435,11 @@ export function isFiltered(f: FeedFilter): boolean {
   return f.types.length > 0 || f.who.length > 0;
 }
 
+const kindsOf = (types: FeedTypeId[]): string[] =>
+  FEED_TYPES.filter((t) => types.includes(t.id)).flatMap((t) => [...t.kinds]);
+
 export function filterFeed(events: CoachEvent[], f: FeedFilter): CoachEvent[] {
-  const kinds =
-    f.types.length === 0
-      ? null
-      : new Set<string>(
-          FEED_TYPES.filter((t) => f.types.includes(t.id)).flatMap(
-            (t) => t.kinds,
-          ),
-        );
+  const kinds = f.types.length === 0 ? null : new Set(kindsOf(f.types));
   const people = f.who.length === 0 ? null : new Set(f.who);
   return events.filter(
     (e) =>
@@ -530,6 +527,55 @@ export function withRead(
     ...feed,
     data,
     unreadCount: ids === "all" ? 0 : Math.max(0, feed.unreadCount - changed),
+  };
+}
+
+/** The feed without these events, and its unread count to match. */
+export function withoutEvents(
+  feed: CoachFeedPage,
+  { ids, older }: CoachEventRemoval,
+): CoachFeedPage {
+  const gone = new Set(ids);
+  const data = feed.data.filter((e) => !gone.has(e.id));
+  const unread = (events: CoachEvent[]) =>
+    events.filter((e) => !e.readAt).length;
+  // Every older event goes too, so what is left here is all there is.
+  if (older && !older.kinds && !older.clientIds)
+    return { ...feed, data, nextCursor: null, unreadCount: unread(data) };
+  if (data.length === feed.data.length) return feed;
+  return {
+    ...feed,
+    data,
+    unreadCount: Math.max(
+      0,
+      feed.unreadCount - (unread(feed.data) - unread(data)),
+    ),
+  };
+}
+
+/**
+ * "Clear all" for the filter on screen (PER-242). It names the loaded events,
+ * so one that arrives meanwhile stays, and points at the older ones, which
+ * would otherwise move up and take their place. Null with nothing to clear.
+ */
+export function clearTarget(
+  feed: CoachFeedPage,
+  f: FeedFilter,
+): CoachEventRemoval | null {
+  const ids = filterFeed(feed.data, f).map((e) => e.id);
+  if (ids.length === 0) return null;
+  const clientIds = f.who.flatMap((key) =>
+    key.startsWith("client:") ? [key.slice("client:".length)] : [],
+  );
+  // The server can't pick out people who aren't clients yet.
+  if (!feed.nextCursor || clientIds.length < f.who.length) return { ids };
+  return {
+    ids,
+    older: {
+      cursor: feed.nextCursor,
+      ...(f.types.length > 0 ? { kinds: kindsOf(f.types) } : {}),
+      ...(clientIds.length > 0 ? { clientIds } : {}),
+    },
   };
 }
 

@@ -2415,20 +2415,34 @@ exports[`Workout note, read by the coach: off, it is exactly as before 1`] = `
       }
     }
   >
-    <Text
-      accessibilityLabel="Upper B done, new"
-      numberOfLines={1}
-      style={
-        {
-          "color": "#F4F4F8",
-          "fontFamily": "Geist_700Bold",
-          "fontSize": 14,
-        }
+    <View
+      accessibilityActions={
+        [
+          {
+            "label": "Remove notification",
+            "name": "remove",
+          },
+        ]
       }
-      suppressHighlighting={true}
+      accessibilityLabel="Upper B done, new"
+      accessible={true}
+      onAccessibilityAction={[Function]}
+      testID="coach-note-title-e1"
     >
-      Upper B done
-    </Text>
+      <Text
+        numberOfLines={1}
+        style={
+          {
+            "color": "#F4F4F8",
+            "fontFamily": "Geist_700Bold",
+            "fontSize": 14,
+          }
+        }
+        suppressHighlighting={true}
+      >
+        Upper B done
+      </Text>
+    </View>
     <Text
       numberOfLines={2}
       style={

@@ -159,6 +159,7 @@ const read = (dir: string, file: string) =>
 const A1 = "20261120120000_coaching_relationships_client_profiles.sql";
 const FORMS = "20261120235941_coach_forms.sql";
 const MIGRATION = "20261123120117_coach_events_notifications.sql";
+const DISMISSED = "20261224182000_coach_events_dismissed_at.sql";
 
 const dialect = new PgDialect();
 
@@ -415,6 +416,7 @@ async function completedSession(
 beforeAll(async () => {
   pg = await baseDatabase();
   await pg.exec(await read(MIGRATIONS, MIGRATION));
+  await pg.exec(await read(MIGRATIONS, DISMISSED));
   db = drizzle(pg, { schema });
   holder.db = db;
 });
@@ -2203,6 +2205,153 @@ describe("notifications feed", () => {
       COACH_A,
     );
     expect(filtered.status).toBe(403);
+  });
+});
+
+describe("removing notifications (PER-242)", () => {
+  const PATH = "/trainers/me/notifications";
+  const feed = async (coach: string, query = "") =>
+    (await http("GET", `${PATH}${query}`, coach)).json;
+  const kindsOn = async (coach: string) =>
+    (await feed(coach)).data.map((e: Json) => e.kind);
+  const dismiss = (coach: string, body: Json) =>
+    http("POST", `${PATH}/dismiss`, coach, body);
+
+  it("takes events off the page and its count, and leaves Today and the rows alone", async () => {
+    await seedFeed();
+    const today = await http("GET", "/trainers/me/today", COACH_A);
+    expect(today.json.data.queue.length).toBeGreaterThan(0);
+    const [record, missed] = (await feed(COACH_A)).data;
+    const before = new Date(Date.now() - 1000).toISOString();
+    const first = await dismiss(COACH_A, { ids: [record.id, missed.id] });
+    expect(first.json.data).toEqual({ dismissed: 2 });
+    const again = await dismiss(COACH_A, { ids: [record.id, missed.id] });
+    expect(again.json.data).toEqual({ dismissed: 0 });
+
+    const page = await feed(COACH_A);
+    expect(page.data.map((e: Json) => e.kind)).toEqual([
+      "workout_completed",
+      "form_completed",
+    ]);
+    expect(page.unreadCount).toBe(2);
+    const since = await feed(COACH_A, `?since=${encodeURIComponent(before)}`);
+    expect(since.deletedIds.sort()).toEqual([record.id, missed.id].sort());
+
+    const after = await http("GET", "/trainers/me/today", COACH_A);
+    expect(after.json.data.queue).toEqual(today.json.data.queue);
+    expect(after.json.data.counts).toEqual(today.json.data.counts);
+    // Still there, so its dedupe key still stops a second event.
+    const missedAgain = await recordCoachEvent(realDb(), {
+      trainerId: COACH_A,
+      clientId: ATHLETE_E,
+      relationshipId: await relationshipId(COACH_A, ATHLETE_E),
+      kind: "form_missed",
+      payload: {},
+      dedupeKey: `form_missed:${ATHLETE_E}:3`,
+    });
+    expect(missedAgain).toBeNull();
+  });
+
+  it("does nothing to another coach's events", async () => {
+    await seedFeed();
+    const ids = (await feed(COACH_A)).data.map((e: Json) => e.id);
+    const { nextCursor } = await feed(COACH_A, "?limit=1");
+    const res = await dismiss(COACH_B, { ids });
+    expect(res.json.data).toEqual({ dismissed: 0 });
+    // Its own event is newer than the cursor, so older ones are all A's.
+    const older = await dismiss(COACH_B, {
+      ids: [ids[0]],
+      older: { cursor: nextCursor, clientIds: [ATHLETE_E] },
+    });
+    expect(older.json.data).toEqual({ dismissed: 0 });
+    expect(await kindsOn(COACH_A)).toHaveLength(4);
+    expect(await kindsOn(COACH_B)).toEqual(["check_in_completed"]);
+  });
+
+  it("clears older pages too, and keeps what is newer than the page", async () => {
+    await seedFeed();
+    const page = await feed(COACH_A, "?limit=2");
+    const relE = await relationshipId(COACH_A, ATHLETE_E);
+    await recordCoachEvent(realDb(), {
+      trainerId: COACH_A,
+      clientId: ATHLETE_E,
+      relationshipId: relE,
+      kind: "form_completed",
+      payload: {},
+      dedupeKey: "arrived-meanwhile",
+    });
+    const res = await dismiss(COACH_A, {
+      ids: page.data.map((e: Json) => e.id),
+      older: { cursor: page.nextCursor },
+    });
+    expect(res.json.data).toEqual({ dismissed: 4 });
+    expect(await feed(COACH_A)).toMatchObject({
+      data: [{ kind: "form_completed", client: { id: ATHLETE_E } }],
+      unreadCount: 1,
+    });
+  });
+
+  it("follows the filter on older pages", async () => {
+    await seedFeed();
+    const { data, nextCursor: cursor } = await feed(COACH_A, "?limit=1");
+    const ids = [data[0].id];
+    const byKind = await dismiss(COACH_A, {
+      ids,
+      older: { cursor, kinds: ["form_completed", "form_missed"] },
+    });
+    expect(byKind.json.data).toEqual({ dismissed: 3 });
+    expect(await kindsOn(COACH_A)).toEqual(["workout_completed"]);
+    const otherClient = await dismiss(COACH_A, {
+      ids,
+      older: { cursor, clientIds: [ATHLETE_E] },
+    });
+    expect(otherClient.json.data).toEqual({ dismissed: 0 });
+    const thisClient = await dismiss(COACH_A, {
+      ids,
+      older: { cursor, clientIds: [ATHLETE_C] },
+    });
+    expect(thisClient.json.data).toEqual({ dismissed: 1 });
+  });
+
+  it("refuses bodies it can't read, and people who aren't coaches", async () => {
+    await seedFeed();
+    const ids = [(await feed(COACH_A)).data[0].id];
+    const { nextCursor: cursor } = await feed(COACH_A, "?limit=1");
+    for (const [body, status] of [
+      [{}, 422],
+      [{ ids: [] }, 422],
+      [{ ids: ["nope"] }, 422],
+      [{ ids, older: { cursor: "!!!" } }, 400],
+      [{ ids, older: { cursor, kinds: ["nope"] } }, 400],
+    ] as const) {
+      const res = await dismiss(COACH_A, body);
+      expect([body, res.status]).toEqual([body, status]);
+    }
+    expect((await dismiss(ATHLETE_C, { ids })).status).toBe(403);
+    expect(await kindsOn(COACH_A)).toHaveLength(4);
+  });
+
+  it("the migration and its rollback run twice", async () => {
+    const fresh = new PGlite();
+    try {
+      await fresh.exec("create table coach_events (id int)");
+      const columns = async () =>
+        (
+          await fresh.query<{ column_name: string }>(
+            "select column_name from information_schema.columns where table_name = 'coach_events'",
+          )
+        ).rows.map((r) => r.column_name);
+      const up = await read(MIGRATIONS, DISMISSED);
+      const down = await read(ROLLBACKS, DISMISSED);
+      await fresh.exec(up);
+      await fresh.exec(up);
+      expect(await columns()).toContain("dismissed_at");
+      await fresh.exec(down);
+      await fresh.exec(down);
+      expect(await columns()).toEqual(["id"]);
+    } finally {
+      await fresh.close();
+    }
   });
 });
 
