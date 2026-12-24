@@ -2,6 +2,8 @@ import { Text, View } from "@tamagui/core";
 import { Bar, Btn, Card, Ring, Stat } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconEdit, IconPlus } from "@/ui/components/icons";
+import { displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MacroHeroPresenter> — Fuel screen hero (nutrition.jsx:46–105). A single gold
@@ -46,16 +48,11 @@ export type MacroHeroProps = {
   testID?: string;
 };
 
-const intl = (n: number) => Math.round(n).toLocaleString("en-US");
+const intl = (n: number) =>
+  Math.round(n).toLocaleString(displayLocale("en-US"));
 
-function MacroLine({
-  label,
-  value,
-  target,
-  unit,
-  color,
-  pct,
-}: MacroLineVM & { unit: string }) {
+function MacroLine({ label, value, target, color, pct }: MacroLineVM) {
+  const t = useT();
   return (
     <View testID={`fuel-macro-${label.toLowerCase()}`}>
       <View
@@ -81,7 +78,7 @@ function MacroLine({
           fontVariant={["tabular-nums"]}
         >
           <Text color="$text">{intl(value)}</Text>
-          {` / ${intl(target)}${unit}`}
+          {` / ${t("fuel:unit.grams", { number: intl(target) })}`}
         </Text>
       </View>
       <Bar pct={pct} color={color} height={5} />
@@ -101,6 +98,7 @@ export function MacroHeroPresenter({
   onLog,
   testID = "fuel-macro-hero",
 }: MacroHeroProps) {
+  const t = useT();
   return (
     <Card
       pad={20}
@@ -116,12 +114,18 @@ export function MacroHeroPresenter({
           color={GOLD}
           glow
           testID="fuel-hero-ring"
-          accessibilityLabel={`${intl(remainingKcal)} kilocalories remaining`}
+          accessibilityLabel={t("fuel:diary.hero.remainingLabel", {
+            number: intl(remainingKcal),
+          })}
         >
           <Stat
             value={intl(remainingKcal)}
             unit="kcal"
-            label={celebrate ? "GOAL HIT" : "REMAINING"}
+            label={
+              celebrate
+                ? t("fuel:diary.hero.goalHit")
+                : t("fuel:diary.hero.remaining")
+            }
             tone="gold"
             size="md"
             align="center"
@@ -131,7 +135,7 @@ export function MacroHeroPresenter({
 
         <View flex={1} gap={10}>
           {macros.map((m) => (
-            <MacroLine key={m.label} {...m} unit="g" />
+            <MacroLine key={m.label} {...m} />
           ))}
         </View>
       </View>
@@ -155,7 +159,7 @@ export function MacroHeroPresenter({
               textTransform="uppercase"
               color="$text3"
             >
-              Consumed · Target
+              {t("fuel:diary.hero.consumedTarget")}
             </Text>
             <Btn
               variant="ghost"
@@ -164,9 +168,9 @@ export function MacroHeroPresenter({
               icon={<IconEdit size={10} />}
               onPress={onOpenTargets}
               testID="fuel-hero-edit"
-              accessibilityLabel="Edit targets"
+              accessibilityLabel={t("fuel:diary.hero.editTargets")}
             >
-              EDIT
+              {t("fuel:diary.hero.edit")}
             </Btn>
           </View>
           <View flexDirection="row" alignItems="baseline" gap={4} marginTop={4}>
@@ -186,7 +190,7 @@ export function MacroHeroPresenter({
           onPress={onLog}
           testID="fuel-hero-log"
         >
-          Log
+          {t("fuel:diary.hero.log")}
         </Btn>
       </View>
     </Card>

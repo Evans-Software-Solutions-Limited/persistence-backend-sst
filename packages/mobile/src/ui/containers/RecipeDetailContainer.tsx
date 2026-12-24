@@ -11,6 +11,8 @@ import {
 } from "@/ui/presenters/RecipeDetailPresenter";
 import { LogMealSheetContainer } from "./LogMealSheetContainer";
 import { AddToPlanSheetContainer } from "./AddToPlanSheetContainer";
+import { plainNumber } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipeDetailContainer> — `/(app)/fuel/recipe/[id]` (recipes.jsx
@@ -26,6 +28,7 @@ import { AddToPlanSheetContainer } from "./AddToPlanSheetContainer";
  */
 
 export function RecipeDetailContainer({ id }: { id: string }) {
+  const t = useT();
   const { storage } = useAdapters();
   const recipe = useGetRecipe(id);
   const [sheet, setSheet] = useState<"log" | "plan" | null>(null);
@@ -37,15 +40,18 @@ export function RecipeDetailContainer({ id }: { id: string }) {
   const secondaryLine = useMemo(() => {
     const r = recipe.data;
     if (!r) return "";
-    const servingsLabel = `${r.servings} serving${r.servings === 1 ? "" : "s"}`;
+    const servingsLabel = t("fuel:count.servings", {
+      count: r.servings,
+      number: plainNumber(r.servings),
+    });
     const sourceLabel =
       r.sourceUrl !== null
         ? r.sourceUrl.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]
         : r.source === "manual"
-          ? "My recipe"
+          ? t("fuel:recipe.myRecipe")
           : r.source;
     return `${servingsLabel} · ${sourceLabel}`;
-  }, [recipe.data]);
+  }, [recipe.data, t]);
 
   // Recipe `total_*` are WHOLE-recipe totals (one serving = total /
   // servings) — the pills display per-serving so "N servings" doesn't read
@@ -57,13 +63,12 @@ export function RecipeDetailContainer({ id }: { id: string }) {
 
   // PER-177: each ingredient as written, with its kcal and macros when the
   // linked food is cached (same scaling as the server's recipe totals).
-  const ingredients: RecipeIngredientVM[] = useMemo(() => {
-    const r = recipe.data;
-    if (!r) return [];
-    return recipeIngredientRows(r, (foodId) =>
-      storage.getCachedFoodById(foodId),
-    );
-  }, [recipe.data, storage]);
+  // Not memoised: the rows carry text, which has to follow the language.
+  const ingredients: RecipeIngredientVM[] = recipe.data
+    ? recipeIngredientRows(recipe.data, (foodId) =>
+        storage.getCachedFoodById(foodId),
+      )
+    : [];
 
   const onBack = useCallback(() => router.back(), []);
   const onRetry = useCallback(() => {

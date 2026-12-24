@@ -12,6 +12,8 @@ import type { StoragePort, SyncQueueEntry } from "@/domain/ports/storage.port";
 import type { ApiPort } from "@/domain/ports/api.port";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { useExerciseNames } from "./useExerciseNames";
+import { useLanguage } from "./useT";
 
 /**
  * Cold-start retry cadence (ms to wait BEFORE each attempt). A fresh-cache first
@@ -95,6 +97,13 @@ export type CachedResourceConfig<T> = {
    * skipped and the cache is served; pull, focus and `reload()` still fetch.
    */
   bootstrapSection?: BootstrapSectionKey;
+  /**
+   * The reply has exercise names in it (PER-246). "saved": each has its
+   * exercise's ID, so storage reads it back in the language on screen and an
+   * open screen only reads again. "server": only the server knows what the
+   * name belongs to, so an open screen asks again after a change of language.
+   */
+  exerciseNames?: "saved" | "server";
   /**
    * Gate for the AUTOMATIC fetch paths (mount auto-refresh + the bus-driven
    * silent refresh below) — NOT for the synchronous cache `read` or the
@@ -387,6 +396,30 @@ export function useCachedResource<T>(
     // `read` is a stable caller closure (same convention as `refresh`/`reload`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storage, userId, refresh, enabled]);
+
+  // PER-246: exercise names on an open screen follow the language.
+  const names = useExerciseNames();
+  const shownNamesRef = useRef(names);
+  const exerciseNames = config.exerciseNames;
+  useEffect(() => {
+    if (shownNamesRef.current === names) return;
+    shownNamesRef.current = names;
+    if (exerciseNames !== "saved" || !userId) return;
+    const saved = read(storage, userId).value;
+    if (saved !== null) setData(saved);
+    // `read` is a stable caller closure (same convention as `reload`).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [names, exerciseNames, storage, userId]);
+  const language = useLanguage();
+  const shownLanguageRef = useRef(language);
+  useEffect(() => {
+    if (shownLanguageRef.current === language) return;
+    // A closed sheet asks when it opens.
+    if (exerciseNames === "server" && enabled === false) return;
+    shownLanguageRef.current = language;
+    if (exerciseNames === "server")
+      void refresh({ silent: true, waitForInFlight: true });
+  }, [language, exerciseNames, enabled, refresh]);
 
   const autoRefreshedRef = useRef<string | null>(null);
   const initialIsStale = initial.isStale;

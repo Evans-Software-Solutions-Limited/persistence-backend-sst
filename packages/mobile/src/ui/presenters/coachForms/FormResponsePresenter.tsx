@@ -9,6 +9,7 @@ import { IconCheck, IconChevronD } from "@/ui/components/icons";
 import type { CompareRow } from "@/domain/services/coachForms.service";
 import { REPLY_MAX } from "@/domain/models/coachForms";
 import { FieldInput, FieldLabel, OfflineNote, StatusPill } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Review a response (C3.3 on iPhone): each answer against any earlier
@@ -37,13 +38,14 @@ export type FormResponsePresenterProps = {
 };
 
 export function FormResponsePresenter(p: FormResponsePresenterProps) {
+  const t = useT();
   const [choosing, setChoosing] = useState(false);
   return (
     <ScreenShell
       template="pushed"
-      title="Check-in"
+      title={t("coachTools:checkIns.title")}
       onBack={p.onBack}
-      backLabel="Back to Check-ins"
+      backLabel={t("coachTools:response.back")}
       backTestID="form-response-back"
       testID="form-response"
     >
@@ -63,7 +65,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
             color="$text3"
             testID="form-response-missing"
           >
-            This check-in isn&apos;t on this phone yet.
+            {t("coachTools:response.missing")}
           </Text>
         ) : (
           <>
@@ -83,13 +85,15 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
               {p.reviewedLabel === null ? (
                 <StatusPill
                   tone="review"
-                  text="To review"
+                  text={t("coachTools:checkIns.toReview")}
                   testID="form-response-to-review"
                 />
               ) : null}
             </View>
             <Text fontFamily="$body" fontSize={13} color="$text3">
-              {p.late ? `${p.dateLabel} · late` : p.dateLabel}
+              {p.late
+                ? t("coachTools:response.late", { date: p.dateLabel })
+                : p.dateLabel}
             </Text>
             {p.reviewedLabel ? (
               <Text
@@ -121,7 +125,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                 textTransform="uppercase"
                 color="$text3"
               >
-                Question
+                {t("coachTools:editor.question")}
               </Text>
               <Text
                 flex={1}
@@ -132,14 +136,17 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                 textTransform="uppercase"
                 color="$text3"
               >
-                Latest
+                {t("coachTools:response.latest")}
               </Text>
               {p.compareOptions.length > 0 ? (
                 <Pressable
                   style={{ flex: 1 }}
                   onPress={() => setChoosing((v) => !v)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Compare with ${p.compareLabel ?? "nothing"}`}
+                  accessibilityLabel={t("coachTools:response.compareWith", {
+                    date:
+                      p.compareLabel ?? t("coachTools:response.compareNothing"),
+                  })}
                   testID="form-response-compare"
                 >
                   <View flexDirection="row" alignItems="center" gap={4}>
@@ -150,7 +157,11 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                       color="$accentTrainer"
                       numberOfLines={1}
                     >
-                      {p.compareLabel ? `vs ${p.compareLabel}` : "Compare"}
+                      {p.compareLabel
+                        ? t("coachTools:response.versus", {
+                            date: p.compareLabel,
+                          })
+                        : t("coachTools:response.compare")}
                     </Text>
                     <IconChevronD size={14} color="#A78BFA" />
                   </View>
@@ -159,40 +170,41 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
             </View>
             {choosing ? (
               <View paddingVertical={4} testID="form-response-compare-options">
-                {[{ id: "", label: "No comparison" }, ...p.compareOptions].map(
-                  (o) => {
-                    const on = (p.compareId ?? "") === o.id;
-                    return (
-                      <Pressable
-                        key={o.id || "none"}
-                        onPress={() => {
-                          p.onCompare(o.id || null);
-                          setChoosing(false);
-                        }}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: on }}
-                        testID={`form-response-compare-${o.id || "none"}`}
+                {[
+                  { id: "", label: t("coachTools:response.noComparison") },
+                  ...p.compareOptions,
+                ].map((o) => {
+                  const on = (p.compareId ?? "") === o.id;
+                  return (
+                    <Pressable
+                      key={o.id || "none"}
+                      onPress={() => {
+                        p.onCompare(o.id || null);
+                        setChoosing(false);
+                      }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      testID={`form-response-compare-${o.id || "none"}`}
+                    >
+                      <View
+                        flexDirection="row"
+                        alignItems="center"
+                        paddingVertical={9}
+                        gap={8}
                       >
-                        <View
-                          flexDirection="row"
-                          alignItems="center"
-                          paddingVertical={9}
-                          gap={8}
+                        <Text
+                          flex={1}
+                          fontFamily="$body"
+                          fontSize={14}
+                          color={on ? "$accentTrainerBright" : "$text"}
                         >
-                          <Text
-                            flex={1}
-                            fontFamily="$body"
-                            fontSize={14}
-                            color={on ? "$accentTrainerBright" : "$text"}
-                          >
-                            {o.label}
-                          </Text>
-                          {on ? <IconCheck size={14} color="#A78BFA" /> : null}
-                        </View>
-                      </Pressable>
-                    );
-                  },
-                )}
+                          {o.label}
+                        </Text>
+                        {on ? <IconCheck size={14} color="#A78BFA" /> : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
               </View>
             ) : null}
             {p.rows.map((r) => (
@@ -250,7 +262,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                   fontSize={12}
                   color="$text3"
                 >
-                  You replied
+                  {t("coachTools:response.youReplied")}
                 </Text>
                 <Text
                   fontFamily="$body"
@@ -262,12 +274,12 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                 </Text>
               </View>
             ) : null}
-            <FieldLabel>Review and reply</FieldLabel>
+            <FieldLabel>{t("coachTools:response.reviewAndReply")}</FieldLabel>
             <FieldInput
               value={p.reply}
               onChangeText={p.onReply}
-              placeholder="Write a reply"
-              accessibilityLabel="Reply"
+              placeholder={t("coachTools:response.replyPlaceholder")}
+              accessibilityLabel={t("coachTools:response.reply")}
               multiline
               maxLength={REPLY_MAX}
               testID="form-response-reply"
@@ -282,7 +294,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                   onPress={p.onMarkReviewed}
                   testID="form-response-mark"
                 >
-                  Mark reviewed
+                  {t("coachTools:response.markReviewed")}
                 </Btn>
               </View>
               <View flex={1}>
@@ -294,7 +306,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                   onPress={p.onSendReply}
                   testID="form-response-send"
                 >
-                  Send reply
+                  {t("coachTools:response.sendReply")}
                 </Btn>
               </View>
             </View>

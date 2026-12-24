@@ -3,6 +3,8 @@ import Svg, { Circle, G } from "react-native-svg";
 import { Text, View } from "@tamagui/core";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { color } from "@/ui/theme/tokens";
+import { displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <FuelLogSummaryPresenter> — canvas N1 "compact rings" (PER-132, signed off
@@ -44,7 +46,12 @@ export type FuelLogSummaryProps = {
   testID?: string;
 };
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
+const COLUMN_KEYS = {
+  Protein: "fuel:macro.protein",
+  Carbs: "fuel:diary.summary.carbs",
+  Fat: "fuel:macro.fat",
+} as const;
 const SIZE = 96;
 const R = 40;
 const C = 2 * Math.PI * R;
@@ -90,6 +97,7 @@ export function FuelLogSummaryPresenter({
   onOpenTargets,
   testID = "fuel-log-summary",
 }: FuelLogSummaryProps) {
+  const t = useT();
   const target = noTarget ? 0 : targetKcal;
   const over = target > 0 && eatenKcal > target;
   const fill = target > 0 ? Math.min(1, eatenKcal / target) : 0;
@@ -97,10 +105,22 @@ export function FuelLogSummaryPresenter({
   const overFrac = over ? Math.min(1, (eatenKcal - target) / target) : 0;
   const segments = ringSegments(eatenCarbsG, eatenFatG, eatenProteinG, fill);
   const centre = noTarget ? "—" : over ? fmt(eatenKcal - target) : fmt(left);
-  const centreLabel = over ? "Over" : "Left";
+  const centreLabel = over
+    ? t("fuel:diary.summary.over")
+    : t("fuel:diary.summary.left");
   const ringLabel = noTarget
-    ? `${fmt(eatenKcal)} kcal eaten. No target set.`
-    : `${fmt(eatenKcal)} of ${fmt(target)} kcal eaten. ${over ? `${fmt(eatenKcal - target)} over` : `${fmt(left)} left`}.`;
+    ? t("fuel:diary.summary.ringNoTarget", { eaten: fmt(eatenKcal) })
+    : over
+      ? t("fuel:diary.summary.ringOver", {
+          eaten: fmt(eatenKcal),
+          target: fmt(target),
+          over: fmt(eatenKcal - target),
+        })
+      : t("fuel:diary.summary.ringLeft", {
+          eaten: fmt(eatenKcal),
+          target: fmt(target),
+          left: fmt(left),
+        });
 
   return (
     <View testID={testID}>
@@ -203,12 +223,14 @@ export function FuelLogSummaryPresenter({
                 textTransform="uppercase"
                 color={m.color}
               >
-                {m.label}
+                {t(COLUMN_KEYS[m.label])}
               </Text>
               <Text fontFamily="$mono" fontSize={17} fontWeight="700">
                 <Text color="$text">{fmt(m.eatenG)}</Text>
                 <Text fontSize={11} fontWeight="500" color="$text3">
-                  {noTarget ? " g" : ` / ${fmt(m.targetG)}g`}
+                  {noTarget
+                    ? ` ${t("fuel:diary.unit.g")}`
+                    : ` / ${t("fuel:unit.grams", { number: fmt(m.targetG) })}`}
                 </Text>
               </Text>
               <View
@@ -238,22 +260,28 @@ export function FuelLogSummaryPresenter({
         borderBottomWidth={1}
         borderColor="$border"
         paddingVertical={10}
-        accessibilityLabel="Calories eaten, target and left"
+        accessibilityLabel={t("fuel:diary.summary.strip")}
         testID={`${testID}-strip`}
       >
-        <StripCell value={fmt(eatenKcal)} label="Eaten" first />
+        <StripCell
+          value={fmt(eatenKcal)}
+          label={t("fuel:diary.summary.eaten")}
+          first
+        />
         <Pressable
           style={{ flex: 1 }}
           onPress={onOpenTargets}
           accessibilityRole="button"
           accessibilityLabel={
-            noTarget ? "Set a target" : `Target ${fmt(target)} kcal`
+            noTarget
+              ? t("fuel:diary.summary.setTarget")
+              : t("fuel:diary.summary.targetKcal", { number: fmt(target) })
           }
           testID={`${testID}-target`}
         >
           <StripCell
             value={noTarget ? "—" : fmt(target)}
-            label="Target"
+            label={t("fuel:diary.summary.target")}
             color="$text2"
           />
         </Pressable>
@@ -261,7 +289,7 @@ export function FuelLogSummaryPresenter({
           value={
             noTarget ? "—" : over ? `+${fmt(eatenKcal - target)}` : fmt(left)
           }
-          label={over ? "Over" : "Left"}
+          label={centreLabel}
           color={over ? "$error" : "$primary"}
         />
       </View>

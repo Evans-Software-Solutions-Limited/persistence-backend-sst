@@ -1,3 +1,4 @@
+import { answerLanguageFor } from "../../../ai/answerLanguage";
 import { AiUsageMeter } from "../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../ai/aiBudget";
 import Elysia, { t } from "elysia";
@@ -81,10 +82,12 @@ export const nutritionAiResolveIngredientHandler = new Elysia()
 
         const { name } = ctx.body;
 
+        const answerLanguage = await answerLanguageFor(userId);
         reachedModel = true;
         const { food } = await meter.run(() =>
           resolveIngredientFood(name, userId, {
             foodRepo: ctx.FoodRepository,
+            ...answerLanguage,
           }),
         );
 

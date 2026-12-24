@@ -6,14 +6,22 @@ import { useResolveBarcode } from "@/ui/hooks/useResolveBarcode";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useLogEntry } from "@/ui/hooks/useLogEntry";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 import { foodViewFields, useFoodPortion } from "@/ui/hooks/useFoodPortion";
-import { dayLabel, loggedAtNoonUtc, localDayISO } from "@/shared/utils";
+import {
+  dayLabel,
+  displayLocale,
+  loggedAtNoonUtc,
+  localDayISO,
+} from "@/shared/utils";
 import {
   foodBasis,
   foodSourceLine,
   type FoodPortion,
 } from "@/domain/services/foodView.service";
 import {
+  displayDefaultName,
   findUserMeal,
   logTargetForUserMeal,
 } from "@/domain/services/userMeals.service";
@@ -38,6 +46,7 @@ import {
 const DUPLICATE_MS = 2000;
 
 export function ScanBarcodeSheetContainer() {
+  const t = useT();
   const sheet = useFuelSheets((s) => s.sheet);
   const slotFromStore = useFuelSheets((s) => s.slot);
   const userMealIdFromStore = useFuelSheets((s) => s.userMealId);
@@ -69,9 +78,14 @@ export function ScanBarcodeSheetContainer() {
   const [food, setFood] = useState<Food | null>(null);
   const [mealKey, setMealKey] = useState("");
 
-  const basis = useMemo(() => (food ? foodBasis(food) : null), [food]);
+  // `t` changes with the language, and the serving labels are written in it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const basis = useMemo(() => (food ? foodBasis(food) : null), [food, t]);
   const portion = useFoodPortion(basis);
   const { reset } = portion;
+  useRewriteNumbers((again) =>
+    portion.setAmountText(again(portion.amountText)),
+  );
 
   const lastScanRef = useRef<{ code: string; at: number } | null>(null);
 
@@ -157,7 +171,9 @@ export function ScanBarcodeSheetContainer() {
     openQuickLog(target.mealSlot, target.userMealId ?? null);
   }, [target, openQuickLog]);
 
-  const kcal = Math.round(portion.portion.macros.kcal).toLocaleString("en-GB");
+  const kcal = Math.round(portion.portion.macros.kcal).toLocaleString(
+    displayLocale("en-GB"),
+  );
 
   return (
     <ScanBarcodeSheetPresenter
@@ -175,17 +191,23 @@ export function ScanBarcodeSheetContainer() {
               title: food.name,
               source: foodSourceLine({ scanned: true, food }),
               ...foodViewFields(basis, portion),
-              meals: meals.map((m) => ({ key: m.id, label: m.name })),
+              meals: meals.map((m) => ({
+                key: m.id,
+                label: displayDefaultName(m.name),
+              })),
               mealKey: meal.id,
-              mealLabel: meal.name,
+              mealLabel: displayDefaultName(meal.name),
               onSelectMeal: setMealKey,
-              confirmLabel: "Log it",
+              confirmLabel: t("fuel:food.logIt"),
               onConfirm: () => portion.submit((p) => void log(p)),
               canConfirm: portion.valid,
             }
           : null
       }
-      logLabel={`Log ${kcal} kcal to ${meal.name}`}
+      logLabel={t("fuel:scan.logKcal", {
+        kcal,
+        meal: displayDefaultName(meal.name),
+      })}
       canLog={portion.valid}
       onLog={() => portion.submit((p) => void log(p))}
       onQuickLog={onQuickLog}

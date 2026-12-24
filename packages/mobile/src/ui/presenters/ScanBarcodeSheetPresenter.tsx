@@ -6,6 +6,7 @@ import {
   FoodViewPresenter,
   type FoodViewProps,
 } from "./fuel/FoodViewPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ScanBarcodeSheetPresenter> — barcode scanner sheet. Camera viewfinder with
@@ -75,6 +76,7 @@ export function ScanBarcodeSheetPresenter({
   onRescan,
   testID = "scan-sheet",
 }: ScanBarcodeSheetProps) {
+  const t = useT();
   const found = stage === "found" && view !== null;
 
   return (
@@ -82,13 +84,13 @@ export function ScanBarcodeSheetPresenter({
       visible={visible}
       onClose={onClose}
       // The found food draws its own name (N2c); the past-day line stays.
-      title={found ? undefined : "Scan barcode"}
+      title={found ? undefined : t("fuel:scan.title")}
       eyebrow={
         found
           ? dayContext
           : dayContext
-            ? `QUICK LOG · ${dayContext}`
-            : "QUICK LOG"
+            ? t("fuel:scan.eyebrowDay", { day: dayContext })
+            : t("fuel:scan.eyebrow")
       }
       accent={found ? undefined : "primary"}
       height="tall"
@@ -109,7 +111,7 @@ export function ScanBarcodeSheetPresenter({
         !hasPermission ? (
           <View gap={16} testID="scan-permission">
             <Text fontFamily="$body" fontSize={14} color="$text2">
-              Persistence needs camera access to scan food barcodes.
+              {t("fuel:scan.permission")}
             </Text>
             <Btn
               variant="filled"
@@ -119,7 +121,7 @@ export function ScanBarcodeSheetPresenter({
               onPress={onRequestPermission}
               testID="scan-grant"
             >
-              Enable camera
+              {t("fuel:scan.enableCamera")}
             </Btn>
           </View>
         ) : (
@@ -155,7 +157,9 @@ export function ScanBarcodeSheetPresenter({
                 alignItems="center"
               >
                 <Pill tone={isResolving ? "primary" : "neutral"} size="md">
-                  {isResolving ? "Looking up…" : "Scanning…"}
+                  {isResolving
+                    ? t("fuel:scan.lookingUp")
+                    : t("fuel:scan.scanning")}
                 </Pill>
               </View>
             </View>
@@ -165,7 +169,7 @@ export function ScanBarcodeSheetPresenter({
               color="$text3"
               testID="scan-hint"
             >
-              Centre the barcode in the frame. Hold still.
+              {t("fuel:scan.hint")}
             </Text>
           </View>
         )
@@ -176,8 +180,7 @@ export function ScanBarcodeSheetPresenter({
       ) : stage === "not-found" ? (
         <View gap={16} testID="scan-not-found">
           <Text fontFamily="$body" fontSize={14} color="$text2">
-            We couldn&apos;t find that barcode in the database. You can add this
-            food manually.
+            {t("fuel:scan.notFound")}
           </Text>
           <Btn
             variant="outline"
@@ -187,14 +190,13 @@ export function ScanBarcodeSheetPresenter({
             onPress={onRescan}
             testID="scan-not-found-rescan"
           >
-            Scan again
+            {t("fuel:scan.again")}
           </Btn>
         </View>
       ) : stage === "offline" ? (
         <View gap={16} testID="scan-offline">
           <Text fontFamily="$body" fontSize={14} color="$text2">
-            Food not in cache — connect to the internet to fetch it from the
-            database.
+            {t("fuel:scan.offline")}
           </Text>
           <Btn
             variant="outline"
@@ -204,14 +206,13 @@ export function ScanBarcodeSheetPresenter({
             onPress={onRescan}
             testID="scan-offline-rescan"
           >
-            Scan again
+            {t("fuel:scan.again")}
           </Btn>
         </View>
       ) : (
         <View gap={16} testID="scan-unavailable">
           <Text fontFamily="$body" fontSize={14} color="$text2">
-            The barcode service is unavailable right now. Please try again
-            later.
+            {t("fuel:scan.unavailable")}
           </Text>
           <Btn
             variant="outline"
@@ -221,7 +222,7 @@ export function ScanBarcodeSheetPresenter({
             onPress={onRescan}
             testID="scan-unavailable-rescan"
           >
-            Scan again
+            {t("fuel:scan.again")}
           </Btn>
         </View>
       )}

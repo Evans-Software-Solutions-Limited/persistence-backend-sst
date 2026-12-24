@@ -74,6 +74,19 @@
     "switched": "Persistence is now in English",
     "offline": "You're offline. The app is already in English. Exercise names follow when you're back online."
   },
+  "foodMarket": {
+    "title": "Food market",
+    "uk": "United Kingdom",
+    "ukSub": "Foods sold in the UK",
+    "germany": "Germany",
+    "germanySub": "Foods sold in Germany",
+    "note": "Food search looks here first, and Mealprint plans meals with these foods.",
+    "footer": "Your own foods always show, and you can scan products from either country.",
+    "switchedUk": "Food search now looks in the UK first",
+    "switchedGermany": "Food search now looks in Germany first",
+    "offline": "You're offline. Food search changes when you're back online.",
+    "notSaved": "We couldn't save this yet. Food search changes once it's saved."
+  },
   "permissions": {
     "NSHealthShareUsageDescription": "Persistence needs access to your health data to track your fitness progress, including steps, workouts, and activity levels.",
     "NSHealthUpdateUsageDescription": "Persistence saves the weigh-ins and sleep you log in the app to Health, so your other apps stay in sync. Nothing is written unless you log it.",

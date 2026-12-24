@@ -27,6 +27,8 @@ import {
 import type { Food } from "@/domain/models/nutrition";
 import { foodOwnServing, scaleFoodMacros } from "@/domain/services";
 import { color } from "@/ui/theme/tokens";
+import { displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import {
   AiDraftConfirmPresenter,
   type AiDraftItem,
@@ -55,7 +57,8 @@ import { PortionStepperPresenter } from "./PortionStepperPresenter";
  *             specs/13-nutrition-tracking/tasks.md T-13.11.2
  */
 
-const intl = (n: number) => Math.round(n).toLocaleString("en-US");
+const intl = (n: number) =>
+  Math.round(n).toLocaleString(displayLocale("en-US"));
 
 export type QuickAddStage = "menu" | "search" | "describe" | "describeConfirm";
 export type QuickAddTab = "all" | "meals" | "recipes";
@@ -133,17 +136,17 @@ export type QuickAddSheetProps = {
 const PRIMARY = toneHex("primary").base;
 const GOLD = toneHex("gold").base;
 
-const TABS: { key: QuickAddTab; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "meals", label: "My Meals" },
-  { key: "recipes", label: "Recipes" },
-];
+const TABS = [
+  { key: "all", textKey: "fuel:quickAdd.tab.all" },
+  { key: "meals", textKey: "fuel:quickAdd.tab.meals" },
+  { key: "recipes", textKey: "fuel:quickAdd.tab.recipes" },
+] as const;
 
-const EMPTY: Record<QuickAddTab, string> = {
-  all: "Foods you log show up here.",
-  meals: "No saved meals yet.",
-  recipes: "No recipes yet.",
-};
+const EMPTY = {
+  all: "fuel:quickAdd.empty.all",
+  meals: "fuel:quickAdd.empty.meals",
+  recipes: "fuel:quickAdd.empty.recipes",
+} as const;
 
 /** The meal's name at the top; tapping it lists Your meals (N30). */
 function MealTitle({
@@ -155,6 +158,7 @@ function MealTitle({
   QuickAddSheetProps,
   "mealLabel" | "meals" | "mealKey" | "onMealChange"
 >) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <View>
@@ -162,7 +166,7 @@ function MealTitle({
         onPress={() => setOpen((o) => !o)}
         testID="quick-add-meal-title"
         accessibilityRole="button"
-        accessibilityLabel={`Adding to ${mealLabel}. Change meal`}
+        accessibilityLabel={t("fuel:quickAdd.addingTo", { meal: mealLabel })}
         accessibilityState={{ expanded: open }}
       >
         <View
@@ -218,6 +222,7 @@ function Tile({
   accessibilityLabel?: string;
   testID: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
@@ -226,7 +231,8 @@ function Tile({
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       accessibilityLabel={
-        accessibilityLabel ?? (locked ? `${label} (locked)` : label)
+        accessibilityLabel ??
+        (locked ? t("fuel:quickAdd.locked", { label }) : label)
       }
       style={({ pressed }) => ({
         flex: 1,
@@ -257,7 +263,7 @@ function Tile({
         {locked ? (
           <View position="absolute" top={6} right={6} testID={`${testID}-ai`}>
             <Pill tone={disabled ? "neutral" : "gold"} size="xs">
-              {disabled ? <IconLock size={9} /> : "AI"}
+              {disabled ? <IconLock size={9} /> : t("fuel:quickAdd.tile.ai")}
             </Pill>
           </View>
         ) : null}
@@ -273,6 +279,7 @@ function ListRow({
   row: QuickAddRowVM;
   onToggle: (key: string) => void;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -302,7 +309,11 @@ function ListRow({
         testID={`quick-add-row-${row.key}-add`}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: row.selected }}
-        accessibilityLabel={`${row.selected ? "Remove" : "Add"} ${row.name}`}
+        accessibilityLabel={
+          row.selected
+            ? t("fuel:quickAdd.removeRow", { name: row.name })
+            : t("fuel:quickAdd.addRow", { name: row.name })
+        }
         hitSlop={6}
       >
         <View
@@ -327,6 +338,7 @@ function ListRow({
 }
 
 function MenuStage(props: QuickAddSheetProps) {
+  const t = useT();
   const {
     dayContext,
     aiLocked,
@@ -349,7 +361,7 @@ function MenuStage(props: QuickAddSheetProps) {
         onPress={onSearch}
         testID="quick-add-search-field"
         accessibilityRole="search"
-        accessibilityLabel="Search for a food"
+        accessibilityLabel={t("fuel:quickAdd.searchFood")}
       >
         <View
           flexDirection="row"
@@ -364,7 +376,7 @@ function MenuStage(props: QuickAddSheetProps) {
         >
           <IconSearch size={18} color="#8A8A98" />
           <Text fontFamily="$body" fontSize={15} color="$text3">
-            Search for a food
+            {t("fuel:quickAdd.searchFood")}
           </Text>
         </View>
       </Pressable>
@@ -376,13 +388,13 @@ function MenuStage(props: QuickAddSheetProps) {
         borderColor="$border"
         accessibilityRole="tablist"
       >
-        {TABS.map((t) => {
-          const on = t.key === tab;
+        {TABS.map((item) => {
+          const on = item.key === tab;
           return (
             <Pressable
-              key={t.key}
-              onPress={() => onTab(t.key)}
-              testID={`quick-add-tab-${t.key}`}
+              key={item.key}
+              onPress={() => onTab(item.key)}
+              testID={`quick-add-tab-${item.key}`}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
             >
@@ -398,7 +410,7 @@ function MenuStage(props: QuickAddSheetProps) {
                   fontWeight="600"
                   color={on ? "$text" : "$text3"}
                 >
-                  {t.label}
+                  {t(item.textKey)}
                 </Text>
               </View>
             </Pressable>
@@ -410,24 +422,24 @@ function MenuStage(props: QuickAddSheetProps) {
         <Tile
           testID="quick-add-tile-scan"
           icon={<IconBarcode size={20} color={PRIMARY} />}
-          label="Barcode scan"
+          label={t("fuel:quickAdd.tile.scan")}
           onPress={onScan}
         />
         <Tile
           testID="quick-add-tile-snap"
           icon={<IconCamera size={20} color={snapLocked ? GOLD : PRIMARY} />}
-          label="Add photo"
+          label={t("fuel:quickAdd.tile.photo")}
           onPress={onSnap}
           locked={snapLocked}
           disabled={aiOffline}
           accessibilityLabel={
-            aiOffline ? "Add photo — Snap needs a connection" : undefined
+            aiOffline ? t("fuel:quickAdd.tile.photoOffline") : undefined
           }
         />
         <Tile
           testID="quick-add-tile-quick-log"
           icon={<IconPlus size={20} color={PRIMARY} />}
-          label="Quick log"
+          label={t("fuel:quickAdd.tile.quickLog")}
           onPress={onQuickLog}
         />
       </View>
@@ -452,7 +464,7 @@ function MenuStage(props: QuickAddSheetProps) {
             fontWeight="500"
             color="$primary"
           >
-            {`Adding to ${dayContext}, not today's log`}
+            {t("fuel:quickAdd.pastDay", { day: dayContext })}
           </Text>
         </View>
       ) : null}
@@ -466,8 +478,8 @@ function MenuStage(props: QuickAddSheetProps) {
           accessibilityState={{ disabled: aiOffline }}
           accessibilityLabel={
             aiOffline
-              ? "Or describe it… — needs a connection"
-              : "Or describe it…"
+              ? t("fuel:quickAdd.describeCtaOffline")
+              : t("fuel:quickAdd.describeCta")
           }
           style={({ pressed }) => ({
             opacity: aiOffline ? 0.5 : pressed ? 0.7 : 1,
@@ -481,7 +493,7 @@ function MenuStage(props: QuickAddSheetProps) {
               fontWeight="500"
               color="$primary"
             >
-              Or describe it…
+              {t("fuel:quickAdd.describeCta")}
             </Text>
           </View>
         </Pressable>
@@ -498,7 +510,7 @@ function MenuStage(props: QuickAddSheetProps) {
             color="$text3"
             marginBottom={2}
           >
-            History
+            {t("fuel:quickAdd.history")}
           </Text>
         ) : null}
         {rows.length === 0 ? (
@@ -509,7 +521,7 @@ function MenuStage(props: QuickAddSheetProps) {
             paddingVertical={12}
             testID="quick-add-list-empty"
           >
-            {EMPTY[tab]}
+            {t(EMPTY[tab])}
           </Text>
         ) : (
           rows.map((row) => (
@@ -528,6 +540,7 @@ function FoodRow({
   food: Food;
   onSelect: (f: Food) => void;
 }) {
+  const t = useT();
   // PER-100: show the food's own serving, named; per 100 g only when the food
   // has no serving of its own.
   const serving = foodOwnServing(food);
@@ -564,7 +577,10 @@ function FoodRow({
             testID={`quick-add-result-serving-${food.id}`}
           >
             {food.brand ? `${food.brand} · ` : ""}
-            {`${serving.label} · ${intl(macro.kcal)} kcal`}
+            {t("fuel:quickAdd.resultServing", {
+              serving: serving.label,
+              number: intl(macro.kcal),
+            })}
           </Text>
           <Text
             fontFamily="$mono"
@@ -573,7 +589,11 @@ function FoodRow({
             fontVariant={["tabular-nums"]}
             testID={`quick-add-result-macros-${food.id}`}
           >
-            {`P ${intl(macro.proteinG)}g · C ${intl(macro.carbsG)}g · F ${intl(macro.fatG)}g`}
+            {t("fuel:quickAdd.resultMacros", {
+              protein: intl(macro.proteinG),
+              carbs: intl(macro.carbsG),
+              fat: intl(macro.fatG),
+            })}
           </Text>
         </View>
         <IconBtn
@@ -581,7 +601,7 @@ function FoodRow({
           tone="primary"
           icon={<IconPlus size={16} strokeWidth={2.2} />}
           onPress={() => onSelect(food)}
-          accessibilityLabel={`Select ${food.name}`}
+          accessibilityLabel={t("fuel:quickAdd.select", { name: food.name })}
         />
       </View>
     </Pressable>
@@ -589,6 +609,7 @@ function FoodRow({
 }
 
 function SearchStage(props: QuickAddSheetProps) {
+  const t = useT();
   const {
     query,
     onQueryChange,
@@ -621,7 +642,7 @@ function SearchStage(props: QuickAddSheetProps) {
             tone="neutral"
             onPress={onClearSelection}
             testID="quick-add-back"
-            accessibilityLabel="Back to search"
+            accessibilityLabel={t("fuel:quickAdd.backToSearch")}
           />
           <View flex={1}>
             <Text
@@ -640,7 +661,7 @@ function SearchStage(props: QuickAddSheetProps) {
                 color="$text3"
                 testID="quick-add-off-credit"
               >
-                Data: Open Food Facts
+                {t("fuel:quickAdd.offCredit")}
               </Text>
             ) : null}
           </View>
@@ -650,17 +671,27 @@ function SearchStage(props: QuickAddSheetProps) {
           <PortionStepperPresenter
             testID="quick-add-servings"
             value={servings}
-            unit={servings === 1 ? "serving" : "servings"}
+            unit={t("fuel:quickAdd.serving", { count: servings })}
             onDec={() =>
               onServingsChange(Math.max(0.5, +(servings - 0.5).toFixed(1)))
             }
             onInc={() => onServingsChange(+(servings + 0.5).toFixed(1))}
           />
           <View flexDirection="row" gap={6} marginTop={14}>
-            <Pill tone="neutral" size="xs">{`${intl(macro.kcal)} kcal`}</Pill>
-            <Pill tone="neutral" size="xs">{`P ${intl(macro.proteinG)}g`}</Pill>
-            <Pill tone="neutral" size="xs">{`C ${intl(macro.carbsG)}g`}</Pill>
-            <Pill tone="neutral" size="xs">{`F ${intl(macro.fatG)}g`}</Pill>
+            <Pill tone="neutral" size="xs">
+              {t("fuel:unit.kcal", { number: intl(macro.kcal) })}
+            </Pill>
+            <Pill tone="neutral" size="xs">
+              {t("fuel:quickAdd.pill.protein", {
+                number: intl(macro.proteinG),
+              })}
+            </Pill>
+            <Pill tone="neutral" size="xs">
+              {t("fuel:quickAdd.pill.carbs", { number: intl(macro.carbsG) })}
+            </Pill>
+            <Pill tone="neutral" size="xs">
+              {t("fuel:quickAdd.pill.fat", { number: intl(macro.fatG) })}
+            </Pill>
           </View>
         </Card>
 
@@ -679,7 +710,7 @@ function SearchStage(props: QuickAddSheetProps) {
           onPress={onAdd}
           testID="quick-add-confirm"
         >
-          Add
+          {t("fuel:quickAdd.add")}
         </Btn>
       </View>
     );
@@ -693,11 +724,11 @@ function SearchStage(props: QuickAddSheetProps) {
           tone="neutral"
           onPress={onBackToMenu}
           testID="quick-add-search-back"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("back")}
         />
         <View flex={1}>
           <SearchBar
-            placeholder="Search for a food"
+            placeholder={t("fuel:quickAdd.searchFood")}
             value={query}
             onChangeText={onQueryChange}
             testID="quick-add-search"
@@ -711,7 +742,7 @@ function SearchStage(props: QuickAddSheetProps) {
           color="$text3"
           testID="quick-add-hint"
         >
-          Type at least 2 characters to search.
+          {t("fuel:quickAdd.typeMore")}
         </Text>
       ) : isSearching && results.length === 0 ? (
         <Text
@@ -720,7 +751,7 @@ function SearchStage(props: QuickAddSheetProps) {
           color="$text3"
           testID="quick-add-searching"
         >
-          Searching…
+          {t("fuel:quickAdd.searching")}
         </Text>
       ) : results.length === 0 ? (
         <Text
@@ -729,7 +760,7 @@ function SearchStage(props: QuickAddSheetProps) {
           color="$text3"
           testID="quick-add-empty"
         >
-          No foods found. Try a different search.
+          {t("fuel:quickAdd.noResults")}
         </Text>
       ) : (
         <View height={340}>
@@ -748,6 +779,7 @@ function SearchStage(props: QuickAddSheetProps) {
 }
 
 function DescribeStage(props: QuickAddSheetProps) {
+  const t = useT();
   const {
     describeText,
     onDescribeTextChange,
@@ -769,7 +801,7 @@ function DescribeStage(props: QuickAddSheetProps) {
           tone="neutral"
           onPress={onBackToMenu}
           testID="quick-add-describe-back"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("back")}
         />
         <Text
           fontFamily="$display"
@@ -777,19 +809,19 @@ function DescribeStage(props: QuickAddSheetProps) {
           fontSize={16}
           color="$text"
         >
-          Describe your meal
+          {t("fuel:quickAdd.describeTitle")}
         </Text>
       </View>
       <TextInput
         value={describeText}
         onChangeText={onDescribeTextChange}
-        placeholder="e.g. Two eggs, a slice of toast, and a black coffee"
+        placeholder={t("fuel:quickAdd.describePlaceholder")}
         placeholderTextColor="#8A8A98"
         multiline
         editable={!isEstimatingText}
         maxLength={1000}
         testID="quick-add-describe-input"
-        accessibilityLabel="Describe your meal"
+        accessibilityLabel={t("fuel:quickAdd.describeTitle")}
         style={{
           minHeight: 90,
           borderRadius: 12,
@@ -831,13 +863,16 @@ function DescribeStage(props: QuickAddSheetProps) {
         disabled={!canSubmit}
         testID="quick-add-describe-submit"
       >
-        {isEstimatingText ? "Estimating…" : "Estimate with AI"}
+        {isEstimatingText
+          ? t("fuel:quickAdd.estimating")
+          : t("fuel:quickAdd.estimate")}
       </Btn>
     </View>
   );
 }
 
 function DescribeConfirmStage(props: QuickAddSheetProps) {
+  const t = useT();
   const {
     describeItems,
     onEditDescribeGrams,
@@ -860,7 +895,7 @@ function DescribeConfirmStage(props: QuickAddSheetProps) {
       onConfirm={onConfirmDescribe}
       added={describeAdded}
       confirming={describeConfirming}
-      note="Portions are estimated from your description. Check them before you log."
+      note={t("fuel:quickAdd.describeNote")}
       testID="quick-add-describe-confirm"
     />
   );

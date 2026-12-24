@@ -89,6 +89,20 @@ export function shownName(ex: BuilderExercise): string {
   return ex.unnamed ? exerciseFallback() : ex.name;
 }
 
+/**
+ * The draft with each exercise's name as last read (PER-246): the language can
+ * change while the builder is open. One that wasn't read keeps its name.
+ */
+export function withNames(
+  exercises: readonly BuilderExercise[],
+  names: ReadonlyMap<string, string>,
+): BuilderExercise[] {
+  return exercises.map((ex) => {
+    const name = names.get(ex.exerciseId);
+    return name && name !== ex.name ? { ...ex, name } : ex;
+  });
+}
+
 export function emptyWorkout(): WorkoutValues {
   return {
     name: "",

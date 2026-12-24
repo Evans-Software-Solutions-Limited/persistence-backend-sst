@@ -12,6 +12,8 @@ import {
   IconPlus,
 } from "@/ui/components/icons";
 import type { ApiError } from "@/shared/errors";
+import { plainNumber } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipesLibraryPresenter> — Fuel → Recipes library (recipes.jsx
@@ -74,6 +76,7 @@ function MealRow({
   meal: MealRowVM;
   onPress: (id: string) => void;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={() => onPress(meal.id)}
@@ -122,7 +125,9 @@ function MealRow({
           ) : null}
           <View flexDirection="row" gap={6} marginTop={4}>
             <Pill tone="gold" size="xs">
-              {meal.kcal} KCAL
+              {t("fuel:recipe.library.kcal", {
+                number: plainNumber(meal.kcal),
+              })}
             </Pill>
           </View>
         </View>
@@ -139,6 +144,7 @@ function RecipeRow({
   recipe: RecipeRowVM;
   onPress: (id: string) => void;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={() => onPress(recipe.id)}
@@ -181,17 +187,23 @@ function RecipeRow({
             <View flexDirection="row" gap={5} marginTop={2}>
               {recipe.proteinG !== null ? (
                 <Pill tone="primary" size="xs">
-                  P {recipe.proteinG}g
+                  {t("fuel:recipe.library.protein", {
+                    number: plainNumber(recipe.proteinG),
+                  })}
                 </Pill>
               ) : null}
               {recipe.carbsG !== null ? (
                 <Pill tone="gold" size="xs">
-                  C {recipe.carbsG}g
+                  {t("fuel:recipe.library.carbs", {
+                    number: plainNumber(recipe.carbsG),
+                  })}
                 </Pill>
               ) : null}
               {recipe.fatG !== null ? (
                 <Pill tone="ember" size="xs">
-                  F {recipe.fatG}g
+                  {t("fuel:recipe.library.fat", {
+                    number: plainNumber(recipe.fatG),
+                  })}
                 </Pill>
               ) : null}
             </View>
@@ -208,7 +220,7 @@ function RecipeRow({
         </View>
         <View alignItems="flex-end" gap={2}>
           <Text fontFamily="$mono" fontWeight="600" fontSize={18} color="$gold">
-            {recipe.kcal ?? "—"}
+            {recipe.kcal === null ? "—" : plainNumber(recipe.kcal)}
           </Text>
           <Text
             fontFamily="$body"
@@ -219,7 +231,7 @@ function RecipeRow({
             color="$text3"
             marginBottom={2}
           >
-            per serving
+            {t("fuel:recipe.library.perServing")}
           </Text>
           <IconChevronR size={12} color="#8A8A98" />
         </View>
@@ -251,11 +263,12 @@ export function RecipesLibraryPresenter({
   onBack,
   testID = "recipes-library-screen",
 }: RecipesLibraryPresenterProps) {
+  const t = useT();
   const shell = {
     template: "pushed",
-    title: "Library",
+    title: t("fuel:recipe.library.title"),
     onBack,
-    backLabel: "Back to Fuel",
+    backLabel: t("fuel:recipe.library.back"),
     backTestID: "recipes-library-back",
     headerTestID: "recipes-library-header",
     testID,
@@ -264,7 +277,7 @@ export function RecipesLibraryPresenter({
         icon={IconPlus}
         onPress={onAdd}
         testID="recipes-library-add"
-        label="Add to your library"
+        label={t("fuel:recipe.menu.title")}
       />
     ),
   } as const;
@@ -283,7 +296,7 @@ export function RecipesLibraryPresenter({
     return (
       <ScreenShell {...shell}>
         <ErrorState
-          message="Couldn't load your library. Pull to retry."
+          message={t("fuel:recipe.library.loadFailed")}
           onRetry={onRefresh}
           testID="recipes-library-error"
         />
@@ -297,23 +310,26 @@ export function RecipesLibraryPresenter({
   const data: readonly (MealRowVM | RecipeRowVM)[] = rows;
   const emptyTitle =
     query.length > 0
-      ? "Nothing matches"
+      ? t("fuel:recipe.library.nothingMatches")
       : tab === "Meals"
-        ? "No saved meals yet"
-        : "No recipes yet";
+        ? t("fuel:recipe.library.noMeals")
+        : t("fuel:recipe.library.noRecipes");
   const emptyDescription =
     query.length > 0
-      ? "Try a different search."
+      ? t("fuel:recipe.library.differentSearch")
       : tab === "Meals"
-        ? "Save a meal combination you've logged to reuse it later."
-        : "Recipes you save will show up here.";
+        ? t("fuel:recipe.library.noMealsHint")
+        : t("fuel:recipe.library.noRecipesHint");
 
   return (
     <ScreenShell {...shell}>
       <View paddingHorizontal={16} paddingBottom={12}>
         <Segmented
           testID="recipes-library-tabs"
-          options={["Meals", "Recipes"]}
+          options={[
+            { value: "Meals", label: t("fuel:recipe.library.meals") },
+            { value: "Recipes", label: t("fuel:recipe.library.recipes") },
+          ]}
           value={tab}
           onChange={(v) => onTabChange(v as LibraryTab)}
         />
@@ -321,7 +337,11 @@ export function RecipesLibraryPresenter({
       <View paddingHorizontal={16} paddingBottom={12}>
         <SearchBar
           testID="recipes-library-search"
-          placeholder={`Search ${tab.toLowerCase()}`}
+          placeholder={
+            tab === "Meals"
+              ? t("fuel:recipe.library.searchMeals")
+              : t("fuel:recipe.library.searchRecipes")
+          }
           value={query}
           onChangeText={onQueryChange}
         />

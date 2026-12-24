@@ -31,7 +31,7 @@ export const exercisesDeleteHandler = new Elysia()
 
       if (!success) {
         ctx.set.status = 404;
-        return { error: "Exercise not found" };
+        return { code: "exercise_not_found", error: "Exercise not found" };
       }
 
       // HTTP 204 No Content requires an empty body (RFC 7230 § 3.3.2).

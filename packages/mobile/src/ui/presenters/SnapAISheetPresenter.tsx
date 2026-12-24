@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useEffect, useState } from "react";
 import { Pressable, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
@@ -31,6 +32,8 @@ import {
   AiAmountEditorPresenter,
   type AiAmountEditorProps,
 } from "./AiAmountEditorPresenter";
+import { plainNumber } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <SnapAISheetPresenter> — M9.5 Tier B AI photo recognition sheet
@@ -140,6 +143,7 @@ export type SnapAISheetProps = {
 };
 
 function RecognizingOverlay() {
+  const t = useT();
   const pulse = useSharedValue(0);
 
   useEffect(() => {
@@ -169,7 +173,7 @@ function RecognizingOverlay() {
           fontSize={14}
           color="$primary"
         >
-          Recognizing…
+          {t("fuel:snap.recognizing")}
         </Text>
       </View>
       <View flexDirection="row" gap={4}>
@@ -280,6 +284,7 @@ function SnapPhotoPanel({
   recognizing: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   const [frameWidth, setFrameWidth] = useState(0);
   const aspect =
     photo.width && photo.height ? photo.width / photo.height : 4 / 3;
@@ -306,7 +311,7 @@ function SnapPhotoPanel({
             source={{ uri: photo.uri }}
             contentFit="fill"
             style={{ width: "100%", height: "100%" }}
-            accessibilityLabel="Your meal photo"
+            accessibilityLabel={t("fuel:snap.photoLabel")}
           />
           {recognizing
             ? null
@@ -360,7 +365,7 @@ function SnapPhotoPanel({
           tone="neutral"
           onPress={onClose}
           testID="snap-photo-close"
-          accessibilityLabel="Close"
+          accessibilityLabel={t("close")}
         />
       </View>
     </View>
@@ -375,11 +380,12 @@ function PermissionStage({
   SnapAISheetProps,
   "offline" | "onRequestPermission" | "onPickFromLibrary"
 >) {
+  const t = useT();
   if (offline) {
     return (
       <View gap={16} testID="snap-offline">
         <Text fontFamily="$body" fontSize={14} color="$text2">
-          Snap needs a connection — try Quick Add instead.
+          {t("fuel:snap.offline")}
         </Text>
       </View>
     );
@@ -388,7 +394,7 @@ function PermissionStage({
   return (
     <View gap={16} testID="snap-permission">
       <Text fontFamily="$body" fontSize={14} color="$text2">
-        Persistence needs camera access to snap a photo of your meal.
+        {t("fuel:snap.permission")}
       </Text>
       <Btn
         variant="filled"
@@ -398,7 +404,7 @@ function PermissionStage({
         onPress={onRequestPermission}
         testID="snap-grant"
       >
-        Enable camera
+        {t("fuel:snap.enableCamera")}
       </Btn>
       <Btn
         variant="outline"
@@ -408,7 +414,7 @@ function PermissionStage({
         onPress={onPickFromLibrary}
         testID="snap-pick-library-no-permission"
       >
-        Choose from library instead
+        {t("fuel:snap.library")}
       </Btn>
     </View>
   );
@@ -416,6 +422,7 @@ function PermissionStage({
 
 /** The sheet's header: the gold Premium+ eyebrow, then the stage's title. */
 function SnapHeader({ title }: { title: string }) {
+  const t = useT();
   return (
     <View gap={6} testID="snap-header">
       <Text
@@ -428,7 +435,7 @@ function SnapHeader({ title }: { title: string }) {
         color="$gold"
         testID="snap-premium-eyebrow"
       >
-        Snap · AI · Premium+
+        {t("fuel:snap.eyebrow")}
       </Text>
       <Text
         fontFamily="$display"
@@ -446,7 +453,7 @@ function SnapHeader({ title }: { title: string }) {
 }
 
 function foundTitle(count: number): string {
-  return `We found ${count} ${count === 1 ? "food" : "foods"}`;
+  return t("fuel:snap.found", { count });
 }
 
 function SearchResultRow({
@@ -458,6 +465,7 @@ function SearchResultRow({
   onPick: (food: Food) => void;
   replacing: boolean;
 }) {
+  const t = useT();
   // PER-100: the food's own serving, as Quick add's search shows it.
   const serving = foodOwnServing(food);
   const kcal = scaleFoodMacros(food, serving.multiplier).kcal;
@@ -466,7 +474,10 @@ function SearchResultRow({
       onPress={() => onPick(food)}
       testID={`snap-search-result-${food.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${replacing ? "Use" : "Add"} ${food.name}`}
+      accessibilityLabel={t(
+        replacing ? "fuel:snap.useFood" : "fuel:snap.addFood",
+        { name: food.name },
+      )}
     >
       <View
         flexDirection="row"
@@ -487,7 +498,7 @@ function SearchResultRow({
             {food.name}
           </Text>
           <Text fontFamily="$body" fontSize={12} color="$text3">
-            {`${food.brand ? `${food.brand} · ` : ""}${serving.label} · ${kcal} kcal`}
+            {`${food.brand ? `${food.brand} · ` : ""}${serving.label} · ${t("fuel:unit.kcal", { number: plainNumber(kcal) })}`}
           </Text>
         </View>
         {replacing ? (
@@ -523,16 +534,17 @@ function SearchStage({
     "fixName" | "fixReplaced" | "onKeepAi" | "onRename"
   >;
 }) {
+  const t = useT();
   const typed = query.trim();
   const nothingFound =
     typed.length >= 2 && !isSearching && results.length === 0;
   const hint =
     query.trim().length < 2
-      ? "Type at least 2 characters to search."
+      ? t("fuel:snap.typeMore")
       : isSearching && results.length === 0
-        ? "Searching…"
+        ? t("fuel:snap.searching")
         : results.length === 0
-          ? "No foods found. Try a different search."
+          ? t("fuel:snap.noFoods")
           : null;
   return (
     <View gap={12} testID="snap-search">
@@ -542,11 +554,11 @@ function SearchStage({
           tone="neutral"
           onPress={onCloseSearch}
           testID="snap-search-back"
-          accessibilityLabel="Back to the foods found"
+          accessibilityLabel={t("fuel:ai.amount.back")}
         />
         <View flex={1}>
           <SearchBar
-            placeholder="Search foods…"
+            placeholder={t("fuel:snap.searchFoods")}
             value={query}
             onChangeText={onQueryChange}
             testID="snap-search-input"
@@ -586,7 +598,7 @@ function SearchStage({
               onPress={() => fix.onRename(typed)}
               testID="snap-fix-rename"
             >
-              {`Rename to “${typed}”`}
+              {t("fuel:snap.rename", { name: typed })}
             </Btn>
           ) : null}
           <Btn
@@ -598,8 +610,8 @@ function SearchStage({
             testID="snap-fix-keep"
           >
             {fix.fixReplaced
-              ? "Back to the AI estimate"
-              : "Keep as AI estimate"}
+              ? t("fuel:snap.backToEstimate")
+              : t("fuel:snap.keepEstimate")}
           </Btn>
         </View>
       ) : null}
@@ -631,6 +643,7 @@ export function amountEditorClearsKeyboard(
 }
 
 export function SnapAISheetPresenter(props: SnapAISheetProps) {
+  const t = useT();
   const { height: windowHeight, fontScale } = useWindowDimensions();
   const {
     visible,
@@ -689,14 +702,14 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
           reviewing
             ? foundTitle(foundCount)
             : stage === "search"
-              ? "Add a missing food"
+              ? t("fuel:snap.titleSearch")
               : stage === "fix"
-                ? "Fix this food"
+                ? t("fuel:snap.titleFix")
                 : stage === "amount"
-                  ? "Change the amount"
+                  ? t("fuel:snap.titleAmount")
                   : stage === "recognizing"
-                    ? "Finding the foods…"
-                    : "Snap your meal"
+                    ? t("fuel:snap.titleRecognizing")
+                    : t("fuel:snap.titleDefault")
         }
       />
       <View height={14} />
@@ -760,14 +773,13 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
           onToggle={props.onToggle}
           onOpenAmount={props.onOpenAmount}
           onFixFood={props.onFixFood}
-          note="Portions are estimated from the photo. Check them before you log."
+          note={t("fuel:snap.note")}
           testID="snap-confirm"
         />
       ) : (
         <View gap={16} testID="snap-error">
           <Text fontFamily="$body" fontSize={14} color="$text2">
-            {errorMessage ??
-              "Couldn't read this photo — try Quick Add instead."}
+            {errorMessage ?? t("fuel:snap.readFailed")}
           </Text>
           <Btn
             variant="filled"
@@ -777,7 +789,7 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
             onPress={onRetry}
             testID="snap-error-retry"
           >
-            Retry
+            {t("retry")}
           </Btn>
           <Btn
             variant="outline"
@@ -787,7 +799,7 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
             onPress={onChooseAnother}
             testID="snap-error-choose-another"
           >
-            Choose another photo
+            {t("fuel:snap.chooseAnother")}
           </Btn>
         </View>
       )}

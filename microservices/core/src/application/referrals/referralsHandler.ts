@@ -41,7 +41,10 @@ export function resetClaimRateLimit(): void {
   attempts.clear();
 }
 
-const INVALID = { message: "That code isn't valid" };
+const INVALID = {
+  code: "referral_code_invalid",
+  message: "That code isn't valid",
+};
 
 export const referralsHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -54,7 +57,10 @@ export const referralsHandler = new Elysia()
       const { sub: userId } = getUser(ctx);
       if (!checkClaimRateLimit(userId)) {
         ctx.set.status = 429;
-        return { message: "Too many attempts — try again later" };
+        return {
+          code: "referral_rate_limited",
+          message: "Too many attempts — try again later",
+        };
       }
       const canonical = normalizeReferralCode(ctx.body.code);
       if (!isValidReferralCode(canonical)) {
@@ -73,6 +79,7 @@ export const referralsHandler = new Elysia()
         case "locked":
           ctx.set.status = 409;
           return {
+            code: "referral_locked",
             message: "Your referral is already locked in",
             data: { applied: outcome.applied },
           };
@@ -93,7 +100,10 @@ export const referralsHandler = new Elysia()
     const res = await new ReferralRepository().remove(userId);
     if (res === "locked") {
       ctx.set.status = 409;
-      return { message: "Your referral is already locked in" };
+      return {
+        code: "referral_locked",
+        message: "Your referral is already locked in",
+      };
     }
     return { data: { removed: res === "removed" } };
   });

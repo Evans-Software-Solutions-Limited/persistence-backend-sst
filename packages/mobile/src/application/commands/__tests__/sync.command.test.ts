@@ -1,8 +1,16 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import {
   processSyncQueue,
   purgeUnrecordableSessionRecords,
 } from "../sync.command";
-import { updateProfileCommand } from "../update-profile.command";
+import {
+  preferenceGivenUp,
+  type OrderedPreference,
+} from "../profile-preference-queue";
+import {
+  updateProfileCommand,
+  type UpdateProfileInput,
+} from "../update-profile.command";
 import { configureHabitCommand } from "../configure-habit.command";
 import { toggleHabitDayCommand } from "../toggle-habit.command";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -163,6 +171,168 @@ describe("processSyncQueue", () => {
       { showTemplateWorkouts: false },
       { showTemplateWorkouts: true },
     ]);
+  });
+
+  it.each([
+    ["food market", { nutritionMarket: "de-DE" }, { nutritionMarket: "en-GB" }],
+    ["language", { language: "de" }, { language: "en" }],
+  ] as const)(
+    "never lets an older %s arrive after a newer one (PER-246)",
+    async (_, first, second) => {
+      const choose = (patch: typeof first | typeof second) =>
+        updateProfileCommand({ storage, userId: "user-1" }, patch);
+      let failOlder!: (response: unknown) => void;
+      mockFetch.mockImplementationOnce(
+        () => new Promise((resolve) => (failOlder = resolve)),
+      );
+      choose(first);
+      const older = processSyncQueue(storage, auth, "https://api.test");
+      for (let i = 0; i < 10 && mockFetch.mock.calls.length === 0; i++)
+        await Promise.resolve();
+
+      // Picked while the first is on its way; the app's other drain runs at once.
+      choose(second);
+      await processSyncQueue(storage, auth, "https://api.test");
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+
+      failOlder({ ok: false, status: 500, text: async () => "slow" });
+      await older;
+      mockFetch.mockResolvedValue({ ok: true });
+      await processSyncQueue(storage, auth, "https://api.test", AFTER_BACKOFF);
+      expect(
+        mockFetch.mock.calls.map((call) => JSON.parse(call[1].body)),
+      ).toEqual([first, first, second]);
+    },
+  );
+
+  describe.each([
+    ["food market", "nutritionMarket", "de-DE", { language: "de" }],
+    ["language", "language", "de", { nutritionMarket: "de-DE" }],
+  ] as const)(
+    "a refused %s picked again while another change waits (PER-246)",
+    (_, name, value, other) => {
+      const pick = { [name]: value };
+      const change = (patch: UpdateProfileInput) =>
+        updateProfileCommand({ storage, userId: "user-1" }, patch);
+      const queue = () =>
+        storage
+          .getQueuedEntriesForEntity("profile", "user-1")
+          .map((entry) => JSON.parse(entry.payload));
+      const givenUp = () => preferenceGivenUp(storage, "user-1", name, value);
+      const refusal = {
+        ok: false,
+        status: 400,
+        text: async () => "unsupported field",
+      };
+      /** What the account holds: every change the server accepted, in order. */
+      let account: Record<string, unknown>;
+      const accept = async (_url: string, init: { body: string }) => {
+        Object.assign(account, JSON.parse(init.body));
+        return { ok: true };
+      };
+      beforeEach(() => {
+        account = {};
+      });
+
+      it("leaves no refused copy behind when the waiting change is newer", async () => {
+        mockFetch.mockResolvedValueOnce(refusal);
+        change(pick);
+        await processSyncQueue(storage, auth, "https://api.test");
+        expect(givenUp()).toBe(true);
+
+        change({ fullName: "Offline" });
+        change(pick);
+        expect(queue()).toEqual([{ fullName: "Offline", ...pick }]);
+
+        mockFetch.mockImplementation(accept);
+        await processSyncQueue(storage, auth, "https://api.test");
+        expect(queue()).toEqual([]);
+        expect(givenUp()).toBe(false);
+        expect(account).toEqual({ fullName: "Offline", ...pick });
+      });
+
+      it("leaves none when the waiting change is older than the refused one", async () => {
+        // The name is on its way while the pick is made, and then fails.
+        let failName!: (response: unknown) => void;
+        mockFetch.mockImplementationOnce(
+          () => new Promise((resolve) => (failName = resolve)),
+        );
+        change({ fullName: "Older" });
+        const first = processSyncQueue(storage, auth, "https://api.test");
+        for (let i = 0; i < 10 && mockFetch.mock.calls.length === 0; i++)
+          await Promise.resolve();
+        change(pick);
+        mockFetch.mockResolvedValueOnce(refusal);
+        await processSyncQueue(storage, auth, "https://api.test");
+        failName({ ok: false, status: 500, text: async () => "slow" });
+        await first;
+        expect(queue()).toEqual([{ fullName: "Older" }, pick]);
+
+        change(pick);
+        mockFetch.mockImplementation(accept);
+        await processSyncQueue(
+          storage,
+          auth,
+          "https://api.test",
+          AFTER_BACKOFF,
+        );
+        expect(queue()).toEqual([]);
+        expect(givenUp()).toBe(false);
+        expect(account).toEqual({ fullName: "Older", ...pick });
+      });
+
+      it("keeps the other setting a refused change also held", async () => {
+        mockFetch.mockResolvedValueOnce(refusal);
+        change({ ...pick, ...other });
+        await processSyncQueue(storage, auth, "https://api.test");
+        change({ fullName: "Offline" });
+        change(pick);
+        mockFetch.mockImplementation(accept);
+        await processSyncQueue(storage, auth, "https://api.test");
+        expect(account).toEqual({ fullName: "Offline", ...pick });
+
+        // Still listed as failed, and still there to send again.
+        const failed = storage.getFailedExhaustedEntries();
+        expect(failed.map((e) => JSON.parse(e.payload))).toEqual([other]);
+        const [[otherName, otherValue]] = Object.entries(other);
+        expect(
+          preferenceGivenUp(
+            storage,
+            "user-1",
+            otherName as OrderedPreference,
+            otherValue,
+          ),
+        ).toBe(true);
+        change(other);
+        await processSyncQueue(storage, auth, "https://api.test");
+        expect(account).toEqual({ fullName: "Offline", ...pick, ...other });
+        expect(queue()).toEqual([]);
+      });
+    },
+  );
+
+  it("doesn't hold a food market back for an unrelated profile choice", async () => {
+    for (const payload of [
+      { showTemplateWorkouts: false },
+      { nutritionMarket: "de-DE" },
+    ])
+      storage.enqueueMutation({
+        entityType: "profile",
+        entityId: "user-1",
+        operation: "update",
+        payload,
+        endpoint: "/profile",
+        method: "PATCH",
+      });
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      text: async () => "temporary failure",
+    });
+    mockFetch.mockResolvedValueOnce({ ok: true });
+    expect(
+      await processSyncQueue(storage, auth, "https://api.test"),
+    ).toMatchObject({ succeeded: 1, failed: 1 });
   });
 
   it("prevents a manually retried terminal preference from reversing newer intent", async () => {
@@ -1504,6 +1674,37 @@ describe("processSyncQueue", () => {
     // Token should be fetched once per entry, not once globally
     expect(getTokenSpy).toHaveBeenCalledTimes(2);
     getTokenSpy.mockRestore();
+  });
+
+  it("asks for a finished workout's records in the language on screen (PER-246)", async () => {
+    const send = async (endpoint: string) => {
+      storage.enqueueMutation({
+        entityType: "session",
+        entityId: "local-1",
+        operation: "create",
+        payload: { status: "completed" },
+        endpoint,
+        method: "POST",
+      });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { id: "server-1" } }),
+      });
+      await processSyncQueue(storage, auth, "https://api.test");
+      return mockFetch.mock.calls.at(-1)![0];
+    };
+    expect(await send("/sessions/record")).toBe(
+      "https://api.test/sessions/record",
+    );
+    setCurrentLanguage("de");
+    try {
+      expect(await send("/sessions/record")).toBe(
+        "https://api.test/sessions/record?lang=de",
+      );
+      expect(await send("/other")).toBe("https://api.test/other");
+    } finally {
+      setCurrentLanguage("en");
+    }
   });
 
   it("captures POST /sessions/record response into the record-response cache slot (M3 Phase 3b cache-and-subscribe)", async () => {

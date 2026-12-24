@@ -54,7 +54,10 @@ export const profilesUpdateHandler = new Elysia()
         // Reject it here with a structured 400 instead (PR #94 medium find).
         if (body.dateOfBirth !== null && !isValidIsoDate(body.dateOfBirth)) {
           ctx.set.status = 400;
-          return { error: "dateOfBirth must be a valid YYYY-MM-DD date" };
+          return {
+            code: "invalid_date_of_birth",
+            error: "dateOfBirth must be a valid YYYY-MM-DD date",
+          };
         }
         updateData.dateOfBirth = body.dateOfBirth;
       }
@@ -89,14 +92,17 @@ export const profilesUpdateHandler = new Elysia()
 
       if (Object.keys(updateData).length === 0) {
         ctx.set.status = 400;
-        return { error: "No valid fields to update" };
+        return {
+          code: "nothing_to_update",
+          error: "No valid fields to update",
+        };
       }
 
       const profile = await ctx.ProfileRepository.update(userId, updateData);
 
       if (!profile) {
         ctx.set.status = 404;
-        return { error: "Profile not found" };
+        return { code: "profile_not_found", error: "Profile not found" };
       }
       if (body.language !== undefined) await safeUpdateChatLanguage(userId);
 

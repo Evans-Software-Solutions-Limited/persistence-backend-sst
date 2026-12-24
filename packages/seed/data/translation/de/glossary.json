@@ -1,5 +1,5 @@
 {
-  "about": "German terms for the exercise library (PER-246). `de` is the term to use. `accept` lists the lower-case word stems the checks look for, so inflected and compound forms pass. `confirm: true` means a native speaker should confirm the choice. `nameCheck: false` means the term is guidance only.",
+  "about": "German terms for the exercise library (PER-246). `de` is the term to use. `accept` lists the lower-case word stems the checks look for, so inflected and compound forms pass. `confirm: true` means a native speaker should confirm the choice. `nameCheck: false` means the term is guidance only. `onlyWith` and `notWith` limit a term to names that also have, or don't have, one of those words. `spellings` lists forms never to write.",
   "keptNames": [
     "Holman",
     "MetaBurn",
@@ -468,8 +468,24 @@
       "confirm": true
     },
     {
+      "en": ["pull down", "pulldown"],
+      "onlyWith": ["straight arm"],
+      "de": "Latziehen mit gestreckten Armen",
+      "accept": ["latziehen"],
+      "note": "Never Überzug, which is the pull-over",
+      "confirm": true
+    },
+    {
+      "en": ["straight arm"],
+      "onlyWith": ["pull down", "pulldown"],
+      "de": "Latziehen mit gestreckten Armen",
+      "accept": ["gestreckt"],
+      "confirm": true
+    },
+    {
       "en": ["lat pull down", "lat pulldown", "pull down", "pulldown"],
-      "de": "Latzug (Straight-Arm: Überzug am Kabel)",
+      "notWith": ["straight arm"],
+      "de": "Latzug",
       "accept": ["zug", "zieh"],
       "confirm": true
     },
@@ -559,7 +575,7 @@
       "en": ["pull over", "pullover"],
       "de": "Überzug",
       "accept": ["überz", "pullover"],
-      "note": "\"Pullover\" also means a jumper",
+      "note": "Only for pull-overs. \"Pullover\" also means a jumper",
       "confirm": true
     },
     {
@@ -906,9 +922,23 @@
       "accept": ["wechsel"]
     },
     {
-      "en": ["reverse grip", "underhand grip", "underhand"],
+      "en": ["underhand grip", "underhand"],
       "de": "Untergriff",
       "accept": ["untergriff"]
+    },
+    {
+      "en": ["reverse grip"],
+      "notWith": ["curl"],
+      "de": "Untergriff",
+      "accept": ["untergriff"],
+      "note": "On rows, pulldowns, presses, pushdowns, pull-ups and push-ups. The exercise's own English says underhand"
+    },
+    {
+      "en": ["reverse grip"],
+      "onlyWith": ["curl"],
+      "de": "Obergriff",
+      "accept": ["obergriff"],
+      "note": "A curl is normally underhand, so its reverse grip is overhand. The exercise's own English says overhand or palms down. A \"Reverse Curl\" is the same grip"
     },
     {
       "en": ["overhand grip", "overhand"],
@@ -1210,5 +1240,6 @@
     "upper",
     "incline",
     "decline"
-  ]
+  ],
+  "spellings": [{ "not": "Ellenbogen", "use": "Ellbogen" }]
 }

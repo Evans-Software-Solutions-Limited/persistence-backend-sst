@@ -1,8 +1,9 @@
+import { t } from "@persistence/i18n";
 import type { CoachForm } from "@/domain/models/coachForms";
 import type { CoachResource } from "@/domain/models/coachResources";
 import type { ProgramSummary } from "@/domain/models/program";
 import type { Workout } from "@/domain/models/workout";
-import { plural, questionCount } from "@/domain/services/coachForms.service";
+import { questionsLine } from "@/domain/services/coachForms.service";
 import { matchesQuery } from "@/domain/services/coachResources.service";
 
 /**
@@ -72,13 +73,19 @@ export function searchLibrary(
 
 /** C5c's programme line: "12 wk · 4 d · 5 using it", or "… · Draft". */
 export function programmeLine(p: ProgramSummary): string {
-  const length = p.durationWeeks === null ? "Ongoing" : `${p.durationWeeks} wk`;
+  const length =
+    p.durationWeeks === null
+      ? t("coachTools:library.ongoing")
+      : t("coachTools:library.weeks", { count: p.durationWeeks });
+  const days = t("coachTools:library.days", { count: p.daysPerWeek });
   const using =
-    p.activeClientCount > 0 ? `${p.activeClientCount} using it` : "Draft";
-  return `${length} · ${p.daysPerWeek} d · ${using}`;
+    p.activeClientCount > 0
+      ? t("coachTools:library.using", { number: p.activeClientCount })
+      : t("coachTools:library.draft");
+  return `${length} · ${days} · ${using}`;
 }
 
 /** "14 questions". */
 export function formLine(f: Pick<CoachForm, "version">): string {
-  return plural(questionCount(f), "question");
+  return questionsLine(f);
 }

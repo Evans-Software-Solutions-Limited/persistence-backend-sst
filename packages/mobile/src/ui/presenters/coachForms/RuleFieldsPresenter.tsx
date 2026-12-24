@@ -33,6 +33,7 @@ import {
   LinkButton,
   SegRow,
 } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C10h / C10j rule fields: day (weekly), time (weekly/daily), due and
@@ -50,6 +51,7 @@ export type RuleFieldsPresenterProps = {
 type Editing = { kind: "due" } | { kind: "reminder"; index: number } | null;
 
 export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
+  const t = useT();
   const id = p.testID ?? "rule";
   const timing: RuleTiming = {
     trigger: p.trigger,
@@ -65,7 +67,7 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
     p.onChange({ ...p.rule, ...patch });
   const dueLabel =
     p.rule.dueAfterHours === null
-      ? "No due date"
+      ? t("coachTools:rule.noDue")
       : momentLabel(timing, p.rule.dueAfterHours);
 
   const onTime = (text: string) => {
@@ -108,12 +110,12 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
       <View flexDirection="row" gap={8} marginTop={10}>
         {timed ? (
           <View flex={1}>
-            <FieldLabel top={0}>Time</FieldLabel>
+            <FieldLabel top={0}>{t("coachTools:rule.time")}</FieldLabel>
             <FieldInput
               value={timeText}
               onChangeText={onTime}
               placeholder="09:00"
-              accessibilityLabel="Time"
+              accessibilityLabel={t("coachTools:rule.time")}
               keyboardType="numbers-and-punctuation"
               maxLength={5}
               testID={`${id}-time`}
@@ -121,12 +123,14 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
           </View>
         ) : null}
         <View flex={1}>
-          <FieldLabel top={0}>Due</FieldLabel>
+          <FieldLabel top={0}>{t("coachTools:rule.due")}</FieldLabel>
           <FieldButton
             onPress={() =>
               setEditing(editing?.kind === "due" ? null : { kind: "due" })
             }
-            accessibilityLabel={`Due: ${dueLabel}`}
+            accessibilityLabel={t("coachTools:rule.dueValue", {
+              due: dueLabel,
+            })}
             trailing={<IconChevronD size={16} color="#8A8A98" />}
             testID={`${id}-due`}
           >
@@ -149,7 +153,7 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
         />
       ) : null}
 
-      <FieldLabel>Reminders</FieldLabel>
+      <FieldLabel>{t("coachTools:rule.reminders")}</FieldLabel>
       {p.rule.reminders.map((r, index) => {
         const label = momentLabel(timing, r.afterHours, { long: true });
         const open = editing?.kind === "reminder" && editing.index === index;
@@ -170,7 +174,9 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
                   setEditing(open ? null : { kind: "reminder", index })
                 }
                 accessibilityRole="button"
-                accessibilityLabel={`Reminder ${label}`}
+                accessibilityLabel={t("coachTools:rule.reminder", {
+                  when: label,
+                })}
                 testID={`${id}-reminder-${index}`}
               >
                 <View flexDirection="row" alignItems="center" gap={10}>
@@ -184,7 +190,7 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
                     {label}
                   </Text>
                   <Text fontFamily="$body" fontSize={12} color="$text3">
-                    if not done
+                    {t("coachTools:rule.ifNotDone")}
                   </Text>
                 </View>
               </Pressable>
@@ -196,7 +202,9 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
                   setEditing(null);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove reminder ${label}`}
+                accessibilityLabel={t("coachTools:rule.removeReminder", {
+                  when: label,
+                })}
                 testID={`${id}-reminder-${index}-remove`}
                 style={{
                   width: 40,
@@ -238,7 +246,7 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
         disabled={p.rule.reminders.length >= MAX_REMINDERS}
         testID={`${id}-add-reminder`}
       >
-        + Add reminder
+        {t("coachTools:rule.addReminder")}
       </LinkButton>
     </View>
   );
@@ -257,6 +265,7 @@ function MomentEditor(p: {
   onDone: () => void;
   testID: string;
 }) {
+  const t = useT();
   const start = p.hours ?? 24;
   // The unit the coach picked; it starts from what the value reads as.
   const [inDays, setInDays] = useState(start % 24 === 0);
@@ -289,10 +298,10 @@ function MomentEditor(p: {
           />
         ) : (
           <SegRow
-            label="Day"
+            label={t("coachTools:days.day")}
             options={[
-              { value: "0", label: "Same day" },
-              { value: "1", label: "Next day" },
+              { value: "0", label: t("coachTools:rule.sameDay") },
+              { value: "1", label: t("coachTools:rule.nextDay") },
             ]}
             value={moment.day >= 1 ? "1" : "0"}
             onChange={(v) =>
@@ -321,10 +330,10 @@ function MomentEditor(p: {
     body = (
       <View gap={10}>
         <SegRow
-          label="Unit"
+          label={t("coachTools:rule.unit")}
           options={[
-            { value: "hours", label: "Hours" },
-            { value: "days", label: "Days" },
+            { value: "hours", label: t("coachTools:rule.hours") },
+            { value: "days", label: t("coachTools:rule.days") },
           ]}
           value={days ? "days" : "hours"}
           onChange={(v) => {
@@ -336,7 +345,11 @@ function MomentEditor(p: {
           testID={`${p.testID}-unit`}
         />
         <Stepper
-          label={`${n} ${days ? (n === 1 ? "day" : "days") : n === 1 ? "hour" : "hours"}`}
+          label={
+            days
+              ? t("coachTools:rule.dayCount", { count: n })
+              : t("coachTools:rule.hourCount", { count: n })
+          }
           onMinus={() => commit(Math.max(unit, start - unit))}
           onPlus={() => commit(start + unit)}
           testID={`${p.testID}-amount`}
@@ -360,13 +373,13 @@ function MomentEditor(p: {
       <View flexDirection="row" justifyContent="space-between">
         {p.onClear ? (
           <LinkButton onPress={p.onClear} testID={`${p.testID}-clear`}>
-            No due date
+            {t("coachTools:rule.noDue")}
           </LinkButton>
         ) : (
           <View />
         )}
         <LinkButton onPress={p.onDone} testID={`${p.testID}-done`}>
-          Done
+          {t("done")}
         </LinkButton>
       </View>
     </View>
@@ -379,12 +392,18 @@ function Stepper(p: {
   onPlus: () => void;
   testID: string;
 }) {
-  const btn = (icon: ReactNode, onPress: () => void, name: string) => (
+  const t = useT();
+  const btn = (
+    icon: ReactNode,
+    onPress: () => void,
+    name: string,
+    id: "minus" | "plus",
+  ) => (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={name}
-      testID={`${p.testID}-${name === "Earlier" ? "minus" : "plus"}`}
+      testID={`${p.testID}-${id}`}
     >
       <View
         width={44}
@@ -402,7 +421,12 @@ function Stepper(p: {
   );
   return (
     <View flexDirection="row" alignItems="center" gap={12} testID={p.testID}>
-      {btn(<IconMinus size={16} color="#C2C2CE" />, p.onMinus, "Earlier")}
+      {btn(
+        <IconMinus size={16} color="#C2C2CE" />,
+        p.onMinus,
+        t("coachTools:rule.earlier"),
+        "minus",
+      )}
       <Text
         flex={1}
         textAlign="center"
@@ -414,7 +438,12 @@ function Stepper(p: {
       >
         {p.label}
       </Text>
-      {btn(<IconPlus size={16} color="#C2C2CE" />, p.onPlus, "Later")}
+      {btn(
+        <IconPlus size={16} color="#C2C2CE" />,
+        p.onPlus,
+        t("coachTools:rule.later"),
+        "plus",
+      )}
     </View>
   );
 }

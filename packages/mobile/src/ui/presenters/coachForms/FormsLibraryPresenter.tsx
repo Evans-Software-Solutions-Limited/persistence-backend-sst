@@ -2,13 +2,13 @@ import { RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 
 import { IconClipboard } from "@/ui/components/icons";
-import { EDITED_ELSEWHERE } from "@/domain/models/coachForms";
 import type {
   LibrarySection,
   LibrarySectionKey,
 } from "@/domain/services/coachForms.service";
 import { PLogoDrawLoader } from "@/ui/components";
 import { CountText, ListRow, OfflineNote, SectionHead } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C10g — Library → Forms: forms grouped by when they go out, each with its
@@ -25,6 +25,7 @@ export type FormsLibraryPresenterProps = {
 };
 
 export function FormsLibraryPresenter(p: FormsLibraryPresenterProps) {
+  const t = useT();
   if (p.isLoading) {
     return (
       <View
@@ -53,7 +54,9 @@ export function FormsLibraryPresenter(p: FormsLibraryPresenterProps) {
             title={section.title}
             first={i === 0}
             onAdd={section.addable ? () => p.onAdd(section.key) : undefined}
-            addLabel={`Add a form to ${section.title}`}
+            addLabel={t("coachTools:forms.sections.add", {
+              section: section.title,
+            })}
             testID={`forms-section-${section.key}-head`}
           />
           {section.rows.length === 0 ? (
@@ -63,7 +66,7 @@ export function FormsLibraryPresenter(p: FormsLibraryPresenterProps) {
               color="$text3"
               paddingVertical={12}
             >
-              None yet.
+              {t("coachTools:forms.sections.none")}
             </Text>
           ) : (
             section.rows.map((row) => (
@@ -71,7 +74,11 @@ export function FormsLibraryPresenter(p: FormsLibraryPresenterProps) {
                 key={row.key}
                 leading={<IconClipboard size={20} color="#8A8A98" />}
                 title={row.title}
-                subtitle={row.conflict ? EDITED_ELSEWHERE : row.subtitle}
+                subtitle={
+                  row.conflict
+                    ? t("coachTools:common.editedElsewhere")
+                    : row.subtitle
+                }
                 subtitleTone={row.conflict ? "warn" : "muted"}
                 right={<CountText text={row.count} muted={row.countMuted} />}
                 onPress={() => p.onOpen(row.formId, row.scheduleId)}
@@ -82,7 +89,10 @@ export function FormsLibraryPresenter(p: FormsLibraryPresenterProps) {
           )}
         </View>
       ))}
-      <SectionHead title="Templates" testID="forms-section-templates" />
+      <SectionHead
+        title={t("coachTools:forms.templates")}
+        testID="forms-section-templates"
+      />
       <Text
         fontFamily="$body"
         fontSize={12.5}
@@ -91,7 +101,7 @@ export function FormsLibraryPresenter(p: FormsLibraryPresenterProps) {
         paddingVertical={12}
         testID="forms-templates-empty"
       >
-        No templates yet. Forms you build show up above.
+        {t("coachTools:forms.noTemplates")}
       </Text>
     </ScrollView>
   );

@@ -24,19 +24,12 @@ const german = flatten(de);
 const sameInGerman = new Set(Object.values(german));
 const LETTERS = /[a-z]{3}/i;
 const words = (text: string) => text.replace(/\{\{\w+\}\}/g, "");
-/** A count only fits a number, so "{{count}} plan" isn't "To plan". */
 const pattern = (text: string) =>
   new RegExp(
     `^${text
-      .split(/(\{\{\w+\}\})/)
-      .map((part) =>
-        /^\{\{(count|number)\}\}$/.test(part)
-          ? "[\\d.,]+"
-          : /^\{\{\w+\}\}$/.test(part)
-            ? ".+?"
-            : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-      )
-      .join("")}$`,
+      .split(/\{\{\w+\}\}/)
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join(".+?")}$`,
   );
 /** "Rest des Programms" also fits the English "Rest {{time}}". */
 const germanPatterns = Object.values(german)

@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { foodBasis, type FoodBasis } from "@/domain/services/foodView.service";
+import { setCurrentLanguage } from "@persistence/i18n";
 import { countLabel, foodViewFields, useFoodPortion } from "../useFoodPortion";
 
 const bagel: FoodBasis = foodBasis({
@@ -89,6 +90,21 @@ describe("countLabel", () => {
     [3, "1 chips", "3 chips"],
     [2, "2 slices", "2 × 2 slices"],
   ])("%p of %p reads %p", (amount, label, out) => {
+    expect(countLabel(amount, label)).toBe(out);
+  });
+});
+
+describe("countLabel in German", () => {
+  beforeEach(() => setCurrentLanguage("de"));
+  afterEach(() => setCurrentLanguage("en"));
+
+  it.each([
+    [1, "1 Portion", "1 Portion"],
+    [2, "1 Portion", "2 Portionen"],
+    [1.25, "1 serving", "1,25 Portionen"],
+    // Food data keeps its own word, with no English "s".
+    [2, "1 Scheibe", "2 Scheibe"],
+  ])("%s of %s is %s", (amount, label, out) => {
     expect(countLabel(amount, label)).toBe(out);
   });
 });

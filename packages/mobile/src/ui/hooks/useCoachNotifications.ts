@@ -58,6 +58,7 @@ export function useCoachFeed(
     pendingWrites: (s, uid) => liveEntries(s, COACH_EVENT_READ_ENTITY, uid),
     write: (s, uid, v) => s.cacheCoachNotifications(uid, v),
     tables: COACH_NOTIFICATIONS_TABLES,
+    exerciseNames: "server",
     enabled: opts.enabled,
   });
 }

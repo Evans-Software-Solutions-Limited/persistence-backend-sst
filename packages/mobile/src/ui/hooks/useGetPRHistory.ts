@@ -13,6 +13,7 @@ export function useGetPRHistory(
   exerciseId?: string | null,
 ): CachedResourceState<PersonalRecord[]> {
   return useCachedResource<PersonalRecord[]>({
+    exerciseNames: "saved",
     read: (storage, userId) => ({
       value: storage
         .getPersonalRecords(userId, exerciseId ?? undefined)
