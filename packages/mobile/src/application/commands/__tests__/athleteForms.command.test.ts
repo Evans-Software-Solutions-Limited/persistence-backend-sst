@@ -1069,10 +1069,43 @@ describe("dismissing an overdue form (PER-247)", () => {
     expect(local("req-1")).toBeUndefined();
   });
 
-  it("one that can no longer reach the server shows again, and can be dismissed again", () => {
+  it("stays away however long the phone is offline", async () => {
+    server.offline = true;
+    dismiss();
+    for (let i = 0; i < 20; i++) await drain();
+    expect(storage.getFailedExhaustedEntries()).toHaveLength(1);
+    expect(showing()).toEqual(["req-2"]);
+    pruneFormLocals(storage, USER, [], new Date("2027-06-01T00:00:00Z"));
+    expect(local("req-1")?.dismissed).toBeTruthy();
+  });
+
+  it("answers saved after a refused dismissal can't be lost to it", () => {
     dismiss();
     const [row] = queued();
-    for (let i = 0; i < 3; i++) storage.markMutationFailed(row!.id, "boom");
+    storage.markMutationPermanentlyFailed(row!.id, "HTTP 400: bad");
+    expect(showing()).toEqual(["req-1", "req-2"]);
+    saveFormDraftCommand(deps(), request("req-1"), { q0: 4 }, 0);
+    // Nothing is left for Retry or a reconnect to send.
+    expect(queued()).toEqual([]);
+    // Nor does a late refusal of it touch the draft.
+    for (const [status, code] of [
+      [409, "request_not_overdue"],
+      [404, "request_not_found"],
+    ] as const) {
+      applyFormDismissalRefusal(
+        storage,
+        row!,
+        status,
+        JSON.stringify({ code }),
+      );
+      expect(local("req-1")?.answers).toEqual({ q0: 4 });
+    }
+  });
+
+  it("one refused for good shows again, and can be dismissed again", () => {
+    dismiss();
+    const [row] = queued();
+    storage.markMutationPermanentlyFailed(row!.id, "HTTP 400: bad");
     expect(showing()).toEqual(["req-1", "req-2"]);
     expect(dismiss()).toBe(true);
     expect(showing()).toEqual(["req-2"]);

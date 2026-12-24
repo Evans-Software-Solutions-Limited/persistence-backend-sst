@@ -94,11 +94,20 @@ function update(
   const next: LocalFormState = {
     ...current,
     ...change(current, now),
-    // Only a form that's showing gets here: it was sent again since.
+    // Only a form that's showing gets here: it was sent again since, or the
+    // dismissal was refused.
     dismissed: undefined,
     updatedAt: now,
   };
   deps.storage.saveLocalFormState(deps.userId, next);
+  // An old dismissal must not go out now and take these answers with it.
+  const stale = deps.storage
+    .getQueuedEntriesForEntity(
+      FORM_DISMISSAL_ENTITY,
+      `${deps.userId}:${request.id}`,
+    )
+    .filter((e) => e.status !== "in_flight");
+  if (stale.length > 0) deps.storage.discardEntries(stale.map((e) => e.id));
   return next;
 }
 
@@ -340,21 +349,36 @@ export function liveFormResponseIds(
   storage: StoragePort,
   userId: string,
 ): Set<string> {
-  return liveIds(storage, userId, FORM_RESPONSE_ENTITY);
+  return queuedIds(
+    storage,
+    userId,
+    FORM_RESPONSE_ENTITY,
+    isAutoResolvableSyncEntry,
+  );
 }
 
-/** Requests whose queued dismissal can still reach the server. */
+/**
+ * Requests whose queued dismissal can still reach the server. One that ran out
+ * of tries counts: a reconnect revives it, and there are no answers to give
+ * back meanwhile, so the form stays away however long the phone is offline.
+ */
 export function liveFormDismissalIds(
   storage: StoragePort,
   userId: string,
 ): Set<string> {
-  return liveIds(storage, userId, FORM_DISMISSAL_ENTITY);
+  return queuedIds(
+    storage,
+    userId,
+    FORM_DISMISSAL_ENTITY,
+    (e) => e.status === "failed" || isAutoResolvableSyncEntry(e),
+  );
 }
 
-function liveIds(
+function queuedIds(
   storage: StoragePort,
   userId: string,
   entityType: string,
+  isLive: (entry: SyncQueueEntry) => boolean,
 ): Set<string> {
   const prefix = `${userId}:`;
   const out = new Set<string>();
@@ -362,7 +386,7 @@ function liveIds(
     if (
       e.entityType === entityType &&
       e.entityId?.startsWith(prefix) &&
-      isAutoResolvableSyncEntry(e)
+      isLive(e)
     ) {
       out.add(e.entityId.slice(prefix.length));
     }
@@ -519,12 +543,21 @@ export function applyFormDismissalRefusal(
   const id = ids(entry);
   const code = parse(bodyText)?.code;
   if (!id) return false;
+  // Only the dismissal goes: a draft or a send saved since is kept.
+  const forget = () => {
+    const local = storage
+      .getLocalFormStates(id.userId)
+      .find((l) => l.requestId === id.requestId);
+    if (local?.dismissed) {
+      storage.removeLocalFormState(id.userId, id.requestId);
+    }
+  };
   if (status === 409 && code === "request_not_overdue") {
-    storage.removeLocalFormState(id.userId, id.requestId);
+    forget();
     return true;
   }
   if (status === 404 && code === "request_not_found") {
-    storage.removeLocalFormState(id.userId, id.requestId);
+    forget();
     removeCachedRequest(storage, id.userId, id.requestId);
     return true;
   }
