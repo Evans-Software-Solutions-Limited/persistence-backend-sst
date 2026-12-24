@@ -330,7 +330,8 @@ async function wordsFor(
 /**
  * The database writes a few notifications itself, and only in English
  * (`create_pt_relationship_notifications`). It saves their template, so they
- * are put into the reader's language here, when they are read.
+ * are put into the reader's language here, when they are read. English too: the
+ * function still says "personal trainer" where the app says "coach" (PER-242).
  */
 async function inReadersLanguage<
   Row extends {
@@ -344,7 +345,6 @@ async function inReadersLanguage<
     row.templateKey !== null && DATABASE_TEMPLATES.has(row.templateKey);
   if (!rows.some(fromDatabase)) return rows;
   const language = await recipientLanguage(userId);
-  if (language === "en") return rows;
   return rows.map((row) => {
     if (!fromDatabase(row)) return row;
     const key = row.templateKey as TemplateRef["key"];

@@ -38,7 +38,7 @@ function trainedProps(): YouPresenterProps {
         name: "Ellie Hart",
         subtitle: "Since Mar 2026",
       },
-      { id: "r2", initials: "ML", name: "Marcus Lee", subtitle: "Trainer" },
+      { id: "r2", initials: "ML", name: "Marcus Lee" },
     ],
     gallery: null,
     recentPRs: [],
