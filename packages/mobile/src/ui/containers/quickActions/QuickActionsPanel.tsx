@@ -1,6 +1,7 @@
 import { sessionDisplayName } from "@/domain/services/sessionService";
 import { t } from "@persistence/i18n";
 import { router, useSegments } from "expo-router";
+import { memo, useLayoutEffect, useState, type ComponentProps } from "react";
 import { firstNameOf } from "@/domain/services/chat.service";
 import { useUserMode } from "@/state/user-mode";
 import type { TabBarMode } from "@/ui/components/foundation/TabBar";
@@ -59,11 +60,18 @@ export function runningBlock(
   };
 }
 
+type PanelView = ComponentProps<typeof QuickActionsPanelPresenter>;
+type ReadsProps = QuickActionsPanelProps & {
+  onView: (view: PanelView) => void;
+};
+
+/** Hands on what the panel shows. Draws nothing itself. */
 function Panel({
   rows,
   onSwitchMode,
+  onView,
   ...p
-}: QuickActionsPanelProps & {
+}: ReadsProps & {
   rows: QuickActionRow[];
   onSwitchMode?: () => void;
 }) {
@@ -75,36 +83,33 @@ function Panel({
   // `runningBlock` reads the language on screen.
   useLanguage();
   const { running } = p;
-  return (
-    <QuickActionsPanelPresenter
-      mode={p.mode}
-      maxHeight={p.maxHeight}
-      running={
-        running
-          ? runningBlock(
-              running,
-              closing(() =>
-                router.push(
-                  `/(app)/session?sessionId=${running.sessionId}` as never,
-                ),
-              ),
-            )
-          : null
-      }
-      rows={rows.map((row) =>
-        row.onPress ? { ...row, onPress: closing(row.onPress) } : row,
-      )}
-      modeSwitch={
-        onSwitchMode && {
-          to: p.mode === "coach" ? "athlete" : "coach",
-          onPress: closing(onSwitchMode),
-        }
-      }
-    />
-  );
+  const view: PanelView = {
+    mode: p.mode,
+    maxHeight: p.maxHeight,
+    running: running
+      ? runningBlock(
+          running,
+          closing(() =>
+            router.push(
+              `/(app)/session?sessionId=${running.sessionId}` as never,
+            ),
+          ),
+        )
+      : null,
+    rows: rows.map((row) =>
+      row.onPress ? { ...row, onPress: closing(row.onPress) } : row,
+    ),
+    modeSwitch: onSwitchMode && {
+      to: p.mode === "coach" ? "athlete" : "coach",
+      onPress: closing(onSwitchMode),
+    },
+  };
+  // Every render, before paint: the panel is never a frame behind its reads.
+  useLayoutEffect(() => onView(view));
+  return null;
 }
 
-function AthletePanel(p: QuickActionsPanelProps) {
+function AthletePanel(p: ReadsProps) {
   const { switchMode } = useModeSwitch();
   const coaches = useUserMode((s) => s.isTrainerEligible);
   return (
@@ -118,7 +123,7 @@ function AthletePanel(p: QuickActionsPanelProps) {
   );
 }
 
-function CoachPanel(p: QuickActionsPanelProps) {
+function CoachPanel(p: ReadsProps) {
   const { switchMode } = useModeSwitch();
   const onClientScreen = showsCoachTabBar(useSegments() as readonly string[]);
   const toAthleteMode = () => {
@@ -136,7 +141,24 @@ function CoachPanel(p: QuickActionsPanelProps) {
   );
 }
 
-/** What P opens. Mounted only while open, so its reads run only then. */
-export function QuickActionsPanel(p: QuickActionsPanelProps) {
+// memo: showing what they read must not run them again.
+const Reads = memo(function Reads(p: ReadsProps) {
   return p.mode === "coach" ? <CoachPanel {...p} /> : <AthletePanel {...p} />;
+});
+
+/**
+ * What P opens. Its reads run only while it is open: as it leaves, it keeps
+ * showing the last thing they said, even if the mode has changed.
+ */
+export function QuickActionsPanel({
+  open,
+  ...p
+}: QuickActionsPanelProps & { open: boolean }) {
+  const [view, setView] = useState<PanelView | null>(null);
+  return (
+    <>
+      {open ? <Reads {...p} onView={setView} /> : null}
+      {view ? <QuickActionsPanelPresenter {...view} /> : null}
+    </>
+  );
 }
