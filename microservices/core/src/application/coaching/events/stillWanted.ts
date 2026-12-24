@@ -35,9 +35,9 @@ export function inSharedArea(): SQL {
 
 /**
  * The coach hasn't removed the event and the client still shares what it's
- * about (PER-242). A claimed email has lost its `emailPending` flag, so
- * cancelling can't reach it that way: delivery asks this just before it
- * sends, and again before it puts a failed email back.
+ * about (PER-242). Emails and pushes are claimed in batches, and cancelling
+ * looks for ones still waiting, so it can't reach a claimed one. Delivery
+ * asks this just before each send, and before a failed email is put back.
  */
 export const stillWanted = (): SQL =>
   and(isNull(coachEvents.dismissedAt), inSharedArea())!;

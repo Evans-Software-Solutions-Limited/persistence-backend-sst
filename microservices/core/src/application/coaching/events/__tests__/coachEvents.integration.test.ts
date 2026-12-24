@@ -3933,6 +3933,142 @@ describe("PER-201: retries never double-send, and sends stay spaced", () => {
   });
 });
 
+// ─── PER-242: pushes for events that stopped being wanted ────────────────────
+
+describe("PER-242: a claimed push is checked again just before it goes out", () => {
+  const removeEvent = (id: string) =>
+    http("POST", "/trainers/me/notifications/dismiss", COACH_A, { ids: [id] });
+  const stopSharingWorkouts = async () => {
+    const rel = await relationshipId(COACH_A, ATHLETE_C);
+    const path = `/clients/me/relationships/${rel}/sharing`;
+    const now = await http("GET", path, ATHLETE_C);
+    const put = await http("PUT", path, ATHLETE_C, {
+      areas: { ...now.json.data.areas, workouts: false },
+    });
+    expect(put.status).toBe(200);
+  };
+
+  async function recorded(
+    clientId: string,
+    kind: "record_hit" | "form_completed",
+    key: string,
+    now = new Date(),
+  ): Promise<string> {
+    await recordCoachEvent(
+      realDb(),
+      {
+        trainerId: COACH_A,
+        clientId,
+        relationshipId: await relationshipId(COACH_A, clientId),
+        kind,
+        payload: { formTitle: key },
+        dedupeKey: key,
+      },
+      now,
+    );
+    return (await eventsOf(COACH_A)).find((e) => e.dedupeKey === key)!.id;
+  }
+  const stateOf = async (id: string) =>
+    (await eventsOf(COACH_A)).find((e) => e.id === id)!.pushState;
+
+  /** Records the events pushed, and runs `during` while the first goes out. */
+  function inbox(during: () => Promise<unknown>) {
+    const sent: { eventIds: string[]; title: string }[] = [];
+    const to = {
+      createAndDispatch: async (
+        _: string,
+        input: { title: string; data: { eventIds: string[] } },
+      ) => {
+        sent.push({ eventIds: input.data.eventIds, title: input.title });
+        if (sent.length === 1) await during();
+      },
+    } as unknown as NotificationDispatcher;
+    return { sent, to };
+  }
+
+  it.each([
+    ["the coach removes it", removeEvent],
+    ["the client stops sharing its area", stopSharingWorkouts],
+  ])(
+    "not pushed when %s while it waits; the others go out once",
+    async (_, stop) => {
+      const first = await recorded(ATHLETE_C, "form_completed", "first");
+      const waiting = await recorded(ATHLETE_C, "record_hit", "waiting");
+      const last = await recorded(ATHLETE_C, "form_completed", "last");
+      const { sent, to } = inbox(() => stop(waiting));
+      const ids = [first, waiting, last];
+      expect(await deliverCoachEvents(ids, to)).toBe(2);
+      expect(sent.map((p) => p.eventIds)).toEqual([[first], [last]]);
+      expect(await stateOf(waiting)).toBe("skipped");
+      expect(await stateOf(last)).toBe("sent");
+      expect(await deliverCoachEvents(ids, to)).toBe(0);
+      expect(sent).toHaveLength(2);
+    },
+  );
+
+  it.each([
+    ["the coach removes one", removeEvent],
+    ["the client stops sharing its area", stopSharingWorkouts],
+  ])("a push held for quiet hours leaves it out when %s", async (_, stop) => {
+    await http("PUT", "/trainers/me/notification-settings", COACH_A, {
+      quietHours: { enabled: true, from: "22:00", until: "07:00" },
+    });
+    const night = (minute: number) =>
+      new Date(Date.UTC(2026, 10, 23, 23, minute));
+    const lena = await recorded(ATHLETE_E, "form_completed", "e", night(0));
+    const waiting = await recorded(ATHLETE_C, "record_hit", "c1", night(1));
+    const kept = await recorded(ATHLETE_C, "form_completed", "c2", night(2));
+    const { sent, to } = inbox(() => stop(waiting));
+    await coachPushesJob.run({
+      now: new Date("2026-11-24T07:00:00Z"),
+      dispatcher: to,
+    });
+    // One event is left for this client, so it is named, not counted.
+    expect(sent).toEqual([
+      { eventIds: [lena], title: "Lena completed e" },
+      { eventIds: [kept], title: "Chris completed c2" },
+    ]);
+    expect(await stateOf(waiting)).toBe("skipped");
+    expect(await stateOf(kept)).toBe("sent");
+  });
+
+  it("sends no push for a client with nothing left to say", async () => {
+    await http("PUT", "/trainers/me/notification-settings", COACH_A, {
+      quietHours: { enabled: true, from: "22:00", until: "07:00" },
+    });
+    const at = (minute: number) => new Date(Date.UTC(2026, 10, 23, 23, minute));
+    const lena = await recorded(ATHLETE_E, "form_completed", "e", at(0));
+    const only = await recorded(ATHLETE_C, "form_completed", "c", at(1));
+    const { sent, to } = inbox(() => removeEvent(only));
+    const morning = new Date("2026-11-24T07:00:00Z");
+    expect(
+      await coachPushesJob.run({ now: morning, dispatcher: to }),
+    ).toMatchObject({ groups: 1 });
+    expect(sent.map((p) => p.eventIds)).toEqual([[lena]]);
+    expect(await stateOf(only)).toBe("skipped");
+  });
+
+  it("a check that fails counts as a failed push: not sent, not retried, and the next one still goes", async () => {
+    const first = await recorded(ATHLETE_C, "form_completed", "first");
+    const second = await recorded(ATHLETE_C, "form_completed", "second");
+    const { sent, to } = inbox(async () => {});
+    const update = db.update.bind(db);
+    let calls = 0;
+    const spy = vi.spyOn(db, "update").mockImplementation(((
+      table: typeof schema.coachEvents,
+    ) => {
+      // The claim, then the first event's check.
+      if (++calls === 2) throw new Error("no connection");
+      return update(table);
+    }) as unknown as typeof db.update);
+    const pushed = await deliverCoachEvents([first, second], to);
+    spy.mockRestore();
+    expect(pushed).toBe(1);
+    expect(await deliverCoachEvents([first, second], to)).toBe(0);
+    expect(sent.map((p) => p.eventIds)).toEqual([[second]]);
+  });
+});
+
 // ─── PER-212 per-area sharing ────────────────────────────────────────────────
 
 describe("PER-212: events follow what the client shares with each coach", () => {
