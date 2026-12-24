@@ -14,9 +14,15 @@ const health = {
   getPermissionStatus: jest.fn(),
   requestPermissions: jest.fn(),
 };
-const leave = { onBack: jest.fn(), onSkip: jest.fn() };
-async function open() {
-  const view = renderWithTheme(<OnboardingHealthContainer {...leave} />);
+const leave = {
+  onBack: jest.fn(),
+  onSkip: jest.fn(),
+  onNothingToAsk: jest.fn(),
+};
+async function open(active = true) {
+  const view = renderWithTheme(
+    <OnboardingHealthContainer active={active} {...leave} />,
+  );
   await act(async () => {});
   return view;
 }
@@ -46,15 +52,16 @@ it.each([
   ["has no health data", false, "not_determined"],
   ["is already connected", true, "granted"],
   ["was already asked", true, "denied"],
-])("skips itself when resumed on a phone that %s", async (_, has, steps) => {
+])("moves on when resumed on a phone that %s", async (_, has, steps) => {
   health.isAvailable.mockResolvedValue(has);
   health.getPermissionStatus.mockResolvedValue({ steps });
   const view = await open();
-  expect(leave.onSkip).toHaveBeenCalledTimes(1);
+  expect(leave.onNothingToAsk).toHaveBeenCalledTimes(1);
+  expect(leave.onSkip).not.toHaveBeenCalled();
   expect(view.queryByText("Connect")).toBeNull();
 });
 
-it("doesn't skip a page already left", async () => {
+it("doesn't move on from a page already left", async () => {
   let answer!: (has: boolean) => void;
   health.isAvailable.mockReturnValue(
     new Promise((resolve) => (answer = resolve)),
@@ -62,7 +69,13 @@ it("doesn't skip a page already left", async () => {
   const view = await open();
   view.unmount();
   await act(async () => answer(false));
-  expect(leave.onSkip).not.toHaveBeenCalled();
+  expect(leave.onNothingToAsk).not.toHaveBeenCalled();
+});
+
+it("moves nobody from under a later page, even when it opens again", async () => {
+  health.getPermissionStatus.mockResolvedValue({ steps: "granted" });
+  await open(false);
+  expect(leave.onNothingToAsk).not.toHaveBeenCalled();
 });
 
 it("names Health Connect on Android", async () => {

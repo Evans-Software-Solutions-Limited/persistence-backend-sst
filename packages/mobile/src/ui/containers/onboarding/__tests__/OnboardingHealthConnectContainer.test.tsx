@@ -29,7 +29,10 @@ beforeEach(() => {
   (useAdapters as jest.Mock).mockReturnValue({
     health: { requestPermissions },
   });
-  (useOnboarding as jest.Mock).mockReturnValue({ completePage });
+  (useOnboarding as jest.Mock).mockReturnValue({
+    completePage,
+    state: { userId: "user-a" },
+  });
 });
 
 it.each([
@@ -70,6 +73,24 @@ it("lets someone go back when the phone never answers", async () => {
   // A late answer must not move the page they are on now.
   await act(async () => answer({ ok: true, value: {} }));
   expect(completePage).not.toHaveBeenCalled();
+});
+
+it("leaves the next account's journey alone", async () => {
+  let answer!: (value: unknown) => void;
+  requestPermissions.mockReturnValue(
+    new Promise((resolve) => (answer = resolve)),
+  );
+  const view = await open();
+  (useOnboarding as jest.Mock).mockReturnValue({
+    completePage: jest.fn(),
+    state: { userId: "user-b" },
+  });
+  view.rerender(<OnboardingHealthConnectContainer />);
+  await act(async () => answer({ ok: true, value: {} }));
+  expect(completePage).not.toHaveBeenCalled();
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  expect(requestPermissions).toHaveBeenCalledTimes(1);
 });
 
 it("names Health Connect on Android", async () => {

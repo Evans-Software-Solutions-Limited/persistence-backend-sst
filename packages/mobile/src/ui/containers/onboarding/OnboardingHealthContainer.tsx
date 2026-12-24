@@ -12,12 +12,17 @@ import { OnboardingHealthPresenter } from "@/ui/presenters/onboarding/Onboarding
 
 /**
  * The health data step (PER-242). Resuming can open it on a phone with no
- * health data, or one already asked: that phone skips it.
+ * health data, or one already asked: that phone moves on. Only while it is the
+ * page on screen (`active`), or it would move someone already further along.
  */
 export function OnboardingHealthContainer({
+  active,
+  onNothingToAsk,
   onBack,
   onSkip,
 }: {
+  active: boolean;
+  onNothingToAsk: () => void;
   onBack: () => void;
   onSkip: () => void;
 }) {
@@ -25,20 +30,21 @@ export function OnboardingHealthContainer({
   const router = useRouter();
   const { health } = useAdapters();
   const [asks, setAsks] = useState(false);
-  const skip = useRef(onSkip);
-  skip.current = onSkip;
+  const moveOn = useRef(onNothingToAsk);
+  moveOn.current = onNothingToAsk;
 
   useEffect(() => {
+    if (!active) return;
     let current = true;
     void canAskForHealth(health).then((answer) => {
       if (!current) return;
       if (answer) setAsks(true);
-      else skip.current();
+      else moveOn.current();
     });
     return () => {
       current = false;
     };
-  }, [health]);
+  }, [active, health]);
 
   if (!asks) {
     return (

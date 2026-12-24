@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { getApiBaseUrl } from "@/adapters/api";
 import { SYNC_QUEUE_TABLES } from "@/adapters/storage";
@@ -51,7 +51,13 @@ export function useFoodMarketChoice(
   );
 
   const saved = userId ? savedMarket(storage, userId) : null;
-  const selected = saved ?? unsaved;
+  // Before the account's page has loaded there is nowhere to read a choice from.
+  const [picked, setPicked] = useState<{
+    userId: string;
+    market: SupportedLocale;
+  } | null>(null);
+  const selected =
+    saved ?? (picked && picked.userId === userId ? picked.market : unsaved);
   const waiting = userId ? waitingMarketChange(storage, userId) : null;
   const givenUp = !!userId && marketChangeGivenUp(storage, userId);
 
@@ -99,6 +105,7 @@ export function useFoodMarketChoice(
     // choice can reuse or remove its place in the queue, even offline.
     announce.current = null;
     chooseMarket(storage, userId, next);
+    setPicked({ userId, market: next });
     reread();
     const change = waitingMarketChange(storage, userId);
     if (!online || change === null) return;

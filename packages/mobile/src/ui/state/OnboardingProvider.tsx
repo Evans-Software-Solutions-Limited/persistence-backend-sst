@@ -107,6 +107,11 @@ export type OnboardingContextValue = {
    * background refresh is in flight. A cached offline mirror clears it.
    */
   isLoading: boolean;
+  /**
+   * Moves on from the health page when this phone has nothing to ask. Nobody
+   * saw the step, so it is neither skipped nor counted.
+   */
+  passHealth: () => Promise<void>;
   /** This journey counts the health data step (PER-242). */
   hasHealthStep: boolean;
   loadError: unknown | null;
@@ -394,7 +399,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
 
   const persist = useCallback(
     async (derive: (current: OnboardingState) => OnboardingState) => {
-      if (!userId) return null;
+      // A caller from before an account switch must not write to either account.
+      if (!userId || userIdRef.current !== userId) return null;
       const requestUserId = userId;
       const requestEpoch = identityRef.current.epoch;
       const current =
@@ -480,7 +486,11 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
           page,
           onboardingPagesFor(stateRef.current?.path ?? null, {
             language: offersLanguageStep(),
-            health: askForHealth,
+            // Connect was used here. Android doesn't say when it was refused, so
+            // the journey remembers it was asked.
+            health:
+              askForHealth &&
+              !stateRef.current?.completedPages?.includes("health"),
           }),
         );
       const next = to(true);
@@ -498,13 +508,14 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       const found = pageFrom(page, pageAfter);
       const next = found instanceof Promise ? await found : found;
       if (next === page) return page;
-      await persist((current) => ({
+      const saved = await persist((current) => ({
         ...current,
         currentPage: next ?? current.currentPage,
         completedPages: current.completedPages.includes(page)
           ? current.completedPages
           : [...current.completedPages, page],
       }));
+      if (!saved) return page;
       track("onboarding_page_completed", { page });
       return next;
     },
@@ -516,18 +527,24 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       const found = pageFrom(page, pageAfter);
       const next = found instanceof Promise ? await found : found;
       if (next === page) return page;
-      await persist((current) => ({
+      const saved = await persist((current) => ({
         ...current,
         currentPage: next ?? current.currentPage,
         skippedPages: current.skippedPages.includes(page)
           ? current.skippedPages
           : [...current.skippedPages, page],
       }));
+      if (!saved) return page;
       track("onboarding_page_skipped", { page });
       return next;
     },
     [pageFrom, persist, track],
   );
+
+  const passHealth = useCallback(async () => {
+    if (stateRef.current?.currentPage !== "health") return;
+    await persist((current) => ({ ...current, currentPage: "role" }));
+  }, [persist]);
 
   const goBack = useCallback(async () => {
     const current = stateRef.current?.currentPage ?? "welcome";
@@ -628,6 +645,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       goBack,
       completePage,
       skipPage,
+      passHealth,
       dismissJourney,
       completeJourney,
       setPath,
@@ -643,6 +661,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     goBack,
     completePage,
     skipPage,
+    passHealth,
     dismissJourney,
     completeJourney,
     setPath,

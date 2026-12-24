@@ -979,6 +979,51 @@ describe("OnboardingProvider", () => {
       expect(context.hasHealthStep).toBe(true);
     });
 
+    it("doesn't ask again after Connect on Android, which hides a refusal", async () => {
+      mockHealth.isAvailable.mockResolvedValue(true);
+      await open(saved({ currentPage: "health" }));
+      await run(() => context.completePage("health"));
+      // Still "not_determined", as Health Connect reports a refusal.
+      expect(await run(() => context.goBack())).toBe("profile");
+      expect(await run(() => context.completePage("profile"))).toBe("role");
+    });
+
+    it("moves on uncounted when the phone has nothing to ask", async () => {
+      await open(saved({ currentPage: "health" }));
+      await run(() => context.passHealth());
+      expect(context.state).toMatchObject({
+        currentPage: "role",
+        skippedPages: [],
+      });
+      expect(context.hasHealthStep).toBe(false);
+      expect(mockTrackAnalyticsEvent).not.toHaveBeenCalled();
+      // Late, from further along, it does nothing.
+      await run(() => context.completePage("role"));
+      await run(() => context.passHealth());
+      expect(context.state?.currentPage).toBe("habits");
+    });
+
+    it("ignores a save left over from the account before", async () => {
+      await open(saved({ currentPage: "health" }));
+      const before = context;
+      const cached = mockCache.get("user-a");
+      mockUserId = "user-b";
+      mockGetOnboarding.mockResolvedValue({
+        ok: true,
+        value: saved({ userId: "user-b" }),
+      });
+      screenRerender();
+      await waitFor(() => expect(context.state?.userId).toBe("user-b"));
+      expect(await run(() => before.completePage("health"))).toBe("health");
+      expect(await run(() => before.skipPage("health"))).toBe("health");
+      expect(context.state).toMatchObject({
+        userId: "user-b",
+        currentPage: "welcome",
+      });
+      expect(mockCache.get("user-a")).toEqual(cached);
+      expect(mockUpdateOnboarding).not.toHaveBeenCalled();
+    });
+
     it("leaves health out on a phone without it", async () => {
       await open(saved({ currentPage: "profile" }));
       expect(context.hasHealthStep).toBe(false);

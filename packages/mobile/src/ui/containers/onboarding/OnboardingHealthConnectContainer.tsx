@@ -27,7 +27,10 @@ const NOT_ASKED: HealthPermissionStatus = {
 export function OnboardingHealthConnectContainer() {
   const router = useRouter();
   const { health } = useAdapters();
-  const { completePage } = useOnboarding();
+  const { completePage, state } = useOnboarding();
+  const userId = state?.userId;
+  const latestUserId = useRef(userId);
+  latestUserId.current = userId;
   const asked = useRef(false);
   const left = useRef(false);
 
@@ -45,6 +48,11 @@ export function OnboardingHealthConnectContainer() {
         }
         // Gone back while the sheet was open: the step behind is still there.
         if (left.current) return;
+        if (latestUserId.current !== userId) {
+          // Another account signed in meanwhile: the page behind is theirs.
+          router.back();
+          return;
+        }
         const next = await completePage("health");
         if (next && !left.current)
           router.replace(ONBOARDING_ROUTES[next] as Href);
@@ -53,7 +61,7 @@ export function OnboardingHealthConnectContainer() {
     return () => {
       left.current = true;
     };
-  }, [completePage, health, router]);
+  }, [completePage, health, router, userId]);
 
   return (
     <HealthSettingsPresenter

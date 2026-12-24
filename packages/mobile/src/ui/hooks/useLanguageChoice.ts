@@ -4,7 +4,11 @@ import { getApiBaseUrl } from "@/adapters/api";
 import { preferenceGivenUp } from "@/application/commands/profile-preference-queue";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
-import { languagesOffered, showLanguage } from "@/application/language";
+import {
+  languagesOffered,
+  rememberPick,
+  showLanguage,
+} from "@/application/language";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 
@@ -22,6 +26,7 @@ export function useLanguageChoice(
   const save = (next: Language) => {
     // Nothing is saved while there is only one language to choose.
     if (!userId || languagesOffered().length < 2) return;
+    rememberPick(userId, next);
     updateProfileCommand({ storage, userId }, { language: next });
     void processSyncQueue(storage, auth, getApiBaseUrl())
       .then(() => onSent?.())

@@ -126,3 +126,16 @@ it("keeps a country picked offline and says when it takes effect", async () => {
   fireEvent.press(view.getByText("Skip"));
   expect(leave.onSkip).toHaveBeenCalledTimes(1);
 });
+
+it("shows a country picked before the account has loaded", async () => {
+  storage = new InMemoryStorageAdapter();
+  (useAdapters as jest.Mock).mockReturnValue({
+    storage,
+    auth: { getAccessToken: async () => "token" },
+  });
+  const view = await open();
+  await view.pick("de-DE");
+  expect(view.picked("de-DE")).toBe(true);
+  expect(view.picked("en-GB")).toBe(false);
+  expect(queued()).toEqual([{ nutritionMarket: "de-DE" }]);
+});

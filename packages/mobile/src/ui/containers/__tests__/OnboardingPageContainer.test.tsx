@@ -66,7 +66,10 @@ jest.mock("expo-constants", () => ({
   },
 }));
 let mockHasHealthStep = false;
+const mockPassHealth = jest.fn();
 type MockLeave = {
+  active?: boolean;
+  onNothingToAsk?: () => void;
   onContinue?: () => void;
   onBack?: () => void;
   onSkip: () => void;
@@ -202,6 +205,7 @@ jest.mock("@/ui/state/OnboardingProvider", () => ({
     goBack: mockGoBack,
     completePage: mockCompletePage,
     skipPage: mockSkipPage,
+    passHealth: mockPassHealth,
     dismissJourney: mockDismissJourney,
     completeJourney: mockCompleteJourney,
     setPath: mockSetPath,
@@ -318,6 +322,23 @@ describe("OnboardingPageContainer recommendation", () => {
     mockGoBack.mockResolvedValue("profile");
     await act(async () => mockLeave?.onBack?.());
     expect(mockDismissTo).toHaveBeenCalledWith("/(onboarding)/profile");
+  });
+
+  it("lets the health page move on only while it is on screen (PER-242)", () => {
+    mockCurrentPage = "health";
+    render(<OnboardingPageContainer page="health" />);
+    expect(mockLeave?.active).toBe(true);
+    mockLeave?.onNothingToAsk?.();
+    expect(mockPassHealth).toHaveBeenCalledTimes(1);
+
+    // Under a later page: first on top of it, then back in focus too early.
+    mockIsFocused = false;
+    render(<OnboardingPageContainer page="health" />);
+    expect(mockLeave?.active).toBe(false);
+    mockIsFocused = true;
+    mockCurrentPage = "recommendation";
+    render(<OnboardingPageContainer page="health" />);
+    expect(mockLeave?.active).toBe(false);
   });
 
   it("opens the next page once when Continue is tapped twice (PER-242)", async () => {

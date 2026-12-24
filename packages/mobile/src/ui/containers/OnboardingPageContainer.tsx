@@ -132,7 +132,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
   }, [page, isFocused]);
 
   const goTo = (next: OnboardingPage | null) => {
-    if (next) router.push(ONBOARDING_ROUTES[next] as Href);
+    if (next && next !== page) router.push(ONBOARDING_ROUTES[next] as Href);
   };
 
   // Leaving a page can wait on the phone's health answer: a second tap
@@ -325,6 +325,9 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
   if (page === "health") {
     return (
       <OnboardingHealthContainer
+        // It stays mounted under the pages after it.
+        active={isFocused && state.currentPage === page}
+        onNothingToAsk={() => void onboarding.passHealth()}
         onBack={() => void back()}
         onSkip={() => void skip()}
       />
