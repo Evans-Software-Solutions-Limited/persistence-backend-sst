@@ -1,4 +1,3 @@
-import { DatabaseSync } from "node:sqlite";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -25,41 +24,44 @@ const row = (id: string, minute: number, readAt: string | null = null) =>
   makeNotification({ id, createdAt: at(minute), readAt });
 const ids = (list: Notification[]) => list.map((n) => n.id);
 
-/** The shipped SQLite adapter and its own tables, on node's SQLite. */
-function sqliteOn(db: DatabaseSync): StoragePort {
-  type P = (string | number | null)[];
-  const adapter = new SQLiteStorageAdapter();
-  Object.assign(adapter, {
-    db: {
-      getAllSync: (q: string, p: P = []) => db.prepare(q).all(...p),
-      getFirstSync: (q: string, p: P = []) => db.prepare(q).get(...p) ?? null,
-      runSync: (q: string, p: P = []) => db.prepare(q).run(...p),
-      execSync: (q: string) => db.exec(q),
-      withTransactionSync: (fn: () => void) => fn(),
+jest.mock("expo-sqlite", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { DatabaseSync } = require("node:sqlite");
+  return {
+    openDatabaseSync: () => {
+      const raw = new DatabaseSync(":memory:");
+      return {
+        execSync: (q: string) => raw.exec(q),
+        getAllSync: (q: string, p: unknown[] = []) => raw.prepare(q).all(...p),
+        getFirstSync: (q: string, p: unknown[] = []) =>
+          raw.prepare(q).get(...p) ?? null,
+        runSync: (q: string, p: unknown[] = []) => {
+          const done = raw.prepare(q).run(...p);
+          return {
+            changes: Number(done.changes),
+            lastInsertRowId: Number(done.lastInsertRowid),
+          };
+        },
+        withTransactionSync: (fn: () => void) => fn(),
+      };
     },
-  });
+    addDatabaseChangeListener: () => ({ remove: () => {} }),
+  };
+});
+
+/** The shipped SQLite adapter, on the tables it makes itself. */
+async function sqlite(): Promise<StoragePort> {
+  const adapter = new SQLiteStorageAdapter();
+  await adapter.initialize();
   return adapter;
-}
-function emptySqlite() {
-  const db = new DatabaseSync(":memory:");
-  db.exec(`
-    CREATE TABLE cached_notifications (
-      id TEXT PRIMARY KEY, type TEXT NOT NULL, title TEXT NOT NULL,
-      body TEXT NOT NULL, deep_link TEXT, data_json TEXT NOT NULL,
-      related_entity_type TEXT, related_entity_id TEXT, read_at TEXT,
-      created_at TEXT NOT NULL
-    );
-    CREATE TABLE removed_notifications (id TEXT PRIMARY KEY, seen_at TEXT NOT NULL);
-  `);
-  return db;
 }
 
 describe.each([
-  ["sqlite", () => sqliteOn(emptySqlite())],
-  ["in-memory", () => new InMemoryStorageAdapter() as StoragePort],
+  ["sqlite", sqlite],
+  ["in-memory", async () => new InMemoryStorageAdapter() as StoragePort],
 ])("what the %s adapter remembers", (_, make) => {
-  it("drops one row and keeps the newest time it was removed at", () => {
-    const storage = make();
+  it("drops one row and keeps the newest time it was removed at", async () => {
+    const storage = await make();
     storage.cacheNotifications([row("a", 1), row("b", 2)]);
     storage.removeCachedNotification("a", at(5));
     storage.removeCachedNotification("a", at(1));
@@ -70,8 +72,8 @@ describe.each([
     });
   });
 
-  it("clears up to a moment, which never moves back", () => {
-    const storage = make();
+  it("clears up to a moment, which never moves back", async () => {
+    const storage = await make();
     storage.cacheNotifications([row("a", 1), row("b", 2), row("c", 3)]);
     storage.removeCachedNotification("old", at(1));
     storage.removeCachedNotification("bumped", at(9));
@@ -83,32 +85,38 @@ describe.each([
       ids: new Map([["bumped", at(9)]]),
     });
   });
-});
 
-it("remembers across a restart", () => {
-  const db = emptySqlite();
-  removeOnly(sqliteOn(db), "a", 1);
-  const afterRestart = sqliteOn(db);
-  const page = { notifications: [row("a", 1)], unreadCount: 1 };
-  expect(settlePage(page, withQueue(afterRestart))).toEqual({
-    notifications: [],
-    unreadCount: 0,
+  it("remembers across a restart, and forgets on sign-out", async () => {
+    const storage = await make();
+    removeNotificationCommand(storage, row("b", 2));
+    clearNotificationsCommand(storage, at(1));
+    // Starting the app again runs this on the database it left behind.
+    await storage.initialize();
+    const page = { notifications: [row("b", 2), row("a", 1)], unreadCount: 2 };
+    expect(settlePage(page, storage)).toMatchObject({
+      notifications: [],
+      unreadCount: 0,
+    });
+    storage.clearAll();
+    expect(storage.getNotificationRemovals()).toEqual({
+      upTo: null,
+      ids: new Map(),
+    });
   });
-});
-const removeOnly = (storage: StoragePort, id: string, minute: number) =>
-  storage.removeCachedNotification(id, at(minute));
-/** `settlePage` reads the queue too, which this small database hasn't got. */
-const withQueue = (storage: StoragePort) =>
-  Object.assign(storage, { getPendingMutations: () => [] });
 
-it("forgets everything on sign-out", () => {
-  const storage = new InMemoryStorageAdapter();
-  removeNotificationCommand(storage, row("a", 1));
-  clearNotificationsCommand(storage, at(2));
-  storage.clearAll();
-  expect(storage.getNotificationRemovals()).toEqual({
-    upTo: null,
-    ids: new Map(),
+  it("drops what the server's newest page no longer has", async () => {
+    const storage = await make();
+    const all = [row("d", 4), row("c", 3), row("b", 2), row("a", 1)];
+    storage.cacheNotifications(all);
+    storage.dropNotificationsMissingFrom([], false);
+    expect(ids(storage.getCachedNotifications())).toHaveLength(4);
+    // There are older pages, so nothing is known about "a".
+    storage.dropNotificationsMissingFrom([row("d", 4), row("b", 2)], false);
+    expect(ids(storage.getCachedNotifications())).toEqual(["d", "b", "a"]);
+    storage.dropNotificationsMissingFrom([row("b", 2)], true);
+    expect(ids(storage.getCachedNotifications())).toEqual(["b"]);
+    storage.dropNotificationsMissingFrom([], true);
+    expect(storage.getCachedNotifications()).toEqual([]);
   });
 });
 
@@ -182,6 +190,18 @@ describe("reading from the server", () => {
     api.notifications = [row("b", 2), row("a", 1)];
     await refreshNotifications(api, storage);
     expect(ids(storage.getCachedNotifications())).toEqual(["b"]);
+  });
+
+  it("lets go of rows removed on another device, but not on a partial read", async () => {
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheNotifications([row("b", 2, at(3)), row("a", 1)]);
+    api.notifications = [row("a", 1)];
+    await refreshNotifications(api, storage, { unreadOnly: true });
+    await refreshNotifications(api, storage, { cursor: "older" });
+    expect(ids(storage.getCachedNotifications())).toEqual(["b", "a"]);
+    await refreshNotifications(api, storage);
+    expect(ids(storage.getCachedNotifications())).toEqual(["a"]);
   });
 
   it("leaves it out of the badge", async () => {

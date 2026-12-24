@@ -725,6 +725,41 @@ describe("NotificationsListContainer", () => {
       await waitFor(() => expect(count$()).toBe("10"));
     });
 
+    it("keeps going while whole pages were already removed", async () => {
+      const api = new InMemoryApiAdapter();
+      const storage = new InMemoryStorageAdapter();
+      const [c, b, a] = rows(3, 1);
+      storage.removeCachedNotification("n3", c!.createdAt);
+      storage.removeCachedNotification("n2", b!.createdAt);
+      const pages = { "": [c, "2"], "2": [b, "3"], "3": [a, null] } as const;
+      api.getNotifications = async (params) => {
+        const [n, nextCursor] = pages[(params?.cursor ?? "") as "" | "2" | "3"];
+        return ok({ notifications: [n!], nextCursor, unreadCount: 0 });
+      };
+      const ui = renderContainer(api, storage);
+      await waitFor(() =>
+        expect(ui.getByTestId("first-title").props.children).toBe("n1"),
+      );
+    });
+
+    it("removes a coach message row at its newest message", async () => {
+      const { api, storage, ui, count$ } = await setup(12);
+      api.notifications = [
+        { ...api.notifications[3]!, title: "newer", createdAt: at(40) },
+        ...api.notifications.filter((_, i) => i !== 3),
+      ];
+      act(() => ui.notifications.emitReceived());
+      await waitFor(() =>
+        expect(ui.getByTestId("first-title").props.children).toBe("newer"),
+      );
+      expect(count$()).toBe("12");
+      fireEvent.press(ui.getByTestId("remove"));
+      expect(count$()).toBe("11");
+      expect(JSON.parse(storage.getPendingMutations().at(-1)!.payload)).toEqual(
+        { seenAt: at(40) },
+      );
+    });
+
     it("lowers the unread count for an unread row", async () => {
       const storage = new InMemoryStorageAdapter();
       storage.cacheNotifications([

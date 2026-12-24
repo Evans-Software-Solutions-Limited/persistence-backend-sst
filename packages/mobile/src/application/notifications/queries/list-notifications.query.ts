@@ -60,5 +60,12 @@ export async function refreshNotifications(
   storage.cacheNotifications(
     withoutRemoved(result.value.notifications, storage),
   );
+  // Only the newest full page can tell what is gone from the server.
+  if (!params?.cursor && !params?.unreadOnly) {
+    storage.dropNotificationsMissingFrom(
+      result.value.notifications,
+      result.value.nextCursor === null,
+    );
+  }
   return ok(result.value);
 }

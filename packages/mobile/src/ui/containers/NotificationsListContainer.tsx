@@ -99,9 +99,15 @@ export function NotificationsListContainer() {
           setItems(page);
         } else {
           setItems((prev) => {
-            const seen = new Set(prev.map((n) => n.id));
-            const fresh = page.filter((n) => !seen.has(n.id));
-            return fresh.length === 0 ? prev : [...fresh, ...prev];
+            const shown = new Map(prev.map((n) => [n.id, n.createdAt]));
+            // New here, or a coach message row bumped by a newer message:
+            // removing its old copy wouldn't cover the new message.
+            const fresh = page.filter(
+              (n) => n.createdAt > (shown.get(n.id) ?? ""),
+            );
+            if (fresh.length === 0) return prev;
+            const freshIds = new Set(fresh.map((n) => n.id));
+            return [...fresh, ...prev.filter((n) => !freshIds.has(n.id))];
           });
         }
         // Count from the (pending-read-applied) page so a page-2+ mark-read
@@ -172,31 +178,36 @@ export function NotificationsListContainer() {
   }, [notifications, loadAndAcknowledge]);
 
   const loadMore = useCallback(async () => {
-    const cursor = nextCursorRef.current;
-    if (!cursor) return;
-    // Claim the cursor synchronously BEFORE awaiting. `onEndReached` fires
-    // repeatedly across RN versions (threshold cross, content settle, re-
-    // scroll); without this guard each repeat fire would re-request the
-    // same cursor and append the same page, producing duplicate rows + key
-    // collisions (Inspector Brad). Nulling the cursor makes a repeat fire a
-    // no-op until the response lands; restore it on failure so a retry can
-    // resume.
-    nextCursorRef.current = null;
-    const epoch = loadEpochRef.current;
-    // Fetch the next (older) page straight from the API and APPEND to the
-    // visible list. NOT written through the cache (older rows would be
-    // pruned by the newest-100 LRU). Re-apply pending reads here too.
-    const result = await api.getNotifications({ cursor });
-    // A pull-to-refresh (reset) that landed mid-flight bumped the epoch and
-    // re-anchored the cursor/list — discard this now-stale older page rather
-    // than splicing it after the fresh page (Inspector Brad #276).
-    if (loadEpochRef.current !== epoch) return;
-    if (result.ok) {
+    let isPageEmpty = true;
+    // On to the next page while everything on this one was already removed.
+    while (isPageEmpty) {
+      const cursor = nextCursorRef.current;
+      if (!cursor) return;
+      // Claim the cursor synchronously BEFORE awaiting. `onEndReached` fires
+      // repeatedly across RN versions (threshold cross, content settle, re-
+      // scroll); without this guard each repeat fire would re-request the
+      // same cursor and append the same page, producing duplicate rows + key
+      // collisions (Inspector Brad). Nulling the cursor makes a repeat fire a
+      // no-op until the response lands; restore it on failure so a retry can
+      // resume.
+      nextCursorRef.current = null;
+      const epoch = loadEpochRef.current;
+      // Fetch the next (older) page straight from the API and APPEND to the
+      // visible list. NOT written through the cache (older rows would be
+      // pruned by the newest-100 LRU). Re-apply pending reads here too.
+      const result = await api.getNotifications({ cursor });
+      // A pull-to-refresh (reset) that landed mid-flight bumped the epoch and
+      // re-anchored the cursor/list — discard this now-stale older page rather
+      // than splicing it after the fresh page (Inspector Brad #276).
+      if (loadEpochRef.current !== epoch) return;
+      if (!result.ok) {
+        nextCursorRef.current = cursor;
+        return;
+      }
       const settled = settlePage(result.value, storage);
       nextCursorRef.current = settled.nextCursor;
       setItems((prev) => [...prev, ...settled.notifications]);
-    } else {
-      nextCursorRef.current = cursor;
+      isPageEmpty = settled.notifications.length === 0;
     }
   }, [api, storage]);
 

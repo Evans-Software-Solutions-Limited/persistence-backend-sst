@@ -706,6 +706,12 @@ export interface StoragePort {
    */
   cacheNotifications(notifications: Notification[]): void;
   /**
+   * After the newest page was cached: drop the rows it should have held but
+   * didn't, because the user removed them on another device (PER-242).
+   * `isWhole`: there are no older pages.
+   */
+  dropNotificationsMissingFrom(page: Notification[], isWhole: boolean): void;
+  /**
    * Count cached unread rows (`read_at IS NULL`). Offline fallback for
    * the bell badge; the server-authoritative count comes from the list
    * response when online.
