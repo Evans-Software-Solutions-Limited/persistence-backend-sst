@@ -2300,6 +2300,11 @@ export const coachFormRequests = pgTable(
     completedAt: timestamp("completed_at", { withTimezone: true }),
     late: boolean("late").notNull().default(false),
     remindersSent: smallint("reminders_sent").notNull().default(0),
+    // PER-247: hides it from the athlete's own lists only. Never sent to a
+    // coach: to them it's still missed.
+    athleteDismissedAt: timestamp("athlete_dismissed_at", {
+      withTimezone: true,
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .default(sql`clock_timestamp()`),

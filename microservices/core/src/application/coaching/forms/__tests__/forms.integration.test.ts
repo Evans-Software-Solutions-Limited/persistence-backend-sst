@@ -81,6 +81,7 @@ const read = (dir: string, file: string) =>
   readFile(new URL(`${dir}${file}`, import.meta.url), "utf8");
 const A1 = "20261120120000_coaching_relationships_client_profiles.sql";
 const MIGRATION = "20261120235941_coach_forms.sql";
+const DISMISSED = "20261224181000_athlete_dismissed_forms.sql";
 
 const dialect = new PgDialect();
 
@@ -368,6 +369,7 @@ const end = (trainerId: string, clientId: string) =>
 beforeAll(async () => {
   pg = await baseDatabase();
   await pg.exec(await read(MIGRATIONS, MIGRATION));
+  await pg.exec(await read(MIGRATIONS, DISMISSED));
   // PER-117: accept, responses and sessions now write coach events.
   await pg.exec(
     "DO $$ BEGIN CREATE TYPE notification_type AS ENUM ('coach_brief'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;",
@@ -3712,5 +3714,225 @@ describe("check-in facts line follows each area (PER-200, K1a)", () => {
         .where(eq(schema.coachEvents.kind, "form_completed"))
     )[0]!;
     expect("highlights" in done.payload).toBe(false);
+  });
+});
+
+describe("dismissing an overdue or missed form (PER-247)", () => {
+  const dismiss = (athlete: string | null, id: string) =>
+    http("POST", `/users/me/form-requests/${id}/dismiss`, athlete);
+  const history = async (athlete: string) =>
+    (await http("GET", "/users/me/form-history", athlete)).json.data.items;
+  const row = async (id: string) =>
+    (
+      await db
+        .select()
+        .from(schema.coachFormRequests)
+        .where(eq(schema.coachFormRequests.id, id))
+    )[0]!;
+  const ids = (list: Json) =>
+    list.json.data.requests.map((r: Json) => r.id as string);
+
+  /** One form for C and E, due `dueDaysAgo` (negative: still to come). */
+  async function send(dueDaysAgo: number, status = "pending") {
+    await pg.exec(
+      "update pt_client_relationships set activated_at = now() - interval '90 days'",
+    );
+    const form = await makeForm(COACH_A);
+    await makeSchedule(COACH_A, {
+      formId: form.id,
+      trigger: "once",
+      audience: "all_clients",
+      dueAfterHours: 24,
+    });
+    await db.update(schema.coachFormRequests).set({
+      status,
+      sentAt: new Date(Date.now() - (dueDaysAgo + 1) * 86_400_000),
+      dueAt: new Date(Date.now() - dueDaysAgo * 86_400_000),
+    });
+    const [c] = await requestsFor(ATHLETE_C);
+    const [e] = await requestsFor(ATHLETE_E);
+    return { form, c: c!, e: e! };
+  }
+
+  it("takes it off their list, tells their other phones, and leaves the other client's alone", async () => {
+    const { c, e } = await send(1);
+    const since = new Date(Date.now() - 60_000).toISOString();
+    expect(ids(await pending(ATHLETE_C))).toEqual([c.id]);
+
+    const done = await dismiss(ATHLETE_C, c.id);
+    expect(done.status).toBe(200);
+    expect(done.json.data).toEqual({
+      id: c.id,
+      dismissedAt: (await row(c.id)).athleteDismissedAt!.toISOString(),
+    });
+
+    expect(ids(await pending(ATHLETE_C))).toEqual([]);
+    const changes = await http(
+      "GET",
+      `/users/me/form-requests?since=${encodeURIComponent(since)}`,
+      ATHLETE_C,
+    );
+    expect(changes.json.data).toMatchObject({
+      requests: [],
+      deletedIds: [c.id],
+    });
+    expect(ids(await pending(ATHLETE_E))).toEqual([e.id]);
+  });
+
+  it("an old one a phone last read before the dismissal is still in deletedIds", async () => {
+    const { c } = await send(1);
+    await db
+      .update(schema.coachFormRequests)
+      .set({ updatedAt: new Date(Date.now() - 3_600_000) });
+    const since = new Date(Date.now() - 60_000).toISOString();
+    await dismiss(ATHLETE_C, c.id);
+    const changes = await http(
+      "GET",
+      `/users/me/form-requests?since=${encodeURIComponent(since)}`,
+      ATHLETE_C,
+    );
+    expect(changes.json.data.deletedIds).toEqual([c.id]);
+  });
+
+  it("a missed one past its late window leaves the history too", async () => {
+    const { c, e } = await send(9, "missed");
+    expect(
+      (await history(ATHLETE_C)).map((h: Json) => [h.requestId, h.status]),
+    ).toEqual([[c.id, "missed"]]);
+    expect((await dismiss(ATHLETE_C, c.id)).status).toBe(200);
+    expect(await history(ATHLETE_C)).toEqual([]);
+    expect((await history(ATHLETE_E))[0].requestId).toBe(e.id);
+  });
+
+  it("is 404 for someone else's or an unknown form, and 401 signed out; nothing changes", async () => {
+    const { c } = await send(1);
+    for (const [who, id] of [
+      [ATHLETE_E, c.id],
+      [COACH_A, c.id],
+      [ATHLETE_C, randomUUID()],
+    ] as const) {
+      const res = await dismiss(who, id);
+      expect(res.status).toBe(404);
+      expect(res.json.code).toBe("request_not_found");
+    }
+    expect((await dismiss(null, c.id)).status).toBe(401);
+    expect((await row(c.id)).athleteDismissedAt).toBeNull();
+  });
+
+  it("is 409 unless it is overdue or missed now", async () => {
+    const { c } = await send(-1);
+    const refused = async () => {
+      const res = await dismiss(ATHLETE_C, c.id);
+      expect([res.status, res.json.code]).toEqual([409, "request_not_overdue"]);
+      expect((await row(c.id)).athleteDismissedAt).toBeNull();
+    };
+    await refused();
+    await db.update(schema.coachFormRequests).set({ dueAt: null });
+    await refused();
+    await db
+      .update(schema.coachFormRequests)
+      .set({ dueAt: new Date(Date.now() - 1000), status: "cancelled" });
+    await refused();
+    await db.update(schema.coachFormRequests).set({ status: "completed" });
+    await refused();
+  });
+
+  it("can be repeated: the first time is kept", async () => {
+    const { c } = await send(1);
+    const first = await dismiss(ATHLETE_C, c.id);
+    const before = await row(c.id);
+    const again = await dismiss(ATHLETE_C, c.id);
+    expect(again.status).toBe(200);
+    expect(again.json).toEqual(first.json);
+    expect(await row(c.id)).toEqual(before);
+  });
+
+  it("the coach sees the same as before: still missed, with nothing said about it", async () => {
+    const { form, c } = await send(1, "missed");
+    const rel = {
+      clientId: ATHLETE_C,
+      relationshipId: (await relationship(COACH_A, ATHLETE_C)).id,
+    };
+    const coachSees = async () => {
+      const { asOf: _asOf, ...tab } = (
+        await http("GET", `/trainers/me/clients/${ATHLETE_C}/forms`, COACH_A)
+      ).json;
+      const { asOf: _at, ...stats } = (
+        await http("GET", "/trainers/me/forms/stats", COACH_A)
+      ).json.data;
+      return {
+        tab,
+        stats,
+        roster: (await rosterCheckIns(COACH_A, [rel])).get(ATHLETE_C),
+        events: await db.select().from(schema.coachEvents),
+      };
+    };
+    const before = await coachSees();
+    expect(before.roster?.state).toBe("overdue");
+    await dismiss(ATHLETE_C, c.id);
+    const after = await coachSees();
+    expect(after).toEqual(before);
+    expect(JSON.stringify(after)).toContain(form.id);
+    expect(JSON.stringify(after).toLowerCase()).not.toContain("dismiss");
+    expect(await row(c.id)).toMatchObject({
+      status: "missed",
+      late: false,
+      completedAt: null,
+    });
+  });
+
+  it("answered late from another phone, it comes back as done", async () => {
+    const { c } = await send(1);
+    await dismiss(ATHLETE_C, c.id);
+    const late = await answer(ATHLETE_C, c.id, { q1: "Late" });
+    expect(late.status).toBe(201);
+    expect(late.json.data.late).toBe(true);
+    expect(
+      (await history(ATHLETE_C)).map((h: Json) => [h.requestId, h.status]),
+    ).toEqual([[c.id, "completed"]]);
+    expect((await row(c.id)).athleteDismissedAt).toBeNull();
+    // A dismissal queued on the first phone arriving after the answer.
+    expect((await dismiss(ATHLETE_C, c.id)).status).toBe(409);
+    expect((await history(ATHLETE_C))[0].status).toBe("completed");
+  });
+
+  it("the coach sending it again shows it again", async () => {
+    const { form, c } = await send(1);
+    await dismiss(ATHLETE_C, c.id);
+    for (const status of ["excluded", "active"]) {
+      const res = await http(
+        "PUT",
+        `/trainers/me/clients/${ATHLETE_C}/forms/${form.id}/setup`,
+        COACH_A,
+        { status },
+      );
+      expect(res.status).toBe(200);
+    }
+    expect(ids(await pending(ATHLETE_C))).toEqual([c.id]);
+  });
+
+  it("the migration runs twice, rolls back and runs again", async () => {
+    const fresh = await baseDatabase();
+    const has = async () =>
+      (
+        await fresh.query(
+          "select 1 from information_schema.columns where table_name = 'coach_form_requests' and column_name = 'athlete_dismissed_at' and is_nullable = 'YES'",
+        )
+      ).rows.length;
+    try {
+      await fresh.exec(await read(MIGRATIONS, MIGRATION));
+      const sql = await read(MIGRATIONS, DISMISSED);
+      const undo = await read(ROLLBACKS, DISMISSED);
+      await fresh.exec(sql);
+      await fresh.exec(sql);
+      expect(await has()).toBe(1);
+      await fresh.exec(undo);
+      await fresh.exec(undo);
+      expect(await has()).toBe(0);
+      await fresh.exec(sql);
+      expect(await has()).toBe(1);
+    } finally {
+      await fresh.close();
+    }
   });
 });

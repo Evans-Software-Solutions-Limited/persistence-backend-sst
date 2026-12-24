@@ -208,6 +208,7 @@ async function baseDatabase(): Promise<PGlite> {
     "20260626110000_trainer_invite_codes.sql",
     "20261120120000_coaching_relationships_client_profiles.sql",
     "20261120235941_coach_forms.sql",
+    "20261224181000_athlete_dismissed_forms.sql",
   ]) {
     await pg.exec(await read(MIGRATIONS, file));
   }

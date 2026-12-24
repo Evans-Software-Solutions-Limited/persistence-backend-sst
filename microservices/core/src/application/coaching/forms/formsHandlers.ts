@@ -25,6 +25,7 @@ import {
 import {
   REPLY_MAX,
   HISTORY_MAX,
+  dismissRequest,
   endedCoachView,
   listAthleteHistory,
   listAthletePausedForms,
@@ -723,6 +724,27 @@ export const athleteFormRequestsHandler = authed()
         ),
       }),
     },
+  )
+  // PER-247: take an overdue or missed form off the athlete's own lists.
+  .post(
+    "/users/me/form-requests/:id/dismiss",
+    async (ctx) => {
+      const result = await dismissRequest(getUser(ctx).sub, ctx.params.id);
+      if ("ok" in result) {
+        return {
+          data: { id: ctx.params.id, dismissedAt: result.dismissedAt },
+        };
+      }
+      ctx.set.status = result.status;
+      return {
+        code: result.code,
+        message:
+          result.code === "request_not_found"
+            ? "Form request not found"
+            : "Only an overdue or missed check-in can be dismissed",
+      };
+    },
+    { params: t.Object({ id: uuid }) },
   );
 
 /** One sub-app, so the parent adds a single `.use()` (TS2589). */
