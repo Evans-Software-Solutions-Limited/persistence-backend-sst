@@ -12,8 +12,7 @@ import {
 } from "vitest";
 import { MemoryRouter } from "react-router";
 import { WaitlistForm } from "@/marketing/LeadForms";
-import { FuelScreen } from "@/marketing/screens/FuelScreen";
-import { HomeScreen } from "@/marketing/screens/HomeScreen";
+import { Phone } from "@/marketing/phone/Phone";
 import { renderPage } from "@/test-utils";
 import Home from "../Home";
 import Pricing from "../Pricing";
@@ -97,17 +96,22 @@ describe("the site in German", () => {
     expect(canonical()).toBe(address);
   });
 
-  it("changes the phone pictures", () => {
+  it("changes the phone pictures and what a screen reader hears", async () => {
     setCurrentLanguage("de");
     const { container } = render(
       <>
-        <HomeScreen />
-        <FuelScreen />
+        <Phone screen="home" />
+        <Phone screen="fuel" />
       </>,
     );
-    expect(container.textContent).toContain("Guten Morgen,");
-    expect(container.textContent).toContain("148 / 180 g");
-    expect(container.textContent).not.toContain("REMAINING");
+    await screen.findByText(/Guten Morgen,/);
+    expect(container.textContent).toContain("Griechischer Joghurt");
+    // Numbers are written the German way.
+    expect(container.textContent).toContain("6.210");
+    expect(container.textContent).not.toMatch(/Morning|Breakfast|6,210/);
+    expect(
+      screen.getByRole("img", { name: /Das Ernährungstagebuch/ }),
+    ).toBeTruthy();
   });
 
   it("explains a refused form", () => {

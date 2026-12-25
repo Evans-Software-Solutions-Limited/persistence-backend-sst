@@ -55,11 +55,13 @@ describe("Home", () => {
     expect(loadout!.querySelector('a[href^="/pricing"]')).not.toBeNull();
   });
 
-  it("renders the Mealprint section with plan mock and Premium+ link", () => {
+  it("renders the Mealprint section with its picture and Premium+ link", () => {
     renderPage(<Home />);
     expect(screen.getByText("on your plate.")).toBeDefined();
     expect(screen.getByText("Mealprint plans")).toBeDefined();
-    expect(screen.getByText(/Greek yogurt & berry bowl/)).toBeDefined();
+    expect(
+      screen.getByRole("img", { name: /A full day from Mealprint/ }),
+    ).toBeDefined();
     // The section CTA links to pricing.
     const cta = screen.getByText(/See plans & pricing/).closest("a");
     expect(cta?.getAttribute("href")).toBe("/pricing#athletes");
@@ -99,10 +101,41 @@ describe("Home", () => {
       screen.queryAllByRole("link", { name: /founding offer/i }),
     ).toHaveLength(0);
     expect(
-      screen.getByRole("link", { name: "See plans" }).getAttribute("href"),
+      screen.getByRole("link", { name: "See plans →" }).getAttribute("href"),
     ).toBe("/pricing");
     expect(text).not.toMatch(/92%/);
     expect(text).not.toMatch(/early access/i);
+  });
+
+  it("leads with Train Together, and links to it from the top of the page", () => {
+    renderPage(<Home />);
+    const link = screen.getByRole("link", { name: "See Train Together" });
+    const target = document.querySelector(
+      link.getAttribute("href")!.replace(/^\//, ""),
+    );
+    expect(target?.textContent).toContain("Same workout.");
+    // It comes before everything else the page sells.
+    for (const later of ["#pillars", "#loadout", "#coach"])
+      expect(
+        target!.compareDocumentPosition(document.querySelector(later)!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+  });
+
+  it("describes every picture of the app, and hides its insides", () => {
+    renderPage(<Home />);
+    const pictures = document.querySelectorAll(".dev[data-screen]");
+    expect(pictures.length).toBeGreaterThan(8);
+    for (const picture of pictures) {
+      expect(picture.getAttribute("role")).toBe("img");
+      expect(picture.getAttribute("aria-label")).toMatch(/ .{20,}\.$/);
+      expect(picture.getAttribute("aria-label")).not.toMatch(/marketing:/);
+      expect(
+        picture.querySelector(":scope > [aria-hidden='true']"),
+      ).not.toBeNull();
+      // Nothing in a picture can be tabbed to.
+      expect(picture.querySelector("a, button, input")).toBeNull();
+    }
   });
 
   it("ships the Android notify list and coach enquiry capture forms", () => {

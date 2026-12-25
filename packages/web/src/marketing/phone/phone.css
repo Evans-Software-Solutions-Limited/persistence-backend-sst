@@ -1,0 +1,300 @@
+/* The phones on the marketing pages: the frame, and the workout screen. The
+   other screens' styles are in screens.css, fetched with them. Everything
+   inside a phone is drawn at the app's own size (402 × 874) and scaled by
+   `--k`, so its pixels are the app's, not the page's. */
+.dev {
+  --k: 0.6;
+  --bezel: calc(9px * var(--k));
+  position: relative;
+  flex: none;
+  box-sizing: content-box;
+  width: calc(402px * var(--k));
+  height: calc(874px * var(--k));
+  padding: var(--bezel);
+  border-radius: calc(60px * var(--k));
+  background: #050507;
+  box-shadow:
+    0 0 0 1px #3a3a42,
+    0 0 0 3px #17171b,
+    0 40px 80px -20px rgba(0, 0, 0, 0.65);
+}
+/* A phone standing behind another. */
+.dark .dev.behind {
+  filter: brightness(0.72);
+}
+.dev-glass {
+  position: relative;
+  width: 402px;
+  height: 874px;
+  overflow: hidden;
+  border-radius: 51px;
+  background: #0a0b12;
+  transform: scale(var(--k));
+  transform-origin: 0 0;
+  color: #f4f4f8;
+  text-align: left;
+  font-family: var(--m-disp);
+}
+.dev-screen {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+.dev-screen.on {
+  opacity: 1;
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dev-screen {
+    transition:
+      opacity 0.4s ease,
+      visibility 0s 0.4s;
+  }
+  .dev-screen.on {
+    transition: opacity 0.4s ease;
+  }
+}
+.dev-status {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 54px;
+}
+.dev-status span {
+  position: absolute;
+  left: 44px;
+  top: 20px;
+  font: 600 16px/18px var(--m-disp);
+}
+.dev-status i {
+  position: absolute;
+  left: 141px;
+  top: 12px;
+  width: 120px;
+  height: 34px;
+  border-radius: 99px;
+  background: #000;
+}
+.dev-status svg {
+  position: absolute;
+  right: 36px;
+  top: 22px;
+}
+
+.ds {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: 58px;
+  background:
+    radial-gradient(
+      90% 40% at 50% 12%,
+      rgba(34, 211, 238, 0.09),
+      transparent 70%
+    ),
+    #0a0b12;
+}
+.ds i {
+  font-style: normal;
+}
+.ds-grow {
+  flex: 1;
+  min-width: 0;
+}
+.ds-bar {
+  position: relative;
+  flex: none;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ds-bar-title {
+  position: absolute;
+  left: 70px;
+  right: 70px;
+  text-align: center;
+  font: 600 15px/19px var(--m-disp);
+}
+.ds-bar-title b {
+  display: block;
+  font: 500 12px/15px var(--m-mono);
+  color: #22d3ee;
+}
+.ds-bar-end {
+  font: 600 14px/1 var(--m-disp);
+  color: #c2c2ce;
+}
+.ds-ex {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ds-ex-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ds-ex-head b {
+  display: block;
+  font: 600 15px/20px var(--m-disp);
+}
+.ds-ex-head small {
+  display: block;
+  font: 400 11px/15px var(--m-disp);
+  color: #8a8a98;
+}
+.ds-ex-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #1a1d29;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ds-set {
+  display: grid;
+  grid-template-columns: 40px 1fr 62px 62px 20px;
+  gap: 8px;
+  align-items: center;
+  justify-items: center;
+  height: 42px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.ds-set-head {
+  height: 30px;
+  margin-top: 6px;
+  font: 600 10.5px/1 var(--m-disp);
+  letter-spacing: 1px;
+  color: #8a8a98;
+}
+.ds-no {
+  font: 600 13px/1 var(--m-mono);
+  color: #c2c2ce;
+}
+.ds-last {
+  font: 500 12px/1 var(--m-mono);
+  color: #22d3ee;
+  white-space: nowrap;
+}
+.ds-field {
+  width: 62px;
+  height: 32px;
+  border-radius: 6px;
+  background: #1a1d29;
+  font: 500 13px/32px var(--m-mono);
+  text-align: center;
+}
+.ds-todo .ds-field {
+  color: #6b6b79;
+}
+.ds-ex-foot {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0 2px;
+  font: 600 11.5px/1 var(--m-disp);
+  letter-spacing: 0.4px;
+  color: #22d3ee;
+}
+.ds-ex-foot span,
+.ds-add {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ds-add {
+  justify-content: center;
+  padding: 22px;
+  color: #22d3ee;
+  font: 600 16px/1 var(--m-disp);
+}
+.ds-finish {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 34px;
+  height: 52px;
+  border-radius: 14px;
+  background: #22d3ee;
+  color: #042f39;
+  font: 700 16px/1 var(--m-disp);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 -30px 40px 20px rgba(10, 11, 18, 0.85);
+}
+
+.ds-strip {
+  flex: none;
+  margin: 12px 16px 0;
+  height: 52px;
+  border-radius: 14px;
+  background: #12141d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+}
+.ds-seats {
+  display: flex;
+  gap: 6px;
+}
+.ds-seats span {
+  width: 26px;
+  height: 26px;
+  border-radius: 99px;
+  border: 1.5px solid;
+}
+.ds-seats span.on {
+  box-shadow:
+    0 0 0 2px #12141d,
+    0 0 0 3.5px;
+}
+.ds-seats i {
+  display: block;
+  font: 700 10.5px/23px var(--m-disp);
+  text-align: center;
+  color: #f4f4f8;
+}
+.ds-sync {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 4px;
+  font: 400 12px/15px var(--m-disp);
+  color: #34d399;
+}
+.ds-sync i {
+  width: 6px;
+  height: 6px;
+  border-radius: 9px;
+  background: currentColor;
+  flex: none;
+}
+.ds-sync.plain {
+  color: #c2c2ce;
+}
+.ds-pill {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 9px;
+  background: #1a1d29;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font: 600 12px/30px var(--m-disp);
+}
+.ds-pill.square {
+  width: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

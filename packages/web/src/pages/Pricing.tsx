@@ -27,7 +27,8 @@ import {
 import { MarketingLayout } from "@/marketing/MarketingLayout";
 import { downloadSectionPath } from "@/marketing/campaign";
 import { TEAMS_MAILTO } from "@/marketing/config";
-import { useReveal } from "@/marketing/hooks";
+import { useMedia, useReveal } from "@/marketing/hooks";
+import { PEOPLE } from "@/marketing/phone/data";
 import { useSeo } from "@/marketing/seo";
 import { COACH_JOIN_PATH, COACH_SIGN_IN_PATH } from "@/lib/coachPlans";
 import { fetchLiveTierPricing } from "@/lib/tierPricing";
@@ -210,6 +211,50 @@ function WebCta({ tier }: { tier: CatalogTier }) {
   );
 }
 
+/**
+ * The personal plans' cards lead with what sets each one apart, in words of
+ * their own. Everywhere else a plan is described as the app describes it.
+ */
+function cardText(tier: CatalogTier, t: Translate) {
+  if (tier.id === "free") {
+    return {
+      ...planText(tier, t),
+      tagline: t("marketing:pricing.card.free"),
+    };
+  }
+  if (tier.id === "premium") {
+    return {
+      tagline: t("marketing:pricing.card.premium"),
+      highlight: {
+        title: t("marketing:nav.together"),
+        body: t("marketing:home.hero.step.togetherBody"),
+        faces: true,
+      },
+      features: [
+        t("marketing:plans.premium.feature1"),
+        t("marketing:plans.premium.feature2"),
+        t("marketing:plans.premium.feature3"),
+      ],
+    };
+  }
+  if (tier.id === "premium_plus") {
+    return {
+      tagline: t("marketing:pricing.card.premiumPlus"),
+      highlight: {
+        title: t("marketing:pricing.card.suite"),
+        body: t("marketing:pricing.card.suiteBody"),
+        faces: false,
+      },
+      features: [
+        t("marketing:pricing.card.allPremium"),
+        t("marketing:plans.premium_plus.feature2"),
+        t("marketing:plans.premium_plus.feature3"),
+      ],
+    };
+  }
+  return planText(tier, t);
+}
+
 function PlanFeature({ children }: { children: ReactNode }) {
   return (
     <li>
@@ -229,7 +274,8 @@ function PlanCard({
   cadence: BillingCadence;
 }) {
   const t = useT();
-  const text = planText(tier, t);
+  const text = cardText(tier, t);
+  const highlight = "highlight" in text ? text.highlight : null;
   const saving = annualSaving(pricing);
   const equivalent = monthlyEquivalent(pricing);
   const isAnnual = cadence === "annual" && pricing.annual !== null;
@@ -238,7 +284,7 @@ function PlanCard({
     <article
       className={`plan catalog-plan${tier.highlight ? " flagship" : ""}${
         tier.audience === "coach" ? " coach" : ""
-      }`}
+      }${highlight?.faces ? " together" : ""}`}
       data-testid={`pricing-tier-${tier.id}`}
     >
       {tier.highlight && (
@@ -292,7 +338,24 @@ function PlanCard({
         )}
       </div>
 
-      <SuiteLine included={tier.suite} />
+      {tier.audience !== "consumer" && <SuiteLine included={tier.suite} />}
+      {highlight && (
+        <div className="plan-highlight">
+          {highlight.faces && (
+            <span className="plan-faces" aria-hidden="true">
+              {Object.values(PEOPLE).map(({ initials, color }) => (
+                <i key={initials} style={{ borderColor: color }}>
+                  {initials}
+                </i>
+              ))}
+            </span>
+          )}
+          <span>
+            <b>{highlight.title}</b>
+            {highlight.body}
+          </span>
+        </div>
+      )}
       <ul className="plan-feats">
         {text.features.map((feature) => (
           <PlanFeature key={feature}>{feature}</PlanFeature>
@@ -352,8 +415,66 @@ const matrixRows = (
   },
 ];
 
+function MatrixValue({ value }: { value: string | boolean }) {
+  const t = useT();
+  if (value === true) {
+    return <IconCheck aria-label={t("marketing:pricing.included")} size={17} />;
+  }
+  if (value === false) {
+    return <span aria-label={t("marketing:pricing.notIncluded")}>—</span>;
+  }
+  return value;
+}
+
+/** On a phone, one plan at a time instead of a table to scroll sideways. */
+function PlanPicker({ tiers }: { tiers: readonly CatalogTier[] }) {
+  const t = useT();
+  const [picked, setPicked] = useState(
+    () => tiers.find((tier) => tier.id === "premium") ?? tiers[0]!,
+  );
+  return (
+    <>
+      <div
+        className="plan-picker"
+        role="group"
+        aria-labelledby="tier-matrix-title"
+      >
+        {tiers.map((tier) => (
+          <button
+            key={tier.id}
+            type="button"
+            aria-pressed={tier.id === picked.id}
+            onClick={() => setPicked(tier)}
+          >
+            {tier.name}
+          </button>
+        ))}
+      </div>
+      <dl className="plan-picked" aria-live="polite">
+        {matrixRows(t).map((row) => {
+          const value = row.value(picked);
+          const included = value !== false && value !== "—";
+          return (
+            <div key={row.label} className={included ? undefined : "no"}>
+              <dt>{row.label}</dt>
+              <dd>
+                {included ? (
+                  <MatrixValue value={value} />
+                ) : (
+                  t("marketing:pricing.notIncluded")
+                )}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </>
+  );
+}
+
 function TierMatrix() {
   const t = useT();
+  const onePlan = useMedia("(max-width: 760px)");
   const tiers = [...tiersFor("consumer"), ...tiersFor("coach")];
   return (
     <section
@@ -369,44 +490,36 @@ function TierMatrix() {
           <span className="it">{t("marketing:pricing.clearly")}</span>
         </h2>
       </div>
-      <div className="catalog-matrix-wrap">
-        <table className="catalog-matrix">
-          <thead>
-            <tr>
-              <th>{t("marketing:pricing.feature")}</th>
-              {tiers.map((tier) => (
-                <th key={tier.id}>{tier.name}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {matrixRows(t).map((row) => (
-              <tr key={row.label}>
-                <th>{row.label}</th>
-                {tiers.map((tier) => {
-                  const value = row.value(tier);
-                  return (
-                    <td key={tier.id}>
-                      {value === true ? (
-                        <IconCheck
-                          aria-label={t("marketing:pricing.included")}
-                          size={17}
-                        />
-                      ) : value === false ? (
-                        <span aria-label={t("marketing:pricing.notIncluded")}>
-                          —
-                        </span>
-                      ) : (
-                        value
-                      )}
-                    </td>
-                  );
-                })}
+      {onePlan ? (
+        <PlanPicker tiers={tiers} />
+      ) : (
+        <div className="catalog-matrix-wrap">
+          <table className="catalog-matrix">
+            <thead>
+              <tr>
+                <th>{t("marketing:pricing.feature")}</th>
+                {tiers.map((tier) => (
+                  <th key={tier.id}>{tier.name}</th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {matrixRows(t).map((row) => (
+                <tr key={row.label}>
+                  <th>{row.label}</th>
+                  {tiers.map((tier) => {
+                    return (
+                      <td key={tier.id}>
+                        <MatrixValue value={row.value(tier)} />
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
