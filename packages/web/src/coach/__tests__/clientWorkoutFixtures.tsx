@@ -238,21 +238,26 @@ export function fakeClientWorkoutApi(
   };
 }
 
-/** The client's pages as the app routes them, for moving between them. */
+/**
+ * The client's pages as the app routes them, for moving between them. In
+ * `<main>`, as the site has it: links outside it are the site's menu.
+ */
 export const CLIENT_ROUTES = (
-  <Routes>
-    <Route path="clients/:clientId/:tab?" element={<ClientPage />} />
-    <Route
-      path="clients/:clientId/training/workouts/:workoutId"
-      element={<ClientWorkoutContainer />}
-    />
-    <Route
-      path="clients/:clientId/training/sessions/:sessionId"
-      element={<FinishedWorkoutContainer />}
-    />
-    <Route
-      path="clients/:clientId/check-ins/:responseId"
-      element={<CheckinReviewContainer />}
-    />
-  </Routes>
+  <main>
+    <Routes>
+      <Route path="clients/:clientId/:tab?" element={<ClientPage />} />
+      <Route
+        path="clients/:clientId/training/workouts/:workoutId"
+        element={<ClientWorkoutContainer />}
+      />
+      <Route
+        path="clients/:clientId/training/sessions/:sessionId"
+        element={<FinishedWorkoutContainer />}
+      />
+      <Route
+        path="clients/:clientId/check-ins/:responseId"
+        element={<CheckinReviewContainer />}
+      />
+    </Routes>
+  </main>
 );
