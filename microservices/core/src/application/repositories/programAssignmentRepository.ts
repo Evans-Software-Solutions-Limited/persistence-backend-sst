@@ -1318,6 +1318,7 @@ export class ProgramAssignmentRepository {
     workoutId: string,
     from: { workoutId: string; swappedFromWorkoutId: string | null },
   ): Promise<string> {
+    if (from.workoutId === workoutId) return workoutId;
     const pick = await clientVersionPicker(db, trainerId, clientId);
     const version = pick(workoutId).workoutId;
     return version === from.workoutId && from.swappedFromWorkoutId === workoutId

@@ -1804,13 +1804,12 @@ describe("giving or swapping in a workout the client has a version of", () => {
       body: { code: "same_workout" },
     });
     // Where the version stands in for that workout, the Library copy is meant.
-    const back = await programmes.swapAssignment(
-      cora,
-      sam,
-      (await openRows()).find((r) => r.swappedFromWorkoutId === legs)!.id,
-      legs,
-    );
-    expect(back).toMatchObject({ assignment: { workoutId: legs } });
+    const { id } = (await openRows()).find(
+      (r) => r.swappedFromWorkoutId === legs,
+    )!;
+    const back = () => programmes.swapAssignment(cora, sam, id, legs);
+    expect(await back()).toMatchObject({ assignment: { workoutId: legs } });
+    expect(await back()).toEqual({ result: "same_workout" });
   });
 
   it("also for the rest of a programme", async () => {
