@@ -1,0 +1,1053 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  clientWorkoutLink,
+  readSavedChange,
+  type OpenClientWorkout,
+} from "../clients/workout/openClientWorkout";
+import {
+  CLIENT_ROUTES,
+  TRAINING,
+  UPPER_B,
+  fakeClientWorkoutApi,
+  finished,
+  opened,
+  ownVersion,
+  row,
+  saved,
+  type FakeClientWorkoutApi,
+} from "./clientWorkoutFixtures";
+import {
+  apiError,
+  currentPath,
+  currentState,
+  fakeApi,
+  renderCoach,
+  setOnline,
+} from "./helpers";
+import {
+  EXERCISES,
+  SAM,
+  detail,
+  fakeLibraryApi,
+  summary,
+} from "./libraryFixtures";
+
+/** PER-262: the workout editor for one client (C13b–g, S1–S6). */
+
+afterEach(() => {
+  cleanup();
+  setOnline(true);
+});
+
+const ASK = {
+  from: "message",
+  text: "Can I swap the cable curl? My elbow is sore.",
+  at: "2026-10-23T10:40:00.000Z",
+} as const;
+const CHAT = `/coach/clients/${SAM}/messages`;
+/** Any page of the coach site, so the chat needn't be mounted. */
+const BACK = "/coach/messages";
+
+function open(
+  clientWorkouts: FakeClientWorkoutApi = fakeClientWorkoutApi(),
+  context: Partial<OpenClientWorkout> = {},
+  library = fakeLibraryApi(),
+) {
+  const { state } = clientWorkoutLink({
+    clientId: SAM,
+    workoutId: "w-upper-b",
+    ...context,
+  });
+  renderCoach(CLIENT_ROUTES, {
+    route: UPPER_B,
+    path: "/coach/*",
+    api: fakeApi(),
+    library,
+    clientWorkouts,
+    state,
+  });
+  return clientWorkouts;
+}
+
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const press = (name: string | RegExp) => fireEvent.click(button(name));
+const dialog = () => screen.getByRole("dialog");
+const inDialog = (name: string | RegExp) =>
+  fireEvent.click(within(dialog()).getByRole("button", { name }));
+const ready = () => screen.findByRole("button", { name: "Swap Cable curl" });
+
+async function swapCurl() {
+  await ready();
+  press("Swap Cable curl");
+  fireEvent.click(
+    await within(dialog()).findByRole("radio", { name: /Incline DB press/ }),
+  );
+  inDialog("Swap exercise");
+}
+
+/** Swap, then the save dialog. */
+async function toSave() {
+  await swapCurl();
+  press("Save");
+  await screen.findByRole("dialog", { name: "Who gets this change?" });
+}
+
+describe("C13b a workout, open for one client", () => {
+  it("says whose it is, where it sits, and what they did last time", async () => {
+    const library = fakeLibraryApi({
+      programmes: vi.fn().mockResolvedValue([summary()]),
+      programme: vi.fn().mockResolvedValue(detail()),
+    });
+    open(fakeClientWorkoutApi(), {}, library);
+    await ready();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Upper B",
+    );
+    expect(
+      await screen.findByText(
+        "For Sam Patel · Lean bulk · Upper / Lower, week 6 of 12 · up next",
+      ),
+    ).toBeTruthy();
+    // Every exercise is closed, and there is nothing to save.
+    expect(screen.queryByLabelText("Reps, set 1")).toBeNull();
+    expect((button("Save") as HTMLButtonElement).disabled).toBe(true);
+
+    const last = screen.getByRole("region", { name: "Last time Sam did this" });
+    expect(
+      within(last)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual([
+      "Bench press92.5 kg × 8 · 95 kg × 6 · 92.5 kg × 5, fewer reps than planned",
+      "Cable curl12",
+    ]);
+    expect(
+      within(last).getByText("Sam’s note on Cable curl: “Elbow sore”"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Your Library copy of Upper B is in Lean bulk · Upper / Lower, with 4 clients. When you save, you choose who gets the change.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(within(last).getByRole("link", { name: "Open it" }));
+    expect(currentPath()).toBe(`${TRAINING}/sessions/s-1`);
+  });
+
+  it("without the programme read, still names the programme", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockResolvedValue(
+          opened({
+            isNext: false,
+            library: { ...opened().library!, programmes: [], clientCount: 1 },
+            lastTime: {
+              status: "done",
+              session: finished({ notes: "Felt good" }),
+            },
+          }),
+        ),
+      }),
+    );
+    await ready();
+    expect(
+      screen.getByText("For Sam Patel · Lean bulk · Upper / Lower"),
+    ).toBeTruthy();
+    expect(screen.getByText("Sam: “Felt good”")).toBeTruthy();
+    expect(
+      screen.getByText(/^Your Library copy of Upper B is with 1 client\./),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ["never", "Sam hasn’t done this workout yet."],
+    ["not_shared", /Sam/],
+  ] as const)("last time: %s", async (status, line) => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockResolvedValue(opened({ lastTime: { status, session: null } })),
+      }),
+    );
+    await ready();
+    const last = screen.getByRole("region", { name: "Last time Sam did this" });
+    expect(within(last).getByText(line, { selector: "p" })).toBeTruthy();
+    expect(within(last).queryByRole("link")).toBeNull();
+  });
+
+  it("sets each set's reps, adds a note, moves and removes: all counted", async () => {
+    const api = open();
+    await ready();
+    press(/^Bench press/);
+    press("Fewer reps, set 1");
+    press("More reps, set 2");
+    expect(screen.getByText("1 change")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Reps, set 2"), {
+      target: { value: "9" },
+    });
+    press("Add a note");
+    fireEvent.change(screen.getByLabelText("Note"), {
+      target: { value: "Pause at the bottom" },
+    });
+    press("Remove Lateral raise");
+    expect(screen.getByText("2 changes")).toBeTruthy();
+
+    press("Save");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Save for Sam" }),
+    );
+    await waitFor(() => expect(api.save).toHaveBeenCalled());
+    const [, , body] = api.save.mock.calls[0]!;
+    expect(body.exercises).toHaveLength(2);
+    expect(body.exercises[0]).toMatchObject({
+      exerciseId: "ex-Bench press",
+      notes: "Pause at the bottom",
+      setTargets: [{ reps: 7 }, { reps: 9 }, { reps: 6 }, { reps: 6 }],
+    });
+  });
+
+  it("adds an exercise from the Library's picker", async () => {
+    open();
+    await ready();
+    press("Add exercise");
+    fireEvent.click(
+      await within(dialog()).findByRole("checkbox", { name: /Dips/ }),
+    );
+    inDialog(/^Add/);
+    expect(
+      await screen.findByRole("button", { name: "Swap Dips" }),
+    ).toBeTruthy();
+    expect(screen.getByText("1 change")).toBeTruthy();
+  });
+
+  it("a client of another coach, or a roster that won't load", async () => {
+    renderCoach(CLIENT_ROUTES, {
+      route: "/coach/clients/nobody/training/workouts/w-1",
+      path: "/coach/*",
+      api: fakeApi(),
+    });
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Save")).toBeNull();
+    cleanup();
+    const roster = vi.fn().mockRejectedValue(apiError(500, null));
+    renderCoach(CLIENT_ROUTES, {
+      route: UPPER_B,
+      path: "/coach/*",
+      api: fakeApi({ roster }),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(roster.mock.calls.length).toBeGreaterThan(1));
+  });
+});
+
+describe("what the client asked stays in view", () => {
+  it("their message, the exercise it's about, and the way back to chat", async () => {
+    const api = open(fakeClientWorkoutApi(), {
+      ask: { ...ASK, exercise: { id: "ex-Cable curl", name: "Cable curl" } },
+      returnTo: BACK,
+    });
+    const strip = await screen.findByRole("region", { name: /^Sam asked · / });
+    expect(
+      within(strip).getByText(/^Sam asked about Cable curl · /),
+    ).toBeTruthy();
+    expect(within(strip).getByText(`“${ASK.text}”`)).toBeTruthy();
+    expect(
+      within(strip)
+        .getByRole("link", { name: "Back to chat" })
+        .getAttribute("href"),
+    ).toBe(BACK);
+    await toSave();
+    inDialog("Save for Sam");
+    // The push is held for the reply, and the chat gets the change's id.
+    await waitFor(() => expect(currentPath()).toBe(BACK));
+    expect(api.save.mock.calls[0]![2].replyFollows).toBe(true);
+    expect(readSavedChange(currentState())).toEqual({
+      changeId: "ch-1",
+      clientId: SAM,
+      workoutId: "w-sam-upper-b",
+      workoutName: "Upper B",
+      scope: "client",
+      changes: [
+        { kind: "swapped", from: "Cable curl", to: "Incline DB press" },
+      ],
+      clientsChanged: 1,
+    });
+  });
+
+  it("a check-in's answers, and the way back to it", async () => {
+    open(fakeClientWorkoutApi(), {
+      ask: { from: "check-in", responseId: "resp-1" },
+    });
+    const strip = await screen.findByRole("region", { name: "Check-in" });
+    expect(await within(strip).findByText(/^Weekly check-in · /)).toBeTruthy();
+    expect(within(strip).getAllByRole("term").length).toBeGreaterThan(0);
+    expect(
+      within(strip)
+        .getByRole("link", { name: "Back to check-in" })
+        .getAttribute("href"),
+    ).toBe(`/coach/clients/${SAM}/check-ins/resp-1`);
+  });
+
+  it("without a way back, a message goes to the client's own chat", async () => {
+    open(fakeClientWorkoutApi(), { ask: ASK });
+    const back = await screen.findByRole("link", { name: "Back to chat" });
+    expect(back.getAttribute("href")).toBe(CHAT);
+    expect(screen.getByText(/^Sam asked · /)).toBeTruthy();
+  });
+});
+
+describe("C13c swap an exercise", () => {
+  const curl = (over: object) => ({ ...EXERCISES[0]!, ...over });
+  const LIST = [
+    curl({
+      id: "ex-both",
+      name: "Chin-up",
+      primaryMuscles: ["m-chest", "m-quads"],
+    }),
+    curl({
+      id: "ex-incline",
+      description: "Sit back on a 45 degree bench.",
+      instructions: "Curl up.\n\nLower slowly.",
+    }),
+    curl({ id: "ex-Bench press", name: "Bench press" }),
+    curl({ id: "ex-Cable curl", name: "Cable curl" }),
+  ];
+  const library = (over = {}) =>
+    fakeLibraryApi({
+      exercise: vi
+        .fn()
+        .mockResolvedValue(curl({ id: "ex-Cable curl", name: "Cable curl" })),
+      exercises: vi.fn().mockResolvedValue(LIST),
+      ...over,
+    });
+
+  it("close matches first, what they've done before, and how to do it", async () => {
+    const lib = library();
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockResolvedValue(opened({ doneExerciseIds: ["ex-incline"] })),
+      }),
+      {},
+      lib,
+    );
+    await ready();
+    press("Swap Cable curl");
+    const d = screen.getByRole("dialog", { name: "Swap Cable curl" });
+    expect(
+      within(d).getByText(/^Sets, reps and rest carry over: /),
+    ).toBeTruthy();
+    const group = await within(d).findByRole("radiogroup", {
+      name: "Works the same muscles",
+    });
+    await within(group).findAllByRole("radio");
+    expect(lib.exercises).toHaveBeenCalledWith("", ["m-chest"]);
+    const radios = within(group).getAllByRole("radio") as HTMLInputElement[];
+    // The exercise itself is left out; the one that shares most is first.
+    expect(radios.map((r) => r.closest("label")!.textContent)).toEqual([
+      expect.stringMatching(/^Incline DB press.*Sam did this before$/),
+      expect.stringMatching(/^Bench press.*Already in/),
+      expect.stringMatching(/^Chin-up/),
+    ]);
+    expect(radios[1]!.disabled).toBe(true);
+    const details = within(d).getByRole("button", {
+      name: "Details for Incline DB press",
+    });
+    expect(details.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(details);
+    expect(details.getAttribute("aria-expanded")).toBe("true");
+    expect(within(d).getByText("Lower slowly.")).toBeTruthy();
+    expect(
+      (
+        within(d).getByRole("button", {
+          name: "Swap exercise",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    fireEvent.click(radios[0]!);
+    inDialog("Swap exercise");
+    // The swap reads on the card, and focus is back on the page.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Was Cable curl")).toBeTruthy();
+    expect(button("Swap Incline DB press")).toBeTruthy();
+    expect(screen.getByText("1 change")).toBeTruthy();
+    // Swapped back, there's nothing to save again.
+    press("Swap Incline DB press");
+    fireEvent.click(
+      await within(dialog()).findByRole("radio", { name: /^Cable curl/ }),
+    );
+    inDialog("Swap exercise");
+    expect(screen.queryByText("1 change")).toBeNull();
+  });
+
+  it("search looks through all exercises, and a pick searched away is off", async () => {
+    const lib = library({
+      exercises: vi
+        .fn()
+        .mockImplementation(async (q: string) => (q ? [] : LIST)),
+    });
+    open(fakeClientWorkoutApi(), {}, lib);
+    await ready();
+    press("Swap Cable curl");
+    fireEvent.click(
+      await within(dialog()).findByRole("radio", { name: /^Chin-up/ }),
+    );
+    fireEvent.change(within(dialog()).getByLabelText("Search all exercises"), {
+      target: { value: "row" },
+    });
+    await waitFor(() =>
+      expect(lib.exercises).toHaveBeenLastCalledWith("row", []),
+    );
+    await waitFor(() =>
+      expect(within(dialog()).queryByRole("radio")).toBeNull(),
+    );
+    expect(
+      (
+        within(dialog()).getByRole("button", {
+          name: "Swap exercise",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    inDialog("Close");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a list that won't load says so", async () => {
+    open(
+      fakeClientWorkoutApi(),
+      {},
+      library({ exercises: vi.fn().mockRejectedValue(apiError(500, null)) }),
+    );
+    await ready();
+    press("Swap Cable curl");
+    expect(await within(dialog()).findByRole("alert")).toBeTruthy();
+    inDialog("Cancel");
+  });
+
+  it("Tab stays inside, Escape closes, and focus goes back", async () => {
+    open(fakeClientWorkoutApi(), {}, library());
+    const from = await ready();
+    from.focus();
+    fireEvent.click(from);
+    await within(dialog()).findByRole("radio", { name: /^Chin-up/ });
+    const cancel = within(dialog()).getByRole("button", { name: "Cancel" });
+    const close = within(dialog()).getByRole("button", { name: "Close" });
+    // "Swap exercise" is off until one is picked, so Cancel is the last stop.
+    cancel.focus();
+    fireEvent.keyDown(cancel, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(cancel);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(from);
+  });
+});
+
+describe("C13d, C13e who gets this change", () => {
+  it("only this client, from now on, is already picked", async () => {
+    const api = open();
+    await toSave();
+    const d = dialog();
+    expect(
+      within(d).getByText("Upper B · Cable curl becomes Incline DB press"),
+    ).toBeTruthy();
+    expect(
+      (
+        within(d).getByRole("radio", {
+          name: /^Sam only, from now on/,
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    expect(
+      within(d).getByText(
+        "Sam gets a notification. Workouts already started or finished don’t change.",
+      ),
+    ).toBeTruthy();
+    inDialog("Save for Sam");
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
+    const [client, id, body] = api.save.mock.calls[0]!;
+    expect([client, id]).toEqual([SAM, "w-upper-b"]);
+    expect(body).toMatchObject({
+      revision: "r1",
+      reach: "from_now_on",
+      replyFollows: false,
+    });
+    expect(body.alsoSwap).toBeUndefined();
+    // Sets, reps and rest carried over to the new exercise.
+    expect(body.exercises[1]).toMatchObject({
+      exerciseId: "ex-incline",
+      restSeconds: 150,
+      setTargets: [
+        { reps: 8, repsMax: 8 },
+        { reps: 6, repsMax: 6 },
+        { reps: 6, repsMax: 6 },
+        { reps: 6, repsMax: 6 },
+      ],
+    });
+    // C13f: back on Training, saying what happened, once.
+    expect(
+      await screen.findByText(
+        "Saved as Sam’s version of Upper B. Sam will get a notification.",
+      ),
+    ).toBeTruthy();
+    expect(currentPath()).toBe(TRAINING);
+    await waitFor(() => expect(currentState()).toBeNull());
+  });
+
+  it("swaps it in the client's other workout too, only when ticked", async () => {
+    const api = open();
+    await toSave();
+    // Lower A doesn't have cable curls, so it isn't offered.
+    const ticks = within(dialog()).getAllByRole("checkbox");
+    expect(ticks).toHaveLength(1);
+    const tick = within(dialog()).getByRole("checkbox", {
+      name: /^Swap it in Sam’s Upper A too/,
+    });
+    expect((tick as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(tick);
+    fireEvent.click(tick);
+    fireEvent.click(tick);
+    inDialog("Save for Sam");
+    await waitFor(() => expect(api.save).toHaveBeenCalled());
+    expect(api.save.mock.calls[0]![2].alsoSwap).toEqual([
+      {
+        fromExerciseId: "ex-Cable curl",
+        toExerciseId: "ex-incline",
+        workoutIds: ["w-upper-a"],
+      },
+    ]);
+  });
+
+  it("no tick when nothing was swapped", async () => {
+    open();
+    await ready();
+    press("Remove Cable curl");
+    press("Save");
+    await screen.findByRole("dialog");
+    expect(within(dialog()).queryByRole("checkbox")).toBeNull();
+    inDialog("Back");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("1 change")).toBeTruthy();
+  });
+
+  it("just the next time", async () => {
+    const api = open();
+    await toSave();
+    fireEvent.click(
+      within(dialog()).getByRole("radio", {
+        name: /^Sam only, just the next time/,
+      }),
+    );
+    inDialog("Save for Sam");
+    await waitFor(() => expect(api.save).toHaveBeenCalled());
+    expect(api.save.mock.calls[0]![2].reach).toBe("next_time");
+    expect(
+      await screen.findByText(/^Saved for the next time Sam does Upper B\./),
+    ).toBeTruthy();
+  });
+
+  it("everyone: names who it changes for and who keeps their own", async () => {
+    const api = open(
+      fakeClientWorkoutApi({
+        save: vi.fn().mockResolvedValue(
+          saved({
+            version: "library",
+            clientsChanged: opened().reach.everyone.changes,
+          }),
+        ),
+      }),
+    );
+    await toSave();
+    fireEvent.click(
+      within(dialog()).getByRole("checkbox", { name: /Upper A too/ }),
+    );
+    fireEvent.click(
+      within(dialog()).getByRole("radio", { name: /^Everyone using Upper B/ }),
+    );
+    expect(
+      within(dialog()).getByText(
+        /it changes for 3 clients: Sam, Jade and Dan\./,
+      ),
+    ).toBeTruthy();
+    expect(
+      within(dialog()).getByText(/Bo has their own version and keeps it\./),
+    ).toBeTruthy();
+    expect(
+      within(dialog()).getByText(/^All 3 get a notification\./),
+    ).toBeTruthy();
+    expect(within(dialog()).queryByRole("checkbox")).toBeNull();
+    inDialog("Change for 3 clients");
+    await waitFor(() => expect(api.save).toHaveBeenCalled());
+    const body = api.save.mock.calls[0]![2];
+    expect(body.reach).toBe("everyone");
+    // Ticked before the coach switched to everyone: it doesn't go along.
+    expect(body.alsoSwap).toBeUndefined();
+    expect(
+      await screen.findByText(/^Upper B changed for 3 clients\./),
+    ).toBeTruthy();
+  });
+
+  it("only offers what the server says is open", async () => {
+    const { reach } = opened();
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockResolvedValue(
+          opened({
+            reach: {
+              ...reach,
+              nextTime: { available: false, reason: "no_open_workout" },
+              everyone: {
+                ...reach.everyone,
+                available: false,
+                reason: "not_your_workout",
+              },
+            },
+          }),
+        ),
+      }),
+    );
+    await toSave();
+    expect(within(dialog()).getAllByRole("radio")).toHaveLength(1);
+  });
+});
+
+describe("C13g the client's own version, later", () => {
+  const own = (over = {}) =>
+    fakeClientWorkoutApi({
+      open: vi.fn().mockResolvedValue(ownVersion()),
+      ...over,
+    });
+
+  it("lists what differs, and goes back to the Library copy", async () => {
+    const api = open(own());
+    await ready();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Upper BSam’s version",
+    );
+    const diff = screen.getByRole("region", {
+      name: "Different from your Library copy",
+    });
+    expect(
+      within(diff)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Barbell curl → Cable curl", "Bench press changed"]);
+    expect(within(diff).getByText(/don’t reach Sam while/)).toBeTruthy();
+    expect(screen.getByText("Was Barbell curl")).toBeTruthy();
+    expect(
+      screen.queryByRole("region", { name: "Where this workout is used" }),
+    ).toBeNull();
+    press("Go back to the Library copy");
+    await waitFor(() =>
+      expect(api.dropVersion).toHaveBeenCalledWith(
+        SAM,
+        "w-upper-b",
+        "r1",
+        false,
+      ),
+    );
+    expect(
+      await screen.findByText(/^Sam is back on your Library copy of Upper B\./),
+    ).toBeTruthy();
+  });
+
+  it("asks first when there are changes, and tries again after a failure", async () => {
+    const api = open(
+      own({
+        dropVersion: vi
+          .fn()
+          .mockRejectedValueOnce(apiError(500, null))
+          .mockResolvedValue(saved()),
+      }),
+    );
+    await ready();
+    press("Remove Lateral raise");
+    press("Go back to the Library copy");
+    expect(dialog().textContent).toContain(
+      "Your change to Upper B will be lost.",
+    );
+    expect(api.dropVersion).not.toHaveBeenCalled();
+    inDialog("Leave");
+    expect(
+      await screen.findByText("Couldn’t save. Your changes are still here."),
+    ).toBeTruthy();
+    press("Try again");
+    await waitFor(() => expect(api.dropVersion).toHaveBeenCalledTimes(2));
+  });
+
+  it("a one-time copy isn't called their version", async () => {
+    open(
+      own({ open: vi.fn().mockResolvedValue(ownVersion({ version: "once" })) }),
+    );
+    await ready();
+    expect(screen.queryByText("Sam’s version")).toBeNull();
+    expect(screen.queryByText(/don’t reach Sam while/)).toBeNull();
+    expect(button("Go back to the Library copy")).toBeTruthy();
+  });
+
+  it("no way back once the Library copy is deleted", async () => {
+    open(
+      own({ open: vi.fn().mockResolvedValue(ownVersion({ library: null })) }),
+    );
+    await ready();
+    expect(screen.getByText("Sam’s version")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Go back to the Library copy" }),
+    ).toBeNull();
+  });
+});
+
+describe("the states", () => {
+  it("S1: the client is training now", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockResolvedValue(opened({ trainingNow: true })),
+      }),
+    );
+    expect(
+      await screen.findByText(
+        "Sam is training this now. Your change starts the next time.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("S2: a save that fails keeps the changes, and tries again", async () => {
+    const api = open(
+      fakeClientWorkoutApi({
+        save: vi
+          .fn()
+          .mockRejectedValueOnce(apiError(0, null, true))
+          .mockResolvedValue(saved()),
+      }),
+    );
+    await toSave();
+    fireEvent.click(
+      within(dialog()).getByRole("radio", { name: /just the next time/ }),
+    );
+    inDialog("Save for Sam");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Couldn’t save. Your changes are still here.",
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Was Cable curl")).toBeTruthy();
+    press("Try again");
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+    // The same choice goes again.
+    expect(api.save.mock.calls[1]![2].reach).toBe("next_time");
+  });
+
+  it("S3: opening shows the name it was opened with; Save waits", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockReturnValue(new Promise(() => {})),
+      }),
+      { workoutName: "Upper B" },
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Upper B" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect((button("Save") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("S4: leaving with changes asks; keep editing, or leave", async () => {
+    open(fakeClientWorkoutApi(), { ask: ASK, returnTo: BACK });
+    await swapCurl();
+    fireEvent.click(screen.getByRole("link", { name: "Sam’s training" }));
+    expect(
+      screen.getByRole("dialog", { name: "Leave without saving?" }),
+    ).toBeTruthy();
+    inDialog("Keep editing");
+    expect(currentPath()).toBe(UPPER_B);
+    fireEvent.click(screen.getByRole("link", { name: "Open it" }));
+    inDialog("Keep editing");
+    fireEvent.click(screen.getByRole("link", { name: "Back to chat" }));
+    inDialog("Keep editing");
+    press("Cancel");
+    inDialog("Leave");
+    expect(currentPath()).toBe(BACK);
+    expect(readSavedChange(currentState())).toBeNull();
+  });
+
+  it("S4: nothing changed, Cancel just goes", async () => {
+    open();
+    await ready();
+    press("Cancel");
+    expect(currentPath()).toBe(TRAINING);
+  });
+
+  it("S5: changed elsewhere: load the latest, then make the change again", async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce(opened())
+      .mockResolvedValue(
+        opened({
+          revision: "r2",
+          workout: { ...opened().workout, name: "Upper B2" },
+        }),
+      );
+    const api = open(
+      fakeClientWorkoutApi({
+        open: read,
+        save: vi
+          .fn()
+          .mockRejectedValueOnce(apiError(409, { code: "workout_changed" }))
+          .mockResolvedValue(saved()),
+      }),
+    );
+    await toSave();
+    inDialog("Save for Sam");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "This workout changed on another device.",
+    );
+    press("Load latest");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Upper B2" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("1 change")).toBeNull();
+    await toSave();
+    inDialog("Save for Sam");
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+    expect(api.save.mock.calls[1]![2].revision).toBe("r2");
+  });
+
+  it("S5: loading the latest can fail, or find it gone", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockResolvedValueOnce(opened())
+          .mockRejectedValueOnce(apiError(400, null))
+          .mockRejectedValue(apiError(404, { code: "workout_not_on_plan" })),
+        save: vi.fn().mockRejectedValue(apiError(409, null)),
+      }),
+    );
+    await toSave();
+    inDialog("Save for Sam");
+    await screen.findByRole("alert");
+    press("Load latest");
+    await waitFor(() =>
+      expect((button("Load latest") as HTMLButtonElement).disabled).toBe(false),
+    );
+    expect(screen.getByText("1 change")).toBeTruthy();
+    press("Load latest");
+    expect(
+      await screen.findByText("Upper B isn’t on Sam’s plan any more"),
+    ).toBeTruthy();
+  });
+
+  it("S6: left the plan, with what they asked still there", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockRejectedValue(apiError(404, { code: "workout_not_on_plan" })),
+      }),
+      { ask: ASK, workoutName: "Upper B" },
+    );
+    expect(
+      await screen.findByText("Upper B isn’t on Sam’s plan any more"),
+    ).toBeTruthy();
+    expect(screen.getByText(`“${ASK.text}”`)).toBeTruthy();
+    expect(screen.getByText(/^You can still see what Sam asked/)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "See Sam’s training" })
+        .getAttribute("href"),
+    ).toBe(TRAINING);
+  });
+
+  it("S6: opened from a link, without its name", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockRejectedValue(apiError(404, null)),
+      }),
+    );
+    expect(
+      await screen.findByText("This workout isn’t on Sam’s plan any more"),
+    ).toBeTruthy();
+    expect(screen.getByText("Pick a workout they have now.")).toBeTruthy();
+  });
+
+  it("S6: it left the plan while the coach was editing", async () => {
+    open(
+      fakeClientWorkoutApi({
+        save: vi.fn().mockRejectedValue(apiError(404, null)),
+      }),
+    );
+    await toSave();
+    inDialog("Save for Sam");
+    expect(
+      await screen.findByText("Upper B isn’t on Sam’s plan any more"),
+    ).toBeTruthy();
+  });
+
+  it("couldn't load: says so and tries again", async () => {
+    const api = open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockRejectedValueOnce(apiError(0, null, true))
+          .mockResolvedValue(opened()),
+      }),
+      { ask: ASK },
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await ready();
+    expect(api.open).toHaveBeenCalledTimes(2);
+  });
+
+  it("offline: the changes stay and Save waits", async () => {
+    open();
+    await swapCurl();
+    act(() => setOnline(false));
+    await waitFor(() =>
+      expect((button("Save") as HTMLButtonElement).disabled).toBe(true),
+    );
+    expect(screen.getByText("Was Cable curl")).toBeTruthy();
+    act(() => setOnline(true));
+    await waitFor(() =>
+      expect((button("Save") as HTMLButtonElement).disabled).toBe(false),
+    );
+  });
+});
+
+describe("what the server refuses", () => {
+  const refusing = (status: number, body: Record<string, unknown>) =>
+    fakeClientWorkoutApi({
+      save: vi.fn().mockRejectedValue(apiError(status, body)),
+    });
+
+  it.each([
+    ["training_plan_off", "The training plan is switched off for Sam."],
+    ["workout_logging_off", "Workout logging is switched off for Sam."],
+  ])(
+    "403 %s in its own words, with nothing to try again",
+    async (code, words) => {
+      open(refusing(403, { code }));
+      await toSave();
+      inDialog("Save for Sam");
+      expect((await screen.findByRole("alert")).textContent).toBe(words);
+    },
+  );
+
+  it("403 before it opens", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockRejectedValue(apiError(403, { code: "not_shared" })),
+      }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeTruthy();
+    cleanup();
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockRejectedValue(apiError(403, { code: "not_your_client" })),
+      }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeTruthy();
+  });
+
+  it.each([
+    [
+      "an exercise that's gone",
+      { code: "exercise_not_found", exerciseIds: ["ex-incline"] },
+      "This exercise can’t be used any more. Swap or remove it.",
+    ],
+    ["reps out of range", { code: "invalid_reps_range", index: 1 }, /reps/i],
+  ])("422 %s lands on that exercise", async (_name, body, words) => {
+    open(refusing(422, body));
+    await toSave();
+    inDialog("Save for Sam");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(words);
+    expect(alert.closest(".lib-xcard")!.textContent).toContain(
+      "Incline DB press",
+    );
+    expect(
+      screen.queryByText("Couldn’t save. Your changes are still here."),
+    ).toBeNull();
+  });
+
+  it("a 422 that names nothing here says it couldn't save", async () => {
+    open(refusing(422, { code: "no_changes" }));
+    await toSave();
+    inDialog("Save for Sam");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Couldn’t save.",
+    );
+  });
+});
+
+it("a newer copy takes over only while there's nothing to lose", async () => {
+  const newer = opened({
+    revision: "r2",
+    workout: { ...opened().workout, name: "Upper B2" },
+  });
+  const read = vi.fn().mockResolvedValueOnce(opened()).mockResolvedValue(newer);
+  const { queryClient } = renderCoach(CLIENT_ROUTES, {
+    route: UPPER_B,
+    path: "/coach/*",
+    api: fakeApi(),
+    library: fakeLibraryApi(),
+    clientWorkouts: fakeClientWorkoutApi({
+      open: read,
+      list: vi
+        .fn()
+        .mockResolvedValue({ workouts: [row()], sharing: { workouts: true } }),
+    }),
+  });
+  await ready();
+  press("Remove Lateral raise");
+  const refetch = () =>
+    act(() =>
+      queryClient.invalidateQueries({ queryKey: ["coach", "client-workout"] }),
+    );
+  await refetch();
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Upper B");
+  expect(screen.getByText("1 change")).toBeTruthy();
+});
+
+it("a newer copy opens by itself when nothing was changed", async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce(opened())
+    .mockResolvedValue(
+      opened({
+        revision: "r2",
+        workout: { ...opened().workout, name: "Upper B2" },
+      }),
+    );
+  const { queryClient } = renderCoach(CLIENT_ROUTES, {
+    route: UPPER_B,
+    path: "/coach/*",
+    api: fakeApi(),
+    clientWorkouts: fakeClientWorkoutApi({ open: read }),
+  });
+  await ready();
+  await act(() =>
+    queryClient.invalidateQueries({ queryKey: ["coach", "client-workout"] }),
+  );
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Upper B2" }),
+  ).toBeTruthy();
+});

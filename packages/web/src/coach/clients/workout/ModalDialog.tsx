@@ -8,7 +8,7 @@ import {
 import { Dialog } from "../../ui/parts";
 
 const CONTROLS =
-  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
 /** What Tab reaches: a radio group counts once, at its picked choice. */
 function stops(root: HTMLElement): HTMLElement[] {

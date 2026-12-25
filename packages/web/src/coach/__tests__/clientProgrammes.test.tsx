@@ -247,7 +247,7 @@ describe("C3.1a Programmes (PER-140, PER-204 K3a)", () => {
     expect(within(lean).queryAllByRole("listitem")).toHaveLength(0);
     // No exercise counts read yet (empty Library): the length stands in.
     expect(within(mob).getByText("about 60 min · Next")).toBeTruthy();
-    expect(within(mob).getByText("about 55 min")).toBeTruthy();
+    expect(within(mob).getByText("about 55 min · After that")).toBeTruthy();
   });
 
   it("Assign a programme (no programme yet): pick a programme, then PER-152's dialog with this client picked, no start date", async () => {
@@ -389,6 +389,8 @@ describe("Programmes pieces (PER-204)", () => {
         programmes={[prog!]}
         singles={[open({ name: null })]}
         fallbackLine="x"
+        clientFirst="Sam"
+        openFor={() => ({ link: null, own: false, exerciseCount: null })}
         onAssign={() => {}}
         onRetry={() => {}}
       />,

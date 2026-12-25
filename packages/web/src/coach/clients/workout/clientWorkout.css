@@ -203,7 +203,10 @@
   max-width: 560px;
   padding: 26px 28px;
 }
+/* The shared dialog sets its own size inline; C13 draws these larger. */
 .persistence-coach .cw-modal .dlg > .h2 {
+  font-size: 24px !important;
+  line-height: 30px !important;
   padding-right: 48px;
 }
 .persistence-coach .cw-dlg-sub {
