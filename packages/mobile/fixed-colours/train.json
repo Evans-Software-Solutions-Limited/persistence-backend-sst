@@ -11,7 +11,7 @@
   "src/ui/components/workouts/WorkoutLimitIndicator/styles.ts": 7,
   "src/ui/containers/GymsGate.tsx": 4,
   "src/ui/presenters/AIFailsafePresenter.tsx": 18,
-  "src/ui/presenters/ActiveSessionPresenter.tsx": 27,
+  "src/ui/presenters/ActiveSessionPresenter.tsx": 14,
   "src/ui/presenters/AthleteProgramPresenter.tsx": 3,
   "src/ui/presenters/EndConfirmDialogPresenter.tsx": 4,
   "src/ui/presenters/TrainerBannerPresenter.tsx": 7,

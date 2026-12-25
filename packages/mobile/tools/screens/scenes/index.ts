@@ -8,6 +8,7 @@ import { partsScenes } from "./parts";
 import { settingsScenes } from "./settings";
 import { sharedScenes } from "./shared";
 import { trainScenes } from "./train";
+import { workoutScenes } from "./workouts";
 
 export type Scene = {
   render: () => ReactElement;
@@ -25,4 +26,5 @@ export const scenes: Readonly<Record<string, Scene>> = {
   ...settingsScenes,
   ...sharedScenes,
   ...trainScenes,
+  ...workoutScenes,
 };

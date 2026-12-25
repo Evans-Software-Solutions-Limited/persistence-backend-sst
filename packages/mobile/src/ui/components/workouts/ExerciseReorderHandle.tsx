@@ -16,6 +16,8 @@ export type ExerciseReorderHandleProps = {
    * what the hint says.
    */
   draggable?: boolean;
+  /** True while this row is being dragged. */
+  lifted?: boolean;
 };
 
 /** The grip: what it looks like, what it says, and its Move actions. */
@@ -25,6 +27,7 @@ export function ExerciseReorderHandle({
   total,
   onMove,
   draggable = false,
+  lifted = false,
 }: ExerciseReorderHandleProps) {
   const t = useT();
   const { color } = usePalette();
@@ -100,7 +103,7 @@ export function ExerciseReorderHandle({
         justifyContent: "center",
       }}
     >
-      <IconGrip size={20} color={color.$text3} />
+      <IconGrip size={20} color={lifted ? color.$primaryLine : color.$text3} />
     </View>
   );
 }
