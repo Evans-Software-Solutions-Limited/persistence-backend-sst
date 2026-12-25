@@ -1,9 +1,17 @@
-import { Fragment, useState, type DragEvent, type KeyboardEvent } from "react";
+import {
+  Fragment,
+  useId,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+} from "react";
 import { useT } from "@/lib/useT";
 import {
   IconChevronDown,
   IconGrip,
+  IconPencil,
   IconPlus,
+  IconSwap,
   IconUp,
   IconX,
 } from "../ui/icons";
@@ -38,6 +46,15 @@ export interface ExerciseListProps {
   /** Reorder (C12f): the arrows, the grip's arrow keys, and drag and drop. */
   onMoveExercise: (from: number, to: number) => void;
   onAddExercise: () => void;
+  /** PER-262: one client's workout (C13b, C13g). Absent in the Library. */
+  forClient?: ForClient;
+}
+
+/** What the cards gain when the workout is one client's. */
+export interface ForClient {
+  /** What the exercise replaced, for the "Was …" pill; else null. */
+  wasName: (ex: BuilderExercise) => string | null;
+  onSwap: (index: number) => void;
 }
 
 /**
@@ -126,6 +143,9 @@ export function ExerciseList(p: ExerciseListProps) {
   );
 }
 
+/** The server's limit on an exercise's note. */
+const MAX_NOTE = 2000;
+
 interface DragState {
   dragging: number | null;
   over: number | null;
@@ -151,6 +171,10 @@ function ExerciseCard(
   const reps = repsOf(ex);
   const closedLine = `${setsLine(ex)} · ${t("webCoachTools:workoutBuilder.restLine", { time: restLabel(ex.restSeconds) })}`;
   const name = shownName(ex);
+  const was = p.forClient?.wasName(ex) ?? null;
+  const noteId = useId();
+  const [noting, setNoting] = useState(false);
+  const showNote = !!p.forClient && (noting || !!ex.notes);
 
   function onGripKey(e: KeyboardEvent) {
     if (e.key === "ArrowUp" && index > 0) {
@@ -238,9 +262,14 @@ function ExerciseCard(
                 })}
               </span>
             )}
+            {was && (
+              <span className="pl plV">
+                {t("webCoachTools:clientWorkout.was", { name: was })}
+              </span>
+            )}
           </span>
-          <span className={p.open ? "hint" : "hint mono"}>
-            {p.open ? ex.detail || closedLine : closedLine}
+          <span className={p.open && !p.forClient ? "hint" : "hint mono"}>
+            {p.open && !p.forClient ? ex.detail || closedLine : closedLine}
           </span>
         </button>
         {p.reorder && (
@@ -271,9 +300,21 @@ function ExerciseCard(
             </button>
           </>
         )}
-        <span className="lib-chevron" aria-hidden="true" data-open={p.open}>
-          <IconChevronDown size={16} />
-        </span>
+        {p.forClient ? (
+          <button
+            type="button"
+            className="chip cw-swap"
+            aria-label={t("webCoachTools:clientWorkout.swapNamed", { name })}
+            onClick={() => p.forClient!.onSwap(index)}
+          >
+            <IconSwap size={16} />
+            {t("webCoachTools:clientWorkout.swap")}
+          </button>
+        ) : (
+          <span className="lib-chevron" aria-hidden="true" data-open={p.open}>
+            <IconChevronDown size={16} />
+          </span>
+        )}
         <button
           type="button"
           className="lib-round"
@@ -289,94 +330,133 @@ function ExerciseCard(
           aria-label={t("webCoachTools:workoutBuilder.setsFor", { name })}
           style={{ marginTop: 8 }}
         >
-          {reps.map((r, si) => (
-            <div key={si} className="lib-setrow">
-              <span className="mono">
-                {t("webCoachTools:workoutBuilder.setNumber", {
-                  number: si + 1,
-                })}
-              </span>
-              <span className="hint" aria-hidden="true">
-                {t("webCoachTools:workoutBuilder.reps")}
-              </span>
-              {(["min", "max"] as const).map((bound) => {
-                const value = r[bound];
-                const input = (
-                  <input
-                    key={bound}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={MAX_REPS}
-                    aria-label={
-                      bound === "min"
-                        ? t("webCoachTools:workoutBuilder.repsFrom", {
-                            number: si + 1,
-                          })
-                        : t("webCoachTools:workoutBuilder.repsTo", {
-                            number: si + 1,
-                          })
-                    }
-                    aria-invalid={
-                      value < 1 ||
-                      value > MAX_REPS ||
-                      r.max < r.min ||
-                      undefined
-                    }
-                    value={value}
-                    onKeyDown={(e) => {
-                      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-                        e.preventDefault();
-                        change(
-                          stepRepsBound(
-                            ex,
-                            si,
-                            bound,
-                            e.key === "ArrowUp" ? 1 : -1,
-                          ),
-                        );
-                      }
-                    }}
-                    onChange={(e) =>
-                      change(
-                        setRepsBound(
-                          ex,
-                          si,
-                          bound,
-                          e.target.valueAsNumber,
-                          true,
-                        ),
-                      )
-                    }
-                  />
-                );
-                return bound === "min" ? (
-                  input
-                ) : (
-                  <Fragment key="max">
-                    <span className="hint" aria-hidden="true">
-                      –
-                    </span>
-                    {input}
-                  </Fragment>
-                );
-              })}
-              {reps.length > 1 ? (
-                <button
-                  type="button"
-                  className="lib-sbtn bare"
-                  aria-label={t("webCoachTools:workoutBuilder.removeSet", {
+          {reps.map((r, si) => {
+            // C13g: an exact number has − and +; a range keeps its two fields.
+            const exact = !!p.forClient && r.min === r.max;
+            return (
+              <div
+                key={si}
+                className={exact ? "lib-setrow exact" : "lib-setrow"}
+              >
+                <span className="mono">
+                  {t("webCoachTools:workoutBuilder.setNumber", {
                     number: si + 1,
                   })}
-                  onClick={() => change(removeSet(ex, si))}
-                >
-                  <IconX size={14} />
-                </button>
-              ) : (
-                <span />
-              )}
-            </div>
-          ))}
+                </span>
+                <span className="hint" aria-hidden="true">
+                  {t("webCoachTools:workoutBuilder.reps")}
+                </span>
+                {exact && (
+                  <button
+                    type="button"
+                    className="lib-sbtn"
+                    aria-label={t("webCoachTools:clientWorkout.fewerReps", {
+                      number: si + 1,
+                    })}
+                    disabled={r.min <= 1}
+                    onClick={() => change(stepRepsBound(ex, si, "min", -1))}
+                  >
+                    −
+                  </button>
+                )}
+                {(exact ? (["min"] as const) : (["min", "max"] as const)).map(
+                  (bound) => {
+                    const value = r[bound];
+                    const input = (
+                      <input
+                        key={bound}
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={MAX_REPS}
+                        aria-label={
+                          exact
+                            ? t("webCoachTools:clientWorkout.repsForSet", {
+                                number: si + 1,
+                              })
+                            : bound === "min"
+                              ? t("webCoachTools:workoutBuilder.repsFrom", {
+                                  number: si + 1,
+                                })
+                              : t("webCoachTools:workoutBuilder.repsTo", {
+                                  number: si + 1,
+                                })
+                        }
+                        aria-invalid={
+                          value < 1 ||
+                          value > MAX_REPS ||
+                          r.max < r.min ||
+                          undefined
+                        }
+                        value={value}
+                        onKeyDown={(e) => {
+                          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                            e.preventDefault();
+                            change(
+                              stepRepsBound(
+                                ex,
+                                si,
+                                bound,
+                                e.key === "ArrowUp" ? 1 : -1,
+                              ),
+                            );
+                          }
+                        }}
+                        onChange={(e) =>
+                          change(
+                            setRepsBound(
+                              ex,
+                              si,
+                              bound,
+                              e.target.valueAsNumber,
+                              true,
+                            ),
+                          )
+                        }
+                      />
+                    );
+                    return bound === "min" ? (
+                      input
+                    ) : (
+                      <Fragment key="max">
+                        <span className="hint" aria-hidden="true">
+                          –
+                        </span>
+                        {input}
+                      </Fragment>
+                    );
+                  },
+                )}
+                {exact && (
+                  <button
+                    type="button"
+                    className="lib-sbtn"
+                    aria-label={t("webCoachTools:clientWorkout.moreReps", {
+                      number: si + 1,
+                    })}
+                    disabled={r.max >= MAX_REPS}
+                    onClick={() => change(stepRepsBound(ex, si, "min", 1))}
+                  >
+                    +
+                  </button>
+                )}
+                {reps.length > 1 ? (
+                  <button
+                    type="button"
+                    className="lib-sbtn bare"
+                    aria-label={t("webCoachTools:workoutBuilder.removeSet", {
+                      number: si + 1,
+                    })}
+                    onClick={() => change(removeSet(ex, si))}
+                  >
+                    <IconX size={14} />
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </div>
+            );
+          })}
           {p.error && (
             <span className="err" role="alert">
               {p.error}
@@ -392,13 +472,26 @@ function ExerciseCard(
               <IconPlus size={14} />
               {t("webCoachTools:workoutBuilder.addSet")}
             </button>
-            <button
-              type="button"
-              className="chip"
-              onClick={() => change(sameRepsForAll(ex))}
-            >
-              {t("webCoachTools:workoutBuilder.sameReps")}
-            </button>
+            {!p.forClient ? (
+              <button
+                type="button"
+                className="chip"
+                onClick={() => change(sameRepsForAll(ex))}
+              >
+                {t("webCoachTools:workoutBuilder.sameReps")}
+              </button>
+            ) : (
+              !showNote && (
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => setNoting(true)}
+                >
+                  <IconPencil size={14} />
+                  {t("webCoachTools:clientWorkout.addNote")}
+                </button>
+              )
+            )}
             <span style={{ flex: 1 }} />
             <span
               className="hint"
@@ -432,6 +525,24 @@ function ExerciseCard(
               </button>
             </span>
           </div>
+          {showNote && (
+            <div className="cw-note">
+              <label className="fl" htmlFor={noteId}>
+                {t("webCoachTools:clientWorkout.note")}
+              </label>
+              <textarea
+                id={noteId}
+                className="fld"
+                rows={2}
+                maxLength={MAX_NOTE}
+                autoFocus={noting}
+                value={ex.notes ?? ""}
+                onChange={(e) =>
+                  change({ ...ex, notes: e.target.value || null })
+                }
+              />
+            </div>
+          )}
         </div>
       )}
       {!p.open && p.error && (

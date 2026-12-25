@@ -1,7 +1,7 @@
 import type { NavigateFunction } from "react-router";
 
 /**
- * PER-262: the one way into the client's workout editor (C13b), and the one
+ * PER-262: the one way into a client's workout editor (C13b), and the one
  * thing it hands back after a save. The Training tab, a check-in (C13i) and
  * the chat (C13j, C13k) all use it.
  *
@@ -11,28 +11,44 @@ import type { NavigateFunction } from "react-router";
  */
 
 /** What the client said, kept in view while the coach edits. */
-export interface ClientAsk {
-  /** Where they said it: words the line and the way back. */
-  from: "message" | "check-in";
-  /** The client's own words. */
-  text: string;
-  /** When they said it (ISO). */
-  at: string;
-  /** The exercise it's about, if they picked one. */
-  exercise?: { id: string; name: string } | null;
-}
+export type ClientAsk =
+  | {
+      from: "message";
+      /** The client's own words. */
+      text: string;
+      /** When they said it (ISO). */
+      at: string;
+      /** The exercise it's about, if they picked one. */
+      exercise?: { id: string; name: string } | null;
+    }
+  /** The editor reads the check-in itself, so its answers stay out of here. */
+  | { from: "check-in"; responseId: string };
 
-export interface OpenClientWorkout {
-  clientId: string;
-  /** The workout as the client has it now, or as they had it when they asked. */
-  workoutId: string;
+/** What the editor or a finished workout is opened with. */
+export interface OpenContext {
   ask?: ClientAsk;
   /** Where Cancel, Back and a save go: a path in the coach site. */
   returnTo?: string;
+  /** Shown while it loads, and if it has left the client's plan (S3, S6). */
+  workoutName?: string;
 }
 
-/** Who got a change, as picked in "Who gets this change?". */
-export type ChangeScope = "client" | "next" | "everyone";
+export interface OpenClientWorkout extends OpenContext {
+  clientId: string;
+  /** Any id the workout has had: the server finds the one they do next. */
+  workoutId: string;
+}
+
+export interface OpenFinishedWorkout extends OpenContext {
+  clientId: string;
+  sessionId: string;
+}
+
+/**
+ * Who got a change, as picked in "Who gets this change?". `library` is the
+ * client going back to the Library copy (C13g).
+ */
+export type ChangeScope = "client" | "next" | "everyone" | "library";
 
 export type ExerciseChange =
   | { kind: "swapped"; from: string; to: string }
@@ -44,32 +60,56 @@ export type ExerciseChange =
 
 /** What a save changed, handed to `returnTo` as router state. */
 export interface SavedWorkoutChange {
+  /**
+   * The server's id for this change. Opened from a message, the client's
+   * push is held for the reply: send this as `workout_change_id` with it.
+   */
+  changeId: string;
   clientId: string;
   /** The workout the client has now: their own version has a new id. */
   workoutId: string;
   workoutName: string;
   scope: ChangeScope;
   changes: ExerciseChange[];
+  /** How many clients it changed for. */
+  clientsChanged: number;
 }
 
 const OPEN_KEY = "clientWorkout";
 const SAVED_KEY = "savedWorkoutChange";
 
-type OpenState = Pick<OpenClientWorkout, "ask" | "returnTo">;
+const training = (clientId: string) =>
+  `/coach/clients/${encodeURIComponent(clientId)}/training`;
 
 export const clientWorkoutPath = (clientId: string, workoutId: string) =>
-  `/coach/clients/${encodeURIComponent(clientId)}/training/workouts/${encodeURIComponent(workoutId)}`;
+  `${training(clientId)}/workouts/${encodeURIComponent(workoutId)}`;
 
-/** `to` and `state` for a `<Link>`. */
-export function clientWorkoutLink(o: OpenClientWorkout): {
+export const finishedWorkoutPath = (clientId: string, sessionId: string) =>
+  `${training(clientId)}/sessions/${encodeURIComponent(sessionId)}`;
+
+export interface WorkoutLink {
   to: string;
-  state: Record<string, OpenState>;
-} {
-  return {
-    to: clientWorkoutPath(o.clientId, o.workoutId),
-    state: { [OPEN_KEY]: { ask: o.ask, returnTo: o.returnTo } },
-  };
+  state: Record<string, OpenContext>;
 }
+
+const contextState = ({ ask, returnTo, workoutName }: OpenContext) => ({
+  [OPEN_KEY]: { ask, returnTo, workoutName },
+});
+
+/** `to` and `state` for a `<Link>` to the editor. */
+export const clientWorkoutLink = (o: OpenClientWorkout): WorkoutLink => ({
+  to: clientWorkoutPath(o.clientId, o.workoutId),
+  state: contextState(o),
+});
+
+/**
+ * `to` and `state` for a `<Link>` to a finished workout (C13h). "Change this
+ * workout" there carries the same context on to the editor.
+ */
+export const finishedWorkoutLink = (o: OpenFinishedWorkout): WorkoutLink => ({
+  to: finishedWorkoutPath(o.clientId, o.sessionId),
+  state: contextState(o),
+});
 
 /** Open the editor from a click handler. */
 export function openClientWorkout(
@@ -86,11 +126,14 @@ function part<T>(state: unknown, key: string): T | null {
 }
 
 /** The editor's side: what it was opened with. */
-export function openedWith(state: unknown): OpenState {
-  const s = part<OpenState>(state, OPEN_KEY);
-  // Only a path in the coach site: never a full address.
-  const returnTo = s?.returnTo?.startsWith("/coach/") ? s.returnTo : undefined;
-  return { ask: s?.ask, returnTo };
+export function openedWith(state: unknown): OpenContext {
+  const s = part<OpenContext>(state, OPEN_KEY);
+  return {
+    ask: s?.ask,
+    workoutName: s?.workoutName,
+    // Only a path in the coach site: never a full address.
+    returnTo: s?.returnTo?.startsWith("/coach/") ? s.returnTo : undefined,
+  };
 }
 
 /** The editor's side: the state it goes back with. */
