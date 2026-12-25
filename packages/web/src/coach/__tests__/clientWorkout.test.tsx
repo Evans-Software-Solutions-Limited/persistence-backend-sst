@@ -1519,6 +1519,33 @@ describe("the ways out of the editor", () => {
     expect(unload.defaultPrevented).toBe(true);
     expect(outcome(MENU)).toBe("asks");
   });
+
+  it("gone to another page, a reply that lands at that moment doesn't pull them back", async () => {
+    let land!: (s: unknown) => void;
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockResolvedValue(ownVersion()),
+        dropVersion: vi.fn(() => new Promise((resolve) => (land = resolve))),
+      }),
+      { returnTo: BACK },
+    );
+    await ready();
+    press("Remove Lateral raise");
+    await drop();
+    const link = () => screen.queryByRole("link", { name: "Sam’s training" });
+    expect(link()).not.toBeNull();
+    const landed = theMoment(
+      () => !link(),
+      () => land(saved()),
+    );
+    // Clicked outside act(), which would run the effects before `landed`.
+    await waitFor(() => {
+      clickMenu();
+      return landed;
+    });
+    await act(async () => {});
+    expect(currentPath()).toBe(MENU);
+  });
 });
 
 describe("what the server refuses", () => {

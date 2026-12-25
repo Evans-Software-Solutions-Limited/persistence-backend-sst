@@ -1,9 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  type MouseEvent as LinkClick,
-} from "react";
+import { useLayoutEffect, useRef, type MouseEvent as LinkClick } from "react";
 
 /** What the editor has out: a save, going back to the Library copy, a reload. */
 export type EditorRequest = "save" | "drop" | "load";
@@ -72,14 +67,18 @@ export function useLeaveGuard(rule: LeaveRule, ask: (to: string) => void) {
   }, [guarded]);
 }
 
-/** Whether the page is still there when a request comes back. */
-export function useStillHere() {
-  const here = useRef(true);
-  useEffect(() => {
-    here.current = true;
+/**
+ * Asks whether the coach is still on this page when a request comes back.
+ * The address changes as they leave, before the next page is drawn; a layout
+ * effect's cleanup runs as this one is taken away.
+ */
+export function useStillHere(): () => boolean {
+  const page = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    page.current = window.location.pathname;
     return () => {
-      here.current = false;
+      page.current = null;
     };
   }, []);
-  return here;
+  return () => page.current === window.location.pathname;
 }
