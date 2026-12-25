@@ -1,16 +1,20 @@
 /**
  * Just enough of Supabase for the repo's real migrations to apply on PGlite:
- * the API roles, a GoTrue-shaped `auth.users` with `auth.uid()`, the storage
- * helpers RLS policies call, and a no-op `net.http_post` (pg_net) so the
- * push-notification trigger runs without sending anything.
+ * the API roles with the grants Supabase gives them on `public`, a GoTrue-shaped
+ * `auth.users` with `auth.uid()`, the storage helpers RLS policies call, and a
+ * no-op `net.http_post` (pg_net).
  */
 
 import { readdir, readFile } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 
 export const SUPABASE_STUBS = `
-create role anon; create role authenticated; create role service_role;
+create role anon; create role authenticated; create role service_role bypassrls;
 create role supabase_auth_admin; create role authenticator; create role supabase_admin;
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 create schema extensions;
 create extension pgcrypto schema extensions;
 create extension "uuid-ossp" schema extensions;
@@ -30,6 +34,8 @@ create table auth.users (
   is_sso_user boolean not null default false, deleted_at timestamptz,
   is_anonymous boolean not null default false
 );
+grant usage on schema auth to anon, authenticated, service_role, supabase_auth_admin;
+grant all on auth.users to supabase_auth_admin;
 create unique index users_email_partial_key on auth.users (email) where is_sso_user = false;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create function auth.role() returns text language sql stable as $$ select nullif(current_setting('request.jwt.claim.role', true), '')::text $$;
@@ -52,13 +58,20 @@ const MIGRATIONS = new URL(
   import.meta.url,
 );
 
-/** Applies every migration in order; extensions PGlite lacks are skipped. */
-export async function applyRealMigrations(pg: PGlite): Promise<number> {
+/**
+ * Applies every migration in order, or only those before a timestamp;
+ * extensions PGlite lacks are skipped.
+ */
+export async function applyRealMigrations(
+  pg: PGlite,
+  before = "99999999999999",
+): Promise<number> {
   await pg.exec(SUPABASE_STUBS);
   const files = (await readdir(MIGRATIONS))
     .filter((f) => f.endsWith(".sql"))
     .sort();
   for (const file of files) {
+    if (file.slice(0, 14) >= before) break;
     const text = (await readFile(new URL(file, MIGRATIONS), "utf8")).replace(
       /CREATE EXTENSION IF NOT EXISTS "?(pgtap|pg_net|pg_cron)"?[^;]*;/gi,
       "",
