@@ -253,6 +253,7 @@ export function SmallButton(p: {
         gap={6}
         opacity={p.disabled ? 0.45 : 1}
         backgroundColor={p.filled ? "$accentTrainer" : "transparent"}
+        outlineStyle="solid"
         outlineWidth={1}
         outlineColor={p.filled ? "$accentTrainerEdge" : "transparent"}
         outlineOffset={-1}

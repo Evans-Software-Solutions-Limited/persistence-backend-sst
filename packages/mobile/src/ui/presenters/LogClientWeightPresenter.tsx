@@ -213,6 +213,7 @@ export function LogClientWeightPresenter({
                     borderRadius={999}
                     alignItems="center"
                     backgroundColor={on ? "$accentTrainer" : "transparent"}
+                    outlineStyle="solid"
                     outlineWidth={1}
                     outlineColor={on ? "$accentTrainerEdge" : "transparent"}
                     outlineOffset={-1}

@@ -61,7 +61,7 @@ export type ClientNutritionTabProps = {
  * so the dashed card keeps the title "Target" (not "Days without a plan").
  */
 export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
-  const { color, edge, line, pick } = usePalette();
+  const { color, edge, pick } = usePalette();
   const t = useT();
   return (
     <View paddingHorizontal={20} paddingTop={12} testID="client-nutrition-tab">
@@ -110,7 +110,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
               borderRadius={14}
               borderWidth={1}
               borderColor="$border"
-              backgroundColor={line(0.02)}
+              backgroundColor={pick("rgba(255,255,255,0.02)", color.$surface)}
               testID={`client-plan-card-${r.assignmentId}`}
             >
               <Pressable

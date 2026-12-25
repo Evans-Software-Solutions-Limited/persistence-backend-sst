@@ -182,6 +182,7 @@ function WeekStrip(p: {
               alignItems="center"
               justifyContent="center"
               backgroundColor={d.selected ? "$accentTrainer" : "$surface"}
+              outlineStyle="solid"
               outlineWidth={1}
               outlineColor={d.selected ? "$accentTrainerEdge" : "transparent"}
               outlineOffset={-1}
@@ -494,6 +495,7 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
             height={56}
             borderRadius={9999}
             backgroundColor="$accentTrainer"
+            outlineStyle="solid"
             outlineWidth={1}
             outlineColor="$accentTrainerEdge"
             outlineOffset={-1}

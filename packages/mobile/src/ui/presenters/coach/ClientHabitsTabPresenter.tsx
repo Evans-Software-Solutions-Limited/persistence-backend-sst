@@ -48,6 +48,7 @@ function Line(p: { text: string; testID: string }) {
 }
 
 function HabitRow(p: { row: HabitsTabView["rows"][number] }) {
+  const { color, pick } = usePalette();
   const r = p.row;
   return (
     <View
@@ -89,7 +90,10 @@ function HabitRow(p: { row: HabitsTabView["rows"][number] }) {
             width={20}
             height={20}
             borderRadius={4}
-            backgroundColor={done ? "$success" : "$surface2"}
+            backgroundColor={
+              done ? "$success" : pick(color.$surface2, color.$surface3)
+            }
+            outlineStyle="solid"
             outlineWidth={1}
             outlineColor={done ? "$successEdge" : "transparent"}
             outlineOffset={-1}
@@ -212,6 +216,7 @@ function Actions(p: { onEdit: () => void; onAdd: () => void }) {
           height={44}
           borderRadius={14}
           backgroundColor="$accentTrainer"
+          outlineStyle="solid"
           outlineWidth={1}
           outlineColor="$accentTrainerEdge"
           outlineOffset={-1}

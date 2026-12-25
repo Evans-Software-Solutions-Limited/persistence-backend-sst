@@ -646,9 +646,14 @@ export const AVATAR_TONES: readonly AvatarTone[] = [
 
 /** One person always gets the same tint (a small hash of their id). */
 export function avatarTone(id: string): AvatarTone {
+  return AVATAR_TONES[avatarToneIndex(id)]!;
+}
+
+/** Which of the five tints a person gets, for `useAvatarTones()`. */
+export function avatarToneIndex(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return AVATAR_TONES[h % AVATAR_TONES.length]!;
+  return h % AVATAR_TONES.length;
 }
 
 export type NewMessageTarget = {

@@ -29,7 +29,7 @@ const usePills = themed(
     pick,
     wash,
   }): Record<CoachNoteKind, { bg: string; fg: string }> => ({
-    private: { bg: color.$surface2, fg: color.$text2 },
+    private: { bg: pick(color.$surface2, color.$surface3), fg: color.$text2 },
     brief: { bg: wash("accentTrainer", 0.14), fg: color.$accentTrainerBright },
     session: { bg: wash("info", 0.12), fg: pick("#93C5FD", color.$infoText) },
   }),
@@ -334,6 +334,7 @@ export function ClientNotesActions(p: {
           {...buttonHeight(48)}
           borderRadius={14}
           backgroundColor="$accentTrainer"
+          outlineStyle="solid"
           outlineWidth={1}
           outlineColor="$accentTrainerEdge"
           outlineOffset={-1}

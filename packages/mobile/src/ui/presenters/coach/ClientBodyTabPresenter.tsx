@@ -368,6 +368,7 @@ export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
             {...buttonHeight(44)}
             borderRadius={14}
             backgroundColor="$accentTrainer"
+            outlineStyle="solid"
             outlineWidth={1}
             outlineColor="$accentTrainerEdge"
             outlineOffset={-1}

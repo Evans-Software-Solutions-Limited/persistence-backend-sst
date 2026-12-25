@@ -437,6 +437,7 @@ export function OverviewCheckInSection(
                 paddingHorizontal={18}
                 borderRadius={14}
                 backgroundColor="$accentTrainer"
+                outlineStyle="solid"
                 outlineWidth={1}
                 outlineColor="$accentTrainerEdge"
                 outlineOffset={-1}

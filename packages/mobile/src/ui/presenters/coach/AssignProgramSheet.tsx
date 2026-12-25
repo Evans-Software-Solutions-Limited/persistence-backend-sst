@@ -5,6 +5,7 @@ import { Text, View } from "@tamagui/core";
 import { useForm } from "react-hook-form";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
+import { useAvatarTones } from "@/ui/components/foundation/avatarTones";
 import { useToneColours } from "@/ui/components/foundation/tones";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { IconCheck } from "@/ui/components/icons";
@@ -20,7 +21,7 @@ import {
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import type { ProgramSummary } from "@/domain/models/program";
 import { firstName } from "@/domain/services/coachClientProfiles.service";
-import { avatarTone } from "@/domain/services/chat.service";
+import { avatarToneIndex } from "@/domain/services/chat.service";
 import {
   ME,
   assignButtonLabel,
@@ -193,7 +194,7 @@ function CheckRow({
 }) {
   const { color } = usePalette();
   const t = useT();
-  const tone = avatarTone(id);
+  const tone = useAvatarTones()[avatarToneIndex(id)]!;
   const on = checked || locked;
   return (
     <Pressable
@@ -293,6 +294,7 @@ function CheckRow({
           backgroundColor={
             on ? (me ? "$primary" : "$accentTrainer") : "transparent"
           }
+          outlineStyle="solid"
           outlineWidth={1}
           outlineColor={
             on ? (me ? "$primaryEdge" : "$accentTrainerEdge") : "transparent"

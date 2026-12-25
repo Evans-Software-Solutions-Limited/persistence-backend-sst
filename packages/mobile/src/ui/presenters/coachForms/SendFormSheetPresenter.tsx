@@ -242,6 +242,7 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
                           backgroundColor={
                             on ? "$accentTrainer" : "transparent"
                           }
+                          outlineStyle="solid"
                           outlineWidth={1}
                           outlineColor={
                             on ? "$accentTrainerEdge" : "transparent"

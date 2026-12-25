@@ -41,6 +41,7 @@ import {
 } from "@/ui/presenters/you/youKit";
 import { IconPlus } from "@/ui/components/icons";
 import * as theme from "@/ui/theme";
+import type { Palette } from "@/ui/theme/palette";
 import type { Scene } from ".";
 
 const noop = () => undefined;
@@ -52,8 +53,8 @@ const row = {
   gap: 10,
 } as const;
 
-/** A base from before light mode has no `usePalette`. */
-const usePalette = (theme as unknown as { usePalette?: () => never })
+/** A base from before light mode has no `usePalette`, and asks for none. */
+const usePalette = (theme as unknown as { usePalette?: () => Palette })
   .usePalette;
 
 function Milestones() {
@@ -63,7 +64,7 @@ function Milestones() {
       category: "streak",
       requirements: { streak_type: "workout_streak", threshold },
     })) as never,
-    palette,
+    palette as Palette,
   );
   return (
     <View style={page}>

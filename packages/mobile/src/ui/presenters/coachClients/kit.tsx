@@ -83,6 +83,7 @@ export function Steps(p: {
                     ? wash("accentTrainer", 0.18)
                     : "transparent"
               }
+              outlineStyle="solid"
               outlineWidth={1}
               outlineColor={
                 state === "current" ? "$accentTrainerEdge" : "transparent"

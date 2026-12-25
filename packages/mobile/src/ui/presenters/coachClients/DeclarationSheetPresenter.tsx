@@ -114,6 +114,7 @@ export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
                   borderWidth={p.agreed ? 0 : 1.5}
                   borderColor="$controlLine"
                   backgroundColor={p.agreed ? "$accentTrainer" : "transparent"}
+                  outlineStyle="solid"
                   outlineWidth={1}
                   outlineColor={p.agreed ? "$accentTrainerEdge" : "transparent"}
                   outlineOffset={-1}

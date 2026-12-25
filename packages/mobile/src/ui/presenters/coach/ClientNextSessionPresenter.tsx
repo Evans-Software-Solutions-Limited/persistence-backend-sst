@@ -77,6 +77,7 @@ export function ClientNextSessionPresenter({
             minHeight={44}
             borderRadius={14}
             backgroundColor="$accentTrainer"
+            outlineStyle="solid"
             outlineWidth={1}
             outlineColor="$accentTrainerEdge"
             outlineOffset={-1}

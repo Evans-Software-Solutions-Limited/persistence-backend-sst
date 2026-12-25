@@ -531,6 +531,7 @@ function Box(p: { on: boolean; testID: string }) {
       borderWidth={p.on ? 0 : 1.5}
       borderColor="$controlLine"
       backgroundColor={p.on ? "$accentTrainer" : "transparent"}
+      outlineStyle="solid"
       outlineWidth={1}
       outlineColor={p.on ? "$accentTrainerEdge" : "transparent"}
       outlineOffset={-1}
@@ -731,6 +732,7 @@ export function CoachNotificationsFilterPresenter(
               height={52}
               borderRadius={14}
               backgroundColor="$accentTrainer"
+              outlineStyle="solid"
               outlineWidth={1}
               outlineColor="$accentTrainerEdge"
               outlineOffset={-1}

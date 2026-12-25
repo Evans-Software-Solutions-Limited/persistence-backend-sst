@@ -259,7 +259,7 @@ function QuestionItem({
               fontFamily="$body"
               fontWeight="600"
               fontSize={15}
-              color={q.prompt ? "$text" : "$text4"}
+              color={q.prompt ? "$text" : "$placeholder"}
               numberOfLines={1}
             >
               {q.prompt || t("coachTools:editor.newQuestion")}
