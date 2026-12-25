@@ -281,7 +281,11 @@ export function ChatThreadContainer() {
 
   // C14j: back from changing the client's workout, with a reply started.
   const { openWorkout, openFinished } = useOpenClientWorkout();
-  const visit = useRef<{ key: string; answers: boolean } | null>(null);
+  const visit = useRef<{
+    key: string;
+    answers: boolean;
+    opened: string | null;
+  } | null>(null);
   /** False once another screen is in front of the chat. */
   const inFront = useRef(true);
   useFocusEffect(
@@ -291,13 +295,13 @@ export function ChatThreadContainer() {
         inFront.current = false;
       };
       if (!visit.current) return leave;
-      const { key, answers } = visit.current;
+      const { key, answers, opened } = visit.current;
       visit.current = null;
       const saved = useClientWorkoutEdit.getState().takeResult(key);
       // Opened from the coach's own message, the save has already told the
       // client: a reply would tell them twice.
       if (!saved || !answers) return leave;
-      const link = changedWorkoutLink(saved);
+      const link = changedWorkoutLink(saved, opened);
       // A second save before sending replaces the reply the first one started.
       const now = form.getValues();
       form.setValue("link", link);
@@ -345,7 +349,11 @@ export function ChatThreadContainer() {
             workoutId: link.id,
             workoutName: link.title,
           });
-    visit.current = { key, answers: !mine };
+    visit.current = {
+      key,
+      answers: !mine,
+      opened: link.kind === "workout" ? link.id : null,
+    };
   };
 
   // C15i: a finished workout this phone no longer has is read first; its page
@@ -377,9 +385,8 @@ export function ChatThreadContainer() {
   };
 
   const onOpenLink = (link: ChatLink, messageId: string) => {
-    const mine =
-      chat.items.find((i) => i.message.id === messageId)?.message.userId ===
-      chat.userId;
+    const message = chat.items.find((i) => i.message.id === messageId)?.message;
+    const mine = message?.userId === chat.userId;
     if (role === "athlete") {
       if (link.kind === "finished_workout") void openFinishedOfMine(link);
       else {
@@ -387,10 +394,12 @@ export function ChatThreadContainer() {
           coach && link.kind === "workout" && (mine || link.changes)
             ? {
                 ...link,
-                id: currentWorkoutId(link, coach.trainerId, chat.messages, {
-                  workouts: coachPlan,
-                  readAt: plan.readAt,
-                }),
+                id: currentWorkoutId(
+                  { link, at: message?.createdAt ?? "" },
+                  coach.trainerId,
+                  chat.messages,
+                  { workouts: coachPlan, readAt: plan.readAt },
+                ),
               }
             : link;
         router.push(linkRoute(current, role, mine) as never);

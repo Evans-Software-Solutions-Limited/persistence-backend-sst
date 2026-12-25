@@ -220,7 +220,9 @@ it("question, change, save, reply: the client is told once", async () => {
   await press(v, "chat-send");
   expect(h.chat.sendCalls[0]!.input).toMatchObject({
     workoutChangeId: "chg-1",
-    attachments: [{ item_id: "w-sam", general_push: true }],
+    attachments: [
+      { item_id: "w-sam", replaces_id: "w-ub", general_push: true },
+    ],
   });
   expect(alerts(o)).toBe(1);
 });

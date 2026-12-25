@@ -156,7 +156,13 @@ it("question, change, save, reply: the client is told once", async () => {
   await send(o.t);
   expect(o.t.sends[0]).toMatchObject({
     workoutChangeId: "ch-1",
-    attachments: [{ item_id: "w-sam-upper-b", general_push: true }],
+    attachments: [
+      {
+        item_id: "w-sam-upper-b",
+        replaces_id: "w-upper-b",
+        general_push: true,
+      },
+    ],
   });
   expect(alerts(o)).toBe(1);
 });

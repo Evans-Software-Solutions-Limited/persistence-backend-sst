@@ -465,7 +465,9 @@ describe("what an athlete's workout cards open", () => {
         mine(),
         message("r1", COACH, 5, {
           createdAt: new Date(Date.now() + 60_000).toISOString(),
-          attachments: [{ type: "link", link: changedLink }],
+          attachments: [
+            { type: "link", link: { ...changedLink, replaces: "w1" } },
+          ],
         }),
       ],
     });

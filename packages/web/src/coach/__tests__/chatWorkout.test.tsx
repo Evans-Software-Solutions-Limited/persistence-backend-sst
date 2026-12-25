@@ -98,7 +98,7 @@ describe("a client's question about a workout (C13j)", () => {
         at: question().createdAt,
         exercise: { id: "e1", name: "Cable curl" },
       },
-      returnTo: "/coach/messages/coach-rel-1",
+      returnTo: "/coach/messages/coach-rel-1?opened=w1",
       workoutName: "Upper B",
     });
     // Never in the address, which ends up in history and logs.

@@ -48,35 +48,42 @@ export function coachWorkouts(
 
 /**
  * The version of a chat workout the athlete has now. A coach's change can give
- * them their own copy, and the workout they asked about no longer opens. The
- * newest of the plan and the coach's last reply about it says which one it is;
- * a plan with neither id is matched by name, because a copy keeps it.
+ * them their own copy, and the workout on the card (sent at `at`) may no
+ * longer open. The coach's later replies say which one took its place; a plan
+ * read after them has the last word. A copy keeps its name, so an id the plan
+ * doesn't have is found by name, when only one workout has it.
  */
 export function currentWorkoutId(
-  link: ChatLink,
+  card: { link: ChatLink; at: string },
   coachId: string,
   messages: readonly ChatMessage[],
   plan: { workouts: readonly CoachWorkout[]; readAt: string | null },
 ): string {
-  let reply: { id: string; at: string } | null = null;
-  for (const m of messages) {
-    if (m.userId !== coachId || (reply && m.createdAt < reply.at)) continue;
+  let id = card.link.id;
+  let repliedAt: number | null = null;
+  const versions = new Set([id]);
+  const later = messages
+    .filter(
+      (m) =>
+        m.userId === coachId && Date.parse(m.createdAt) >= Date.parse(card.at),
+    )
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  for (const m of later) {
     for (const a of m.attachments) {
-      if (
-        a.type === "link" &&
-        a.link.kind === "workout" &&
-        a.link.changes &&
-        a.link.title === link.title
-      )
-        reply = { id: a.link.id, at: m.createdAt };
+      if (a.type !== "link" || !a.link.changes) continue;
+      const { id: now, replaces } = a.link;
+      if (!versions.has(now) && !(replaces && versions.has(replaces))) continue;
+      id = now;
+      versions.add(now);
+      repliedAt = Date.parse(m.createdAt);
     }
   }
-  const id = reply?.id ?? link.id;
   const planIsNewer =
-    !reply ||
-    (plan.readAt !== null && Date.parse(plan.readAt) > Date.parse(reply.at));
+    repliedAt === null ||
+    (plan.readAt !== null && Date.parse(plan.readAt) > repliedAt);
   if (!planIsNewer || plan.workouts.some((w) => w.id === id)) return id;
-  return plan.workouts.find((w) => w.name === link.title)?.id ?? id;
+  const named = plan.workouts.filter((w) => w.name === card.link.title);
+  return named.length === 1 ? named[0]!.id : id;
 }
 
 /** A finished workout ready to share. */

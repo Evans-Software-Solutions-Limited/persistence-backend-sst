@@ -294,6 +294,15 @@ describe("the coach's reply after a save", () => {
     });
   });
 
+  it("says which workout it replaces, when that has another id", () => {
+    const saved = { workoutId: "own", workoutName: "Upper B", changes: [] };
+    const link = changedWorkoutLink(saved, "lib");
+    expect(linkFields(link)).toMatchObject({ replaces_id: "lib" });
+    expect(linkFromAttachment(linkFields(link))).toEqual(link);
+    expect(changedWorkoutLink(saved, "own").replaces).toBeUndefined();
+    expect(changedWorkoutLink(saved).replaces).toBeUndefined();
+  });
+
   it("names the one swap, else says the workout changed", () => {
     expect(startedReply("Upper B", [swapped])).toBe(
       "I’ve swapped Cable curl for Incline DB curl in Upper B.",

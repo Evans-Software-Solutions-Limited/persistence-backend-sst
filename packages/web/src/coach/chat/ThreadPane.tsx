@@ -35,6 +35,8 @@ import { ThreadView, type WorkoutGoTo } from "./ThreadView";
 import { useTranslationLines } from "./useTranslationLines";
 
 const NO_MESSAGES: ChatMessage[] = [];
+/** In the address the editor goes back to: the workout the coach opened. */
+const OPENED = "opened";
 
 const SEND_TITLE = {
   meal_plan: "webCoachTools:chat.send.meal_plan",
@@ -179,7 +181,7 @@ export function ThreadPane({
   const frozen = channel.state === "frozen";
   const messages = chat.messages[channel.channelId] ?? NO_MESSAGES;
   const clientId = channel.otherParty.id;
-  const { pathname, state } = useLocation();
+  const { pathname, state, search } = useLocation();
   const navigate = useNavigate();
 
   // C13k: back from the editor with a change saved. It is attached and a
@@ -187,14 +189,15 @@ export function ThreadPane({
   const { setValue } = form;
   useEffect(() => {
     const saved = readSavedChange(state);
-    if (!saved) return;
-    if (saved.clientId === clientId && !frozen) {
-      const link = changedWorkoutLink(saved);
+    const opened = new URLSearchParams(search).get(OPENED);
+    if (!saved && !opened) return;
+    if (saved?.clientId === clientId && !frozen) {
+      const link = changedWorkoutLink(saved, opened);
       setValue("link", link);
       setValue("text", startedReply(link));
     }
     void navigate(pathname, { replace: true, state: null });
-  }, [state, pathname, navigate, clientId, frozen, setValue]);
+  }, [state, pathname, search, navigate, clientId, frozen, setValue]);
 
   const exerciseIds = useMemo(
     () => [
@@ -241,7 +244,11 @@ export function ThreadPane({
     return link.kind === "workout"
       ? {
           kind: "change",
-          ...clientWorkoutLink({ ...context, workoutId: link.id }),
+          ...clientWorkoutLink({
+            ...context,
+            workoutId: link.id,
+            returnTo: `${pathname}?${OPENED}=${encodeURIComponent(link.id)}`,
+          }),
         }
       : null;
   };

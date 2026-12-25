@@ -86,6 +86,11 @@ export type ChatLink = {
   /** What the coach changed, on their reply. Never empty when present. */
   changes?: ChatWorkoutChange[];
   /**
+   * The workout this changed one took the place of, when it has another id:
+   * the client's earlier card about it then opens this one.
+   */
+  replaces?: string;
+  /**
    * The server's id for that change, only on the way out: with it the
    * client's push for the change is dropped and this message is their one
    * alert (API contract, section 6).

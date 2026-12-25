@@ -54,6 +54,7 @@ export function linkFields(link: ChatLink): Record<string, unknown> {
     ...(changes
       ? { changes: changes.slice(0, MAX_LINK_CHANGES).map(changeFields) }
       : {}),
+    ...(changes && link.replaces ? { replaces_id: link.replaces } : {}),
     // Read by the push template: the notification then says nothing of the
     // workout, the exercise or the comment.
     ...(isPrivateLink(link) ? { general_push: true } : {}),
@@ -156,7 +157,14 @@ export function linkFromAttachment(
         .map(changeFrom)
         .filter((c): c is ChatWorkoutChange => c !== null)
     : null;
-  return { kind, id, ...about, ...(changes ? { changes } : {}) };
+  const replaces = changes && str(raw.replaces_id);
+  return {
+    kind,
+    id,
+    ...about,
+    ...(changes ? { changes } : {}),
+    ...(replaces ? { replaces } : {}),
+  };
 }
 
 // ─── What a card says ───────────────────────────────────────────────────────

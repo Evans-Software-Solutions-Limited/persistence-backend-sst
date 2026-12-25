@@ -50,6 +50,11 @@ export interface ChatLink {
   /** What the coach changed. */
   changes?: ChatWorkoutChange[];
   /**
+   * The workout this changed one took the place of, when it has another id:
+   * the client's earlier card about it then opens this one.
+   */
+  replaces?: string;
+  /**
    * The server's id for that change, only on the way out: with it the
    * client's push for the change is dropped and this message is their one
    * alert (API contract, section 6).
@@ -94,6 +99,7 @@ export function linkFields(link: ChatLink): Record<string, unknown> {
           // Read by the push template: the notification then says nothing of
           // the workout, the exercise or the comment.
           general_push: true,
+          ...(link.replaces ? { replaces_id: link.replaces } : {}),
         }
       : {}),
   };
@@ -249,12 +255,19 @@ const changeOf = (c: ExerciseChange): ChatWorkoutChange => {
   return { kind: c.kind, exercise: changed(c) };
 };
 
-/** The workout the client has now, with what changed in it. */
-export const changedWorkoutLink = (saved: SavedWorkoutChange): ChatLink => ({
+/**
+ * The workout the client has now, with what changed in it. `opened` is the
+ * workout on the card the coach opened.
+ */
+export const changedWorkoutLink = (
+  saved: SavedWorkoutChange,
+  opened: string | null = null,
+): ChatLink => ({
   kind: "workout",
   id: saved.workoutId,
   title: saved.workoutName,
   changes: saved.changes.map(changeOf),
+  ...(opened && opened !== saved.workoutId ? { replaces: opened } : {}),
   changeId: saved.changeId,
 });
 
