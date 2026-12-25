@@ -288,11 +288,13 @@ export function ChatThreadContainer() {
       editKey.current = null;
       if (!saved) return;
       const link = changedWorkoutLink(saved);
+      // A second save before sending replaces the reply the first one started.
+      const now = form.getValues();
       form.setValue("link", link);
       form.setValue(
         "text",
         withQuickReply(
-          form.getValues("text"),
+          withoutStartedReply(now.text, now.link),
           startedReply(link.title, link.changes ?? []),
         ),
       );

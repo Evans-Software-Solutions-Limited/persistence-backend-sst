@@ -576,6 +576,31 @@ describe("a coach answers", () => {
     expect(later.h.chat.sendCalls[0]!.input.workoutChangeId ?? null).toBeNull();
   });
 
+  it("a second save before sending replaces the first one's reply", async () => {
+    const { v } = await backFromSaving();
+    mockPush.mockReset();
+    await press(v, "chat-link-action-q1");
+    const { editKey } = (
+      mockPush.mock.calls[0]![0] as { params: { editKey: string } }
+    ).params;
+    act(() =>
+      useClientWorkoutEdit.getState().finish(editKey, {
+        clientId: CLIENT,
+        changeId: "chg-2",
+        workoutId: "w1-sam",
+        workoutName: "Upper B",
+        scope: "client",
+        changes: [{ kind: "reordered" }],
+      }),
+    );
+    await act(async () => mockFocus.run?.());
+    expect(v.getByTestId("chat-input").props.value).toBe(
+      "I’ve changed Upper B.",
+    );
+    await press(v, "chat-draft-link-remove");
+    expect(v.getByTestId("chat-input").props.value).toBe("");
+  });
+
   it("taking the workout off takes our words with it, but not the coach's own", async () => {
     const first = await backFromSaving();
     await press(first.v, "chat-draft-link-remove");
