@@ -1,4 +1,5 @@
-import { fireEvent } from "@testing-library/react-native";
+import { loadLanguage, setCurrentLanguage, t } from "@persistence/i18n";
+import { act, fireEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import { WorkoutFormBody } from "../WorkoutFormBody";
 import {
@@ -268,5 +269,34 @@ describe("WorkoutFormBody keyboard (Brad, 11 Dec)", () => {
     expect(name.props.blurOnSubmit).toBe(false);
     fireEvent(name, "submitEditing");
     expect(KeyboardController.setFocusTo).toHaveBeenCalledWith("next");
+  });
+});
+
+describe("WorkoutFormBody Save at large text", () => {
+  beforeAll(() => loadLanguage("de"));
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  it.each([
+    ["en", "train:workoutForm.update", "Update workout"],
+    ["en", "train:workoutForm.save", "Save workout"],
+    ["de", "train:workoutForm.update", "Aktualisieren"],
+    ["de", "train:workoutForm.save", "Workout speichern"],
+  ] as const)("holds its words in %s: %s", (language, key, words) => {
+    setCurrentLanguage(language);
+    const saveLabel = t(key);
+    expect(saveLabel).toBe(words);
+    const { getByTestId } = renderBody({ saveLabel });
+    const text = within(getByTestId("save-workout-button")).getByText(words);
+    // Two words wrap, so the button grows. One long word gets smaller instead.
+    expect(text.props.adjustsFontSizeToFit).toBe(
+      words.includes(" ") ? undefined : true,
+    );
+    let box = text.parent;
+    while (box && !StyleSheet.flatten(box.props.style)?.minHeight)
+      box = box.parent;
+    expect(StyleSheet.flatten(box!.props.style)).toMatchObject({
+      height: "auto",
+      minHeight: 52,
+    });
   });
 });
