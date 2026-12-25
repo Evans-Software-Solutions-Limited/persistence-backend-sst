@@ -1035,11 +1035,21 @@ describe("a built-in workout, changed by a coach who uses German", () => {
       version: "ongoing",
       differences: [],
     });
+    // Saved once more from the German text, after an answer that got lost.
+    const again = await copyWith([
+      [BENCH, chest],
+      [ROW, "Nur zwei Sätze"],
+    ]);
+    expect((await swapIn(again)).result).toBe("swapped");
+    expect(await read(again)).toMatchObject({
+      name: "Upper Body",
+      notes: [CHEST, "Nur zwei Sätze"],
+    });
     // Workouts added later have it too.
-    await programmes.linkCompletedSession(sam, same, randomUUID());
+    await programmes.linkCompletedSession(sam, again, randomUUID());
     await programmes.ensureMaterializedForClient(sam, TODAY);
     expect(new Set((await openRows()).map((r) => r.workoutId))).toEqual(
-      new Set([same]),
+      new Set([again]),
     );
 
     // Partly built-in: one swapped in with the note it took over, one the
@@ -1065,7 +1075,7 @@ describe("a built-in workout, changed by a coach who uses German", () => {
       null,
     ]);
     // The built-in workout itself is as it was.
-    expect((await german(upper)).workout.id).toBe(same);
+    expect((await german(upper)).workout.id).toBe(again);
     expect(await exercisesOf(upper)).toEqual([BENCH, ROW]);
   });
 

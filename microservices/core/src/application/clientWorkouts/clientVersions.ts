@@ -289,6 +289,21 @@ export async function registerQuickEdit(
     .where(inArray(workouts.id, [fromWorkoutId, toWorkoutId]));
   const from = rows.find((r) => r.id === fromWorkoutId);
   const copy = rows.find((r) => r.id === toWorkoutId);
+  // Of a copy, the Library workout too: a save sent again after a lost answer
+  // still has the text of that one, as it was shown.
+  const libraryId =
+    (from?.copyClientId === clientId && from.libraryWorkoutId) || null;
+  const [library] = libraryId
+    ? await tx
+        .select({
+          id: workouts.id,
+          name: workouts.name,
+          description: workouts.description,
+          createdBy: workouts.createdBy,
+        })
+        .from(workouts)
+        .where(eq(workouts.id, libraryId))
+    : [];
   if (
     !from ||
     !copy ||
@@ -298,7 +313,9 @@ export async function registerQuickEdit(
     copy.hidden ||
     copy.parentWorkoutId ||
     // A built-in workout's name comes back in the coach's language.
-    !isBuiltInText(copy.name, from.name, from.createdBy) ||
+    ![from, library].some(
+      (w) => w && isBuiltInText(copy.name, w.name, w.createdBy),
+    ) ||
     !copy.createdAt ||
     copy.createdAt.getTime() < Date.now() - QUICK_EDIT_MS
   )
@@ -324,14 +341,12 @@ export async function registerQuickEdit(
       .limit(1),
   ]);
   if (inProgramme[0] || elsewhere[0]) return;
-  await keepBuiltInText(tx, from, copy);
+  await keepBuiltInText(tx, library ?? from, copy);
   await registerClientCopy(tx, {
     workoutId: toWorkoutId,
     trainerId,
     clientId,
-    libraryWorkoutId:
-      (from.copyClientId === clientId && from.libraryWorkoutId) ||
-      fromWorkoutId,
+    libraryWorkoutId: libraryId ?? fromWorkoutId,
     scope,
   });
 }
