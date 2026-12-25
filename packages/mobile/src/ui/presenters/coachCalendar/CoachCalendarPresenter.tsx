@@ -5,6 +5,7 @@ import {
   ScrollView,
   type GestureResponderEvent,
 } from "react-native";
+import type { CalendarTone } from "@/domain/services/coachCalendar.service";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconChevronD, IconChevronR, IconPlus } from "@/ui/components/icons";
@@ -14,9 +15,10 @@ import {
   TodayShell,
 } from "@/ui/presenters/coachNotifications/TodayTabs";
 import { Note } from "@/ui/presenters/coachForms/kit";
-import { AgendaPillView, type PillKind } from "./calendarKit";
+import { AgendaPillView, useCalendarTones, type PillKind } from "./calendarKit";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <CoachCalendarPresenter> — the coach's calendar on iPhone: canvas C4b, a
@@ -41,7 +43,7 @@ export type CalendarDayVM = {
   date: string;
   selected: boolean;
   today: boolean;
-  dots: string[];
+  dots: CalendarTone[];
   /** "Tuesday 28 October, 2 sessions" for screen readers. */
   label: string;
 };
@@ -51,7 +53,7 @@ export type AgendaRowVM =
       type: "session";
       key: string;
       time: string;
-      tone: string;
+      tone: CalendarTone;
       title: string;
       subtitle: string;
       pill: PillKind;
@@ -117,6 +119,7 @@ function WeekStrip(p: {
   onNextWeek(): void;
 }) {
   const t = useT();
+  const tones = useCalendarTones();
   const start = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: GestureResponderEvent) => {
     start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
@@ -179,8 +182,12 @@ function WeekStrip(p: {
               alignItems="center"
               justifyContent="center"
               backgroundColor={d.selected ? "$accentTrainer" : "$surface"}
+              outlineStyle="solid"
+              outlineWidth={1}
+              outlineColor={d.selected ? "$accentTrainerEdge" : "transparent"}
+              outlineOffset={-1}
               borderWidth={d.today && !d.selected ? 1 : 0}
-              borderColor="$accentTrainer"
+              borderColor="$accentTrainerLine"
             >
               <Text
                 fontFamily="$mono"
@@ -197,7 +204,7 @@ function WeekStrip(p: {
                   width={4}
                   height={4}
                   borderRadius={9999}
-                  backgroundColor={tone}
+                  backgroundColor={tones[tone].mark}
                 />
               ))}
             </View>
@@ -214,6 +221,7 @@ function SessionRow(p: {
 }) {
   const t = useT();
   const { row } = p;
+  const tone = useCalendarTones()[row.tone];
   const faded = row.pill === "cancelled";
   return (
     <Pressable
@@ -236,12 +244,12 @@ function SessionRow(p: {
           width={46}
           fontFamily="$mono"
           fontSize={13}
-          color={row.tone}
+          color={tone.text}
           paddingTop={1}
         >
           {row.time}
         </Text>
-        <View width={3} borderRadius={2} backgroundColor={row.tone} />
+        <View width={3} borderRadius={2} backgroundColor={tone.mark} />
         <View flex={1} minWidth={0}>
           <Text
             fontFamily="$body"
@@ -279,6 +287,7 @@ function FormsRow(p: {
   onToggle(): void;
   onOpenClient(id: string): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const { row } = p;
   return (
@@ -325,7 +334,7 @@ function FormsRow(p: {
             </Text>
           </View>
           <View alignSelf="center">
-            <IconChevronD size={16} color="#8A8A98" />
+            <IconChevronD size={16} color={color.$text3} />
           </View>
         </View>
       </Pressable>
@@ -354,11 +363,11 @@ function FormsRow(p: {
                   {c.name}
                 </Text>
                 {c.late ? (
-                  <Text fontFamily="$body" fontSize={12} color="$ember">
+                  <Text fontFamily="$body" fontSize={12} color="$emberText">
                     {t("coach:adherence.late")}
                   </Text>
                 ) : null}
-                <IconChevronR size={14} color="#8A8A98" />
+                <IconChevronR size={14} color={color.$text3} />
               </View>
             </Pressable>
           ))}
@@ -369,6 +378,7 @@ function FormsRow(p: {
 }
 
 export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   let body: ReactNode;
   if (p.isLoading) {
@@ -485,10 +495,14 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
             height={56}
             borderRadius={9999}
             backgroundColor="$accentTrainer"
+            outlineStyle="solid"
+            outlineWidth={1}
+            outlineColor="$accentTrainerEdge"
+            outlineOffset={-1}
             alignItems="center"
             justifyContent="center"
           >
-            <IconPlus size={22} color="#1E1B4B" />
+            <IconPlus size={22} color={color.$accentTrainerInk} />
           </View>
         </Pressable>
       </View>

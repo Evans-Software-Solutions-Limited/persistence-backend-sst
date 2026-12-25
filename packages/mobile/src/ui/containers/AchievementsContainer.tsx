@@ -4,8 +4,8 @@ import { useGetPRHistory } from "@/ui/hooks/useGetPRHistory";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { AchievementsPresenter } from "@/ui/presenters/AchievementsPresenter";
 import { useLanguage } from "@/ui/hooks/useT";
-import { usePalette } from "@/ui/theme/ColourMode";
 import { buildMilestoneTiers } from "./buildMilestoneTiers";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 const PR_HISTORY_LIMIT = 20;
 
@@ -25,12 +25,12 @@ export function AchievementsContainer() {
   const profile = useProfilePage();
   const weightUnit = profile.payload?.profile.weightUnit ?? "kg";
 
-  const palette = usePalette();
   const language = useLanguage();
+  const palette = usePalette();
   const milestones = useMemo(
     () => buildMilestoneTiers(achievements.data ?? [], palette),
     // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
-    [achievements.data, language, palette],
+    [achievements.data, palette, language],
   );
   const earnedCount = useMemo(
     () => milestones.filter((m) => m.earned).length,

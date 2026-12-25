@@ -6,7 +6,7 @@ import {
 } from "react-native-keyboard-controller";
 import { KEYBOARD_AWARE_BOTTOM_OFFSET } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { themed } from "@/ui/theme/ColourMode";
-import { type Palette, PALETTES } from "@/ui/theme/palette";
+import type { Palette } from "@/ui/theme/palette";
 
 /**
  * <KeyboardToolbar> — the bar that rides on top of the keyboard with Prev /
@@ -79,11 +79,7 @@ function toolbarTheme({ color, pick }: Palette) {
   return { light: scheme, dark: scheme };
 }
 
-/** Dark's bar. */
-export const KEYBOARD_TOOLBAR_THEME = toolbarTheme(PALETTES.dark);
-const useToolbarTheme = themed((palette) =>
-  palette.isDark ? KEYBOARD_TOOLBAR_THEME : toolbarTheme(palette),
-);
+const useToolbarTheme = themed(toolbarTheme);
 
 export function KeyboardToolbar(props: KeyboardToolbarProps) {
   const theme = useToolbarTheme();

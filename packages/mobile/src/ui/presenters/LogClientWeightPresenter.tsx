@@ -4,7 +4,7 @@ import { useState } from "react";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { Btn, Card } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
 import { IconCheck, IconMinus, IconPlus } from "@/ui/components/icons";
 import { KG_PER_LB } from "@/shared/utils";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
@@ -12,6 +12,7 @@ import { fixedNumber } from "@/shared/utils/locale";
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useNumberText } from "@/ui/hooks/useNumberText";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <LogClientWeightPresenter> — coach logs a weight (+ optional body fat) for
@@ -55,6 +56,8 @@ export function LogClientWeightPresenter({
   onBack,
   defaultUnit = "kg",
 }: LogClientWeightProps) {
+  const tones = useToneColours();
+  const { color } = usePalette();
   const t = useT();
   const fmt = (v: number) => fixedNumber(v, 1);
   const toDisplay = (kgValue: number, u: Unit) =>
@@ -77,7 +80,7 @@ export function LogClientWeightPresenter({
 
   const display = toDisplay(kg, unit);
   const step = unit === "kg" ? 0.1 : 0.2;
-  const trainerHex = toneHex("trainer").base;
+  const trainerHex = tones.trainer.text;
 
   const adjust = (dir: number) => {
     const next = display + dir * step;
@@ -124,7 +127,7 @@ export function LogClientWeightPresenter({
               fontSize={10.5}
               fontWeight="600"
               letterSpacing={1.5}
-              color="$accentTrainer"
+              color="$accentTrainerText"
               textAlign="center"
               marginBottom={12}
             >
@@ -164,7 +167,7 @@ export function LogClientWeightPresenter({
                   style={{
                     width: 132,
                     textAlign: "right",
-                    color: "#F4F4F8",
+                    color: color.$text,
                     fontFamily: "Geist Mono",
                     fontWeight: "600",
                     fontSize: 52,
@@ -210,13 +213,17 @@ export function LogClientWeightPresenter({
                     borderRadius={999}
                     alignItems="center"
                     backgroundColor={on ? "$accentTrainer" : "transparent"}
+                    outlineStyle="solid"
+                    outlineWidth={1}
+                    outlineColor={on ? "$accentTrainerEdge" : "transparent"}
+                    outlineOffset={-1}
                     onPress={() => onChangeUnit(u)}
                     accessibilityLabel={t("coach:logWeight.use", { unit: u })}
                   >
                     <Text
                       fontWeight="700"
                       fontSize={12}
-                      color={on ? "$bg" : "$text3"}
+                      color={on ? "$ink" : "$text3"}
                     >
                       {u.toUpperCase()}
                     </Text>
@@ -248,13 +255,13 @@ export function LogClientWeightPresenter({
                   onChangeText={bodyFatField.onChangeText}
                   inputMode="decimal"
                   placeholder="—"
-                  placeholderTextColor="#8A8A98"
+                  placeholderTextColor={color.$text3}
                   accessibilityLabel={t("coach:logWeight.bodyFatLabel")}
                   testID="log-client-bodyfat-input"
                   style={{
                     minWidth: 56,
                     textAlign: "right",
-                    color: "#F4F4F8",
+                    color: color.$text,
                     fontFamily: "Geist Mono",
                     fontWeight: "600",
                     fontSize: 22,
@@ -270,7 +277,11 @@ export function LogClientWeightPresenter({
           </Card>
 
           {error ? (
-            <Text fontSize={13} color="$error" testID="log-client-weight-error">
+            <Text
+              fontSize={13}
+              color="$errorText"
+              testID="log-client-weight-error"
+            >
               {error}
             </Text>
           ) : null}
@@ -281,7 +292,7 @@ export function LogClientWeightPresenter({
             tone="trainer"
             size="lg"
             disabled={saving || success}
-            icon={<IconCheck size={16} color={toneHex("trainer").ink} />}
+            icon={<IconCheck size={16} color={tones.trainer.ink} />}
             onPress={() =>
               onSave({ weightKg: clampKg(kg), bodyFatPercentage: bodyFat })
             }

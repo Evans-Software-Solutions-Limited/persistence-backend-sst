@@ -34,7 +34,7 @@ import { InvitedListPresenter } from "@/ui/presenters/coachClients/InvitedListPr
 import { inviteLine } from "@/ui/containers/coachClients/InvitedClientContainer";
 import { coachClientRoutes } from "@/ui/containers/coachClients/routes";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { ClientsListPresenter } from "@/ui/presenters/coach/ClientsListPresenter";
 import type { ClientFilter } from "@/domain/services/clientRoster.service";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
@@ -76,6 +76,7 @@ import { useT } from "@/ui/hooks/useT";
  *       specs/milestones/M8-coach/PHASE_8_INVITE_QR_BRIEF.md (Phase 8).
  */
 export function ClientsContainer() {
+  const { color } = usePalette();
   const t = useT();
   const { storage } = useAdapters();
   const { session } = useAuth();
@@ -268,7 +269,7 @@ export function ClientsContainer() {
     return (
       <ScreenShell template="tab" title={t("coach:words.clientsLabel")}>
         <View style={styles.loading} testID="clients-loading">
-          <LoadingSpinner size="lg" color={color.$primary} />
+          <LoadingSpinner size="lg" color={color.$primaryText} />
           <Button
             label={t("coach:clients.athleteMode")}
             onPress={onSwitchToAthlete}

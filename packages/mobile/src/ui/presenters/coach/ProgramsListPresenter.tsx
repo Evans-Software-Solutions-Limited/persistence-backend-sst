@@ -11,6 +11,7 @@ import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import type { ApiError } from "@/shared/errors";
 import type { ProgramSummary } from "@/domain/models/program";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <ProgramsListPresenter> — the coach Programmes BODY (specs/24-coach-authoring
@@ -104,7 +105,7 @@ function ProgramRowV2({
       accessibilityLabel={t("coachTools:programmes.label", {
         name: program.name,
       })}
-      style={{ borderLeftWidth: 3, borderLeftColor: toneTokens(accent).base }}
+      style={{ borderLeftWidth: 3, borderLeftColor: toneTokens(accent).line }}
     >
       <View
         flexDirection="row"
@@ -167,6 +168,7 @@ function EmptyState({
   body: string;
   testID: string;
 }) {
+  const { color } = usePalette();
   return (
     <Card pad={24} radius={14} testID={testID} style={{ alignItems: "center" }}>
       <View
@@ -178,7 +180,10 @@ function EmptyState({
         justifyContent="center"
         marginBottom={12}
       >
-        <IconLayers {...iconDefaults({ size: 24 })} color="#A78BFA" />
+        <IconLayers
+          {...iconDefaults({ size: 24 })}
+          color={color.$accentTrainerText}
+        />
       </View>
       <Text
         fontFamily="$display"
@@ -204,6 +209,7 @@ function EmptyState({
 }
 
 export function ProgramsListPresenter(props: ProgramsListPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const {
     programs,
@@ -324,12 +330,16 @@ export function ProgramsListPresenter(props: ProgramsListPresenterProps) {
               gap={8}
               style={{ borderStyle: "dashed" }}
             >
-              <IconPlus size={14} strokeWidth={2.5} color="#A78BFA" />
+              <IconPlus
+                size={14}
+                strokeWidth={2.5}
+                color={color.$accentTrainerText}
+              />
               <Text
                 fontFamily="$display"
                 fontWeight="600"
                 fontSize={13}
-                color="$accentTrainer"
+                color="$accentTrainerText"
               >
                 {t("coachTools:library.newProgramme")}
               </Text>
