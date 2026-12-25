@@ -90,7 +90,7 @@ function Chip(p: { person: SharingPerson; on: boolean; onPress(): void }) {
         alignItems="center"
         gap={6}
         borderWidth={1}
-        borderColor={p.on ? "$primary" : "$border2"}
+        borderColor={p.on ? "$primaryLine" : "$border2"}
         backgroundColor={p.on ? "$primaryDim" : "$surface3"}
       >
         <TogetherAthleteAvatar
@@ -205,7 +205,7 @@ export function TogetherSharingRefused(p: { refusal: SharingRefusal }) {
       paddingHorizontal={12}
       borderRadius={12}
       borderWidth={1}
-      borderColor="$ember"
+      borderColor="$emberLine"
       backgroundColor="$emberDim"
       accessibilityRole="alert"
       testID="together-sharing-refused"
@@ -214,7 +214,7 @@ export function TogetherSharingRefused(p: { refusal: SharingRefusal }) {
         width={6}
         height={6}
         borderRadius={999}
-        backgroundColor="$ember"
+        backgroundColor="$emberLine"
         marginTop={6}
       />
       <Text

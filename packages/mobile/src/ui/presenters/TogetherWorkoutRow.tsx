@@ -55,7 +55,11 @@ export function TogetherWorkoutRow(p: {
   const t = useT();
   const me = p.accountId ?? p.selectedId;
   const statusColor =
-    p.tone === "live" ? "$success" : p.tone === "warn" ? "$ember" : "$text2";
+    p.tone === "live"
+      ? "$successText"
+      : p.tone === "warn"
+        ? "$emberText"
+        : "$text2";
   return (
     <View paddingHorizontal={16} testID="together-workout-row">
       <View
@@ -106,7 +110,7 @@ export function TogetherWorkoutRow(p: {
               width={6}
               height={6}
               borderRadius={99}
-              backgroundColor="$success"
+              backgroundColor="$successLine"
             />
           )}
           <Text

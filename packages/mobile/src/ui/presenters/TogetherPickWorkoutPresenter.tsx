@@ -22,7 +22,7 @@ function Radio({ on }: { on: boolean }) {
       height={18}
       borderRadius={9}
       borderWidth={1.5}
-      borderColor={on ? "$primary" : "$text4"}
+      borderColor={on ? "$primaryLine" : "$controlLine"}
       alignItems="center"
       justifyContent="center"
     >
@@ -31,7 +31,7 @@ function Radio({ on }: { on: boolean }) {
           width={8}
           height={8}
           borderRadius={4}
-          backgroundColor="$primary"
+          backgroundColor="$primaryLine"
         />
       )}
     </View>

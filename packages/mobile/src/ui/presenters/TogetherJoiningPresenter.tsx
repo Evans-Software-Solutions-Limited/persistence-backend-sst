@@ -7,7 +7,7 @@ import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { nearbyConnectionLabel } from "./TogetherConnectionChoice";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /** Canvas row 1 "Joining": connecting, then waiting for a non-partner's host to let you in. */
@@ -27,6 +27,7 @@ export function TogetherJoiningPresenter(p: {
   busy?: boolean;
   onCancel(): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const first = p.hostName?.split(/\s+/)[0];
@@ -40,7 +41,7 @@ export function TogetherJoiningPresenter(p: {
   const item = (state: "done" | "active" | "todo", text: string) => (
     <View flexDirection="row" alignItems="center" gap={6}>
       {state === "done" ? (
-        <IconCheck {...iconDefaults({ size: 16 })} color={color.$success} />
+        <IconCheck {...iconDefaults({ size: 16 })} color={color.$successText} />
       ) : state === "active" ? (
         <LoadingSpinner
           size="xs"
@@ -52,7 +53,7 @@ export function TogetherJoiningPresenter(p: {
           height={16}
           borderRadius={99}
           borderWidth={1.5}
-          borderColor="$text4"
+          borderColor="$controlLine"
         />
       )}
       <Text
@@ -61,9 +62,9 @@ export function TogetherJoiningPresenter(p: {
         lineHeight={17}
         color={
           state === "done"
-            ? "$success"
+            ? "$successText"
             : state === "active"
-              ? "$primary"
+              ? "$primaryText"
               : "$text3"
         }
       >
@@ -85,7 +86,7 @@ export function TogetherJoiningPresenter(p: {
           height={96}
           borderRadius={99}
           borderWidth={2}
-          borderColor="$primary"
+          borderColor="$primaryLine"
           alignItems="center"
           justifyContent="center"
         >

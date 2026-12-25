@@ -147,7 +147,7 @@ export function TogetherStartSessionPresenter(p: {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$warning"
+            color="$warningText"
             accessibilityRole="alert"
           >
             {p.notice}

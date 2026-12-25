@@ -166,7 +166,7 @@ export function MutedPartnersPresenter(
                   fontWeight="600"
                   fontSize={14}
                   lineHeight={18}
-                  color="$primary"
+                  color="$primaryText"
                 >
                   {t("together:onePhone.muted.unmute")}
                 </Text>

@@ -139,7 +139,7 @@ export function TogetherRecoveryPresenter(p: TogetherRecoveryPresenterProps) {
         </View>
       </Card>
       {p.error !== "" && (
-        <Text color="$warning" accessibilityRole="alert">
+        <Text color="$warningText" accessibilityRole="alert">
           {p.error}
         </Text>
       )}

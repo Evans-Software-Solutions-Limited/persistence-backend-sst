@@ -17,6 +17,7 @@ import { loggingScenes } from "./logging";
 import { partsScenes } from "./parts";
 import { settingsScenes } from "./settings";
 import { sharedScenes } from "./shared";
+import { togetherScenes } from "./together";
 import { trainScenes } from "./train";
 import { workoutScenes } from "./workouts";
 
@@ -45,6 +46,7 @@ export const scenes: Readonly<Record<string, Scene>> = {
   ...partsScenes,
   ...settingsScenes,
   ...sharedScenes,
+  ...togetherScenes,
   ...trainScenes,
   ...workoutScenes,
 };
