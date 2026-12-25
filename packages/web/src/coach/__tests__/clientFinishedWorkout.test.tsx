@@ -318,7 +318,10 @@ describe("C13h a finished workout", () => {
   });
 
   it.each([
-    [apiError(404, null), "This finished workout can’t be found."],
+    [
+      apiError(404, { code: "workout_session_not_found" }),
+      "This finished workout can’t be found.",
+    ],
     [
       apiError(403, { code: "workout_logging_off" }),
       "Workout logging is switched off for Sam.",

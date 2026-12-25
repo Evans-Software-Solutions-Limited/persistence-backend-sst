@@ -51,7 +51,7 @@ import {
   type ChangeScope,
   type OpenContext,
 } from "./openClientWorkout";
-import { isGone, refusal } from "./refusal";
+import { isChanged, isGone, isOutdated, refusal } from "./refusal";
 import { SaveChangeDialog } from "./SaveChangeDialog";
 import {
   SCOPE_OF,
@@ -213,18 +213,18 @@ function Editor({
   const dirty = changes.length > 0;
   const [request, setRequest] = useState<EditorRequest | null>(null);
   const busy = request !== null;
-  // A newer copy takes over only while there is nothing to lose. Otherwise
-  // the save is refused and the coach chooses when to load it (S5). Not while
-  // a request is out: the newer copy may be its own, and it has yet to finish.
-  useEffect(() => {
-    if (newer && !dirty && !busy) onOpen(latest);
-  });
-
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const [problem, setProblem] = useState<EditorProblem | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
+  // A newer copy takes over only while there is nothing to lose. Otherwise
+  // the save is refused and the coach chooses when to load it (S5). Not while
+  // a request is out: the newer copy may be its own, and it has yet to finish.
+  // Nor once the page has said it changed: the coach loads it from there.
+  useEffect(() => {
+    if (newer && !dirty && !busy && problem?.kind !== "changed") onOpen(latest);
+  });
   const saveForm = useForm<SaveValues>({
     resolver: saveResolver,
     defaultValues: { reach: "from_now_on", also: [] },
@@ -324,12 +324,35 @@ function Editor({
     void refreshClientWorkouts(queryClient, client.id);
   }
 
+  /**
+   * What was offered isn't any more. Read what is, and leave the changes as
+   * they are for the coach to pick again. Only another revision is a change
+   * to the workout itself.
+   */
+  async function readAgain(kind: Attempt["kind"]) {
+    const { data, error } = await reload();
+    const now = data && !error ? data : detail;
+    if (now.revision !== opened.detail.revision) {
+      setAsking(false);
+      return setProblem({ kind: "changed" });
+    }
+    const message = t("webCoachTools:clientWorkout.saveFailed");
+    const left = reachOptions(now.reach);
+    if (kind === "drop" || !left[0]) {
+      setAsking(false);
+      return setProblem({ kind: "refused", message });
+    }
+    if (!left.includes(saveForm.getValues("reach")))
+      saveForm.setValue("reach", left[0]);
+    saveForm.setError("reach", { type: "server", message });
+  }
+
   /** Where a refused save shows: a field, a banner, or the page itself. */
-  function refused(e: unknown) {
+  async function refused(e: unknown, kind: Attempt["kind"]) {
+    if (isOutdated(e)) return readAgain(kind);
     setAsking(false);
     if (isGone(e)) return onGone();
-    if (isCoachApiError(e) && e.status === 409)
-      return setProblem({ kind: "changed" });
+    if (isChanged(e)) return setProblem({ kind: "changed" });
     const message = refusal(e, name);
     if (message) return setProblem({ kind: "refused", message });
     if (isCoachApiError(e) && e.status === 422 && onFields(e.body, e.code))
@@ -388,7 +411,7 @@ function Editor({
         SCOPE_OF[next.values.reach],
       );
     } catch (e) {
-      refused(e);
+      await refused(e, next.kind);
     } finally {
       setRequest(null);
     }

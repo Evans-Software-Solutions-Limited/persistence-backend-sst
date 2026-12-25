@@ -1238,7 +1238,9 @@ describe("the states", () => {
           .mockResolvedValueOnce(opened())
           .mockRejectedValueOnce(apiError(400, null))
           .mockRejectedValue(apiError(404, { code: "workout_not_on_plan" })),
-        save: vi.fn().mockRejectedValue(apiError(409, null)),
+        save: vi
+          .fn()
+          .mockRejectedValue(apiError(409, { code: "workout_changed" })),
       }),
     );
     await toSave();
@@ -1279,7 +1281,9 @@ describe("the states", () => {
   it("S6: opened from a link, without its name", async () => {
     open(
       fakeClientWorkoutApi({
-        open: vi.fn().mockRejectedValue(apiError(404, null)),
+        open: vi
+          .fn()
+          .mockRejectedValue(apiError(404, { code: "workout_not_on_plan" })),
       }),
     );
     expect(
@@ -1291,7 +1295,9 @@ describe("the states", () => {
   it("S6: it left the plan while the coach was editing", async () => {
     open(
       fakeClientWorkoutApi({
-        save: vi.fn().mockRejectedValue(apiError(404, null)),
+        save: vi
+          .fn()
+          .mockRejectedValue(apiError(404, { code: "workout_not_on_plan" })),
       }),
     );
     await toSave();
@@ -1459,6 +1465,7 @@ describe("what the server refuses", () => {
   it.each([
     ["training_plan_off", "The training plan is switched off for Sam."],
     ["workout_logging_off", "Workout logging is switched off for Sam."],
+    ["not_your_client", "This client isn't one of your active clients."],
   ])(
     "403 %s in its own words, with nothing to try again",
     async (code, words) => {
@@ -1466,6 +1473,9 @@ describe("what the server refuses", () => {
       await toSave();
       inDialog("Save for Sam");
       expect((await screen.findByRole("alert")).textContent).toBe(words);
+      // Switched back on, the same changes can be saved.
+      expect(screen.getByText("Was Cable curl")).toBeTruthy();
+      expect((button("Save") as HTMLButtonElement).disabled).toBe(false);
     },
   );
 
@@ -1491,6 +1501,233 @@ describe("what the server refuses", () => {
     ).toBeTruthy();
   });
 
+  const FAILED = "Couldn’t save. Your changes are still here.";
+  const loadLatest = () =>
+    screen.queryByRole("button", { name: "Load latest" });
+  const edited = () => {
+    expect(screen.getByText("Was Cable curl")).toBeTruthy();
+    expect(screen.getByText("1 change")).toBeTruthy();
+  };
+  const nextTimeOver = () =>
+    opened({
+      reach: {
+        ...opened().reach,
+        nextTime: { available: false, reason: "no_open_workout" },
+      },
+    });
+
+  it("409 workout_changed is the only one that says it changed", async () => {
+    open(refusing(409, { code: "workout_changed" }));
+    await toSave();
+    inDialog("Save for Sam");
+    expect(
+      await screen.findByText(/This workout changed on another device/),
+    ).toBeTruthy();
+    expect(loadLatest()).not.toBeNull();
+    edited();
+  });
+
+  it("409 reach_unavailable: the changes stay, and the coach picks again", async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce(opened())
+      .mockResolvedValue(nextTimeOver());
+    const api = open(
+      fakeClientWorkoutApi({
+        open: read,
+        save: vi
+          .fn()
+          .mockRejectedValueOnce(
+            apiError(409, {
+              code: "reach_unavailable",
+              reason: "no_open_workout",
+            }),
+          )
+          .mockResolvedValue(saved()),
+      }),
+    );
+    await toSave();
+    fireEvent.click(
+      within(dialog()).getByRole("radio", { name: /just the next time/ }),
+    );
+    inDialog("Save for Sam");
+    expect((await within(dialog()).findByRole("alert")).textContent).toBe(
+      FAILED,
+    );
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(loadLatest()).toBeNull();
+    expect(
+      within(dialog()).queryByRole("radio", { name: /just the next time/ }),
+    ).toBeNull();
+    expect(
+      within(dialog()).getByRole<HTMLInputElement>("radio", {
+        name: /from now on/,
+      }).checked,
+    ).toBe(true);
+    edited();
+    inDialog("Save for Sam");
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+    const [first, second] = api.save.mock.calls.map((c) => c[2]);
+    expect([first!.reach, second!.reach]).toEqual(["next_time", "from_now_on"]);
+    expect(second!.exercises).toEqual(first!.exercises);
+  });
+
+  it("409 reach_unavailable, and the choices can't be read: the dialog stays", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockResolvedValueOnce(opened())
+          .mockRejectedValue(apiError(0, null, true)),
+        save: vi
+          .fn()
+          .mockRejectedValue(apiError(409, { code: "reach_unavailable" })),
+      }),
+    );
+    await toSave();
+    inDialog("Save for Sam");
+    expect((await within(dialog()).findByRole("alert")).textContent).toBe(
+      FAILED,
+    );
+    inDialog("Back");
+    edited();
+  });
+
+  it("409 reach_unavailable with no choice left: the changes stay", async () => {
+    const none = { available: false, reason: "not_your_workout" as const };
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockResolvedValueOnce(opened())
+          .mockResolvedValue(
+            opened({
+              reach: {
+                fromNowOn: none,
+                nextTime: none,
+                everyone: { ...none, changes: [], keepsOwn: [] },
+              },
+            }),
+          ),
+        save: vi
+          .fn()
+          .mockRejectedValue(apiError(409, { code: "reach_unavailable" })),
+      }),
+    );
+    await toSave();
+    inDialog("Save for Sam");
+    expect((await screen.findByRole("alert")).textContent).toBe(FAILED);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect((button("Save") as HTMLButtonElement).disabled).toBe(true);
+    edited();
+  });
+
+  it("409 reach_unavailable on a workout that did change: says so, and keeps the draft", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockResolvedValueOnce(opened())
+          .mockResolvedValue(
+            opened({
+              revision: "r2",
+              workout: { ...opened().workout, name: "Upper B2" },
+            }),
+          ),
+        save: vi
+          .fn()
+          .mockRejectedValue(apiError(409, { code: "reach_unavailable" })),
+      }),
+    );
+    await toSave();
+    inDialog("Save for Sam");
+    await screen.findByRole("button", { name: "Load latest" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // The newer copy waits: only "Load latest" lets the draft go.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Upper B",
+    );
+    edited();
+    press("Load latest");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Upper B2" }),
+    ).toBeTruthy();
+  });
+
+  it("422 invalid_also_swap: the changes stay, without the workout that's gone", async () => {
+    const other = {
+      workoutId: "w-upper-a",
+      name: "Upper A",
+      exerciseIds: opened().workout.exercises.map((e) => e.exerciseId),
+    };
+    const api = open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockResolvedValueOnce(opened({ otherWorkouts: [other] }))
+          .mockResolvedValue(opened({ otherWorkouts: [] })),
+        save: vi
+          .fn()
+          .mockRejectedValueOnce(apiError(422, { code: "invalid_also_swap" }))
+          .mockResolvedValue(saved()),
+      }),
+    );
+    await toSave();
+    fireEvent.click(
+      within(dialog()).getByRole("checkbox", { name: /Upper A/ }),
+    );
+    inDialog("Save for Sam");
+    await within(dialog()).findByRole("alert");
+    expect(within(dialog()).queryByRole("checkbox")).toBeNull();
+    edited();
+    inDialog("Save for Sam");
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+    expect(api.save.mock.calls[0]![2].alsoSwap).toHaveLength(1);
+    expect(api.save.mock.calls[1]![2].alsoSwap).toBeUndefined();
+  });
+
+  it.each([
+    ["reach_unavailable", { library: null }],
+    ["no_own_version", { version: "library" as const, differences: [] }],
+  ])("409 %s when going back: the changes stay", async (code, now) => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockResolvedValueOnce(ownVersion())
+          .mockResolvedValue(ownVersion(now)),
+        dropVersion: vi.fn().mockRejectedValue(apiError(409, { code })),
+      }),
+    );
+    await ready();
+    press("Remove Lateral raise");
+    press("Go back to the Library copy");
+    inDialog("Leave");
+    expect((await screen.findByRole("alert")).textContent).toBe(FAILED);
+    expect(loadLatest()).toBeNull();
+    expect(screen.getByText("1 change")).toBeTruthy();
+    // There's nothing to go back to now, so it's not offered.
+    expect(
+      screen.queryByRole("button", { name: "Go back to the Library copy" }),
+    ).toBeNull();
+  });
+
+  it.each([
+    [409, null],
+    [409, { code: "something_new" }],
+    [404, null],
+    [403, { code: "something_new" }],
+    [422, { code: "no_changes" }],
+  ])("%s %o keeps the changes, to try again", async (status, body) => {
+    open(refusing(status, body as never));
+    await toSave();
+    inDialog("Save for Sam");
+    expect((await screen.findByRole("alert")).textContent).toContain(FAILED);
+    expect(button("Try again")).toBeTruthy();
+    expect(loadLatest()).toBeNull();
+    edited();
+  });
+
   it.each([
     [
       "an exercise that's gone",
@@ -1510,15 +1747,6 @@ describe("what the server refuses", () => {
     expect(
       screen.queryByText("Couldn’t save. Your changes are still here."),
     ).toBeNull();
-  });
-
-  it("a 422 that names nothing here says it couldn't save", async () => {
-    open(refusing(422, { code: "no_changes" }));
-    await toSave();
-    inDialog("Save for Sam");
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "Couldn’t save.",
-    );
   });
 });
 
