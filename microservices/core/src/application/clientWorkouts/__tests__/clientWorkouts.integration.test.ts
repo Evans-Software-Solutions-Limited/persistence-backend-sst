@@ -1088,6 +1088,56 @@ describe("a dated programme, and one that is timed", () => {
   });
 });
 
+describe("exercises the client did before", () => {
+  it("has each one with a done set in a finished workout, and only theirs", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    await single(push);
+    expect((await open(push)).doneExerciseIds).toEqual([]);
+    const set: [number, number][] = [[8, 60]];
+    await finish(push, [
+      { id: BENCH, sets: set },
+      { id: ROW, sets: set },
+    ]);
+    const second = await finish(null, [
+      { id: BENCH, sets: [...set, ...set] },
+      { id: PLANK, sets: [] },
+    ]);
+    // Only in one not finished, only with a set not done, and only Mia's.
+    await finish(push, [{ id: PRESS, sets: set }], { status: "in_progress" });
+    const [plank] = await db
+      .select()
+      .from(schema.sessionExercises)
+      .where(
+        and(
+          eq(schema.sessionExercises.sessionId, second),
+          eq(schema.sessionExercises.exerciseId, PLANK),
+        ),
+      );
+    await insert(schema.exerciseSets, {
+      sessionExerciseId: plank!.id,
+      setNumber: 1,
+      reps: 1,
+      isCompleted: false,
+    });
+    await finish(null, [{ id: OTTOS, sets: set }], { client: mia });
+    expect((await open(push)).doneExerciseIds.toSorted()).toEqual(
+      [BENCH, ROW].toSorted(),
+    );
+  });
+
+  it("is empty when the client doesn't share, or logging is off", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    await single(push);
+    await finish(push, [{ id: BENCH, sets: [[8, 60]] }]);
+    await share({ workouts: false });
+    expect((await open(push)).doneExerciseIds).toEqual([]);
+    await share({});
+    expect((await open(push)).doneExerciseIds).toEqual([BENCH]);
+    await switchOff("workoutLogging");
+    expect((await open(push)).doneExerciseIds).toEqual([]);
+  });
+});
+
 describe("who may", () => {
   it("answers 403 to a client, an unlinked coach, a former coach and another client's coach", async () => {
     const push = await makeWorkout("Push", [BENCH]);

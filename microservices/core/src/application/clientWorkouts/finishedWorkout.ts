@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, inArray, sql } from "drizzle-orm";
 import {
   exercises,
   exerciseSets,
@@ -294,6 +294,42 @@ export async function exerciseNames(
     language,
   ).where(inArray(exercises.id, unique));
   return new Map(rows.map((r) => [r.id, r.name]));
+}
+
+/**
+ * Every exercise the client has done, at least one set in a finished workout:
+ * "Sam did this before" (C13c). The caller has checked that the coach may see
+ * their workouts.
+ */
+export async function doneExerciseIds(
+  db: DbOrTx,
+  clientId: string,
+): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ id: sessionExercises.exerciseId })
+    .from(workoutSessions)
+    .innerJoin(
+      sessionExercises,
+      eq(sessionExercises.sessionId, workoutSessions.id),
+    )
+    .where(
+      and(
+        eq(workoutSessions.userId, clientId),
+        eq(workoutSessions.status, "completed"),
+        exists(
+          db
+            .select({ id: exerciseSets.id })
+            .from(exerciseSets)
+            .where(
+              and(
+                eq(exerciseSets.sessionExerciseId, sessionExercises.id),
+                eq(exerciseSets.isCompleted, true),
+              ),
+            ),
+        ),
+      ),
+    );
+  return rows.map((r) => r.id);
 }
 
 /** The client's latest finished workout for each of `workoutIds`' groups. */

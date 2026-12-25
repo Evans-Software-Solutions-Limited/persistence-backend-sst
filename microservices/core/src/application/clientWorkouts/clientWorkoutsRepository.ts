@@ -44,6 +44,7 @@ import {
   retireVersion,
 } from "./clientVersions";
 import {
+  doneExerciseIds,
   exerciseNames,
   lastFinished,
   readFinishedWorkout,
@@ -345,11 +346,12 @@ export class ClientWorkoutsRepository {
     const library = this.hasLibraryCopy(plan, item)
       ? plans.get(item.libraryWorkoutId)
       : undefined;
-    const [people, programmes, trainingNow, last] = await Promise.all([
+    const [people, programmes, trainingNow, last, done] = await Promise.all([
       clientsUsing(db, who.trainerId, item.libraryWorkoutId),
       this.programmesWith(db, who.trainerId, item.libraryWorkoutId),
       showHistory && this.isTrainingNow(db, who, item.libraryWorkoutId),
       showHistory ? this.lastTime(db, who, item.libraryWorkoutId) : null,
+      showHistory ? doneExerciseIds(db, who.clientId) : [],
     ]);
     const why = whyNotEveryone(who.trainerId, item, library);
     const sameProgramme = [...plan.workouts.values()].flatMap((o) =>
@@ -407,6 +409,7 @@ export class ClientWorkoutsRepository {
             ]
           : [];
       }),
+      doneExerciseIds: done,
       lastTime: {
         status: !showHistory ? "not_shared" : last ? "done" : "never",
         session: last && { ...last, currentWorkoutId: workout.id },
