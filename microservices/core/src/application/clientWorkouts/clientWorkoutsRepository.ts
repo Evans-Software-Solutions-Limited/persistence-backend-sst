@@ -578,10 +578,11 @@ export class ClientWorkoutsRepository {
       });
 
     const alsoChanged: SavedChange["alsoChanged"] = [];
-    for (const { other, before, swapped } of swaps) {
+    for (const { other, before, has, swapped } of swaps) {
       const after = swapped(before);
       let workoutId: string;
-      if (reach === "from_now_on" && other.next?.scope === "once") {
+      const { scope } = other.next ?? { scope: null };
+      if (reach === "from_now_on" && scope !== null && scope !== "ongoing") {
         // The next one has a change of its own, which stays a one-time change:
         // swap in that copy, and in the version the later ones use.
         const nextOnly = { ...input, reach: "next_time" as const };
@@ -589,7 +590,7 @@ export class ClientWorkoutsRepository {
         const usual = plans.get(
           plan.versions.get(other.libraryWorkoutId) ?? other.libraryWorkoutId,
         );
-        if (usual && usual.id !== before.id)
+        if (usual && usual.id !== before.id && has(usual))
           await this.apply(tx, input, plan, other, usual, swapped(usual), true);
       } else
         workoutId = await this.apply(tx, input, plan, other, before, after);
@@ -692,6 +693,8 @@ export class ClientWorkoutsRepository {
     return [...byWorkout].map(([other, swaps]) => ({
       other,
       before: plans.get(other.workoutId)!,
+      has: (workout: WorkoutWithExercises) =>
+        workout.exercises.some((e) => swaps.has(e.exerciseId)),
       swapped: (workout: WorkoutWithExercises) =>
         asInput(workout).map((e) => ({
           ...e,
@@ -764,7 +767,7 @@ export class ClientWorkoutsRepository {
     await this.pointAt(
       tx,
       item.open
-        .filter((r) => (r === next && !keepNext) || r.scope !== "once")
+        .filter((r) => (r === next ? !keepNext : r.scope !== "once"))
         .map((r) => r.assignmentId),
       id,
       libraryWorkoutId,

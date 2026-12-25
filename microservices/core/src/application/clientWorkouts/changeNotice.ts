@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, lt } from "drizzle-orm";
 import { trainerActionsAudit } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import {
@@ -42,6 +42,9 @@ export async function tellClients(p: {
   );
 }
 
+/** The window, and until the check after it has run. */
+const HELD_AT_MOST_MS = 2 * REPLY_WINDOW_MS;
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /**
@@ -56,23 +59,37 @@ export async function noteChangeReply(
 ): Promise<void> {
   if (!changeId || !UUID.test(changeId)) return;
   try {
-    const [change] = await getDb()
-      .select({ id: trainerActionsAudit.id })
+    const { id, trainerId, clientId, actionType, createdAt } =
+      trainerActionsAudit;
+    const theirs = and(
+      eq(trainerId, chat.trainerId),
+      eq(clientId, chat.clientId),
+      eq(actionType, "workout_swapped"),
+    );
+    const db = getDb();
+    const [change] = await db
+      .select({ id, createdAt })
+      .from(trainerActionsAudit)
+      .where(and(eq(id, changeId), theirs))
+      .limit(1);
+    if (!change) return;
+    // Saved more than once before this one reply: it is about those too.
+    const at = change.createdAt;
+    const earlier = await db
+      .select({ id })
       .from(trainerActionsAudit)
       .where(
         and(
-          eq(trainerActionsAudit.id, changeId),
-          eq(trainerActionsAudit.trainerId, chat.trainerId),
-          eq(trainerActionsAudit.clientId, chat.clientId),
-          eq(trainerActionsAudit.actionType, "workout_swapped"),
+          theirs,
+          lt(createdAt, at),
+          gt(createdAt, new Date(at.getTime() - HELD_AT_MOST_MS)),
         ),
-      )
-      .limit(1);
-    if (change)
-      await new NotificationRepository().releaseHeldPush(
-        chat.clientId,
-        change.id,
       );
+    await new NotificationRepository().releaseHeldPush(
+      chat.clientId,
+      change.id,
+      earlier.map((e) => e.id),
+    );
   } catch (err) {
     console.error("[workout-change] reply not matched", err);
   }

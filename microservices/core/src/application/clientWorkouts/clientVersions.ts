@@ -57,11 +57,14 @@ export function notReplacedForClient(db: Reader, clientId: string) {
       ),
     );
   const other = alias(clientWorkouts, "other_copy");
+  const otherWorkout = alias(workouts, "other_workout");
+  const copy = alias(workouts, "copy");
   const listed = (more: SQL | undefined) =>
     db
       .select({ id: workoutAssignments.id })
       .from(workoutAssignments)
       .leftJoin(other, eq(other.workoutId, workoutAssignments.workoutId))
+      .leftJoin(otherWorkout, eq(otherWorkout.id, other.workoutId))
       .where(
         and(
           eq(workoutAssignments.clientId, clientId),
@@ -71,7 +74,16 @@ export function notReplacedForClient(db: Reader, clientId: string) {
       );
   const sameWorkout = and(
     eq(other.clientId, clientId),
-    eq(other.libraryWorkoutId, clientWorkouts.libraryWorkoutId),
+    or(
+      eq(other.libraryWorkoutId, clientWorkouts.libraryWorkoutId),
+      // The Library one is deleted: only its coach and name are left to go by.
+      and(
+        isNull(other.libraryWorkoutId),
+        isNull(clientWorkouts.libraryWorkoutId),
+        eq(other.trainerId, clientWorkouts.trainerId),
+        eq(otherWorkout.name, copy.name),
+      ),
+    ),
     ne(other.workoutId, clientWorkouts.workoutId),
   );
   return and(
@@ -80,6 +92,7 @@ export function notReplacedForClient(db: Reader, clientId: string) {
       db
         .select({ id: clientWorkouts.workoutId })
         .from(clientWorkouts)
+        .innerJoin(copy, eq(copy.id, clientWorkouts.workoutId))
         .where(
           and(
             eq(clientWorkouts.clientId, clientId),

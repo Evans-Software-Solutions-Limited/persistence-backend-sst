@@ -786,6 +786,25 @@ describe("swapping it in other workouts too", () => {
     expect(new Set(rest)).toEqual(new Set([own]));
   });
 
+  it("makes no version when only the one-time copy has the exercise", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    const upper = await makeWorkout("Upper A", [PLANK]);
+    await giveProgramme(await makeProgramme([push, upper]));
+    const { workoutId: once } = await saved(upper, "next_time", [
+      ex(PLANK),
+      ex(BENCH),
+    ]);
+    await saved(push, "from_now_on", [ex(PRESS)], {
+      alsoSwap: [
+        { fromExerciseId: BENCH, toExerciseId: PRESS, workoutIds: [once] },
+      ],
+    });
+    expect(await exercisesOf(once)).toEqual([PLANK, PRESS]);
+    expect(
+      (await copies()).filter((c) => c.libraryWorkoutId === upper),
+    ).toMatchObject([{ workoutId: once, scope: "once" }]);
+  });
+
   it("refuses one that doesn't have it, isn't theirs, or goes with everyone, and saves nothing", async () => {
     const push = await makeWorkout("Push", [BENCH]);
     const pull = await makeWorkout("Pull", [ROW]);
@@ -969,6 +988,23 @@ describe("the client's list after a workout is done", () => {
     expect(await assigned()).toEqual([push]);
     const { workoutId: own } = await saved(push, "from_now_on", [ex(PLANK)]);
     expect(await assigned()).toEqual([own]);
+  });
+
+  it("doesn't bring back old copies when the Library one is deleted", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    const legs = await makeWorkout("Legs", [BENCH]);
+    const once: string[] = [];
+    for (const workout of [push, push, legs]) {
+      await single(workout);
+      const { workoutId } = await saved(workout, "next_time", [ex(PRESS)]);
+      await programmes.linkCompletedSession(sam, workoutId, randomUUID());
+      once.push(workoutId);
+    }
+    const shown = [once[1], once[2]].toSorted();
+    expect((await assigned()).toSorted()).toEqual(shown);
+    for (const id of [push, legs])
+      await db.delete(schema.workouts).where(eq(schema.workouts.id, id));
+    expect((await assigned()).toSorted()).toEqual(shown);
   });
 
   it("still has the Library copy when their version was never given", async () => {
@@ -1519,6 +1555,29 @@ describe("telling the client", () => {
     expect(holder.pushed).toEqual([]);
   });
 
+  it("not for earlier changes either, when one reply follows several", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    await single(push);
+    const save = (id: string) =>
+      saved(push, "from_now_on", [ex(id)], { replyFollows: true });
+    const first = await save(PRESS);
+    await new Promise((done) => setTimeout(done, 5));
+    const second = await save(ROW);
+    await new Promise((done) => setTimeout(done, 5));
+    const third = await save(PLANK);
+    await reply(second.changeId);
+    // One saved after the change the reply is about still waits for its own.
+    expect((await held()).map((n) => n.relatedEntityId)).toEqual([
+      third.changeId,
+    ]);
+    const read = (await notices()).filter((n) => n.isRead);
+    expect(read.map((n) => n.relatedEntityId)).toEqual(
+      expect.arrayContaining([first.changeId, second.changeId]),
+    );
+    expect(await runHeld()).toEqual({ sent: 1 });
+    expect(holder.pushed).toHaveLength(1);
+  });
+
   it("by push after all when no reply comes, once", async () => {
     await change({ replyFollows: true });
     expect(await runHeld(new Date())).toEqual({ sent: 0 });
@@ -1669,9 +1728,22 @@ describe("a workout finished after the coach changed it", () => {
       workoutId: push,
     });
     expect((await rowOf(later)).status).toBe("assigned");
+    expect(await openRows()).toHaveLength(1);
     // Nothing else due: doing next week's early counts for next week's.
     await programmes.linkCompletedSession(sam, push, randomUUID());
     expect((await rowOf(later)).status).toBe("completed");
+  });
+
+  it("is also the one that was due after two changes", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    const today = new Date().toISOString().slice(0, 10);
+    const due = await single(push, sam, cora, { dueDate: today });
+    const later = await single(push, sam, cora, { dueDate: "2099-01-01" });
+    await saved(push, "from_now_on", [ex(PRESS)]);
+    await saved(push, "next_time", [ex(ROW)]);
+    await programmes.linkCompletedSession(sam, push, randomUUID());
+    expect((await rowOf(due)).status).toBe("completed");
+    expect((await rowOf(later)).status).toBe("assigned");
   });
 
   it("leaves a change to the next one only for next time, unless it's all there is", async () => {
@@ -1726,11 +1798,19 @@ describe("giving or swapping in a workout the client has a version of", () => {
       assignment: { workoutId: own },
     });
     expect(await links()).toEqual([`/workouts/${own}`]);
-    // Asked for again, it is the Library copy they mean.
+    // The same request sent twice is still the same swap.
     expect(await swap(legs)).toMatchObject({
-      ok: true,
-      assignment: { workoutId: legs },
+      ok: false,
+      body: { code: "same_workout" },
     });
+    // Where the version stands in for that workout, the Library copy is meant.
+    const back = await programmes.swapAssignment(
+      cora,
+      sam,
+      (await openRows()).find((r) => r.swappedFromWorkoutId === legs)!.id,
+      legs,
+    );
+    expect(back).toMatchObject({ assignment: { workoutId: legs } });
   });
 
   it("also for the rest of a programme", async () => {

@@ -1,4 +1,15 @@
-import { and, desc, eq, isNull, lt, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { notifications } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import {
@@ -437,9 +448,14 @@ export class NotificationRepository {
 
   /**
    * The coach's chat message told the client about a change, so its own
-   * notification is read and never pushed (PER-262).
+   * notification is read and never pushed (PER-262). So are `earlier` changes
+   * still waiting for a reply: the coach saved more than once before sending it.
    */
-  async releaseHeldPush(userId: string, relatedEntityId: string) {
+  async releaseHeldPush(
+    userId: string,
+    relatedEntityId: string,
+    earlier: string[] = [],
+  ) {
     await getDb()
       .update(notifications)
       .set({ pushHeldUntil: null, isRead: true, readAt: new Date() })
@@ -447,7 +463,13 @@ export class NotificationRepository {
         and(
           eq(notifications.userId, userId),
           eq(notifications.relatedEntityType, WORKOUT_CHANGE),
-          eq(notifications.relatedEntityId, relatedEntityId),
+          or(
+            eq(notifications.relatedEntityId, relatedEntityId),
+            and(
+              inArray(notifications.relatedEntityId, earlier),
+              isNotNull(notifications.pushHeldUntil),
+            ),
+          ),
           eq(notifications.isRead, false),
         ),
       );

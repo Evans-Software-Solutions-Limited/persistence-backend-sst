@@ -699,17 +699,18 @@ export class ProgramAssignmentRepository {
         )
         .limit(1);
     let [target] = await openWith([workoutId]);
-    if (!target) {
+    if (!target || (target.dueDate && target.dueDate > today)) {
       const { ids, once } = await sameWorkoutIds(executor, clientId, workoutId);
-      const others = ids.filter((id) => !once.has(id));
-      [target] = others.length > 0 ? await openWith(others) : [];
-      if (!target && once.size > 0) [target] = await openWith([...once]);
-    } else if (target.dueDate && target.dueDate > today) {
-      // Dated for later, while another version of this workout is due: that is
-      // the one they did, from a phone that hadn't seen the change yet.
-      const { ids } = await sameWorkoutIds(executor, clientId, workoutId);
       const [due] = await openWith(ids);
-      if (due?.dueDate && due.dueDate <= today) target = due;
+      if (due?.dueDate && due.dueDate <= today) {
+        // Another version of this workout is due: that is the one they did,
+        // not a later one, from a phone that hadn't seen the change yet.
+        target = due;
+      } else if (!target) {
+        const others = ids.filter((id) => !once.has(id));
+        [target] = others.length > 0 ? await openWith(others) : [];
+        if (!target && once.size > 0) [target] = await openWith([...once]);
+      }
     }
     if (!target) return;
 
@@ -1088,7 +1089,7 @@ export class ProgramAssignmentRepository {
       trainerId,
       clientId,
       newWorkoutId,
-      fromWorkoutId,
+      existing[0],
     );
     if (fromWorkoutId === toWorkoutId)
       return { result: "same_workout" as const };
@@ -1252,7 +1253,7 @@ export class ProgramAssignmentRepository {
       trainerId,
       clientId,
       newWorkoutId,
-      fromWorkoutId,
+      anchor,
     );
     if (fromWorkoutId === toWorkoutId)
       return { result: "same_workout" as const };
@@ -1306,17 +1307,21 @@ export class ProgramAssignmentRepository {
 
   /**
    * The client's own version of a workout swapped in, if they have one
-   * (PER-262). From that version itself, the Library copy was really meant.
+   * (PER-262). Where that version already stands in for the same Library
+   * workout, the Library copy was really meant. Anywhere else, the same swap
+   * sent twice stays the same swap.
    */
   private async versionToGive(
     db: DbOrTx,
     trainerId: string,
     clientId: string,
     workoutId: string,
-    fromWorkoutId: string,
+    from: { workoutId: string; swappedFromWorkoutId: string | null },
   ): Promise<string> {
     const pick = await clientVersionPicker(db, trainerId, clientId);
     const version = pick(workoutId).workoutId;
-    return version === fromWorkoutId ? workoutId : version;
+    return version === from.workoutId && from.swappedFromWorkoutId === workoutId
+      ? workoutId
+      : version;
   }
 }
