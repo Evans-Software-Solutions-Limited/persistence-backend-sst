@@ -1,28 +1,40 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "react-router";
 import { useT } from "@/lib/useT";
 import type { ChatChannel } from "../api/types";
+import {
+  clientWorkoutLink,
+  finishedWorkoutLink,
+  readSavedChange,
+} from "../clients/workout/openClientWorkout";
 import {
   COACH_NETWORK_MODE,
   coachKeys,
   useCoachApi,
 } from "../hooks/coachQueries";
+import { useExerciseNames } from "../library/queries";
 import { Dialog } from "../ui/parts";
 import {
-  composerNotice,
-  firstName,
+  changedWorkoutLink,
+  exerciseIdsIn,
+  startedReply,
+  withoutStartedReply,
   type ChatLink,
   type LinkKind,
-} from "./chatModel";
+} from "./chatLink";
+import { composerNotice, firstName, type ChatMessage } from "./chatModel";
 import {
   composerResolver,
   EMPTY_COMPOSER,
   type ComposerValues,
 } from "./chatForm";
 import { useChat } from "./ChatProvider";
-import { ThreadView } from "./ThreadView";
+import { ThreadView, type WorkoutGoTo } from "./ThreadView";
 import { useTranslationLines } from "./useTranslationLines";
+
+const NO_MESSAGES: ChatMessage[] = [];
 
 const SEND_TITLE = {
   meal_plan: "webCoachTools:chat.send.meal_plan",
@@ -165,6 +177,85 @@ export function ThreadPane({
   const name =
     channel.otherParty.name?.trim() || t("webCoachTools:chat.yourClient");
   const frozen = channel.state === "frozen";
+  const messages = chat.messages[channel.channelId] ?? NO_MESSAGES;
+  const clientId = channel.otherParty.id;
+  const { pathname, state } = useLocation();
+  const navigate = useNavigate();
+
+  // C13k: back from the editor with a change saved. It is attached and a
+  // reply started; nothing sends until the coach presses send.
+  const { setValue } = form;
+  useEffect(() => {
+    const saved = readSavedChange(state);
+    if (!saved) return;
+    if (saved.clientId === clientId && !frozen) {
+      const link = changedWorkoutLink(saved);
+      setValue("link", link);
+      setValue("text", startedReply(link));
+    }
+    void navigate(pathname, { replace: true, state: null });
+  }, [state, pathname, navigate, clientId, frozen, setValue]);
+
+  const exerciseIds = useMemo(
+    () => [
+      ...new Set(
+        messages.flatMap((m) =>
+          m.attachments.flatMap((a) =>
+            a.type === "link" ? exerciseIdsIn(a.link) : [],
+          ),
+        ),
+      ),
+    ],
+    [messages],
+  );
+  const names = useExerciseNames(exerciseIds);
+
+  /** Where a client's workout goes (C13j). Not once coaching has ended. */
+  const workoutGoTo = (
+    m: ChatMessage,
+    link: ChatLink,
+    words: string,
+  ): WorkoutGoTo | null => {
+    if (frozen || m.userId === chat.me) return null;
+    const context = {
+      clientId,
+      ask: {
+        from: "message" as const,
+        text: words,
+        at: m.createdAt,
+        exercise: link.exercise
+          ? {
+              id: link.exercise.id,
+              name: names.get(link.exercise.id) ?? link.exercise.name,
+            }
+          : null,
+      },
+      returnTo: pathname,
+      workoutName: link.title,
+    };
+    if (link.kind === "finished_workout")
+      return {
+        kind: "open",
+        ...finishedWorkoutLink({ ...context, sessionId: link.id }),
+      };
+    return link.kind === "workout"
+      ? {
+          kind: "change",
+          ...clientWorkoutLink({ ...context, workoutId: link.id }),
+        }
+      : null;
+  };
+
+  /**
+   * The reply started after a save goes with its workout: without it, those
+   * words would name the workout in the client's notification.
+   */
+  const setLink = (link: ChatLink | null) => {
+    const now = form.getValues();
+    form.setValue("text", withoutStartedReply(now.text, now.link));
+    form.setValue("link", link);
+  };
+
   const submit = form.handleSubmit(async (v) => {
     const input = { text: v.text, link: v.link, file };
     form.reset(EMPTY_COMPOSER);
@@ -176,7 +267,9 @@ export function ThreadPane({
     <>
       <ThreadView
         me={chat.me ?? ""}
-        messages={chat.messages[channel.channelId] ?? []}
+        messages={messages}
+        exerciseNameOf={(id) => names.get(id)}
+        workoutGoTo={workoutGoTo}
         pending={chat.pending[channel.channelId] ?? []}
         otherLastReadAt={
           chat.summaries[channel.channelId]?.otherLastReadAt ?? null
@@ -202,7 +295,7 @@ export function ThreadPane({
             form.setValue("photo", f.name);
           },
           onPickLink: (only) => setPicking(only ?? "all"),
-          onRemoveLink: () => form.setValue("link", null),
+          onRemoveLink: () => setLink(null),
           onRemovePhoto: () => {
             setFile(null);
             form.setValue("photo", null);
@@ -223,7 +316,7 @@ export function ThreadPane({
           only={picking === "all" ? null : picking}
           onClose={() => setPicking(null)}
           onPick={(link) => {
-            form.setValue("link", link);
+            setLink(link);
             setPicking(null);
           }}
         />

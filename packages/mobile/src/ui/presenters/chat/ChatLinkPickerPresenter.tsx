@@ -11,7 +11,7 @@ import { useT } from "@/ui/hooks/useT";
  * coach's composer). One section per kind; tapping a row attaches it.
  */
 export type LinkPickerSection = {
-  kind: ChatLinkKind;
+  kind: Exclude<ChatLinkKind, "finished_workout">;
   title: string;
   items: { id: string; title: string }[];
 };

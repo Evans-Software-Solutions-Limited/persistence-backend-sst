@@ -1,7 +1,13 @@
 /* eslint-disable react-refresh/only-export-components -- test helpers */
 import { useEffect, type ReactElement } from "react";
 import { render } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import {
+  MemoryRouter,
+  parsePath,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router";
 import {
   QueryClient,
   QueryClientProvider,
@@ -531,11 +537,15 @@ export const CLIENT_RESOURCES: ClientResource[] = [
 
 let lastPath = "";
 export const currentPath = () => lastPath;
+let lastState: unknown = null;
+/** What the last navigation carried in the router's state. */
+export const currentState = () => lastState;
 
 function LocationSpy() {
   const loc = useLocation();
   useEffect(() => {
     lastPath = loc.pathname + loc.search;
+    lastState = loc.state;
   }, [loc]);
   return null;
 }
@@ -545,6 +555,7 @@ export function renderCoach(
   ui: ReactElement,
   {
     route,
+    state,
     path,
     api,
     notifications = fakeNotificationsApi(),
@@ -558,6 +569,8 @@ export function renderCoach(
     aiSummary = fakeAiSummaryApi(),
   }: {
     route: string;
+    /** Router state the page is opened with. */
+    state?: unknown;
     path: string;
     api: FakeApi;
     /** PER-131: the notifications routes (a quiet fake by default). */
@@ -593,7 +606,9 @@ export function renderCoach(
                   <AiSummaryApiContext.Provider
                     value={aiSummary as unknown as AiSummaryApi}
                   >
-                    <MemoryRouter initialEntries={[route]}>
+                    <MemoryRouter
+                      initialEntries={[{ ...parsePath(route), state }]}
+                    >
                       <TranslationConsentsProvider>
                         <div className="persistence-coach">
                           <Routes>

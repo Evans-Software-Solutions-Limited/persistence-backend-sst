@@ -20,6 +20,14 @@ export type ChatLiveEvent =
   | { type: "updated"; channelId: string; message: ChatMessage }
   | { type: "read"; channelId: string; userId: string; at: string };
 
+export interface ChatSend {
+  id: string;
+  text: string;
+  attachments: Record<string, unknown>[];
+  /** PER-262: the workout change this message tells the client about. */
+  workoutChangeId?: string;
+}
+
 /**
  * What the web coach needs from Stream (PER-136). The real one uses the
  * plain `stream-chat` JS client over channel type `coaching`; tests hand in
@@ -53,10 +61,7 @@ export interface ChatTransport {
     channelId: string,
     userId: string,
   ): Promise<{ messages: ChatMessage[]; summary: ThreadSummary }>;
-  send(
-    channelId: string,
-    input: { id: string; text: string; attachments: Record<string, string>[] },
-  ): Promise<ChatMessage>;
+  send(channelId: string, input: ChatSend): Promise<ChatMessage>;
   uploadImage(channelId: string, file: File): Promise<string>;
   markRead(channelId: string): Promise<void>;
   subscribe(listener: (e: ChatLiveEvent) => void): () => void;
@@ -374,12 +379,16 @@ export class StreamTransport implements ChatTransport {
     });
   }
 
-  send(
-    channelId: string,
-    input: { id: string; text: string; attachments: Record<string, string>[] },
-  ) {
+  send(channelId: string, input: ChatSend) {
     return this.run(async () => {
-      const res = await this.channel(channelId).sendMessage(input);
+      const res = await this.channel(channelId).sendMessage({
+        id: input.id,
+        text: input.text,
+        attachments: input.attachments,
+        ...(input.workoutChangeId
+          ? { workout_change_id: input.workoutChangeId }
+          : {}),
+      });
       const message = fromStreamMessage(res.message);
       if (!message)
         throw new ChatTransportError(500, "Stream returned no message");

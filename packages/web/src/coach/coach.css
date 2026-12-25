@@ -1672,6 +1672,67 @@ input.pick {
   color: inherit;
   text-decoration: none;
 }
+/* PER-262 (C13j, C13k): a workout in a message, and above the box. */
+.persistence-coach .chat-workout,
+.persistence-coach .chat-attached {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.persistence-coach .chat-workout {
+  min-height: 44px;
+}
+.persistence-coach .chat-bubble:has(.chat-workout) {
+  max-width: 82%;
+}
+.persistence-coach .chat-workout-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(167, 139, 250, 0.16);
+  color: var(--violet);
+}
+.persistence-coach .chat-bubble.own .chat-workout-tile {
+  background: rgba(30, 27, 75, 0.14);
+  color: var(--violet-ink);
+}
+.persistence-coach .chat-workout-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 400 12px/16px var(--font);
+}
+.persistence-coach .chat-workout-text > * {
+  display: block;
+}
+.persistence-coach .chat-workout-text b {
+  font: 600 14px/20px var(--font);
+}
+.persistence-coach .chat-change {
+  height: auto;
+  min-height: 44px;
+  font-size: 13.5px;
+  white-space: normal;
+  text-align: center;
+}
+.persistence-coach .chat-attached {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.persistence-coach .chat-attached .ibtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
 .persistence-coach .chat-composer {
   display: flex;
   flex-direction: column;
@@ -1710,6 +1771,15 @@ input.pick {
 }
 .persistence-coach .chat-row .chat-send {
   color: var(--violet-soft);
+}
+.persistence-coach .chat-row .chat-send.on {
+  background: var(--violet);
+  border-color: transparent;
+  color: var(--violet-ink);
+}
+.persistence-coach .chat-row.joined {
+  padding-top: 0;
+  border-top: 0;
 }
 .persistence-coach .chat-row .chat-send:disabled {
   opacity: 0.45;
@@ -1751,13 +1821,16 @@ input.pick {
 .persistence-coach .chat-input {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  min-height: 44px;
+  max-height: 124px;
+  field-sizing: content;
+  resize: none;
   border-radius: 22px;
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--ink);
-  padding: 0 16px;
-  font: 400 14px var(--font);
+  padding: 11px 16px;
+  font: 400 14px/20px var(--font);
 }
 .persistence-coach .chat-readonly {
   padding: 12px 0;

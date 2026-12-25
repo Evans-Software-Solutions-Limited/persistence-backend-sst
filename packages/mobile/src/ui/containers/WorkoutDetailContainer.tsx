@@ -18,6 +18,7 @@ import { useWorkoutVariations } from "@/ui/hooks/useWorkoutVariations";
 import { LoadoutUpsellSheet } from "@/ui/presenters/loadout/LoadoutUpsellSheet";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useWorkout } from "@/ui/hooks/useWorkout";
+import { useWorkoutFromCoach } from "@/ui/hooks/useWorkoutFromCoach";
 import { useWorkoutHistory } from "@/ui/hooks/useWorkoutHistory";
 import { WorkoutDetailPresenter } from "@/ui/presenters/WorkoutDetailPresenter";
 import { hasGymEquipmentChanged } from "@/domain/services/loadout.service";
@@ -46,7 +47,7 @@ import { useT } from "@/ui/hooks/useT";
  */
 export function WorkoutDetailContainer() {
   const t = useT();
-  const params = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{ id?: string; from?: string }>();
   const workoutId = params.id ?? null;
   const { storage, togetherLobby } = useAdapters();
   const togetherGate = useTogetherGate();
@@ -68,6 +69,14 @@ export function WorkoutDetailContainer() {
   const loadoutRev = useLoadoutFlow((state) => state.rev);
 
   const workout = detail.workout;
+  const fromCoach = useWorkoutFromCoach(workout, detail.syncedAt);
+  // PER-262: opened from the coach's reply, so the saved copy may be from
+  // before the change.
+  const openedFromChat = params.from === "chat";
+  const refreshDetail = detail.refresh;
+  useEffect(() => {
+    if (openedFromChat) void refreshDetail();
+  }, [openedFromChat, refreshDetail]);
   const isOwner =
     workout != null && userId != null && workout.createdBy === userId;
   const isLoadoutWorkout = workout?.variationKind === "loadout";
@@ -309,6 +318,8 @@ export function WorkoutDetailContainer() {
         loadoutVariations={loadoutGate.allowed ? variations.variations : []}
         onOpenLoadout={onOpenLoadout}
         onOpenVariation={isLoadoutWorkout ? undefined : onOpenVariation}
+        askCoach={workout ? fromCoach.ask : null}
+        changedBy={fromCoach.changedBy}
       />
       {/* The upsell belongs to, and is layered within, its owning screen. */}
       <LoadoutUpsellSheet

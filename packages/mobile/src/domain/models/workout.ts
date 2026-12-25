@@ -64,7 +64,18 @@ export type WorkoutExercise = {
   exercise: WorkoutExerciseRef | null;
 };
 
+/**
+ * PER-262: what the coach changed since the client last did this workout. The
+ * server leaves it out once they have.
+ */
+export type WorkoutCoachChange = {
+  coachId: string;
+  coachName: string | null;
+  exerciseIds: string[];
+};
+
 export type Workout = {
+  coachChange?: WorkoutCoachChange;
   id: string;
   name: string;
   description: string | null;

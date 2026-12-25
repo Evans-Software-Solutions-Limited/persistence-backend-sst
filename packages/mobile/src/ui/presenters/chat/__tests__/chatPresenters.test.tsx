@@ -299,14 +299,14 @@ describe("ChatThreadPresenter, athlete C6d (PER-182)", () => {
     );
   });
 
-  it("Send is the canvas's round icon button and sends", () => {
+  it("Send is the canvas's round icon button, in cyan with something to send (C15d)", () => {
     composer.onSend.mockClear();
     const v = athleteThread();
     const send = flatStyle(v.getByTestId("chat-send-athlete"));
     expect(send).toMatchObject({
       width: 44,
       height: 44,
-      backgroundColor: "rgba(255,255,255,0.06)",
+      backgroundColor: "#22D3EE",
     });
     expect(v.queryByTestId("chat-send-coach")).toBeNull();
     fireEvent.press(v.getByLabelText("Send"));

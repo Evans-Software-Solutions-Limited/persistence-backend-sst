@@ -1,7 +1,8 @@
 import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver } from "@/lib/form";
-import { CHAT_TEXT_MAX, LINK_KINDS, type ChatLink } from "./chatModel";
+import { LINK_KINDS, type ChatLink } from "./chatLink";
+import { CHAT_TEXT_MAX } from "./chatModel";
 
 /**
  * The message composer (C6a / C3.6a, PER-136) as a react-hook-form with a
