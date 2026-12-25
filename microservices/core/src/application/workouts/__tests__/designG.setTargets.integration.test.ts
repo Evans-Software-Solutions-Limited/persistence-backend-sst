@@ -100,6 +100,8 @@ const TABLES = [
   schema.subscriptionTiers,
   schema.savedGyms,
   schema.workoutSessions,
+  schema.clientWorkouts,
+  schema.workoutRevisions,
 ];
 
 const dialect = new PgDialect();

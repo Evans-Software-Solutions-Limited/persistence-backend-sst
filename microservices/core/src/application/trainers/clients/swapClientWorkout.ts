@@ -1,5 +1,6 @@
 import { getDb } from "@persistence/db/client";
 import type { WorkoutAssignment } from "@persistence/db";
+import { lockCoachClient } from "../../clientWorkouts/clientVersions";
 import { assertTrainerCanActForClient } from "../../relationships/assertTrainerCanActForClient";
 import { auditTrainerAction } from "../../relationships/auditTrainerAction";
 import { ProgramAssignmentRepository } from "../../repositories/programAssignmentRepository";
@@ -52,6 +53,8 @@ export async function swapClientWorkoutOnBehalf({
   const repository = new ProgramAssignmentRepository();
 
   const outcome = await getDb().transaction(async (tx) => {
+    // First, as a save of the client's workout does (PER-262): one at a time.
+    await lockCoachClient(tx, trainerId, clientId);
     const swap = await repository.swapAssignment(
       trainerId,
       clientId,

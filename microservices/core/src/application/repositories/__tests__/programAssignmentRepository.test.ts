@@ -25,6 +25,7 @@ function selectResult(resolveRows: () => unknown[]) {
     "groupBy",
     "limit",
     "offset",
+    "for",
   ]) {
     builder[m] = vi.fn(passthrough);
   }

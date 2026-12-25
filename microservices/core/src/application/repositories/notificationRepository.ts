@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { notifications } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import {
@@ -116,6 +116,9 @@ export type NotificationType =
   // 20261222092000_sent_workout_notification_type.sql. Off the preferences
   // list for the same reason as `coach_session`.
   | "sent_workout";
+
+/** `related_entity_type` of a coach's change; the id is its audit row (PER-262). */
+export const WORKOUT_CHANGE = "workout_change";
 
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   "workout_assigned",
@@ -297,6 +300,8 @@ export interface CreateNotificationInput {
   data?: Record<string, unknown>;
   relatedEntityType?: string | null;
   relatedEntityId?: string | null;
+  /** PER-262: don't push before then (`heldPushesJob` does, unless released). */
+  pushHeldUntil?: Date;
 }
 
 /**
@@ -401,6 +406,7 @@ export class NotificationRepository {
         data: input.data ?? {},
         relatedEntityType: input.relatedEntityType ?? null,
         relatedEntityId: input.relatedEntityId ?? null,
+        ...(input.pushHeldUntil ? { pushHeldUntil: input.pushHeldUntil } : {}),
       })
       .returning();
 
@@ -409,6 +415,42 @@ export class NotificationRepository {
       ...row,
       type: row.type as NotificationType,
     });
+  }
+
+  /**
+   * Take the held pushes that are due (PER-262), each once: clearing the time
+   * is what claims it, so two runs can't both send it. One already read, or
+   * removed from the list, needs no push any more.
+   */
+  async claimHeldPushes(now: Date): Promise<AppNotification[]> {
+    const rows = await getDb()
+      .update(notifications)
+      .set({ pushHeldUntil: null })
+      .where(lte(notifications.pushHeldUntil, now))
+      .returning();
+    return rows
+      .filter((r) => r.isRead !== true && r.dismissedAt === null)
+      .map((r) =>
+        toAppNotification({ ...r, type: r.type as NotificationType }),
+      );
+  }
+
+  /**
+   * The coach's chat message told the client about a change, so its own
+   * notification is read and never pushed (PER-262).
+   */
+  async releaseHeldPush(userId: string, relatedEntityId: string) {
+    await getDb()
+      .update(notifications)
+      .set({ pushHeldUntil: null, isRead: true, readAt: new Date() })
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          eq(notifications.relatedEntityType, WORKOUT_CHANGE),
+          eq(notifications.relatedEntityId, relatedEntityId),
+          eq(notifications.isRead, false),
+        ),
+      );
   }
 
   /**

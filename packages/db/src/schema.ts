@@ -1904,6 +1904,8 @@ export const notifications = pgTable("notifications", {
   // PER-242: when the user removed it from their list. The row stays, because
   // several senders check for it before they push again.
   dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
+  /** PER-262: the push waits until then (null = nothing waiting). */
+  pushHeldUntil: timestamp("push_held_until", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -4313,6 +4315,8 @@ export * from "./contentTranslationsSchema";
 export * from "./translationConsentsSchema";
 // PER-164: the oldest app version each platform may still run.
 export * from "./appMinimumVersionsSchema";
+// PER-262: a client's own versions of workouts.
+export * from "./clientWorkoutsSchema";
 // PER-121 (design F): progress photos and private media.
 export * from "./progressPhotosSchema";
 // PER-122 (design I): coach resources library and assignments.

@@ -10,6 +10,10 @@ import {
   sql,
 } from "drizzle-orm";
 import {
+  notClientCopy,
+  notReplacedForClient,
+} from "../clientWorkouts/clientVersions";
+import {
   workouts,
   workoutExercises,
   workoutExerciseSetTargets,
@@ -23,9 +27,12 @@ import {
   exerciseSets,
   profiles,
   savedGyms,
+  workoutRevisions,
+  type PlannedExercise,
   type Workout,
 } from "@persistence/db";
 import { getDb, type Db } from "@persistence/db/client";
+import type { DbOrTx } from "./personalRecordsRepository";
 import { resolveWorkoutRepRange } from "../workouts/shared/repRange";
 import {
   cloneSetTargets,
@@ -270,12 +277,6 @@ export interface WorkoutHistory {
     durationSeconds: number | null;
   } | null;
 }
-
-// Drizzle's transaction callback receives a typed PgTransaction; the public
-// `Db` type captures the same query API surface so a helper can accept either
-// the singleton or a transaction handle. Using a structural alias keeps the
-// helper free of Drizzle's deep generic types.
-type DbOrTx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /**
  * PER-111: a workout exercise's reps per set as one JSON array in set order,
@@ -812,57 +813,165 @@ export class WorkoutRepository {
       if (!updated) return null;
 
       if (planned !== undefined) {
-        // Loadout (spec-21 AC-3.3): capture swap provenance BEFORE the wipe.
-        //
-        // This is a full delete-and-reinsert, and `toWorkoutExerciseInsert`
-        // projects only the ten pre-Loadout fields — so without this, ANY edit
-        // through the generic workout editor (bumping one exercise's target sets
-        // on a saved variation, say) would silently reset every row's
-        // `substituted_from_exercise_id` / `substitution_reason` /
-        // `is_user_override` to their defaults. `listVariations`' derived
-        // swapCount would drop to 0 and the "why was this swapped" data would be
-        // gone for good — a permanent, invisible data loss on a normal edit.
-        //
-        // Matched on `exercise_id`, queued so a workout that legitimately
-        // contains the same exercise twice keeps both rows' provenance in order.
-        // A row whose exercise CHANGED gets no provenance, which is correct: it
-        // is a different exercise now, so the old reason no longer describes it.
-        //
-        // PER-111: the same read captures the stored reps per set, because
-        // the wipe below cascades them away. An exercise sent WITHOUT
-        // `setTargets` (a 1.2.0 bundle) keeps them under design G's rule —
-        // see `preservedSetTargets`.
-        const { provenanceByExercise, storedSetTargets } =
-          await this.captureProvenance(tx, id);
-
-        // Full-replacement: wipe junction rows + insert new array.
-        await tx
-          .delete(workoutExercises)
-          .where(eq(workoutExercises.workoutId, id));
-
-        if (planned.length > 0) {
-          await this.insertExercises(
-            tx,
-            planned.map((ex) => {
-              const values = this.toWorkoutExerciseInsert(id, ex);
-              return {
-                values: {
-                  ...values,
-                  ...(provenanceByExercise.get(ex.exerciseId)?.shift() ?? {}),
-                },
-                setTargets: this.resolveSetTargets(
-                  ex,
-                  values,
-                  storedSetTargets,
-                ),
-              };
-            }),
-          );
-        }
+        await this.replaceExercises(tx, id, planned);
       }
 
       return this.fetchWorkoutWithExercises(tx, updated, language);
     });
+  }
+
+  /** Replace a workout's exercises, keeping what an old build can't send. */
+  private async replaceExercises(
+    tx: DbOrTx,
+    id: string,
+    planned: CreateWorkoutExerciseInput[],
+  ): Promise<void> {
+    // Loadout (spec-21 AC-3.3): capture swap provenance BEFORE the wipe.
+    //
+    // This is a full delete-and-reinsert, and `toWorkoutExerciseInsert`
+    // projects only the ten pre-Loadout fields — so without this, ANY edit
+    // through the generic workout editor (bumping one exercise's target sets
+    // on a saved variation, say) would silently reset every row's
+    // `substituted_from_exercise_id` / `substitution_reason` /
+    // `is_user_override` to their defaults. `listVariations`' derived
+    // swapCount would drop to 0 and the "why was this swapped" data would be
+    // gone for good — a permanent, invisible data loss on a normal edit.
+    //
+    // Matched on `exercise_id`, queued so a workout that legitimately
+    // contains the same exercise twice keeps both rows' provenance in order.
+    // A row whose exercise CHANGED gets no provenance, which is correct: it
+    // is a different exercise now, so the old reason no longer describes it.
+    //
+    // PER-111: the same read captures the stored reps per set, because
+    // the wipe below cascades them away. An exercise sent WITHOUT
+    // `setTargets` (a 1.2.0 bundle) keeps them under design G's rule —
+    // see `preservedSetTargets`.
+    const { provenanceByExercise, storedSetTargets } =
+      await this.captureProvenance(tx, id);
+
+    await this.keepRevision(tx, id);
+
+    // Full-replacement: wipe junction rows + insert new array.
+    await tx.delete(workoutExercises).where(eq(workoutExercises.workoutId, id));
+
+    if (planned.length > 0) {
+      await this.insertExercises(
+        tx,
+        planned.map((ex) => {
+          const values = this.toWorkoutExerciseInsert(id, ex);
+          return {
+            values: {
+              ...values,
+              ...(provenanceByExercise.get(ex.exerciseId)?.shift() ?? {}),
+            },
+            setTargets: this.resolveSetTargets(ex, values, storedSetTargets),
+          };
+        }),
+      );
+    }
+  }
+
+  /**
+   * Keep the exercises a workout has now, before they are replaced (PER-262):
+   * a finished workout is shown against the plan it was done from.
+   */
+  private async keepRevision(tx: DbOrTx, workoutId: string): Promise<void> {
+    const rows = (await tx
+      .select({
+        exerciseId: workoutExercises.exerciseId,
+        sortOrder: workoutExercises.sortOrder,
+        supersetGroup: workoutExercises.supersetGroup,
+        targetSets: workoutExercises.targetSets,
+        targetRepsMin: workoutExercises.targetRepsMin,
+        targetRepsMax: workoutExercises.targetRepsMax,
+        targetDurationSeconds: workoutExercises.targetDurationSeconds,
+        restSeconds: workoutExercises.restSeconds,
+        notes: workoutExercises.notes,
+        setTargets: setTargetsJson,
+      })
+      .from(workoutExercises)
+      .where(eq(workoutExercises.workoutId, workoutId))
+      .orderBy(workoutExercises.sortOrder)) satisfies PlannedExercise[];
+    await tx.insert(workoutRevisions).values({ workoutId, exercises: rows });
+  }
+
+  // ─── A client's own versions (PER-262) ───────────────────────────────
+  // These three don't check who is asking: `ClientWorkoutsRepository` works
+  // out which workouts a coach may read or change for a client first.
+
+  /** Workouts with their exercises, by id. */
+  async readPlans(
+    db: DbOrTx,
+    ids: string[],
+    language: Language,
+  ): Promise<Map<string, WorkoutWithExercises>> {
+    if (ids.length === 0) return new Map();
+    const rows = await db
+      .select()
+      .from(workouts)
+      .where(inArray(workouts.id, ids));
+    const plans = await this.fetchExercisesForWorkouts(
+      db,
+      rows.map((w) => w.id),
+      language,
+    );
+    return new Map(
+      rows.map((w) => [
+        w.id,
+        this.inLanguage(w, plans.get(w.id) ?? [], language),
+      ]),
+    );
+  }
+
+  /** A new hidden copy, private to its coach. Register it in the same `tx`. */
+  async createHiddenCopy(
+    tx: DbOrTx,
+    ownerId: string,
+    text: { name: string; description: string | null },
+    exercisesInput: CreateWorkoutExerciseInput[],
+  ): Promise<string> {
+    const planned = exercisesInput.map((ex) => this.withDerivedTargets(ex));
+    const [copy] = await tx
+      .insert(workouts)
+      .values({
+        ...text,
+        visibility: "private",
+        estimatedDurationMinutes: estimateWorkoutDurationMinutes(planned),
+        showInOwnerLibrary: false,
+        createdBy: ownerId,
+      })
+      .returning({ id: workouts.id });
+    await this.insertExercises(
+      tx,
+      planned.map((ex) => ({
+        values: this.toWorkoutExerciseInsert(copy!.id, ex),
+        setTargets: hasSetTargets(ex.setTargets)
+          ? cloneSetTargets(ex.setTargets)
+          : null,
+      })),
+    );
+    return copy!.id;
+  }
+
+  /** Change a workout's exercises in place. False when `ownerId` isn't its owner. */
+  async replacePlan(
+    tx: DbOrTx,
+    ownerId: string,
+    id: string,
+    exercisesInput: CreateWorkoutExerciseInput[],
+  ): Promise<boolean> {
+    const planned = exercisesInput.map((ex) => this.withDerivedTargets(ex));
+    const updated = await tx
+      .update(workouts)
+      .set({
+        estimatedDurationMinutes: estimateWorkoutDurationMinutes(planned),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(workouts.id, id), eq(workouts.createdBy, ownerId)))
+      .returning({ id: workouts.id });
+    if (updated.length === 0) return false;
+    await this.replaceExercises(tx, id, planned);
+    return true;
   }
 
   // ─── Loadout variations (spec-21 § 2.2 / § 3) ────────────────────────
@@ -1154,6 +1263,7 @@ export class WorkoutRepository {
 
       if (!variation) return null;
 
+      await this.keepRevision(tx, variationId);
       await tx
         .delete(workoutExercises)
         .where(eq(workoutExercises.workoutId, variationId));
@@ -1255,11 +1365,14 @@ export class WorkoutRepository {
             eq(workouts.showInOwnerLibrary, true),
             isNull(workouts.parentWorkoutId),
             loadoutVisibility,
+            notClientCopy(db),
           )
         : and(
             eq(workouts.createdBy, userId),
             isNull(workouts.parentWorkoutId),
             loadoutVisibility,
+            // PER-262: a client's own version isn't in the coach's Library.
+            notClientCopy(db),
           );
     }
     if (type === "assigned") {
@@ -1276,7 +1389,11 @@ export class WorkoutRepository {
             eq(workoutAssignments.showInLibrary, true),
           ),
         );
-      return and(inArray(workouts.id, assignedIds), loadoutVisibility);
+      return and(
+        inArray(workouts.id, assignedIds),
+        loadoutVisibility,
+        notReplacedForClient(db, userId),
+      );
     }
     // default — public, but exclude user's own publics (those show under
     // "mine"). Uses `isNull OR ne` because in SQL `NULL != value`

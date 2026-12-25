@@ -62,7 +62,8 @@ export class NotificationDispatcher {
   }
 
   /**
-   * Persist the in-app notification row, then attempt a push. Returns the
+   * Persist the in-app notification row, then attempt a push, unless the push
+   * is held for later (`pushHeldUntil`, PER-262). Returns the
    * persisted row. `userId` is the recipient — supplied by the trusted emitter
    * (the JWT subject of the triggering event), never from a request body.
    */
@@ -71,7 +72,7 @@ export class NotificationDispatcher {
     input: CreateNotificationInput,
   ): Promise<AppNotification> {
     const row = await this.notifications.create(userId, input);
-    await this.dispatchExisting(userId, row);
+    if (!input.pushHeldUntil) await this.dispatchExisting(userId, row);
     return row;
   }
 
