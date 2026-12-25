@@ -63,7 +63,13 @@ const saved: SavedWorkoutChange = {
   workoutId: "w1-sam",
   workoutName: "Upper B",
   scope: "client",
-  changes: [{ kind: "swapped", from: "Cable curl", to: "Incline DB curl" }],
+  changes: [
+    {
+      kind: "swapped",
+      from: { exerciseId: "e1", name: "Cable curl" },
+      to: { exerciseId: "e2", name: "Incline DB curl" },
+    },
+  ],
   clientsChanged: 1,
 };
 const box = () =>
@@ -194,7 +200,9 @@ describe("after a save (C13k)", () => {
           changes: [
             {
               kind: "swapped",
+              from_id: "e1",
               from_name: "Cable curl",
+              to_id: "e2",
               to_name: "Incline DB curl",
             },
           ],
@@ -400,6 +408,26 @@ describe("workout links on the wire", () => {
     expect(line({ ...finished, exercise_id: "e", exercise_name: "Row" })).toBe(
       "Thu 22 Oct · 52 min · about Row",
     );
+  });
+
+  it("every kind of change keeps its exercise's id, for the client's language", () => {
+    const row = { exerciseId: "e3", name: "Row" };
+    const link = changedWorkoutLink({
+      ...saved,
+      changes: [
+        { kind: "added", ...row },
+        { kind: "removed", ...row },
+        { kind: "edited", ...row },
+        { kind: "reordered" },
+      ],
+    });
+    const exercise = { id: "e3", name: "Row" };
+    expect(link.changes).toEqual([
+      { kind: "added", exercise },
+      { kind: "removed", exercise },
+      { kind: "edited", exercise },
+      { kind: "reordered" },
+    ]);
   });
 
   it("a change that isn't one swap gets the general reply, in the coach's language", async () => {

@@ -11,6 +11,7 @@
 import { t } from "@persistence/i18n";
 import { displayLocale } from "@/lib/locale";
 import type {
+  ChangedExercise,
   ExerciseChange,
   SavedWorkoutChange,
 } from "../clients/workout/openClientWorkout";
@@ -236,13 +237,16 @@ export function workoutLine(
 
 // ─── After a save ───────────────────────────────────────────────────────────
 
-const byName = (name: string): ChatChangedExercise => ({ id: null, name });
+const changed = (e: ChangedExercise): ChatChangedExercise => ({
+  id: e.exerciseId,
+  name: e.name,
+});
 
 const changeOf = (c: ExerciseChange): ChatWorkoutChange => {
   if (c.kind === "reordered") return { kind: "reordered" };
   if (c.kind === "swapped")
-    return { kind: "swapped", from: byName(c.from), to: byName(c.to) };
-  return { kind: c.kind, exercise: byName(c.name) };
+    return { kind: "swapped", from: changed(c.from), to: changed(c.to) };
+  return { kind: c.kind, exercise: changed(c) };
 };
 
 /** The workout the client has now, with what changed in it. */
