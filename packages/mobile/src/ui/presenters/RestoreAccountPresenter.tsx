@@ -1,8 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 import { displayLocale } from "@/shared/utils/locale";
@@ -46,6 +46,8 @@ export function RestoreAccountPresenter({
   onSignOut,
 }: RestoreAccountPresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const insets = useSafeAreaInsets();
 
   return (
@@ -74,7 +76,7 @@ export function RestoreAccountPresenter({
         >
           {isRestoring ? (
             <LoadingSpinner
-              color={color.$bg}
+              color={color.$ink}
               accessibilityLabel={t("account:restore.working")}
             />
           ) : (
@@ -106,7 +108,7 @@ export function RestoreAccountPresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, shadowOpacity }) => ({
   container: {
     flex: 1,
     padding: 24,
@@ -116,9 +118,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 24,
     gap: 16,
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOpacity: shadowOpacity(0.15),
     shadowRadius: 8,
     elevation: 4,
   },
@@ -145,21 +147,24 @@ const styles = StyleSheet.create({
   },
   restoreButton: {
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
   },
   restoreButtonText: {
     fontSize: 16,
     lineHeight: 24,
     fontWeight: "600",
-    color: color.$bg,
+    color: color.$ink,
   },
   signOutButton: {
     borderWidth: 1,
-    borderColor: color.$error,
+    borderColor: color.$errorLine,
   },
   signOutButtonText: {
     fontSize: 16,
     lineHeight: 24,
     fontWeight: "600",
-    color: color.$error,
+    color: color.$errorText,
   },
-});
+}));

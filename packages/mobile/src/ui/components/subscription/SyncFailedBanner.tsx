@@ -1,7 +1,7 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -31,6 +31,8 @@ export interface SyncFailedBannerProps {
 
 export function SyncFailedBanner({ total, onReview }: SyncFailedBannerProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   if (total <= 0) return null;
 
   return (
@@ -38,7 +40,7 @@ export function SyncFailedBanner({ total, onReview }: SyncFailedBannerProps) {
       <Ionicons
         name="alert-circle"
         size={16}
-        color={color.$error}
+        color={color.$errorText}
         style={styles.icon}
       />
       <View style={styles.textWrap}>
@@ -58,16 +60,16 @@ export function SyncFailedBanner({ total, onReview }: SyncFailedBannerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, edge, pick, wash }) => ({
   banner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: color.$error + "1A",
+    backgroundColor: pick(color.$error + "1A", wash("error", 0.102)),
     borderWidth: 1,
-    borderColor: color.$error + "40",
+    borderColor: pick(color.$error + "40", edge("error", 0.251)),
     borderRadius: 12,
     marginHorizontal: 24,
     marginTop: 8,
@@ -82,17 +84,17 @@ const styles = StyleSheet.create({
   line: {
     fontSize: 13,
     fontWeight: "600",
-    color: color.$error,
+    color: color.$errorText,
   },
   reviewButton: {
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderRadius: 4,
-    backgroundColor: color.$error + "33",
+    backgroundColor: pick(color.$error + "33", color.$surface),
   },
   reviewText: {
     fontSize: 12,
     fontWeight: "700",
-    color: color.$error,
+    color: color.$errorText,
   },
-});
+}));
