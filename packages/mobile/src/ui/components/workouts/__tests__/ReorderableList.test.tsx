@@ -129,7 +129,7 @@ describe("ReorderableList", () => {
     }
   });
 
-  it("covers a landing row with the rows after its NEW place", () => {
+  it("covers a landing row with the two rows after its NEW place", () => {
     jest.useFakeTimers();
     try {
       const Live = () => {

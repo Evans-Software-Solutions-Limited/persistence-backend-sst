@@ -61,7 +61,8 @@ export type ReorderableRowProps = {
    * True while a row above this one slides home. The library draws the rows
    * after it on top by then, so ones with no fill need one until it's clear,
    * or their words print over its own. Usually only the next row is over it,
-   * but after a quick drag up the one after that can still be moving too.
+   * but after a quick drag up the one after that can still be moving too. No
+   * more than those two: the fill hides the glow behind the screen.
    */
   covering: boolean;
 };
@@ -213,7 +214,11 @@ function ReorderableListInner<TItem extends ReorderableItem>({
               onDragStart={handleDragStart}
               onDrop={handleDrop}
               onLanded={landed}
-              covering={landingIndex >= 0 && index > landingIndex}
+              covering={
+                landingIndex >= 0 &&
+                index > landingIndex &&
+                index <= landingIndex + 2
+              }
               renderRow={renderRow}
             />
           ))}

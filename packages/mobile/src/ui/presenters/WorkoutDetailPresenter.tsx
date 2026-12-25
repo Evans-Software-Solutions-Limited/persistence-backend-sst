@@ -3,7 +3,7 @@ import { IconEdit, IconMessage } from "@/ui/components/icons";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import type {
   Workout,
   WorkoutExercise,
@@ -23,7 +23,6 @@ import React from "react";
 import { t as translate } from "@persistence/i18n";
 import {
   ScrollView,
-  StyleSheet,
   Text,
   TouchableOpacity,
   useWindowDimensions,
@@ -216,6 +215,8 @@ export function WorkoutDetailPresenter({
   askCoach = null,
   changedBy = NOTHING_CHANGED,
 }: WorkoutDetailPresenterProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   // The Start footer's bottom padding, clear of the home indicator (safe-area
   // audit, Brad 15 Dec); the scroll grows by the same amount to clear it.
   const t = useT();
@@ -251,7 +252,7 @@ export function WorkoutDetailPresenter({
           <Ionicons
             name="alert-circle-outline"
             size={48}
-            color={color.$error}
+            color={color.$errorText}
           />
           <Text style={styles.errorTitle}>
             {t("train:workout.failedToLoadOne")}
@@ -374,6 +375,7 @@ function HeroCard({
   muscles: readonly string[];
   equipmentLabel: string | null;
 }) {
+  const styles = useStyles();
   const t = useT();
   const description = useCoachText()({
     original: workout.description ?? "",
@@ -449,6 +451,8 @@ function HistoryBlock({
   isLoading: boolean;
   weightUnit: WeightUnit;
 }) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   // While the (online-direct) history fetch is in flight, render nothing so
   // the "Not done yet" line doesn't flash before real stats arrive.
@@ -513,7 +517,7 @@ function HistoryBlock({
 
       {last && (lastDate || lastMinutes) && (
         <View style={styles.historyFooter}>
-          <Ionicons name="trending-up" size={12} color={color.$success} />
+          <Ionicons name="trending-up" size={12} color={color.$successText} />
           <Text style={styles.historyFooterText}>
             {t("train:workout.detail.lastSession")}
             {lastDate ? ` · ${lastDate}` : ""}
@@ -540,6 +544,7 @@ function PlanSection({
   changedBy: ReadonlyMap<string, string>;
   onExercisePress: (exerciseId: string) => void;
 }) {
+  const styles = useStyles();
   const t = useT();
   const blocks = buildPlan(exercises);
   return (
@@ -587,6 +592,7 @@ function ExerciseInfo({
   exercise: WorkoutExercise;
   changed: string | undefined;
 }) {
+  const styles = useStyles();
   const t = useT();
   const words = (
     <>
@@ -629,6 +635,8 @@ function ExerciseRow({
   lineBelow: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const { fontScale } = useWindowDimensions();
   return (
     <TouchableOpacity
@@ -669,6 +677,7 @@ function SupersetBlockRow({
   changedBy: ReadonlyMap<string, string>;
   onExercisePress: (exerciseId: string) => void;
 }) {
+  const styles = useStyles();
   const t = useT();
   return (
     <View style={styles.superset} testID={`workout-detail-superset-${letter}`}>
@@ -708,7 +717,7 @@ const SCROLL_BOTTOM = 104;
 const ASK_HEIGHT = 46;
 const ASK_GAP = 10;
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, wash, pick }) => ({
   scrollContent: {
     padding: 16,
     paddingBottom: SCROLL_BOTTOM,
@@ -758,7 +767,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     lineHeight: 15,
     letterSpacing: 2,
-    color: color.$primary,
+    color: color.$primaryText,
   },
   heroName: {
     fontSize: 34,
@@ -848,7 +857,7 @@ const styles = StyleSheet.create({
     color: color.$text,
   },
   historyValuePrimary: {
-    color: color.$primary,
+    color: color.$primaryText,
   },
   historyFooter: {
     flexDirection: "row",
@@ -924,7 +933,7 @@ const styles = StyleSheet.create({
     color: color.$text3,
   },
   exerciseTagSuperset: {
-    color: color.$primary,
+    color: color.$primaryText,
   },
   exerciseInfo: {
     flex: 1,
@@ -963,7 +972,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 11,
-    backgroundColor: "rgba(167,139,250,0.14)",
+    backgroundColor: wash("accentTrainer", 0.14),
   },
   changedPillText: {
     fontSize: 11,
@@ -1012,6 +1021,9 @@ const styles = StyleSheet.create({
   },
   startButton: {
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     borderRadius: 12,
     paddingVertical: 16,
     paddingHorizontal: 24,
@@ -1019,9 +1031,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    shadowColor: color.$primary,
+    shadowColor: pick(color.$primary, color.$primaryLine),
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: pick(0.3, 0.135),
     shadowRadius: 8,
     elevation: 8,
   },
@@ -1030,7 +1042,7 @@ const styles = StyleSheet.create({
     minHeight: ASK_HEIGHT,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.16)",
+    borderColor: color.$border3,
     paddingVertical: 10,
     paddingHorizontal: 16,
     flexDirection: "row",
@@ -1052,4 +1064,4 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: color.$primaryInk,
   },
-});
+}));

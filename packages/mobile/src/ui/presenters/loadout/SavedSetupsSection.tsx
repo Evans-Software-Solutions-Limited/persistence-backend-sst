@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import type { WorkoutVariationSummary } from "@/domain/models/loadout";
 import { hasGymEquipmentChanged } from "@/domain/services/loadout.service";
 import { Pill } from "@/ui/components/foundation";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -37,6 +38,8 @@ export function SavedSetupsSection({
   variations,
   onOpenVariation,
 }: SavedSetupsSectionProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   if (variations.length === 0) return null;
 
@@ -91,7 +94,7 @@ export function SavedSetupsSection({
               <Ionicons
                 name={gymUpdated ? "refresh-outline" : "location-outline"}
                 size={16}
-                color={color.$primary}
+                color={color.$primaryText}
               />
             </View>
             <View style={styles.rowBody}>
@@ -126,7 +129,7 @@ export function SavedSetupsSection({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   // No horizontal padding: this section is composed INTO an already-padded
   // scroll body (workout detail's `scrollContent`), and padding it again would
   // inset it from everything else on that screen.
@@ -184,5 +187,5 @@ const styles = StyleSheet.create({
     color: color.$text,
   },
   rowSub: { fontSize: 11, lineHeight: 15, color: color.$text3 },
-  rowSubUpdated: { color: color.$warning, fontWeight: "600" },
-});
+  rowSubUpdated: { color: color.$warningText, fontWeight: "600" },
+}));

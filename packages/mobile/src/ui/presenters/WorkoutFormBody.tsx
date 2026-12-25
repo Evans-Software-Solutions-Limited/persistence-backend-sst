@@ -40,8 +40,7 @@ import type {
   WorkoutFormState,
 } from "@/ui/hooks/useWorkoutForm";
 import { Btn, Field } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   IconDumbbell,
   IconLogout,
@@ -187,11 +186,6 @@ export type WorkoutFormBodyProps = WorkoutSetEditorProps & {
   readonly ownerToggleSub: string;
 };
 
-const reorderBarLine = {
-  borderBottomWidth: 1,
-  borderBottomColor: color.$border2,
-} as const;
-
 export function WorkoutFormBody({
   formState,
   isSubmitting,
@@ -226,6 +220,7 @@ export function WorkoutFormBody({
   saveErrors,
 }: WorkoutFormBodyProps) {
   const t = useT();
+  const { color } = usePalette();
   const insets = useSafeAreaInsets();
   const reorderRowHeight = compactReorderRowHeight(
     useWindowDimensions().fontScale,
@@ -376,28 +371,31 @@ export function WorkoutFormBody({
           value={formState.name}
           onChangeText={onSetName}
           placeholder={t("train:workoutForm.namePlaceholder")}
-          placeholderTextColor="#5C5C68"
+          placeholderTextColor={color.$placeholder}
           returnKeyType="next"
           blurOnSubmit={false}
           onSubmitEditing={focusNextInput}
           testID="workout-name-input"
           style={{
-            backgroundColor: "#1A1D29",
+            backgroundColor: color.$surface2,
             borderRadius: 10,
             borderWidth: 1,
-            borderColor: nameError
-              ? toneHex("error").base
-              : "rgba(255,255,255,0.06)",
+            borderColor: nameError ? color.$errorLine : color.$border,
             paddingHorizontal: 14,
             paddingVertical: 12,
-            color: "#F4F4F8",
+            color: color.$text,
             fontFamily: "Geist",
             fontSize: 15,
             fontWeight: "600",
           }}
         />
         {nameError ? (
-          <Text fontFamily="$body" fontSize={12} color="$error" marginTop={4}>
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            color="$errorText"
+            marginTop={4}
+          >
             {nameError}
           </Text>
         ) : null}
@@ -408,20 +406,20 @@ export function WorkoutFormBody({
           value={formState.description}
           onChangeText={onSetDescription}
           placeholder={t("train:workoutForm.descriptionPlaceholder")}
-          placeholderTextColor="#5C5C68"
+          placeholderTextColor={color.$placeholder}
           multiline
           numberOfLines={3}
           testID="workout-description-input"
           style={{
-            backgroundColor: "#1A1D29",
+            backgroundColor: color.$surface2,
             borderRadius: 10,
             borderWidth: 1,
-            borderColor: "rgba(255,255,255,0.06)",
+            borderColor: color.$border,
             paddingHorizontal: 14,
             paddingVertical: 12,
             minHeight: 72,
             textAlignVertical: "top",
-            color: "#F4F4F8",
+            color: color.$text,
             fontFamily: "Geist",
             fontSize: 13.5,
             fontWeight: "400",
@@ -459,18 +457,18 @@ export function WorkoutFormBody({
                   paddingHorizontal={6}
                   borderRadius={12}
                   borderWidth={1}
-                  borderColor={selected ? "$primary" : "$border"}
+                  borderColor={selected ? "$primaryLine" : "$border"}
                   backgroundColor={selected ? "$primaryDim" : "$surface2"}
                 >
                   <Icon
                     size={14}
-                    color={selected ? toneHex("primary").base : "#C2C2CE"}
+                    color={selected ? color.$primaryText : color.$text2}
                   />
                   <Text
                     fontFamily="$display"
                     fontWeight="600"
                     fontSize={12.5}
-                    color={selected ? "$primary" : "$text2"}
+                    color={selected ? "$primaryText" : "$text2"}
                   >
                     {t(opt.labelKey)}
                   </Text>
@@ -478,7 +476,7 @@ export function WorkoutFormBody({
                     fontFamily="$body"
                     fontSize={10.5}
                     lineHeight={13}
-                    color={selected ? "$primary" : "$text3"}
+                    color={selected ? "$primaryText" : "$text3"}
                   >
                     {t(opt.hintKey)}
                   </Text>
@@ -579,17 +577,13 @@ export function WorkoutFormBody({
           gap={8}
           minHeight={56}
         >
-          <IconPlus
-            size={18}
-            strokeWidth={2.5}
-            color={toneHex("primary").base}
-          />
+          <IconPlus size={18} strokeWidth={2.5} color={color.$primaryText} />
           <Text
             fontFamily="$display"
             fontWeight="600"
             fontSize={15}
             lineHeight={20}
-            color="$primary"
+            color="$primaryText"
           >
             {t("train:workoutForm.addExercise")}
           </Text>
@@ -597,7 +591,12 @@ export function WorkoutFormBody({
       </Pressable>
 
       {submitError ? (
-        <Text fontFamily="$body" fontSize={13} color="$error" marginTop={10}>
+        <Text
+          fontFamily="$body"
+          fontSize={13}
+          color="$errorText"
+          marginTop={10}
+        >
           {submitError}
         </Text>
       ) : null}
@@ -609,13 +608,13 @@ export function WorkoutFormBody({
     <View alignItems="center" paddingVertical={32} gap={8}>
       <IconDumbbell
         size={40}
-        color={hasAttemptedSubmit ? toneHex("error").base : "#5C5C68"}
+        color={hasAttemptedSubmit ? color.$errorText : color.$text4}
       />
       <Text
         fontFamily="$display"
         fontWeight="700"
         fontSize={16}
-        color={hasAttemptedSubmit ? "$error" : "$text"}
+        color={hasAttemptedSubmit ? "$errorText" : "$text"}
       >
         {hasAttemptedSubmit
           ? (errors.exercises ?? t("train:workoutForm.noExercises"))
@@ -649,7 +648,12 @@ export function WorkoutFormBody({
                 style={{ flex: 1, paddingHorizontal: 16 }}
                 testID="workout-form-reorder"
               >
-                <RNView style={reorderBarLine}>
+                <RNView
+                  style={{
+                    borderBottomWidth: 1,
+                    borderBottomColor: color.$border2,
+                  }}
+                >
                   <ReorderModeBar onDone={() => setIsReordering(false)} />
                 </RNView>
                 <ReorderableList

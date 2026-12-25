@@ -58,6 +58,7 @@ import { buildReorderBlocks } from "@/domain/services/workout.service";
 import { TrainerBannerPresenter } from "@/ui/presenters/TrainerBannerPresenter";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconCheck } from "@/ui/components/icons";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { color } from "@/ui/theme/tokens";
 import type { ExerciseSet, SessionExercise } from "@/domain/models/session";
 import type { WeightUnit } from "@/shared/utils";
@@ -274,6 +275,8 @@ function buildDisplayItems(exercises: SessionExercise[]): DisplayItem[] {
 
 export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
   const t = useT();
+  const flatStyles = useFlatStyles();
+  const palette = usePalette();
   const insets = useSafeAreaInsets();
   const reorderRowHeight = compactReorderRowHeight(
     useWindowDimensions().fontScale,
@@ -496,7 +499,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           </KeyboardAwareScroll>
         ) : showReorder ? (
           <View style={styles.reorderMode} testID="active-session-reorder">
-            <View style={styles.reorderBar}>
+            <View style={flatStyles.reorderBar}>
               <ReorderModeBar onDone={() => setIsReordering(false)} />
             </View>
             <ReorderableList
@@ -553,7 +556,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
               )}
               {(hasCardio || props.retroactive) && (
                 <View
-                  style={styles.activityMeta}
+                  style={flatStyles.activityMeta}
                   testID="session-activity-meta"
                 >
                   {props.retroactive &&
@@ -570,12 +573,12 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                         onChange={props.onRetrospectiveDateChange}
                         testID="retrospective-workout-date"
                       />
-                      <View style={styles.metaField}>
-                        <Text style={styles.metaLabel}>
+                      <View style={flatStyles.metaField}>
+                        <Text style={flatStyles.metaLabel}>
                           {t("train:session.list.duration")}
                         </Text>
                         <TextInput
-                          style={styles.metaInput}
+                          style={flatStyles.metaInput}
                           value={String(
                             Math.max(
                               1,
@@ -605,25 +608,25 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   ) : null}
                   {hasCardio ? (
                     <>
-                      <View style={styles.metaField}>
-                        <Text style={styles.metaLabel}>
+                      <View style={flatStyles.metaField}>
+                        <Text style={flatStyles.metaLabel}>
                           {t("train:session.list.environment")}
                         </Text>
-                        <View style={styles.environmentRow}>
+                        <View style={flatStyles.environmentRow}>
                           {(["indoor", "outdoor"] as const).map((value) => (
                             <TouchableOpacity
                               key={value}
                               style={[
-                                styles.environmentButton,
+                                flatStyles.environmentButton,
                                 props.activityEnvironment === value &&
-                                  styles.environmentButtonActive,
+                                  flatStyles.environmentButtonActive,
                               ]}
                               onPress={() =>
                                 props.onActivityEnvironmentChange?.(value)
                               }
                               testID={`session-environment-${value}`}
                             >
-                              <Text style={styles.environmentText}>
+                              <Text style={flatStyles.environmentText}>
                                 {value === "indoor"
                                   ? t("train:session.list.indoor")
                                   : t("train:session.list.outdoor")}
@@ -632,18 +635,18 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                           ))}
                         </View>
                       </View>
-                      <View style={styles.metaField}>
-                        <Text style={styles.metaLabel}>
+                      <View style={flatStyles.metaField}>
+                        <Text style={flatStyles.metaLabel}>
                           {t("train:session.list.location")}
                         </Text>
                         <TextInput
-                          style={styles.metaInput}
+                          style={flatStyles.metaInput}
                           value={props.locationName ?? ""}
                           onChangeText={props.onLocationNameChange}
                           placeholder={t(
                             "train:session.list.locationPlaceholder",
                           )}
-                          placeholderTextColor={color.$text3}
+                          placeholderTextColor={palette.color.$text3}
                           maxLength={120}
                           testID="session-location"
                         />
@@ -767,50 +770,11 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
  */
 const FINISH_BOTTOM = 24;
 
-// Styles ported from legacy ActiveWorkoutScreen — same paddings,
-// borders, button geometry. Workouts-legacy theme keeps the colour
-// palette identical to the V1 app.
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  keyboardAvoider: { flex: 1 },
-  scroll: { flex: 1 },
-  reorderContent: {
-    // Nothing above the rows: the reorder list's drag maths assumes the rows
-    // start at the top of its scroller. The bottom clearance is for the
-    // floating Finish CTA.
-    paddingBottom: 100,
-    paddingHorizontal: 16,
-  },
-  /** To the screen's edges, or it would cut off the lifted row's shadow. */
-  reorderList: { flex: 1, marginHorizontal: -16 },
+/** The details box and the reorder bar: flat, and in both modes (PER-261). */
+const useFlatStyles = themedStyles(({ color }) => ({
   reorderBar: {
     borderBottomWidth: 1,
     borderBottomColor: color.$border2,
-  },
-  scrollContent: {
-    padding: 16,
-    // Clear the floating "Finish Workout" CTA (52pt + 24pt offset + breathing
-    // room) so the last exercise's actions aren't hidden behind it.
-    paddingBottom: 100,
-    gap: 16,
-  },
-  // Same insets as the list so the header and strip do not move between tabs;
-  // no Finish button to clear.
-  partnerContent: {
-    padding: 16,
-    paddingBottom: 40,
-    gap: 16,
-  },
-  reorderMode: {
-    flex: 1,
-    paddingHorizontal: 16,
-  },
-  reorderButtonRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    marginBottom: -8,
   },
   activityMeta: {
     marginBottom: 2,
@@ -851,7 +815,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.$surface2,
   },
   environmentButtonActive: {
-    borderColor: color.$primary,
+    borderColor: color.$primaryLine,
     backgroundColor: color.$primaryDim,
   },
   environmentText: {
@@ -859,6 +823,49 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1,
     color: color.$text2,
+  },
+}));
+
+// Styles ported from legacy ActiveWorkoutScreen — same paddings,
+// borders, button geometry. Workouts-legacy theme keeps the colour
+// palette identical to the V1 app.
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  keyboardAvoider: { flex: 1 },
+  scroll: { flex: 1 },
+  reorderContent: {
+    // Nothing above the rows: the reorder list's drag maths assumes the rows
+    // start at the top of its scroller. The bottom clearance is for the
+    // floating Finish CTA.
+    paddingBottom: 100,
+    paddingHorizontal: 16,
+  },
+  /** To the screen's edges, or it would cut off the lifted row's shadow. */
+  reorderList: { flex: 1, marginHorizontal: -16 },
+  scrollContent: {
+    padding: 16,
+    // Clear the floating "Finish Workout" CTA (52pt + 24pt offset + breathing
+    // room) so the last exercise's actions aren't hidden behind it.
+    paddingBottom: 100,
+    gap: 16,
+  },
+  // Same insets as the list so the header and strip do not move between tabs;
+  // no Finish button to clear.
+  partnerContent: {
+    padding: 16,
+    paddingBottom: 40,
+    gap: 16,
+  },
+  reorderMode: {
+    flex: 1,
+    paddingHorizontal: 16,
+  },
+  reorderButtonRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginBottom: -8,
   },
   dragPlaceholder: {
     flex: 1,

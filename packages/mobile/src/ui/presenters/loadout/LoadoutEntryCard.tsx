@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { Pill } from "@/ui/components/foundation";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -47,6 +48,8 @@ export function LoadoutEntryCard({
   gymUpdated = false,
   onPress,
 }: LoadoutEntryCardProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const isReadapt = mode === "readapt";
   const title = isReadapt
@@ -82,7 +85,7 @@ export function LoadoutEntryCard({
         <Ionicons
           name={pending ? "sparkles" : locked ? "lock-closed" : "sparkles"}
           size={18}
-          color={color.$primary}
+          color={color.$primaryText}
         />
       </View>
       <View style={styles.body}>
@@ -94,12 +97,12 @@ export function LoadoutEntryCard({
         </View>
         <Text style={styles.subtitle}>{subtitle}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={color.$primary} />
+      <Ionicons name="chevron-forward" size={16} color={color.$primaryText} />
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   card: {
     flexDirection: "row",
     alignItems: "center",
@@ -128,4 +131,4 @@ const styles = StyleSheet.create({
     color: color.$text,
   },
   subtitle: { fontSize: 12, color: color.$text3, lineHeight: 17 },
-});
+}));

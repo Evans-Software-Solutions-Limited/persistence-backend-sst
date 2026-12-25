@@ -1,14 +1,8 @@
 import type { ReactNode } from "react";
-import {
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
+import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { IconLayers } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * How a superset is marked on the flat workout screens (PER-261, canvas FW1
@@ -16,11 +10,13 @@ import { color } from "@/ui/theme/tokens";
  * and a closing line. The open workout and the editor share these.
  */
 export function SupersetHeader({ label }: { label: string }) {
+  const styles = useStyles();
+  const { color } = usePalette();
   return (
     <View style={styles.row}>
       <View style={styles.line} />
       <View style={styles.pill}>
-        <IconLayers size={10} strokeWidth={2.5} color={color.$bg} />
+        <IconLayers size={10} strokeWidth={2.5} color={color.$ink} />
         <Text style={styles.pillText}>{label}</Text>
       </View>
       <View style={styles.line} />
@@ -38,6 +34,7 @@ export function SupersetSide({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  const styles = useStyles();
   return (
     <View style={[styles.side, style]} testID={testID}>
       {children}
@@ -46,6 +43,7 @@ export function SupersetSide({
 }
 
 export function SupersetClose({ label }: { label?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <View style={styles.line} />
@@ -54,7 +52,7 @@ export function SupersetClose({ label }: { label?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -65,7 +63,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 2,
     borderRadius: 2,
-    backgroundColor: color.$primary,
+    backgroundColor: color.$primaryLine,
     opacity: 0.5,
   },
   pill: {
@@ -75,6 +73,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 9999,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     backgroundColor: color.$primary,
   },
   pillText: {
@@ -83,11 +84,11 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.5,
     textTransform: "uppercase",
-    color: color.$bg,
+    color: color.$ink,
   },
   side: {
     borderLeftWidth: 3,
-    borderLeftColor: color.$primary,
+    borderLeftColor: color.$primaryLine,
     paddingLeft: 12,
   },
   closeText: {
@@ -96,4 +97,4 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     color: color.$text3,
   },
-});
+}));

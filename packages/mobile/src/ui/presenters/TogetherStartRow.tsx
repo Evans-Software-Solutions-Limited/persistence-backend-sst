@@ -2,7 +2,7 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconUsers } from "@/ui/components/icons";
 import { TogetherPill } from "./TogetherPill";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -19,6 +19,7 @@ export function TogetherStartRow({
   onStart(): void;
   flat?: boolean;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View paddingHorizontal={16} testID="together-workout-row">
@@ -97,7 +98,7 @@ function FlatStart(p: { label: string; onPress(): void }) {
           fontFamily="$display"
           fontWeight="700"
           fontSize={12}
-          color="$primary"
+          color="$primaryText"
         >
           {p.label}
         </Text>

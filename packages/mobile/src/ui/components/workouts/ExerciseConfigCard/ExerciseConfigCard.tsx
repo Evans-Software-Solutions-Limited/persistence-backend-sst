@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Pressable, useWindowDimensions } from "react-native";
 
 import { IconBtn, RepRange } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   IconAlert,
   IconChevronD,
@@ -120,6 +120,7 @@ export default function ExerciseConfigCard({
   error,
 }: ExerciseConfigCardProps) {
   const t = useT();
+  const { color } = usePalette();
   const isInSuperset =
     isSupersetStart ||
     isSupersetEnd ||
@@ -282,7 +283,7 @@ export default function ExerciseConfigCard({
             marginTop: -1,
             borderTopWidth: 1,
             borderBottomWidth: 1,
-            borderColor: "$error",
+            borderColor: "$errorLine",
           }
         : {
             // The last of a superset ends in the superset's own line.
@@ -302,7 +303,7 @@ export default function ExerciseConfigCard({
           fontWeight="700"
           fontSize={14}
           lineHeight={20}
-          color={isInSuperset ? "$primary" : "$text3"}
+          color={isInSuperset ? "$primaryText" : "$text3"}
           minWidth={numberColumn(fontScale)}
         >
           {index + 1}
@@ -405,7 +406,7 @@ export default function ExerciseConfigCard({
                 <IconPlus
                   size={12}
                   strokeWidth={2.5}
-                  color={toneHex("primary").base}
+                  color={color.$primaryText}
                 />
               }
               disabled={shouldDisableSharedFields || setCount >= MAX_SETS}
@@ -498,14 +499,14 @@ export default function ExerciseConfigCard({
           paddingTop={expanded ? 0 : 6}
           paddingBottom={expanded ? 5 : 2}
         >
-          <IconAlert size={14} color={toneHex("error").base} />
+          <IconAlert size={14} color={color.$errorText} />
           <Text
             flex={1}
             fontFamily="$body"
             fontWeight="500"
             fontSize={12.5}
             lineHeight={17}
-            color="$error"
+            color="$errorText"
             testID="exercise-error"
           >
             {error}

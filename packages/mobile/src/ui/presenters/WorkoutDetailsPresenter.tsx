@@ -152,7 +152,7 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
                 fontSize={22}
                 lineHeight={26}
                 letterSpacing={-0.5}
-                color={s.gold ? "$gold" : "$text"}
+                color={s.gold ? "$goldText" : "$text"}
                 numberOfLines={1}
               >
                 {s.value}
@@ -334,7 +334,7 @@ function Row(p: { cells: string[]; header?: boolean; record?: boolean }) {
             lineHeight={p.header ? 16 : 20}
             fontWeight={p.record && i === 1 ? "700" : "400"}
             color={
-              p.header ? "$text3" : p.record && i === 1 ? "$gold" : "$text"
+              p.header ? "$text3" : p.record && i === 1 ? "$goldText" : "$text"
             }
             numberOfLines={1}
           >

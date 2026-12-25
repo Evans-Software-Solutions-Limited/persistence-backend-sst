@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 
 import { ExerciseReorderHandle } from "@/ui/components/workouts/ExerciseReorderHandle";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 type CompactReorderRowProps = {
@@ -42,6 +42,7 @@ export function CompactReorderRow({
   lifted = false,
   covering = false,
 }: CompactReorderRowProps) {
+  const styles = useStyles();
   const t = useT();
   const height = compactReorderRowHeight(useWindowDimensions().fontScale);
   const isSuperset = exerciseNames.length > 1;
@@ -103,7 +104,7 @@ export function CompactReorderRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, shadowOpacity }) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -131,9 +132,9 @@ const styles = StyleSheet.create({
     borderColor: color.$border3,
     borderBottomColor: color.$border3,
     backgroundColor: color.$surface,
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.6,
+    shadowOpacity: shadowOpacity(0.6),
     shadowRadius: 14,
     elevation: 12,
   },
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 3,
-    backgroundColor: color.$primary,
+    backgroundColor: color.$primaryLine,
   },
   /** Clear of the lifted row's round corners. */
   supersetLineLifted: {
@@ -166,7 +167,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.8,
   },
-  eyebrowSuperset: { color: color.$primary },
+  eyebrowSuperset: { color: color.$primaryText },
   exerciseNames: {
     color: color.$text,
     fontFamily: "Geist",
@@ -182,4 +183,4 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     fontWeight: "600",
   },
-});
+}));

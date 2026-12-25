@@ -21,7 +21,6 @@
   "src/ui/components/home/WorkoutsThisMonthTile.tsx": 9,
   "src/ui/components/home/YourWorkoutsSection.tsx": 3,
   "src/ui/components/subscription/SubscriptionBadge.tsx": 8,
-  "src/ui/components/workouts/ExerciseConfigCard/ExerciseConfigCard.tsx": 6,
   "src/ui/index.ts": 1,
   "src/ui/presenters/BodyTrendPresenter.tsx": 3,
   "src/ui/presenters/MacroHeroPresenter.tsx": 1,
