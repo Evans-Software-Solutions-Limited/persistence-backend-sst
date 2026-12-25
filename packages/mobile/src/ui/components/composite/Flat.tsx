@@ -2,7 +2,8 @@ import type { ComponentType, ReactNode } from "react";
 import { Pressable, View as NativeView } from "react-native";
 import { Text, View } from "@tamagui/core";
 
-import { color } from "@/ui/theme/tokens";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
+import { PALETTES } from "@/ui/theme/palette";
 import { IconChevronR, IconPlay } from "../icons";
 import { buttonHeight, fitWord } from "@/shared/utils/fitWord";
 import { useSwipeRowAccessibility } from "./SwipeToRemove";
@@ -24,29 +25,35 @@ export type FlatTone =
   | "neutral"
   | "muted";
 
-const INK: Record<FlatTone, string> = {
-  primary: color.$primary,
-  trainer: color.$accentTrainer,
-  gold: color.$gold,
-  ember: color.$ember,
-  danger: "#F87171",
-  success: color.$success,
-  neutral: color.$text2,
-  muted: color.$text3,
-};
+const useInk = themed(
+  ({ color }): Record<FlatTone, string> => ({
+    primary: color.$primaryText,
+    trainer: color.$accentTrainerText,
+    gold: color.$goldText,
+    ember: color.$emberText,
+    danger: color.$errorText,
+    success: color.$successText,
+    neutral: color.$text2,
+    muted: color.$text3,
+  }),
+);
 
-const FILL: Record<FlatTone, string> = {
-  primary: "rgba(34,211,238,0.10)",
-  trainer: "rgba(167,139,250,0.14)",
-  gold: "rgba(245,197,24,0.12)",
-  ember: "rgba(251,146,60,0.12)",
-  danger: "rgba(248,113,113,0.10)",
-  success: "rgba(52,211,153,0.12)",
-  neutral: color.$surface2,
-  muted: color.$surface2,
-};
+const useFill = themed(
+  ({ color, pick, wash }): Record<FlatTone, string> => ({
+    primary: color.$primaryDim,
+    trainer: wash("accentTrainer", 0.14),
+    gold: wash("gold", 0.12),
+    ember: wash("ember", 0.12),
+    danger: pick("rgba(248,113,113,0.10)", wash("error", 0.1)),
+    success: wash("success", 0.12),
+    neutral: color.$surface2,
+    muted: color.$surface2,
+  }),
+);
 
-export const FLAT_HAIRLINE = "rgba(255,255,255,0.07)";
+/** For files not converted to light yet; the others use the hook. */
+export const FLAT_HAIRLINE = PALETTES.dark.line(0.07);
+export const useFlatHairline = themed(({ line }) => line(0.07));
 
 /** Canvas `.fh`: heading, optional count or note, optional link. */
 export function SectionHeading(p: {
@@ -65,6 +72,7 @@ export function SectionHeading(p: {
   note?: ReactNode;
   testID?: string;
 }) {
+  const inks = useInk();
   return (
     <View
       flexDirection="row"
@@ -112,7 +120,7 @@ export function SectionHeading(p: {
             lineHeight={16}
             style={{
               color:
-                INK[p.link.disabled ? "muted" : (p.link.tone ?? "primary")],
+                inks[p.link.disabled ? "muted" : (p.link.tone ?? "primary")],
             }}
           >
             {p.link.label}
@@ -132,6 +140,8 @@ export function SubTabs<T extends string>(p: {
   onChange(value: T): void;
   testID?: string;
 }) {
+  const { color } = usePalette();
+  const hairline = useFlatHairline();
   return (
     <View
       flexDirection="row"
@@ -139,7 +149,7 @@ export function SubTabs<T extends string>(p: {
       paddingHorizontal={16}
       borderBottomWidth={1}
       accessibilityRole="tablist"
-      style={{ borderBottomColor: FLAT_HAIRLINE }}
+      style={{ borderBottomColor: hairline }}
       testID={p.testID}
     >
       {p.options.map((option) => {
@@ -186,6 +196,8 @@ export function RowIcon(p: {
 }) {
   const tone = p.tone ?? "primary";
   const Icon = p.icon;
+  const inks = useInk();
+  const fills = useFill();
   return (
     <View
       width={36}
@@ -194,9 +206,9 @@ export function RowIcon(p: {
       flexShrink={0}
       alignItems="center"
       justifyContent="center"
-      style={{ backgroundColor: FILL[tone] }}
+      style={{ backgroundColor: fills[tone] }}
     >
-      <Icon size={18} color={INK[tone]} strokeWidth={1.75} />
+      <Icon size={18} color={inks[tone]} strokeWidth={1.75} />
     </View>
   );
 }
@@ -210,6 +222,7 @@ export function TextAction(p: {
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const inks = useInk();
   return (
     <Pressable
       onPress={p.onPress}
@@ -228,7 +241,7 @@ export function TextAction(p: {
           fontFamily="$display"
           fontWeight="600"
           fontSize={13}
-          style={{ color: INK[p.tone ?? "primary"] }}
+          style={{ color: inks[p.tone ?? "primary"] }}
         >
           {p.children}
         </Text>
@@ -244,6 +257,8 @@ export function PlayButton(p: {
   tone?: FlatTone;
 }) {
   const tone = p.tone ?? "primary";
+  const inks = useInk();
+  const fills = useFill();
   return (
     <Pressable
       onPress={p.onPress}
@@ -259,9 +274,9 @@ export function PlayButton(p: {
         alignItems="center"
         justifyContent="center"
         paddingLeft={2}
-        style={{ backgroundColor: FILL[tone] }}
+        style={{ backgroundColor: fills[tone] }}
       >
-        <IconPlay size={16} color={INK[tone]} />
+        <IconPlay size={16} color={inks[tone]} />
       </View>
     </Pressable>
   );
@@ -274,6 +289,7 @@ export function PillButton(p: {
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const fills = useFill();
   return (
     <Pressable
       onPress={p.onPress}
@@ -288,13 +304,13 @@ export function PillButton(p: {
         paddingHorizontal={14}
         borderRadius={10}
         justifyContent="center"
-        style={{ backgroundColor: FILL.trainer }}
+        style={{ backgroundColor: fills.trainer }}
       >
         <Text
           fontFamily="$display"
           fontWeight="600"
           fontSize={13}
-          color="$accentTrainer"
+          color="$accentTrainerText"
         >
           {p.children}
         </Text>
@@ -309,6 +325,7 @@ export function ShowAllRow(p: {
   onPress(): void;
   testID?: string;
 }) {
+  const hairline = useFlatHairline();
   return (
     <Pressable
       onPress={p.onPress}
@@ -322,13 +339,13 @@ export function ShowAllRow(p: {
         alignItems="center"
         justifyContent="center"
         borderTopWidth={1}
-        style={{ borderTopColor: FLAT_HAIRLINE }}
+        style={{ borderTopColor: hairline }}
       >
         <Text
           fontFamily="$display"
           fontWeight="600"
           fontSize={13}
-          color="$primary"
+          color="$primaryText"
         >
           {p.children}
         </Text>
@@ -338,6 +355,7 @@ export function ShowAllRow(p: {
 }
 
 export function RowChevron() {
+  const { color } = usePalette();
   return <IconChevronR size={18} color={color.$text3} strokeWidth={1.75} />;
 }
 
@@ -372,6 +390,9 @@ export function FlatRow(p: {
   testID?: string;
 }) {
   const swipe = useSwipeRowAccessibility();
+  const { color } = usePalette();
+  const inks = useInk();
+  const hairline = useFlatHairline();
   const label =
     p.accessibilityLabel ?? (p.detail ? `${p.title}. ${p.detail}` : p.title);
   const body = (
@@ -400,7 +421,7 @@ export function FlatRow(p: {
             fontSize={14}
             lineHeight={18}
             numberOfLines={p.titleLines}
-            style={{ color: p.titleTone ? INK[p.titleTone] : color.$text }}
+            style={{ color: p.titleTone ? inks[p.titleTone] : color.$text }}
           >
             {p.title}
           </Text>
@@ -411,7 +432,7 @@ export function FlatRow(p: {
             fontFamily="$body"
             fontSize={12}
             lineHeight={17}
-            color={p.detailTone === "warning" ? "$warning" : "$text3"}
+            color={p.detailTone === "warning" ? "$warningText" : "$text3"}
             numberOfLines={p.detailLines}
           >
             {p.detail}
@@ -428,7 +449,7 @@ export function FlatRow(p: {
       paddingVertical={12}
       minHeight={52}
       borderTopWidth={p.first ? 0 : 1}
-      style={{ borderTopColor: FLAT_HAIRLINE }}
+      style={{ borderTopColor: hairline }}
       testID={p.onPress ? undefined : p.testID}
     >
       {p.onPress ? (
@@ -487,13 +508,14 @@ export function StatStrip(p: {
   cellTestID?: string;
 }) {
   const dense = p.cells.length > 4;
+  const hairline = useFlatHairline();
   return (
     <View
       flexDirection="row"
       paddingVertical={10}
       borderTopWidth={1}
       borderBottomWidth={1}
-      style={{ borderColor: FLAT_HAIRLINE }}
+      style={{ borderColor: hairline }}
       testID={p.testID}
     >
       {p.cells.map((c, i) => {
@@ -506,7 +528,7 @@ export function StatStrip(p: {
             gap={2}
             paddingLeft={i === 0 ? 0 : dense ? 8 : 12}
             borderLeftWidth={i === 0 ? 0 : 1}
-            style={{ borderLeftColor: FLAT_HAIRLINE }}
+            style={{ borderLeftColor: hairline }}
             accessible
             accessibilityLabel={`${c.value}${c.unit ?? ""} ${c.label}${
               c.window ? `, ${c.window.toLowerCase()}` : ""
@@ -571,6 +593,7 @@ export function InitialsDisc(p: {
   background?: string;
 }) {
   const size = p.size ?? 36;
+  const { color } = usePalette();
   return (
     <View
       width={size}
@@ -602,6 +625,7 @@ export function OutlineButton(p: {
   testID?: string;
 }) {
   const Icon = p.icon;
+  const { color } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -640,23 +664,58 @@ export function OutlineButton(p: {
   );
 }
 
-const BUTTON = {
-  primary: { fill: color.$primary, ink: color.$primaryInk, line: null },
-  soft: { fill: FILL.primary, ink: color.$primary, line: null },
-  danger: { fill: INK.danger, ink: "#0B0C12", line: null },
-  outline: { fill: "transparent", ink: color.$text, line: color.$border2 },
-} as const;
+type ButtonLook = "primary" | "soft" | "danger" | "outline";
+
+const useButtonLooks = themed(({ color, isDark, pick }) => {
+  /** The edge of a solid fill. Only light has one. */
+  const rim = (outlineColor: string) =>
+    isDark
+      ? null
+      : ({
+          outlineStyle: "solid",
+          outlineWidth: 1,
+          outlineOffset: -1,
+          outlineColor,
+        } as const);
+  return {
+    primary: {
+      fill: color.$primary,
+      ink: color.$primaryInk,
+      line: null,
+      rim: rim(color.$primaryEdge),
+    },
+    soft: {
+      fill: color.$primaryDim,
+      ink: color.$primaryText,
+      line: null,
+      rim: null,
+    },
+    danger: {
+      fill: color.$error,
+      ink: pick("#0B0C12", color.$ink),
+      line: null,
+      rim: rim(color.$errorEdge),
+    },
+    outline: {
+      fill: "transparent",
+      ink: color.$text,
+      line: color.$border2,
+      rim: null,
+    },
+  };
+});
 
 /** Canvas `.cta`: a page's or sheet's full-width 48pt button. */
 export function PageButton(p: {
   children: string;
   onPress(): void;
-  look?: keyof typeof BUTTON;
+  look?: ButtonLook;
   icon?: ComponentType<GlyphProps>;
   disabled?: boolean;
   testID?: string;
 }) {
-  const look = BUTTON[p.look ?? "primary"];
+  const { color } = usePalette();
+  const look = useButtonLooks()[p.look ?? "primary"];
   const off = !!p.disabled;
   const ink = off ? color.$text3 : look.ink;
   const Icon = p.icon;
@@ -680,6 +739,7 @@ export function PageButton(p: {
         style={{
           backgroundColor: off ? color.$surface3 : look.fill,
           borderColor: look.line ?? "transparent",
+          ...(off ? null : look.rim),
         }}
       >
         {Icon ? <Icon size={18} color={ink} strokeWidth={2} /> : null}

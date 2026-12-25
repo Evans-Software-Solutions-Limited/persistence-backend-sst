@@ -5,6 +5,8 @@ import {
   type KeyboardToolbarProps as LibraryKeyboardToolbarProps,
 } from "react-native-keyboard-controller";
 import { KEYBOARD_AWARE_BOTTOM_OFFSET } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { themed } from "@/ui/theme/ColourMode";
+import { type Palette, PALETTES } from "@/ui/theme/palette";
 
 /**
  * <KeyboardToolbar> — the bar that rides on top of the keyboard with Prev /
@@ -63,23 +65,30 @@ export function keyboardToolbarBottomOffset(): number {
     : KEYBOARD_AWARE_BOTTOM_OFFSET;
 }
 
-// The dark theme's tokens ($surface2 bar, $primary arrows, $text4 disabled).
-// The app is dark-only, so both schemes use them.
-const APP_TOOLBAR_COLORS = {
-  primary: "#22D3EE",
-  disabled: "#5C5C68",
-  background: "#1A1D29",
-  ripple: "#22D3EE33",
-} as const;
+/**
+ * $surface2 bar, $primaryText arrows, $text4 disabled. The library picks by
+ * the phone's scheme and the app has its own mode, so both get the same.
+ */
+function toolbarTheme({ color, pick }: Palette) {
+  const scheme = {
+    primary: color.$primaryText,
+    disabled: color.$text4,
+    background: color.$surface2,
+    ripple: pick("#22D3EE33", color.$primaryDim),
+  };
+  return { light: scheme, dark: scheme };
+}
 
-export const KEYBOARD_TOOLBAR_THEME = {
-  light: APP_TOOLBAR_COLORS,
-  dark: APP_TOOLBAR_COLORS,
-};
+/** Dark's bar. */
+export const KEYBOARD_TOOLBAR_THEME = toolbarTheme(PALETTES.dark);
+const useToolbarTheme = themed((palette) =>
+  palette.isDark ? KEYBOARD_TOOLBAR_THEME : toolbarTheme(palette),
+);
 
 export function KeyboardToolbar(props: KeyboardToolbarProps) {
+  const theme = useToolbarTheme();
   if (!needsKeyboardToolbar()) return null;
-  return <LibraryKeyboardToolbar theme={KEYBOARD_TOOLBAR_THEME} {...props} />;
+  return <LibraryKeyboardToolbar theme={theme} {...props} />;
 }
 
 /**

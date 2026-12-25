@@ -1,0 +1,256 @@
+import { act, fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+
+import ProgressPhotoViewerRoute from "../app/(app)/progress-photo-viewer";
+import ProgressPhotoCompareRoute from "../app/(app)/progress-photos-compare";
+import ClientPhotoCompareRoute from "../app/(app)/clients/[id]/photos-compare";
+import { useUserMode } from "@/state/user-mode";
+import { ComingSoon } from "@/ui/components/ComingSoon";
+import { DrawerRow } from "@/ui/components/composite";
+import {
+  DateCalendarModal,
+  DatePickerField,
+} from "@/ui/components/DatePickerField";
+import { ErrorBoundary } from "@/ui/components/ErrorBoundary";
+import { BottomSheet, TabBar } from "@/ui/components/foundation";
+import { IconBell } from "@/ui/components/icons";
+import { Input } from "@/ui/components/Input";
+import { Skeleton } from "@/ui/components/Skeleton";
+import { Text } from "@/ui/components/Text";
+import { ScanBarcodeSheetPresenter } from "@/ui/presenters/ScanBarcodeSheetPresenter";
+import { SignOutConfirmDialog } from "@/ui/presenters/SignOutConfirmDialog";
+import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresenter";
+import { PaletteMode, usePalette } from "@/ui/theme/ColourMode";
+import { darkColours, lightColours } from "@/ui/theme/colours";
+import { frameScenes } from "../tools/screens/scenes/frame";
+import { darkColoursIn, renderInLight, renderWithTheme } from "./test-utils";
+
+function MockPhotoPage() {
+  const { mode } = jest
+    .requireActual<{ usePalette: typeof usePalette }>("@/ui/theme/ColourMode")
+    .usePalette();
+  const { Text: RNText } = jest.requireActual("react-native");
+  return <RNText testID="photos">{mode}</RNText>;
+}
+jest.mock(
+  "@/ui/containers/progressPhotos/ProgressPhotoViewerContainer",
+  () => ({ ProgressPhotoViewerContainer: () => <MockPhotoPage /> }),
+);
+jest.mock(
+  "@/ui/containers/progressPhotos/ProgressPhotoCompareContainer",
+  () => ({ ProgressPhotoCompareContainer: () => <MockPhotoPage /> }),
+);
+jest.mock("@/ui/containers/coachPhotos/ClientPhotoCompareContainer", () => ({
+  ClientPhotoCompareContainer: () => <MockPhotoPage />,
+}));
+jest.mock("expo-router", () => ({
+  ...jest.requireActual("expo-router"),
+  useLocalSearchParams: () => ({ id: "client-1" }),
+}));
+
+const noop = () => undefined;
+const styleOf = (node: { props: Record<string, unknown> }) =>
+  StyleSheet.flatten(node.props.style as object) as Record<string, unknown>;
+const tabs = [
+  { id: "a", label: "Home", icon: IconBell },
+  { id: "b", label: "Train", icon: IconBell, badge: "3" },
+];
+
+describe("the frame in light", () => {
+  it.each(Object.keys(frameScenes).filter((name) => name !== "frame-parts"))(
+    "%s has nothing dark left",
+    (name) => {
+      const view = renderInLight(frameScenes[name]!.render());
+      expect(darkColoursIn(view)).toEqual([]);
+    },
+  );
+
+  it("menu rows, inputs, skeletons and the date fields have nothing dark left", () => {
+    const view = renderInLight(
+      <>
+        {([undefined, "trainer", "error"] as const).map((tone) => (
+          <DrawerRow
+            key={tone ?? "primary"}
+            icon={<IconBell size={16} />}
+            title="Row"
+            sub="Sub"
+            tone={tone}
+          />
+        ))}
+        <DrawerRow icon={<IconBell />} title="Row" loading />
+        <Input label="Email" error="Wrong" placeholder="you" />
+        <Skeleton />
+        <DatePickerField label="Date" value="2026-12-16" onChange={noop} />
+        <DatePickerField
+          variant="icon"
+          label="Date"
+          value="2026-12-16"
+          onChange={noop}
+        />
+        <ComingSoon icon="time" title="Soon" description="Not yet" />
+        <SignOutConfirmDialog onCancel={noop} onConfirm={noop} />
+      </>,
+    );
+    expect(darkColoursIn(view)).toEqual([]);
+  });
+
+  it.each(["athlete", "coach"] as const)(
+    "the open %s tab uses the readable accent",
+    (mode) => {
+      const view = renderInLight(
+        <TabBar tabs={tabs} active="a" mode={mode} onChange={noop} />,
+      );
+      expect(darkColoursIn(view)).toEqual([]);
+      expect(view.getByTestId("tabbar-shape").props.stroke).toBeTruthy();
+      expect(styleOf(view.getByText("Train")).color).toBe(lightColours.$text3);
+    },
+  );
+
+  it("a month's picker has nothing dark left", () => {
+    const view = renderInLight(
+      <DateCalendarModal
+        visible
+        label="Date"
+        selectedDate="2026-12-16"
+        onSelectDate={noop}
+        onClose={noop}
+        allowClear
+      />,
+    );
+    fireEvent.press(view.getByText(/December/));
+    expect(darkColoursIn(view)).toEqual([]);
+  });
+});
+
+describe("what sits behind a sheet", () => {
+  const sheet = (
+    <BottomSheet visible onClose={noop} title="Sheet" accent="primary">
+      <Text>Inside</Text>
+    </BottomSheet>
+  );
+  const parts = (view: ReturnType<typeof render>) => {
+    const { backgroundStyle, handleIndicatorStyle } = view.getByTestId(
+      "gorhom-bottom-sheet",
+    ).props;
+    const backdrop = view.getByTestId("gorhom-backdrop", {
+      includeHiddenElements: true,
+    }).props;
+    return {
+      sheet: backgroundStyle.backgroundColor,
+      handle: handleIndicatorStyle.backgroundColor,
+      dim: [StyleSheet.flatten(backdrop.style), backdrop.opacity],
+    };
+  };
+
+  it("is the library's own black in dark, as it was", () => {
+    expect(parts(renderWithTheme(sheet))).toEqual({
+      sheet: "#12141D",
+      handle: "#22D3EE",
+      dim: [{}, 0.6],
+    });
+  });
+
+  it("is the lighter scrim in light", () => {
+    expect(parts(renderInLight(sheet))).toEqual({
+      sheet: lightColours.$surface,
+      handle: lightColours.$primaryLine,
+      dim: [{ backgroundColor: lightColours.$scrim }, 1],
+    });
+  });
+});
+
+describe("the iPhone's date wheels", () => {
+  it.each([
+    ["light", renderInLight],
+    ["dark", renderWithTheme],
+  ] as const)("are %s with the app", (mode, draw) => {
+    const view = draw(
+      <DatePickerField
+        label="Date"
+        value="2026-12-16"
+        onChange={noop}
+        testID="day"
+      />,
+    );
+    fireEvent.press(view.getByTestId("day"));
+    const wheels = view.UNSAFE_root.findAll(
+      (node) => node.props.themeVariant !== undefined,
+    );
+    expect(wheels[0]!.props.themeVariant).toBe(mode);
+  });
+});
+
+describe("what stays dark in light", () => {
+  it.each([
+    ["the photo viewer", ProgressPhotoViewerRoute],
+    ["the athlete's compare", ProgressPhotoCompareRoute],
+    ["the coach's compare", ClientPhotoCompareRoute],
+  ])("%s, with light words in the status bar", (_, Route) => {
+    act(() => useUserMode.setState({ mode: "coach" }));
+    const view = renderInLight(<Route />);
+    expect(view.getByTestId("photos").props.children).toBe("dark");
+    const bars = view.UNSAFE_root.findAll(
+      (node) => node.props.barStyle !== undefined,
+    );
+    expect(bars[0]!.props.barStyle).toBe("light-content");
+  });
+
+  it("the QR scanner's window, but not the words around it", () => {
+    const view = renderInLight(
+      <TogetherScannerPresenter
+        camera={<Text testID="camera">x</Text>}
+        onCancel={noop}
+      />,
+    );
+    const [window] = view.UNSAFE_root.findAll(
+      (node) => typeof node.type === "string" && styleOf(node)?.height === 240,
+    );
+    expect(styleOf(window!).backgroundColor).toBe(darkColours.$surface2);
+    const about = view.getAllByText(/./)[0]!;
+    expect(styleOf(about).color).toBe(lightColours.$text2);
+  });
+
+  it("the barcode scanner's window, but not the sheet's words", () => {
+    const view = renderInLight(
+      <ScanBarcodeSheetPresenter
+        visible
+        onClose={noop}
+        stage="scanning"
+        hasPermission
+        onRequestPermission={noop}
+        onBarcodeScanned={noop}
+        isResolving={false}
+        onRescan={noop}
+        view={{} as never}
+        logLabel="Log"
+        canLog
+        onLog={noop}
+        onQuickLog={noop}
+      />,
+    );
+    expect(styleOf(view.getByTestId("scan-camera-wrap")).backgroundColor).toBe(
+      darkColours.$bg,
+    );
+    expect(styleOf(view.getByTestId("scan-hint")).color).toBe(
+      lightColours.$text3,
+    );
+  });
+});
+
+it("the error screen follows the mode without a theme above it", () => {
+  jest.spyOn(console, "error").mockImplementation(noop);
+  const Broken = (): never => {
+    throw new Error("Broken");
+  };
+  const draw = (mode: "light" | "dark") =>
+    render(
+      <PaletteMode mode={mode}>
+        <ErrorBoundary>
+          <Broken />
+        </ErrorBoundary>
+      </PaletteMode>,
+    );
+  expect(darkColoursIn(draw("light"))).toEqual([]);
+  expect(styleOf(draw("dark").getByText("Broken")).color).toBe("#B3B3BD");
+  jest.mocked(console.error).mockRestore();
+});

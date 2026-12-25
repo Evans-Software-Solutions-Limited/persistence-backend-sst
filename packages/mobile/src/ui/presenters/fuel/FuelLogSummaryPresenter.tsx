@@ -1,8 +1,8 @@
 import { Pressable } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
 import { Text, View } from "@tamagui/core";
-import { toneHex } from "@/ui/components/foundation/tones";
-import { color } from "@/ui/theme/tokens";
+import { darkColours } from "@/ui/theme/colours";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 import { displayLocale } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
 
@@ -16,15 +16,31 @@ import { useT } from "@/ui/hooks/useT";
  * Pure: every number is a prop.
  */
 
-/** Canvas macro colours (PER-66): protein green, carbs cyan, fat ember. */
+/**
+ * Canvas macro colours (PER-66): protein green, carbs cyan, fat ember. Dark
+ * only, for screens not yet converted (PER-261): see {@link useMacroColours}.
+ */
 export const MACRO_HEX = {
-  protein: toneHex("success").base,
-  carbs: toneHex("primary").base,
-  fat: toneHex("ember").base,
+  protein: darkColours.$success,
+  carbs: darkColours.$primary,
+  fat: darkColours.$ember,
 } as const;
 
-const OVER_HEX = toneHex("error").base;
-const TRACK_HEX = color.$surface3;
+type MacroColours = Record<keyof typeof MACRO_HEX, string>;
+
+/** The macro colours in the current mode: `text` for words, `line` for arcs and bars. */
+export const useMacroColours = themed(({ color }) => ({
+  text: {
+    protein: color.$successText,
+    carbs: color.$primaryText,
+    fat: color.$emberText,
+  } as MacroColours,
+  line: {
+    protein: color.$successLine,
+    carbs: color.$primaryLine,
+    fat: color.$emberLine,
+  } as MacroColours,
+}));
 
 export type MacroColumnVM = {
   label: "Protein" | "Carbs" | "Fat";
@@ -64,6 +80,7 @@ export function ringSegments(
   fatG: number,
   proteinG: number,
   fill: number,
+  colours: MacroColours = MACRO_HEX,
 ): { color: string; length: number; offset: number }[] {
   const kc = carbsG * 4;
   const kf = fatG * 9;
@@ -72,9 +89,9 @@ export function ringSegments(
   let start = 0;
   return (
     [
-      [kc, MACRO_HEX.carbs],
-      [kf, MACRO_HEX.fat],
-      [kp, MACRO_HEX.protein],
+      [kc, colours.carbs],
+      [kf, colours.fat],
+      [kp, colours.protein],
     ] as const
   )
     .filter(([k]) => k > 0)
@@ -98,12 +115,20 @@ export function FuelLogSummaryPresenter({
   testID = "fuel-log-summary",
 }: FuelLogSummaryProps) {
   const t = useT();
+  const { color, pick } = usePalette();
+  const macroColours = useMacroColours();
   const target = noTarget ? 0 : targetKcal;
   const over = target > 0 && eatenKcal > target;
   const fill = target > 0 ? Math.min(1, eatenKcal / target) : 0;
   const left = target - eatenKcal;
   const overFrac = over ? Math.min(1, (eatenKcal - target) / target) : 0;
-  const segments = ringSegments(eatenCarbsG, eatenFatG, eatenProteinG, fill);
+  const segments = ringSegments(
+    eatenCarbsG,
+    eatenFatG,
+    eatenProteinG,
+    fill,
+    macroColours.line,
+  );
   const centre = noTarget ? "—" : over ? fmt(eatenKcal - target) : fmt(left);
   const centreLabel = over
     ? t("fuel:diary.summary.over")
@@ -145,7 +170,7 @@ export function FuelLogSummaryPresenter({
                 cx={SIZE / 2}
                 cy={SIZE / 2}
                 r={R}
-                stroke={TRACK_HEX}
+                stroke={color.$surface3}
                 strokeWidth={8}
                 fill="none"
               />
@@ -167,7 +192,7 @@ export function FuelLogSummaryPresenter({
                   cx={SIZE / 2}
                   cy={SIZE / 2}
                   r={R_OVER}
-                  stroke={OVER_HEX}
+                  stroke={color.$errorLine}
                   strokeWidth={3}
                   fill="none"
                   strokeDasharray={`${(overFrac * C_OVER).toFixed(1)} ${C_OVER.toFixed(1)}`}
@@ -189,7 +214,7 @@ export function FuelLogSummaryPresenter({
               fontFamily="$mono"
               fontSize={20}
               fontWeight="700"
-              color={over ? "$error" : "$text"}
+              color={over ? "$errorText" : "$text"}
               testID={`${testID}-centre`}
             >
               {centre}
@@ -208,49 +233,55 @@ export function FuelLogSummaryPresenter({
         </View>
 
         <View flex={1} flexDirection="row" gap={10}>
-          {macros.map((m) => (
-            <View
-              key={m.label}
-              flex={1}
-              gap={3}
-              testID={`fuel-macro-${m.label.toLowerCase()}`}
-            >
-              <Text
-                fontFamily="$display"
-                fontSize={10}
-                fontWeight="600"
-                letterSpacing={1.6}
-                textTransform="uppercase"
-                color={m.color}
-              >
-                {t(COLUMN_KEYS[m.label])}
-              </Text>
-              <Text fontFamily="$mono" fontSize={17} fontWeight="700">
-                <Text color="$text">{fmt(m.eatenG)}</Text>
-                <Text fontSize={11} fontWeight="500" color="$text3">
-                  {noTarget
-                    ? ` ${t("fuel:diary.unit.g")}`
-                    : ` / ${t("fuel:unit.grams", { number: fmt(m.targetG) })}`}
-                </Text>
-              </Text>
+          {macros.map((m) => {
+            // The container passes dark's colour; light has its own.
+            const key = m.label.toLowerCase() as keyof MacroColours;
+            return (
               <View
-                height={4}
-                borderRadius={9999}
-                backgroundColor="$surface3"
-                overflow="hidden"
-                marginTop={3}
+                key={m.label}
+                flex={1}
+                gap={3}
+                testID={`fuel-macro-${m.label.toLowerCase()}`}
               >
+                <Text
+                  fontFamily="$display"
+                  fontSize={10}
+                  fontWeight="600"
+                  letterSpacing={1.6}
+                  textTransform="uppercase"
+                  color={pick(m.color, macroColours.text[key])}
+                >
+                  {t(COLUMN_KEYS[m.label])}
+                </Text>
+                <Text fontFamily="$mono" fontSize={17} fontWeight="700">
+                  <Text color="$text">{fmt(m.eatenG)}</Text>
+                  <Text fontSize={11} fontWeight="500" color="$text3">
+                    {noTarget
+                      ? ` ${t("fuel:diary.unit.g")}`
+                      : ` / ${t("fuel:unit.grams", { number: fmt(m.targetG) })}`}
+                  </Text>
+                </Text>
                 <View
-                  height="100%"
+                  height={4}
                   borderRadius={9999}
-                  width={`${m.targetG > 0 ? Math.min(100, Math.round((m.eatenG / m.targetG) * 100)) : 0}%`}
-                  backgroundColor={
-                    m.targetG > 0 && m.eatenG > m.targetG ? OVER_HEX : m.color
-                  }
-                />
+                  backgroundColor="$surface3"
+                  overflow="hidden"
+                  marginTop={3}
+                >
+                  <View
+                    height="100%"
+                    borderRadius={9999}
+                    width={`${m.targetG > 0 ? Math.min(100, Math.round((m.eatenG / m.targetG) * 100)) : 0}%`}
+                    backgroundColor={
+                      m.targetG > 0 && m.eatenG > m.targetG
+                        ? color.$errorLine
+                        : pick(m.color, macroColours.line[key])
+                    }
+                  />
+                </View>
               </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
       </View>
 
@@ -290,7 +321,7 @@ export function FuelLogSummaryPresenter({
             noTarget ? "—" : over ? `+${fmt(eatenKcal - target)}` : fmt(left)
           }
           label={centreLabel}
-          color={over ? "$error" : "$primary"}
+          color={over ? "$errorText" : "$primaryText"}
         />
       </View>
     </View>

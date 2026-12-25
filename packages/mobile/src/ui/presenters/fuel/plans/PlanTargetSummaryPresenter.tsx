@@ -4,8 +4,8 @@ import type {
   MacroVsTarget,
   TargetComparison,
 } from "@/domain/services/nutritionPlans.service";
-import { color } from "@/ui/theme/tokens";
-import { MACRO_HEX, ringSegments } from "../FuelLogSummaryPresenter";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { ringSegments, useMacroColours } from "../FuelLogSummaryPresenter";
 import { t } from "@persistence/i18n";
 import { displayLocale } from "@/shared/utils/locale";
 import { useT } from "@/ui/hooks/useT";
@@ -34,7 +34,6 @@ const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 const SIZE = 96;
 const R = 40;
 const C = 2 * Math.PI * R;
-const TRACK = color.$surface3;
 const MACRO_KEYS = {
   protein: "fuel:macro.protein",
   carbs: "fuel:planSummary.carbs",
@@ -44,8 +43,8 @@ const MACRO_KEYS = {
 const STATE_COLOUR = {
   on_target: "$text",
   no_target: "$text",
-  to_plan: "$warning",
-  over: "$error",
+  to_plan: "$warningText",
+  over: "$errorText",
 } as const;
 
 export function ringCentre(c: TargetComparison): {
@@ -76,6 +75,8 @@ export function PlanTargetSummaryPresenter({
   testID = "plan-summary",
 }: PlanTargetSummaryProps) {
   const t = useT();
+  const { color } = usePalette();
+  const macroColours = useMacroColours();
   const target = c.targetKcal;
   const fill =
     target === null
@@ -85,7 +86,13 @@ export function PlanTargetSummaryPresenter({
       : Math.min(1, c.plannedKcal / target);
   const segments =
     c.plannedKcal > 0
-      ? ringSegments(planned.carbsG, planned.fatG, planned.proteinG, fill)
+      ? ringSegments(
+          planned.carbsG,
+          planned.fatG,
+          planned.proteinG,
+          fill,
+          macroColours.line,
+        )
       : [];
   const centre = ringCentre(c);
   const ringLabel =
@@ -101,19 +108,19 @@ export function PlanTargetSummaryPresenter({
       ? {
           value: t("fuel:planSummary.onTarget"),
           label: t("fuel:planSummary.within"),
-          colour: "$success",
+          colour: "$successText",
         }
       : c.state === "over"
         ? {
             value: `+${fmt(-left)}`,
             label: t("fuel:planSummary.over"),
-            colour: "$error",
+            colour: "$errorText",
           }
         : c.state === "to_plan"
           ? {
               value: fmt(left),
               label: t("fuel:planSummary.toPlan"),
-              colour: "$warning",
+              colour: "$warningText",
             }
           : {
               value: "—",
@@ -144,7 +151,7 @@ export function PlanTargetSummaryPresenter({
                 cx={SIZE / 2}
                 cy={SIZE / 2}
                 r={R}
-                stroke={TRACK}
+                stroke={color.$surface3}
                 strokeWidth={9}
                 fill="none"
               />
@@ -197,7 +204,6 @@ export function PlanTargetSummaryPresenter({
 
         <View flex={1} flexDirection="row" gap={10}>
           {macros.map((m) => {
-            const hex = MACRO_HEX[m.key];
             const pct =
               m.targetG && m.targetG > 0
                 ? Math.min(100, Math.round((m.plannedG / m.targetG) * 100))
@@ -215,7 +221,7 @@ export function PlanTargetSummaryPresenter({
                   fontWeight="600"
                   letterSpacing={1.6}
                   textTransform="uppercase"
-                  color={hex}
+                  color={macroColours.text[m.key]}
                 >
                   {t(MACRO_KEYS[m.key])}
                 </Text>
@@ -240,7 +246,7 @@ export function PlanTargetSummaryPresenter({
                     height="100%"
                     borderRadius={9999}
                     width={`${pct}%`}
-                    backgroundColor={hex}
+                    backgroundColor={macroColours.line[m.key]}
                   />
                 </View>
               </View>

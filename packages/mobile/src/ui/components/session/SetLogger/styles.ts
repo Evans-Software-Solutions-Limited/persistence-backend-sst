@@ -1,5 +1,5 @@
 import { GEIST_MONO_FAMILY } from "@/ui/theme/fonts";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles } from "@/ui/theme/ColourMode";
 
 /**
  * 05.3 re-skin — 5-column set row from the prototype
@@ -14,7 +14,7 @@ import { color } from "@/ui/theme/tokens";
  * (Brad's on-device note). PREV is also a tap-to-fill control, so it's styled
  * as a `$primary` link, not dim body text.
  */
-export const styles = {
+export const useStyles = themedStyles(({ color }) => ({
   row: {
     flexDirection: "row" as const,
     alignItems: "center" as const,
@@ -61,7 +61,7 @@ export const styles = {
     fontFamily: GEIST_MONO_FAMILY,
     fontSize: 12,
     fontWeight: "600" as const,
-    color: color.$primary,
+    color: color.$primaryText,
     textAlign: "center" as const,
   },
   previousDisabled: {
@@ -69,7 +69,7 @@ export const styles = {
     textAlign: "center" as const,
     fontFamily: GEIST_MONO_FAMILY,
     fontSize: 12,
-    color: color.$text4,
+    color: color.$placeholder,
   },
   // REPS / KG — FIXED-width fields (not greedy flex) so PREV keeps its room and
   // the boxes don't balloon. 62pt fits 3-4 mono chars ("100", "12.5").
@@ -94,4 +94,4 @@ export const styles = {
     alignItems: "center" as const,
     justifyContent: "center" as const,
   },
-};
+}));

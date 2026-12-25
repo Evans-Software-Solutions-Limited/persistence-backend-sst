@@ -17,11 +17,15 @@ import {
 } from "@/ui/components/foundation/SideMenu";
 import type { TabBarMode } from "@/ui/components/foundation/TabBar";
 import { IconSwap } from "@/ui/components/icons";
-import { color } from "@/ui/theme";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
-import { QuickActionsRow, TONE, type QuickActionRow } from "./QuickActionsRow";
+import {
+  QuickActionsRow,
+  useTone,
+  type QuickActionRow,
+} from "./QuickActionsRow";
 import {
   QuickWorkoutsPresenter,
   type QuickWorkouts,
@@ -45,7 +49,7 @@ function RunningBlock({
   running: QuickActionsRunning;
   mode: TabBarMode;
 }) {
-  const tone = TONE[mode];
+  const tone = useTone()[mode];
   return (
     <View
       alignItems="center"
@@ -54,7 +58,7 @@ function RunningBlock({
       paddingBottom={14}
       marginBottom={4}
       borderBottomWidth={1}
-      borderBottomColor="rgba(255,255,255,0.08)"
+      borderBottomColor="$hairline"
     >
       <Text
         fontFamily="$body"
@@ -63,7 +67,7 @@ function RunningBlock({
         lineHeight={14}
         letterSpacing={1.7}
         textTransform="uppercase"
-        color={tone.accent}
+        color={tone.text}
       >
         {running.eyebrow}
       </Text>
@@ -104,7 +108,10 @@ function RunningBlock({
           borderRadius={14}
           alignItems="center"
           justifyContent="center"
-          backgroundColor={tone.accent}
+          backgroundColor={tone.fill}
+          outlineWidth={1}
+          outlineColor={tone.edge}
+          outlineOffset={-1}
         >
           <Text
             fontFamily="$body"
@@ -142,6 +149,7 @@ function PanelSurface({
   children: ReactNode;
 }) {
   const t = useT();
+  const { color, shadowOpacity } = usePalette();
   return (
     <View
       testID="quick-actions-panel"
@@ -156,8 +164,8 @@ function PanelSurface({
       borderColor="$border2"
       borderRadius={24}
       style={{
-        shadowColor: "#000",
-        shadowOpacity: 0.5,
+        shadowColor: color.$shadow,
+        shadowOpacity: shadowOpacity(0.5),
         shadowRadius: 24,
         shadowOffset: { width: 0, height: -12 },
       }}
@@ -244,6 +252,7 @@ export function QuickActionsPanelPresenter({
   open: boolean;
 }) {
   const t = useT();
+  const { color, edge } = usePalette();
   const { reduced } = useReducedMotionGate();
   const page = workouts ? "workouts" : "actions";
   const firstPage = useRef(page);
@@ -319,15 +328,15 @@ export function QuickActionsPanelPresenter({
                 paddingHorizontal={12}
                 borderRadius={17}
                 borderWidth={1}
-                borderColor="rgba(34,211,238,0.5)"
+                borderColor={edge("primary", 0.5)}
                 backgroundColor="$primaryDim"
               >
-                <IconSwap size={16} color={color.$primary} />
+                <IconSwap size={16} color={color.$primaryText} />
                 <Text
                   fontFamily="$body"
                   fontWeight="600"
                   fontSize={12.5}
-                  color="$primary"
+                  color="$primaryText"
                 >
                   {switchLabel}
                 </Text>

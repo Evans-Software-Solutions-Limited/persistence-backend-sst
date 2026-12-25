@@ -28,6 +28,7 @@ import { SignOutConfirmDialog } from "./SignOutConfirmDialog";
 import { currentLanguage } from "@persistence/i18n";
 import { useT } from "@/ui/hooks/useT";
 import type { ThemePreference } from "@/ui/theme";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { APPEARANCE_NAMES } from "./AppearancePresenter";
 
 /**
@@ -197,6 +198,7 @@ export function ProfileDrawerPresenter({
   onSignOut,
 }: ProfileDrawerPresenterProps) {
   const t = useT();
+  const { color } = usePalette();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const isCoach = mode === "coach";
   const tone = isCoach ? "trainer" : "primary";
@@ -242,7 +244,7 @@ export function ProfileDrawerPresenter({
                 style={({ pressed }) => ({
                   paddingVertical: 14,
                   borderWidth: 1,
-                  borderColor: "rgba(255,255,255,0.16)",
+                  borderColor: color.$border3,
                   borderRadius: 12,
                   opacity: pressed ? 0.8 : 1,
                   alignItems: "center",
@@ -368,7 +370,7 @@ export function ProfileDrawerPresenter({
                 width={6}
                 height={6}
                 borderRadius={3}
-                backgroundColor="$success"
+                backgroundColor="$successLine"
                 testID="health-connected-dot"
               />
             ) : undefined

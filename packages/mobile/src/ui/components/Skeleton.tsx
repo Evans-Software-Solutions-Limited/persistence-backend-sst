@@ -1,4 +1,4 @@
-import { styled, View, useTheme as useTamaguiTheme } from "@tamagui/core";
+import { styled, View } from "@tamagui/core";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect } from "react";
 import Animated, {
@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useT } from "@/ui/hooks/useT";
+import { themed } from "@/ui/theme/ColourMode";
 
 const SkeletonFrame = styled(View, {
   overflow: "hidden",
@@ -38,6 +39,10 @@ const SkeletonFrame = styled(View, {
   },
 });
 
+const useSweep = themed(
+  ({ color }) => [color.$surface2, color.$surface3, color.$surface2] as const,
+);
+
 type SkeletonProps = {
   variant?: "text" | "circle" | "rect";
   width?: number | string;
@@ -52,7 +57,7 @@ export function Skeleton({
   testID,
 }: SkeletonProps) {
   const t = useT();
-  const theme = useTamaguiTheme();
+  const sweep = useSweep();
   const translateX = useSharedValue(-1);
 
   useEffect(() => {
@@ -62,9 +67,6 @@ export function Skeleton({
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value * 200 }],
   }));
-
-  const surfaceColor = theme.surfaceSecondary?.val ?? "#282830";
-  const shimmerColor = theme.surfaceTertiary?.val ?? "#32323A";
 
   return (
     <SkeletonFrame
@@ -87,7 +89,7 @@ export function Skeleton({
         ]}
       >
         <LinearGradient
-          colors={[surfaceColor, shimmerColor, surfaceColor]}
+          colors={sweep}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={{ flex: 1 }}

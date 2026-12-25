@@ -7,8 +7,7 @@ import {
 } from "react";
 import { Pressable } from "react-native";
 
-import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
-import { color } from "@/ui/theme/tokens";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <FilterChip> — pill-shaped quick-filter toggle for the Train > Exercises
@@ -31,6 +30,11 @@ export const chipPressStyle = ({ pressed }: { pressed: boolean }) => ({
   flexShrink: 0,
 });
 
+const useFills = themed(({ color, wash }) => ({
+  on: wash("primary", 0.12),
+  off: color.$surface2,
+}));
+
 export type FilterChipProps = {
   active?: boolean;
   onPress: () => void;
@@ -48,11 +52,13 @@ export function FilterChip({
   accessibilityLabel,
   testID,
 }: FilterChipProps) {
+  const { color } = usePalette();
+  const fills = useFills();
   const hasLabel = children !== undefined && children !== null;
   // lucide can't read a Tamagui `$token`, so the tint is a concrete colour.
   const tintedIcon = isValidElement(icon)
     ? cloneElement(icon as ReactElement<{ color?: string }>, {
-        color: active ? color.$primary : NEUTRAL_HEX.text2,
+        color: active ? color.$primaryText : color.$text2,
       })
     : icon;
   return (
@@ -74,10 +80,8 @@ export function FilterChip({
         alignItems="center"
         justifyContent="center"
         borderWidth={1}
-        borderColor={active ? "$primary" : "$border2"}
-        style={{
-          backgroundColor: active ? "rgba(34,211,238,0.12)" : color.$surface2,
-        }}
+        borderColor={active ? "$primaryLine" : "$border2"}
+        style={{ backgroundColor: active ? fills.on : fills.off }}
       >
         {tintedIcon}
         {hasLabel ? (
@@ -85,7 +89,7 @@ export function FilterChip({
             fontFamily="$display"
             fontWeight="600"
             fontSize={13}
-            color={active ? "$primary" : "$text2"}
+            color={active ? "$primaryText" : "$text2"}
           >
             {children}
           </Text>

@@ -9,7 +9,12 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { AddExercisePopover } from "@/ui/components/workouts/AddExercisePopover";
-import { renderWithTheme, settle } from "../../../../../__tests__/test-utils";
+import {
+  darkColoursIn,
+  renderInLight,
+  renderWithTheme,
+  settle,
+} from "../../../../../__tests__/test-utils";
 
 const buildExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   id: overrides.id ?? "ex-1",
@@ -97,6 +102,26 @@ describe("AddExercisePopover", () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it("draws no dark-only colour in light, in the list and the details", () => {
+    const storage = new InMemoryStorageAdapter();
+    seedCache(storage, [buildExercise({ id: "a" })]);
+    const view = renderInLight(
+      withAdapters(
+        makeAdapters(new InMemoryApiAdapter(), storage),
+        <AddExercisePopover
+          visible
+          onClose={jest.fn()}
+          onAddExercises={jest.fn()}
+          onAddSuperset={jest.fn()}
+        />,
+      ),
+    );
+    expect(darkColoursIn(view)).toEqual([]);
+    fireEvent.press(view.getByTestId("exercise-info-button-a"));
+    expect(view.getByTestId("details-back-button")).toBeTruthy();
+    expect(darkColoursIn(view)).toEqual([]);
   });
 
   it("renders the cached exercises with names", () => {

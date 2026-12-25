@@ -1,11 +1,12 @@
 import { Text, View } from "@tamagui/core";
 import { useEffect, useRef, useState } from "react";
-import { type TextStyle, type TextInputInstance } from "react-native";
+import { type TextInputInstance } from "react-native";
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useT } from "@/ui/hooks/useT";
 import { plainNumber } from "@/shared/utils/locale";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
+import { themedStyles } from "@/ui/theme/ColourMode";
 
 /**
  * <RepRange> — the workout creator/editor's per-exercise rep range: a
@@ -53,6 +54,7 @@ export function RepRange({
   maxAccessibilityLabel: maxLabelProp,
 }: RepRangeProps) {
   const t = useT();
+  const styles = useStyles();
   const label =
     labelProp === undefined ? t("train:session.repRange.label") : labelProp;
   const minAccessibilityLabel = minLabelProp ?? t("train:session.repRange.min");
@@ -128,7 +130,7 @@ export function RepRange({
           selectTextOnFocus
           testID={minTestID}
           accessibilityLabel={minAccessibilityLabel}
-          style={repInputStyle}
+          style={styles.input}
         />
         <Text fontFamily="$mono" fontSize={13} color="$text4">
           –
@@ -148,21 +150,23 @@ export function RepRange({
           selectTextOnFocus
           testID={maxTestID}
           accessibilityLabel={maxAccessibilityLabel}
-          style={repInputStyle}
+          style={styles.input}
         />
       </View>
     </View>
   );
 }
 
-const repInputStyle: TextStyle = {
-  flex: 1,
-  minWidth: 0,
-  backgroundColor: "transparent",
-  textAlign: "center",
-  color: "#F4F4F8",
-  fontFamily: "Geist Mono",
-  fontSize: 14,
-  fontWeight: "600",
-  padding: 0,
-};
+const useStyles = themedStyles(({ color }) => ({
+  input: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: "transparent",
+    textAlign: "center",
+    color: color.$text,
+    fontFamily: "Geist Mono",
+    fontSize: 14,
+    fontWeight: "600",
+    padding: 0,
+  },
+}));

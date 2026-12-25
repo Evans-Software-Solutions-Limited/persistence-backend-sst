@@ -6,6 +6,7 @@ import { IconChevronR } from "@/ui/components/icons";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { CoachPhotoTile, PhotosEyebrow, type CoachPhotoView } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C3.4b on iPhone: the latest set, then all sets; Compare opens C3.4c.
@@ -90,6 +91,7 @@ export const photosOfflineNote = () => t("coach:photos.offlineNote");
 
 export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
   const t = useT();
+  const { color } = usePalette();
   if (p.state === "loading") {
     return (
       <View paddingTop={24} alignItems="center" testID="client-photos-loading">
@@ -125,7 +127,7 @@ export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
               fontFamily="$body"
               fontWeight="600"
               fontSize={13}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {t("tryAgain")}
             </Text>
@@ -156,7 +158,7 @@ export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
               fontFamily="$body"
               fontWeight="600"
               fontSize={12.5}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {t("coach:photos.compare")}
             </Text>
@@ -230,7 +232,7 @@ export function ClientPhotosTabPresenter(p: ClientPhotosTabProps) {
                   ))}
                 </View>
                 <View flex={1} />
-                <IconChevronR size={16} color="#8A8A98" />
+                <IconChevronR size={16} color={color.$text3} />
               </View>
             </Pressable>
           ))}

@@ -1,14 +1,8 @@
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { darkColours, type Colours } from "@/ui/theme/colours";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import {
-  Alert,
-  Linking,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, Linking, Text, TouchableOpacity, View } from "react-native";
 import { Image } from "expo-image";
 import { useT } from "@/ui/hooks/useT";
 import { referenceName } from "@/shared/utils";
@@ -17,18 +11,24 @@ interface ExerciseDetailsModalProps {
   readonly exercise: any; // Using any to match the original
 }
 
-const getDifficultyColor = (difficulty: string | null | undefined) => {
+/** Words over the video's black plates, in either mode. */
+const ON_VIDEO = darkColours.$text;
+
+const getDifficultyColor = (
+  difficulty: string | null | undefined,
+  color: Colours,
+) => {
   if (!difficulty) return color.$text2;
 
   switch (difficulty) {
     case "beginner":
-      return color.$success;
+      return color.$successText;
     case "intermediate":
-      return color.$warning;
+      return color.$warningText;
     case "advanced":
-      return color.$error;
+      return color.$errorText;
     case "expert":
-      return color.$primary;
+      return color.$primaryText;
     default:
       return color.$text2;
   }
@@ -36,6 +36,8 @@ const getDifficultyColor = (difficulty: string | null | undefined) => {
 
 export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
   const t = useT();
+  const { color } = usePalette();
+  const styles = useStyles();
   const handlePlayVideo = (videoUrl: string) => {
     Linking.openURL(videoUrl).catch(() => {
       Alert.alert(
@@ -74,7 +76,7 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
                     </View>
                   )}
                   <View style={styles.playButton}>
-                    <Ionicons name="play" size={24} color={color.$text} />
+                    <Ionicons name="play" size={24} color={ON_VIDEO} />
                   </View>
                   <View style={styles.fullVideoButton}>
                     <Text style={styles.fullVideoText}>
@@ -183,14 +185,20 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
                     styles.difficultyBadge,
                     {
                       backgroundColor:
-                        getDifficultyColor(exercise.difficulty_level) + "20",
+                        getDifficultyColor(exercise.difficulty_level, color) +
+                        "20",
                     },
                   ]}
                 >
                   <Text
                     style={[
                       styles.difficultyBadgeText,
-                      { color: getDifficultyColor(exercise.difficulty_level) },
+                      {
+                        color: getDifficultyColor(
+                          exercise.difficulty_level,
+                          color,
+                        ),
+                      },
                     ]}
                   >
                     {exercise.difficulty_level
@@ -216,7 +224,7 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   // No `flex: 1` here — this surface renders inside Popover's
   // ScrollView, where flex-grow children collapse to 0 height.
   container: {
@@ -320,7 +328,7 @@ const styles = StyleSheet.create({
   fullVideoText: {
     fontSize: 12,
     lineHeight: 16,
-    color: color.$text,
+    color: ON_VIDEO,
     fontWeight: "600",
   },
   titleSection: {
@@ -355,4 +363,4 @@ const styles = StyleSheet.create({
     color: color.$text2,
     lineHeight: 24,
   },
-});
+}));

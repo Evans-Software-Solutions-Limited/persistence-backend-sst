@@ -18,7 +18,7 @@ export type StatProps = {
   value: string | number;
   unit?: string;
   label?: string;
-  /** Signed percent: > 0 → ▲ $success, < 0 → ▼ $error. */
+  /** Signed percent: > 0 → ▲ $successText, < 0 → ▼ $errorText. */
   trend?: number;
   tone?: StatTone;
   /** md 20 / lg 28 (default) / xl 40. */
@@ -33,10 +33,10 @@ const VALUE_FONT_SIZE: Record<StatSize, number> = { md: 20, lg: 28, xl: 40 };
 const VALUE_LINE_HEIGHT: Record<StatSize, number> = { md: 24, lg: 32, xl: 44 };
 const TONE_COLOR: Record<StatTone, string> = {
   text: "$text",
-  primary: "$primary",
-  gold: "$gold",
-  trainer: "$accentTrainer",
-  ember: "$ember",
+  primary: "$primaryText",
+  gold: "$goldText",
+  trainer: "$accentTrainerText",
+  ember: "$emberText",
 };
 
 const TABULAR: ["tabular-nums"] = ["tabular-nums"];
@@ -110,7 +110,7 @@ export function Stat({
             fontFamily="$mono"
             fontWeight="600"
             fontSize={11}
-            color={trendUp ? "$success" : "$error"}
+            color={trendUp ? "$successText" : "$errorText"}
             fontVariant={TABULAR}
           >
             {`${trendUp ? "▲" : "▼"} ${Math.abs(trend as number)}%`}
