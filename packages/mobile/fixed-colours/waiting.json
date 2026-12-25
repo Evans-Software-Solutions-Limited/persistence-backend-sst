@@ -1,0 +1,10 @@
+{
+  "src/ui/components/workouts/CompactReorderRow.tsx": 9,
+  "src/ui/components/workouts/ExerciseConfigCard/ExerciseConfigCard.tsx": 6,
+  "src/ui/presenters/TogetherStartRow.tsx": 1,
+  "src/ui/presenters/WorkoutDetailPresenter.tsx": 82,
+  "src/ui/presenters/WorkoutDetailsPresenter.tsx": 3,
+  "src/ui/presenters/WorkoutFormBody.tsx": 23,
+  "src/ui/presenters/loadout/LoadoutEntryCard.tsx": 9,
+  "src/ui/presenters/loadout/SavedSetupsSection.tsx": 18
+}

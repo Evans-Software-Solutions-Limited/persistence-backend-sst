@@ -19,7 +19,6 @@
   "src/ui/presenters/TogetherRecoveryPresenter.tsx": 1,
   "src/ui/presenters/TogetherSettingsPresenter.tsx": 5,
   "src/ui/presenters/TogetherSharingPresenter.tsx": 2,
-  "src/ui/presenters/TogetherStartRow.tsx": 1,
   "src/ui/presenters/TogetherStartSessionPresenter.tsx": 1,
   "src/ui/presenters/TogetherStartSheet.tsx": 4,
   "src/ui/presenters/TogetherWorkoutRow.tsx": 2,
