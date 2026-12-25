@@ -549,6 +549,8 @@ export function FieldInput(p: {
       testID={p.testID}
       style={{
         minHeight: 44,
+        // Pinned under the page, so a long reply scrolls instead of growing.
+        maxHeight: p.pill ? 132 : undefined,
         borderRadius: p.pill ? 22 : 12,
         backgroundColor: "#1A1D29",
         borderWidth: 1,

@@ -1,3 +1,4 @@
+import { VersionPill } from "@/ui/presenters/coach/clientWorkoutParts";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useState } from "react";
 import { Pressable } from "react-native";
@@ -168,7 +169,7 @@ function WorkoutRow(p: {
               {w.name}
             </Text>
             {p.versionLabel ? (
-              <Pill tone="trainer">{p.versionLabel}</Pill>
+              <VersionPill>{p.versionLabel}</VersionPill>
             ) : null}
           </View>
           {w.when ? (

@@ -1,3 +1,4 @@
+import { VersionPill } from "./clientWorkoutParts";
 import { useState, type ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
@@ -168,9 +169,9 @@ function WorkoutRow({
               {name}
             </Text>
             {versionLabel ? (
-              <Pill tone="trainer" testID={`${testID}-version`}>
+              <VersionPill testID={`${testID}-version`}>
                 {versionLabel}
-              </Pill>
+              </VersionPill>
             ) : null}
           </View>
           {meta || status ? (

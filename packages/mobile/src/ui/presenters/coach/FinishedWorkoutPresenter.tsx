@@ -116,9 +116,13 @@ export function FinishedWorkoutPresenter(p: FinishedWorkoutPresenterProps) {
               {p.stats.map((s, i) => (
                 <View
                   key={s.label}
+                  // As wide as its words, so a long label or large text moves
+                  // to the next line whole.
                   flexGrow={1}
-                  flexBasis={70}
+                  flexShrink={0}
+                  flexBasis="auto"
                   paddingLeft={i === 0 ? 0 : 14}
+                  paddingRight={i === 0 ? 14 : 0}
                   borderLeftWidth={i === 0 ? 0 : 1}
                   borderColor="$border"
                   accessible

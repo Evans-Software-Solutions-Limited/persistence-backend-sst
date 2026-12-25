@@ -12,6 +12,30 @@ export const LINE_COLOR = {
   was: "$accentTrainerBright",
 } as const;
 
+/** "Sam's version": the client has their own copy (the canvas's `.pl.plV`). */
+export function VersionPill(p: { children: string; testID?: string }) {
+  return (
+    <View
+      minHeight={22}
+      paddingHorizontal={8}
+      paddingVertical={3}
+      borderRadius={9999}
+      backgroundColor="rgba(167,139,250,0.14)"
+      justifyContent="center"
+      testID={p.testID}
+    >
+      <Text
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={11}
+        color="$accentTrainerBright"
+      >
+        {p.children}
+      </Text>
+    </View>
+  );
+}
+
 /** A 44pt round button: swap, and the steppers' − and +. */
 export function RoundButton(p: {
   label: string;

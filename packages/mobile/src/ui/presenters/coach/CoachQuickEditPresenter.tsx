@@ -8,7 +8,12 @@ import { Avatar, Pill } from "@/ui/components/foundation";
 import { IconPlus, IconSwap } from "@/ui/components/icons";
 import type { WorkoutRow } from "@/domain/services/clientWorkoutView.service";
 import { useT } from "@/ui/hooks/useT";
-import { LINE_COLOR, RoundButton, TextLink } from "./clientWorkoutParts";
+import {
+  LINE_COLOR,
+  RoundButton,
+  TextLink,
+  VersionPill,
+} from "./clientWorkoutParts";
 
 /**
  * PER-262 (canvas C14b, C14f, C14k, C14l): a client's workout as their coach
@@ -136,9 +141,9 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
               {p.workoutName}
             </Text>
             {p.versionLabel ? (
-              <Pill tone="trainer" testID="coach-quick-edit-version">
+              <VersionPill testID="coach-quick-edit-version">
                 {p.versionLabel}
-              </Pill>
+              </VersionPill>
             ) : null}
           </View>
         ) : null}
