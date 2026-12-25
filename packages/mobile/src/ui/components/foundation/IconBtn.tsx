@@ -14,7 +14,7 @@ import {
 import { type Tone, toneTokens } from "./tones";
 import { useT } from "@/ui/hooks/useT";
 import { usePalette } from "@/ui/theme/ColourMode";
-import { type ColourName, type Colours, darkColours } from "@/ui/theme/colours";
+import type { ColourName, Colours } from "@/ui/theme/colours";
 
 /**
  * <IconBtn> — circular icon button for header / floating / row actions.
@@ -194,11 +194,4 @@ export function IconBtn({
       {circle}
     </Pressable>
   );
-}
-
-/** The resolved foreground colour (concrete hex) for a tone — primitives use
- * this to colour an icon glyph passed to a non-Tamagui (SVG) consumer. Dark
- * only, for files not converted to light yet. */
-export function iconBtnForeground(tone: IconBtnTone, active = false): string {
-  return foreground(tone, active, darkColours);
 }

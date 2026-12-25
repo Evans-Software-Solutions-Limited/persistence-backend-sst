@@ -14,6 +14,7 @@ import {
   type WorkoutStatus,
 } from "@/domain/services/coachClientProgrammes.service";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C3.1b Programmes on iPhone (PER-140), filling PER-151's `programmes` slot:
@@ -58,8 +59,8 @@ export type ClientProgrammesPresenterProps = {
 
 const STATUS_COLOR: Record<WorkoutStatus["tone"], string> = {
   plain: "$text3",
-  record: "$gold",
-  next: "$accentTrainer",
+  record: "$goldText",
+  next: "$accentTrainerText",
 };
 
 function SectionHead({
@@ -97,7 +98,7 @@ function SectionHead({
           fontFamily="$body"
           fontWeight="600"
           fontSize={13}
-          color="$accentTrainer"
+          color="$accentTrainerText"
         >
           {t("coachTools:programme.assignLink")}
         </Text>
@@ -125,6 +126,7 @@ function WorkoutRow({
   onSwap?: () => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View
@@ -195,7 +197,7 @@ function WorkoutRow({
             </Text>
           ) : null}
         </View>
-        {onStart ? null : <IconChevronR size={16} color="#8A8A98" />}
+        {onStart ? null : <IconChevronR size={16} color={color.$text3} />}
       </Pressable>
       {onSwap ? (
         <Pressable
@@ -209,7 +211,7 @@ function WorkoutRow({
             fontFamily="$body"
             fontWeight="600"
             fontSize={13}
-            color="$accentTrainer"
+            color="$accentTrainerText"
           >
             {t("coachTools:programme.swap")}
           </Text>
@@ -246,6 +248,7 @@ function ProgrammeBlock({
   onStartSession?: (workoutId: string) => void;
   recordSlots?: ReadonlySet<string>;
 }) {
+  const { color } = usePalette();
   const [open, setOpen] = useState(initiallyOpen);
   return (
     <View testID={`client-programme-${programme.assignmentId}`}>
@@ -277,7 +280,7 @@ function ProgrammeBlock({
             </Text>
           </View>
           <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}>
-            <IconChevronR size={14} color="#8A8A98" />
+            <IconChevronR size={14} color={color.$text3} />
           </View>
         </View>
       </Pressable>
@@ -360,7 +363,7 @@ export function ClientProgrammesPresenter({
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={13}
-                color="$accentTrainer"
+                color="$accentTrainerText"
               >
                 {t("tryAgain")}
               </Text>

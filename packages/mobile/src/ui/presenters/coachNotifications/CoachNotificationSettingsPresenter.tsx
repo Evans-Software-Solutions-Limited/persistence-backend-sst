@@ -7,7 +7,7 @@ import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconCheck, IconChevronD, IconChevronUp } from "@/ui/components/icons";
 import type { CoachChannel } from "@/domain/models/coachNotifications";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { NoteLine } from "./kit";
 import { useT } from "@/ui/hooks/useT";
 
@@ -68,6 +68,7 @@ function TimeField(p: {
   onDone(): void;
   testID: string;
 }) {
+  const { color, pick } = usePalette();
   return (
     <View flex={1} gap={4}>
       <Text fontFamily="$body" fontSize={12} color="$text3">
@@ -80,7 +81,7 @@ function TimeField(p: {
         onBlur={p.onDone}
         editable={!p.disabled}
         placeholder="21:00"
-        placeholderTextColor="#5C5C68"
+        placeholderTextColor={color.$placeholder}
         keyboardType="numbers-and-punctuation"
         maxLength={5}
         accessibilityLabel={p.label}
@@ -88,9 +89,11 @@ function TimeField(p: {
           height: 44,
           borderRadius: 10,
           borderWidth: 1,
-          borderColor: p.error ? "#F87171" : "#2A2A33",
-          backgroundColor: "#15151B",
-          color: "#F4F4F8",
+          borderColor: p.error
+            ? color.$errorLine
+            : pick("#2A2A33", color.$border2),
+          backgroundColor: pick("#15151B", color.$surface2),
+          color: color.$text,
           paddingHorizontal: 12,
           fontSize: 15,
           fontVariant: ["tabular-nums"],
@@ -101,7 +104,7 @@ function TimeField(p: {
         <Text
           fontFamily="$body"
           fontSize={12}
-          color="$error"
+          color="$errorText"
           testID={`${p.testID}-error`}
         >
           {p.error}
@@ -133,6 +136,7 @@ function SectionLabel(p: { children: string }) {
 export function CoachNotificationSettingsPresenter(
   p: CoachNotificationSettingsPresenterProps,
 ) {
+  const { color, pick } = usePalette();
   const t = useT();
   let body: ReactNode;
   if (p.isLoading) {
@@ -172,7 +176,7 @@ export function CoachNotificationSettingsPresenter(
           gap={10}
           paddingVertical={12}
           borderBottomWidth={1}
-          borderBottomColor="rgba(255,255,255,0.08)"
+          borderBottomColor="$hairline"
         >
           <Pressable
             style={{ flex: 1 }}
@@ -204,7 +208,11 @@ export function CoachNotificationSettingsPresenter(
               false: color.$surface3,
               true: color.$accentTrainer,
             }}
-            thumbColor={p.quietEnabled ? color.$accentTrainerInk : color.$text2}
+            thumbColor={
+              p.quietEnabled
+                ? color.$accentTrainerInk
+                : pick(color.$text2, color.$surface)
+            }
             ios_backgroundColor={color.$surface3}
             accessibilityLabel={t("coach:settings.useQuiet")}
             testID="coach-settings-quiet-switch"
@@ -299,9 +307,9 @@ export function CoachNotificationSettingsPresenter(
                     {r.valueLabel}
                   </Text>
                   {open ? (
-                    <IconChevronUp size={16} color="#8A8A98" />
+                    <IconChevronUp size={16} color={color.$text3} />
                   ) : (
-                    <IconChevronD size={16} color="#8A8A98" />
+                    <IconChevronD size={16} color={color.$text3} />
                   )}
                 </View>
               </Pressable>
@@ -339,7 +347,10 @@ export function CoachNotificationSettingsPresenter(
                           {o.label}
                         </Text>
                         {o.value === r.value ? (
-                          <IconCheck size={18} color="#A78BFA" />
+                          <IconCheck
+                            size={18}
+                            color={color.$accentTrainerText}
+                          />
                         ) : null}
                       </View>
                     </Pressable>

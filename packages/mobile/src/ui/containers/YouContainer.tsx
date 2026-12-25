@@ -62,6 +62,7 @@ import { photoDateLabel } from "@/domain/services/progressPhotos.service";
 import { photoTiles } from "./progressPhotos/progressPhotoViews";
 import { currentLanguage, t } from "@persistence/i18n";
 import { useLanguage } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 // Re-exported so existing callers/tests keep working (the mapping lives in
 // its own module, shared with <AchievementsContainer>).
@@ -322,15 +323,16 @@ export function YouContainer({
       subtitle: coachSubtitle(roleOf.get(c.relationshipId) ?? null, c.since),
     }));
   }, [myCoaches.data, myCoaches.coaches, relationships.data, language]);
+  const palette = usePalette();
   const badges = useMemo<YouBadge[]>(
     () =>
-      buildMilestoneTiers(achievements.data ?? []).map((tier, i) => ({
+      buildMilestoneTiers(achievements.data ?? [], palette).map((tier, i) => ({
         label: tier.label,
         earned: tier.earned,
         icon: BADGE_ICONS[i] ?? "flame",
       })),
     // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
-    [achievements.data, language],
+    [achievements.data, palette, language],
   );
 
   const tiles = useMemo(() => {

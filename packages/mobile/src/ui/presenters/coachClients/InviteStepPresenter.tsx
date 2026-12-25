@@ -8,6 +8,7 @@ import { IconShare } from "@/ui/components/icons";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { ErrorLine, GhostButton, PrimaryButton, Steps } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C11h — Add client · 3 Invite. The personal code just for this client
@@ -43,6 +44,7 @@ export type InviteStepPresenterProps = {
 };
 
 export function InviteStepPresenter(p: InviteStepPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const live = p.invite.kind === "code" ? p.invite : null;
@@ -155,7 +157,7 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
           <>
             <PrimaryButton
               label={t("coach:invite.shareButton")}
-              icon={<IconShare size={18} color="#1E1B4B" />}
+              icon={<IconShare size={18} color={color.$accentTrainerInk} />}
               onPress={p.onShare}
               testID="invite-share"
             />

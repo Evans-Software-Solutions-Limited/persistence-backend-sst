@@ -11,7 +11,7 @@ import { darkColours, lightColours } from "../../../theme/colours";
 import { Avatar } from "../Avatar";
 import { Bar } from "../Bar";
 import { Field } from "../Field";
-import { IconBtn, iconBtnForeground } from "../IconBtn";
+import { IconBtn } from "../IconBtn";
 import { KeyboardToolbar } from "../KeyboardToolbar";
 import { LinearSlider } from "../LinearSlider";
 import { Pill } from "../Pill";
@@ -85,12 +85,6 @@ describe("shared foundation parts in light", () => {
       </View>,
     );
     expect(darkColoursIn(view)).toEqual([]);
-  });
-
-  it("gives the old icon colour helper dark's values", () => {
-    expect(iconBtnForeground("neutral")).toBe(darkColours.$text2);
-    expect(iconBtnForeground("gold")).toBe(darkColours.$gold);
-    expect(iconBtnForeground("gold", true)).toBe(darkColours.$primary);
   });
 
   it("gives the keyboard toolbar light colours in both schemes", () => {

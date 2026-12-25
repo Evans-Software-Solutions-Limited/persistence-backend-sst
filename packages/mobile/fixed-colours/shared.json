@@ -1,11 +1,7 @@
 {
   "src/ui/components/composite/Flat.tsx": 1,
-  "src/ui/components/foundation/IconBtn.tsx": 1,
-  "src/ui/components/foundation/KeyboardToolbar.tsx": 1,
-  "src/ui/components/foundation/index.ts": 4,
+  "src/ui/components/foundation/index.ts": 3,
   "src/ui/components/foundation/tones.ts": 27,
-  "src/ui/components/workouts/AddExercisePopover/ExerciseDetailsModal.tsx": 3,
-  "src/ui/containers/buildMilestoneTiers.tsx": 1,
   "src/ui/index.ts": 1,
   "src/ui/presenters/TogetherAthleteAvatar.tsx": 9,
   "src/ui/presenters/WorkoutRatingPresenter.tsx": 1,

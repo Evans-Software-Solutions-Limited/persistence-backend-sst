@@ -3,6 +3,10 @@
     "count": 1,
     "why": "The app's colour on an Android notification. Android draws it, not us."
   },
+  "src/ui/components/workouts/AddExercisePopover/videoColours.ts": {
+    "count": 2,
+    "why": "Plates and words over a video's picture."
+  },
   "src/ui/components/brand/GoogleMark.tsx": {
     "count": 5,
     "why": "Google sets the colours of its G, and of the button's outline in light."

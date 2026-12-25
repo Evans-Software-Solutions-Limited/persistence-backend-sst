@@ -2,7 +2,7 @@ import { fireEvent } from "@testing-library/react-native";
 import { View } from "react-native";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
-import { IconBtn, type IconBtnTone, iconBtnForeground } from "../IconBtn";
+import { IconBtn, type IconBtnTone } from "../IconBtn";
 
 const TONES: IconBtnTone[] = [
   "neutral",
@@ -169,18 +169,5 @@ describe("IconBtn", () => {
       <IconBtn icon={icon} badgeCount={250} testID="ib" />,
     );
     expect(getByText("99+")).toBeTruthy();
-  });
-});
-
-describe("iconBtnForeground", () => {
-  it("returns the concrete primary hex when active regardless of tone", () => {
-    expect(iconBtnForeground("gold", true)).toBe("#22D3EE");
-  });
-
-  it("returns the tone foreground as concrete hex when resting", () => {
-    expect(iconBtnForeground("neutral")).toBe("#C2C2CE");
-    expect(iconBtnForeground("ghost")).toBe("#C2C2CE");
-    expect(iconBtnForeground("primary")).toBe("#22D3EE");
-    expect(iconBtnForeground("gold")).toBe("#F5C518");
   });
 });

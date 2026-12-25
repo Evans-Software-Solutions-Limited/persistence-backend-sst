@@ -27,20 +27,14 @@ import {
 import type { CalorieAdherence } from "@/domain/models/adherence";
 import type { ClientDetailNote } from "@/domain/models/clientDetail";
 import { ListRow } from "@/ui/presenters/coachForms/kit";
-import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-190: the coach's iPhone client Overview pieces the canvas draws
  * (C3b, C3c, C10n): the plan line, the four quick actions, the short rows
  * (Nutrition, Weight) and the first week's "So far". Pure.
  */
-
-// SVG and icon props need concrete colours: the theme's own values.
-const VIOLET = color.$accentTrainer;
-const CYAN = color.$primary;
-const AMBER = color.$warning;
-const MUTED = color.$text3;
 
 /** The canvas `.act` pill: violet hairline, violet tint. */
 export function ActPill(p: {
@@ -51,6 +45,7 @@ export function ActPill(p: {
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const { edge } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -64,8 +59,8 @@ export function ActPill(p: {
         paddingHorizontal={14}
         borderRadius={9999}
         borderWidth={1}
-        borderColor="rgba(167,139,250,0.45)"
-        backgroundColor="rgba(167,139,250,0.10)"
+        borderColor={edge("accentTrainer", 0.45)}
+        backgroundColor="$accentTrainerDim"
         flexDirection="row"
         alignItems="center"
         gap={6}
@@ -108,7 +103,7 @@ export function PlanLine(p: {
         width={6}
         height={6}
         borderRadius={9999}
-        backgroundColor={v.name ? "$success" : "$text4"}
+        backgroundColor={v.name ? "$successLine" : "$text4"}
       />
       <View flex={1} minWidth={0}>
         {v.name ? (
@@ -171,30 +166,31 @@ export function QuickActionsRow(p: {
   onAssignGoal: () => void;
   onSendBrief: () => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const actions: QuickAction[] = [
     {
       key: "assign",
       label: t("coach:overview.assign"),
-      icon: <IconDumbbell size={16} color={CYAN} />,
+      icon: <IconDumbbell size={16} color={color.$primaryText} />,
       onPress: p.onAssignWorkout,
     },
     {
       key: "macros",
       label: t("coach:overview.macros"),
-      icon: <IconApple size={16} color={color.$gold} />,
+      icon: <IconApple size={16} color={color.$goldText} />,
       onPress: p.onEditTargets,
     },
     {
       key: "goals",
       label: t("coach:overview.goals"),
-      icon: <IconFlag size={16} color={VIOLET} />,
+      icon: <IconFlag size={16} color={color.$accentTrainerText} />,
       onPress: p.onAssignGoal,
     },
     {
       key: "brief",
       label: t("coach:overview.brief"),
-      icon: <IconMessage size={16} color={color.$ember} />,
+      icon: <IconMessage size={16} color={color.$emberText} />,
       onPress: p.onSendBrief,
     },
   ];
@@ -279,7 +275,7 @@ export function OverviewRow(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={12.5}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {p.link.label}
             </Text>
@@ -320,6 +316,7 @@ export function NutritionRow(p: {
   clientFirst: string;
   onOpenNutrition: () => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const c = p.calories;
   const bars = c?.perDay?.length ? nutritionBars(c.perDay) : [];
@@ -367,7 +364,9 @@ export function NutritionRow(p: {
                     width={29}
                     height={h}
                     rx={3}
-                    fill={b.tone === "on" ? CYAN : AMBER}
+                    fill={
+                      b.tone === "on" ? color.$primaryLine : color.$warningLine
+                    }
                     fillOpacity={0.88}
                   />
                 ) : null,
@@ -378,7 +377,7 @@ export function NutritionRow(p: {
                     x2={cx + 17.5}
                     y1={targetY}
                     y2={targetY}
-                    stroke={VIOLET}
+                    stroke={color.$accentTrainerLine}
                     strokeWidth={2}
                   />
                 ) : null,
@@ -388,7 +387,7 @@ export function NutritionRow(p: {
                   y={78}
                   textAnchor="middle"
                   fontSize={9.5}
-                  fill={MUTED}
+                  fill={color.$text3}
                 >
                   {b.letter}
                 </SvgText>,
@@ -409,6 +408,7 @@ export function WeightRow(p: {
   /** Log a weigh-in on the client's behalf (the Log weight screen). */
   onLog?: () => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const s = p.view.spark;
   return (
@@ -431,7 +431,7 @@ export function WeightRow(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={12.5}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {t("coach:overview.log")}
             </Text>
@@ -458,7 +458,7 @@ export function WeightRow(p: {
                   x2={SPARK.width}
                   y1={s.targetY}
                   y2={s.targetY}
-                  stroke={VIOLET}
+                  stroke={color.$accentTrainerLine}
                   strokeDasharray="3 3"
                   testID="section-weight-target"
                 />
@@ -476,12 +476,17 @@ export function WeightRow(p: {
             <Path
               d={s.path}
               fill="none"
-              stroke={CYAN}
+              stroke={color.$primaryLine}
               strokeWidth={2}
               strokeLinejoin="round"
             />
-            <Circle cx={s.last.x} cy={s.last.y} r={4} fill={CYAN} />
-            <SvgText x={4} y={76} fontSize={9.5} fill={MUTED}>
+            <Circle
+              cx={s.last.x}
+              cy={s.last.y}
+              r={4}
+              fill={color.$primaryLine}
+            />
+            <SvgText x={4} y={76} fontSize={9.5} fill={color.$text3}>
               {s.from}
             </SvgText>
             <SvgText
@@ -489,7 +494,7 @@ export function WeightRow(p: {
               y={76}
               textAnchor="end"
               fontSize={9.5}
-              fill={MUTED}
+              fill={color.$text3}
             >
               {s.to}
             </SvgText>
@@ -513,6 +518,7 @@ export function SoFarSection(p: {
   onOpenForm: () => void;
   onOpenWorkout: () => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View
@@ -548,9 +554,9 @@ export function SoFarSection(p: {
             subtitle={item.sub}
             leading={
               item.kind === "form" ? (
-                <IconUserPlus size={18} color={VIOLET} />
+                <IconUserPlus size={18} color={color.$accentTrainerText} />
               ) : (
-                <IconDumbbell size={18} color={VIOLET} />
+                <IconDumbbell size={18} color={color.$accentTrainerText} />
               )
             }
             onPress={item.kind === "form" ? p.onOpenForm : p.onOpenWorkout}
@@ -645,7 +651,7 @@ export function NotesRow(p: {
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={12.5}
-                color="$accentTrainer"
+                color="$accentTrainerText"
               >
                 {all
                   ? t("coach:overview.latestOnly")

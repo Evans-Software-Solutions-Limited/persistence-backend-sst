@@ -8,6 +8,7 @@ import { Btn } from "@/ui/components/foundation";
 import { IconMore, IconPlus } from "@/ui/components/icons";
 import { EditedElsewhere, OfflineNote } from "@/ui/presenters/coachForms/kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type MealsLibraryTab = "plans" | "recipes" | "meals";
 
@@ -199,6 +200,7 @@ function LibraryRow(p: {
   onLongPress?: () => void;
   testID: string;
 }) {
+  const { color, line, wash } = usePalette();
   const t = useT();
   const r = p.row;
   const body = (
@@ -213,14 +215,14 @@ function LibraryRow(p: {
       >
         {/* Canvas `.photo`: linear-gradient(135deg, #2d3243, #1a1d29). */}
         <LinearGradient
-          colors={["#2D3243", "#1A1D29"]}
+          colors={[color.$surface4, color.$surface2]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
         />
         {/* A View, so the icon stacks above the gradient on web too. */}
         <View>
-          <Utensils size={20} color="#5C5C68" strokeWidth={1.75} />
+          <Utensils size={20} color={color.$text4} strokeWidth={1.75} />
         </View>
       </View>
       <View flex={1} minWidth={0} gap={3}>
@@ -256,7 +258,7 @@ function LibraryRow(p: {
             alignItems="center"
             justifyContent="center"
             backgroundColor={
-              r.pill.sent ? "rgba(167,139,250,0.14)" : "rgba(255,255,255,0.06)"
+              r.pill.sent ? wash("accentTrainer", 0.14) : line(0.06)
             }
             testID={`${p.testID}-clients`}
           >
@@ -264,7 +266,7 @@ function LibraryRow(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={11}
-              color={r.pill.sent ? "#A78BFA" : "#C2C2CE"}
+              color={r.pill.sent ? "$accentTrainerText" : "$text2"}
             >
               {r.pill.text}
             </Text>
@@ -278,7 +280,7 @@ function LibraryRow(p: {
       flexDirection="row"
       alignItems="center"
       borderBottomWidth={1}
-      borderBottomColor="rgba(255,255,255,0.07)"
+      borderBottomColor={line(0.07)}
     >
       {children}
     </View>
@@ -335,6 +337,7 @@ export function MoreButton(p: {
   onPress: () => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -350,13 +353,14 @@ export function MoreButton(p: {
         justifyContent: "center",
       }}
     >
-      <IconMore size={20} color="#C2C2CE" strokeWidth={1.75} />
+      <IconMore size={20} color={color.$text2} strokeWidth={1.75} />
     </Pressable>
   );
 }
 
 /** Canvas `.btn.outline`, 46pt: "+ Import a recipe from a link". */
 function ImportButton(p: { onPress: () => void; testID: string }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <Pressable
@@ -370,13 +374,13 @@ function ImportButton(p: { onPress: () => void; testID: string }) {
         height={46}
         borderRadius={14}
         borderWidth={1}
-        borderColor="rgba(255,255,255,0.16)"
+        borderColor="$border3"
         flexDirection="row"
         alignItems="center"
         justifyContent="center"
         gap={8}
       >
-        <IconPlus size={16} color="#F4F4F8" />
+        <IconPlus size={16} color={color.$text} />
         <Text fontFamily="$body" fontWeight="600" fontSize={15} color="$text">
           {t("coachTools:nutrition.import")}
         </Text>
