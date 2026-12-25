@@ -1,3 +1,4 @@
+import type { ExerciseHistoryPage } from "@/domain/models/exerciseHistory";
 import type { Language } from "@persistence/i18n";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import type { TogetherCloudApi } from "./togetherCloud.port";
@@ -523,6 +524,11 @@ export interface ApiPort extends ReferralsPort {
   getExercisePerformanceSummary(
     exerciseId: string,
   ): Promise<Result<ExercisePerformanceSummary | null, ApiError>>;
+  /** Current user's past workouts with one exercise, newest first. */
+  getExerciseHistory(
+    exerciseId: string,
+    cursor?: string,
+  ): Promise<Result<ExerciseHistoryPage, ApiError>>;
   createExercise(
     data: CreateExerciseInput,
   ): Promise<Result<Exercise, ApiError>>;
