@@ -1,5 +1,6 @@
 import {
   CHAT_PUSH_PROVIDER_NAMES,
+  CHAT_PUSH_STAGE,
   pushProviderNameForStage,
   safeErrorSummary,
 } from "./chatDevices";
@@ -110,7 +111,7 @@ export function messageNewTemplate(type: ChatPushProvider): string {
 
 /** The named configurations this stage's Stream app has, per type. */
 export function pushConfigsForStage(
-  stage: string | undefined = process.env.SST_STAGE,
+  stage: string | undefined = CHAT_PUSH_STAGE,
 ): { type: ChatPushProvider; name: string }[] {
   return (["apn", "firebase"] as const).flatMap((type) =>
     CHAT_PUSH_PROVIDER_NAMES[type]
@@ -143,7 +144,7 @@ export const defaultConfigLabel = (type: ChatPushProvider): string =>
  */
 export async function ensureMessagePushTemplates(
   client: StreamChatClient,
-  stage: string | undefined = process.env.SST_STAGE,
+  stage: string | undefined = CHAT_PUSH_STAGE,
 ): Promise<PushTemplateResult> {
   const version = await client.pushVersion();
   if (version === "v1" || version === "v2") {

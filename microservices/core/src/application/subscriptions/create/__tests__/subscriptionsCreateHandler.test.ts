@@ -159,7 +159,7 @@ function fakeProfile(over: Partial<Record<string, unknown>> = {}) {
 async function postCreate(body: unknown, withAuth = true) {
   const { subscriptionsCreateHandler } =
     await import("../subscriptionsCreateHandler");
-  return subscriptionsCreateHandler.handle(
+  const res = await subscriptionsCreateHandler.handle(
     new Request("http://localhost/subscriptions", {
       method: "POST",
       headers: {
@@ -169,6 +169,12 @@ async function postCreate(body: unknown, withAuth = true) {
       body: JSON.stringify(body),
     }),
   );
+  // Without a stage, no 5xx repeats what Stripe or the database said.
+  if (res.status >= 500) {
+    const { error } = (await res.clone().json()) as { error: string };
+    expect(error).not.toMatch(/^Failed to [\w ]+:/);
+  }
+  return res;
 }
 
 const validBody = {
@@ -638,7 +644,7 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
     const res = await postCreate(validBody);
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({
-      error: expect.stringContaining("price not found"),
+      error: "Failed to create Stripe subscription",
     });
     errSpy.mockRestore();
   });
@@ -2794,7 +2800,7 @@ describe("subscriptionsCreateHandler — no-payment-method change-path (M10)", (
     const res = await postCreate(noPmBody);
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({
-      error: expect.stringContaining("Failed to load existing subscription"),
+      error: "Failed to load existing subscription",
     });
     expect(stripeMock.subscriptions.update).not.toHaveBeenCalled();
     errSpy.mockRestore();
@@ -2866,7 +2872,7 @@ describe("subscriptionsCreateHandler — no-payment-method change-path (M10)", (
     const res = await postCreate(noPmBody);
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({
-      error: expect.stringContaining("Failed to change subscription tier"),
+      error: "Failed to change subscription tier",
     });
     errSpy.mockRestore();
   });

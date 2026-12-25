@@ -23,6 +23,7 @@ import type { safeReconcileWorkoutStreak } from "../streaks/evaluate";
 import { mapTierRowToWire } from "../subscriptions/tiers/subscriptionsTiersHandler";
 import { habitsGridWindow } from "../habits/habitsView";
 import { parseBodyTrendWindow } from "../progress/getBodyTrendHandler";
+import { showsErrorDetails } from "../../shared/stage";
 import { BOOTSTRAP_SECTIONS, type BootstrapSection } from "./sections";
 
 /**
@@ -183,8 +184,12 @@ const loaders: Record<BootstrapSection, Loader> = {
     })),
 };
 
+/** Our own codes (`not_found`) as they are; a driver's words only off production. */
 function errorMessage(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : "failed";
+  if (!(error instanceof Error) || !error.message) return "failed";
+  return /^[a-z_]+$/.test(error.message) || showsErrorDetails()
+    ? error.message
+    : "failed";
 }
 
 /**

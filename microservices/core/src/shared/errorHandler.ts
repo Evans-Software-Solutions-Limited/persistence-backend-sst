@@ -3,6 +3,7 @@ import { EntitlementError } from "../application/entitlement/assertEntitlement";
 import { captureServerError } from "./sentry";
 import { TogetherError } from "../application/together/shared";
 import { errorMessage } from "./errorMessage";
+import { showsErrorDetails } from "./stage";
 
 /**
  * Global error-logging + response-shape plugin for the core Elysia app.
@@ -25,7 +26,8 @@ import { errorMessage } from "./errorMessage";
  *
  *      { code, error, detail, stack?, requestId?, validation? }
  *
- *    - `stack` is only present when `SST_STAGE !== "production"`.
+ *    - `stack` is only present on a stage known not to be production
+ *      (`stage.ts`). A missing stage hides it, like production.
  *    - `requestId` is read from `x-amz-request-id` so support requests
  *      can pair client + server logs.
  *    - `detail` is replaced with a generic string on production 500s
@@ -256,7 +258,8 @@ export const coreErrorHandler = new Elysia({
     // those would make the API useless to consumers.
     //
     // Non-production keeps detail across the board for dev ergonomics.
-    const shouldStripDetail = isProduction() && status >= 500;
+    const showDetails = showsErrorDetails();
+    const shouldStripDetail = !showDetails && status >= 500;
     const safeDetail = isInvalidTextRepresentation
       ? "Invalid identifier format"
       : shouldStripDetail
@@ -273,12 +276,12 @@ export const coreErrorHandler = new Elysia({
       // network tab shows the real driver error without a CloudWatch
       // round-trip. Production strips this along with `stack` — it can
       // carry DB hostnames, SQL fragments, pooler internals (CWE-209).
-      ...(isProduction()
-        ? {}
-        : {
+      ...(showDetails
+        ? {
             stack,
             ...(causeSummaries.length > 0 ? { causes: causeSummaries } : {}),
-          }),
+          }
+        : {}),
     };
   },
 );
@@ -432,8 +435,4 @@ function codeToLabel(code: ErrorCodeInput): string {
     default:
       return "Request failed";
   }
-}
-
-function isProduction(): boolean {
-  return process.env.SST_STAGE === "production";
 }

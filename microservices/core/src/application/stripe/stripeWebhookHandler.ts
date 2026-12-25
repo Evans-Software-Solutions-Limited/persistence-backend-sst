@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { StripeWebhookEventsRepository } from "../repositories/stripeWebhookEventsRepository";
 import { getStripe, getStripeWebhookSecret } from "./stripeClient";
 import { resolveEventHandler } from "./eventHandlers";
+import { withErrorDetail } from "../../shared/stage";
 
 /**
  * POST /stripe/webhook — receives Stripe lifecycle events for subscription
@@ -108,7 +109,9 @@ export async function handleStripeWebhook(req: Request): Promise<Response> {
     console.error(
       `[stripe:webhook] handler for ${event.type} (${event.id}) threw: ${message}`,
     );
-    return new Response(`Handler error: ${message}`, { status: 500 });
+    return new Response(withErrorDetail("Handler error", message), {
+      status: 500,
+    });
   }
 
   // Mark the claim `done` so duplicate deliveries dedupe. If this mark fails
