@@ -177,42 +177,62 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
         }
       }
     >
-      <RCTScrollView
-        bottomOffset={24}
-        contentContainerStyle={
-          {
-            "paddingBottom": 140,
-            "paddingHorizontal": 20,
-            "paddingTop": 12,
-          }
-        }
-        keyboardShouldPersistTaps="handled"
+      <View
+        behavior="padding"
+        keyboardVerticalOffset={0}
+        onLayout={[Function]}
         style={
           {
             "flex": 1,
           }
         }
       >
-        <View>
-          <View
-            style={
-              {
-                "alignItems": "center",
-                "flexDirection": "row",
-                "gap": 8,
-              }
+        <RCTScrollView
+          bottomOffset={24}
+          contentContainerStyle={
+            {
+              "paddingBottom": 32,
+              "paddingHorizontal": 20,
+              "paddingTop": 12,
             }
-          >
+          }
+          keyboardShouldPersistTaps="handled"
+          style={
+            {
+              "flex": 1,
+            }
+          }
+        >
+          <View>
+            <Text
+              style={
+                [
+                  {
+                    "fontFamily": "Geist_600SemiBold",
+                    "fontSize": 11,
+                    "letterSpacing": 2.6,
+                    "lineHeight": 14,
+                    "textTransform": "uppercase",
+                  },
+                  {
+                    "color": "#A78BFA",
+                  },
+                ]
+              }
+              testID="form-response-eyebrow"
+            >
+              Weekly check-in · 29 Nov
+            </Text>
             <Text
               accessibilityRole="header"
               style={
                 [
                   {
-                    "flex": 1,
                     "fontFamily": "Geist_800ExtraBold",
-                    "fontSize": 24,
-                    "letterSpacing": -0.5,
-                    "lineHeight": 30,
+                    "fontSize": 28,
+                    "letterSpacing": -1,
+                    "lineHeight": 34,
+                    "marginTop": 4,
                   },
                   {
                     "color": "#F4F4F8",
@@ -220,481 +240,395 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
                 ]
               }
             >
-              Weekly check-in
+              Sam Patel
             </Text>
             <View
               style={
-                {
-                  "alignItems": "center",
-                  "backgroundColor": "rgba(167,139,250,0.14)",
-                  "borderBottomLeftRadius": 9999,
-                  "borderBottomRightRadius": 9999,
-                  "borderTopLeftRadius": 9999,
-                  "borderTopRightRadius": 9999,
-                  "flexShrink": 0,
-                  "height": 22,
-                  "justifyContent": "center",
-                  "paddingLeft": 8,
-                  "paddingRight": 8,
-                }
-              }
-              testID="form-response-to-review"
-            >
-              <Text
-                style={
-                  {
-                    "color": "#C4B5FD",
-                    "fontFamily": "Geist_600SemiBold",
-                    "fontSize": 11,
-                  }
-                }
-                suppressHighlighting={true}
-              >
-                To review
-              </Text>
-            </View>
-          </View>
-          <Text
-            style={
-              [
-                {
-                  "fontFamily": "Geist",
-                  "fontSize": 13,
-                },
-                {
-                  "color": "#8A8A98",
-                },
-              ]
-            }
-          >
-            29 Nov
-          </Text>
-          <View
-            style={
-              [
-                {
-                  "alignItems": "center",
-                  "borderBottomWidth": 1,
-                  "borderStyle": "solid",
-                  "flexDirection": "row",
-                  "marginTop": 16,
-                  "paddingBottom": 8,
-                },
-                {
-                  "borderBottomColor": "rgba(255,255,255,0.10)",
-                },
-              ]
-            }
-          >
-            <Text
-              style={
                 [
                   {
-                    "flex": 1.2,
-                    "fontFamily": "Geist_600SemiBold",
-                    "fontSize": 11,
-                    "letterSpacing": 1.4,
-                    "textTransform": "uppercase",
+                    "gap": 0,
                   },
                   {
-                    "color": "#8A8A98",
+                    "borderBottomWidth": 1,
+                    "borderStyle": "solid",
+                    "paddingBottom": 10,
+                    "paddingTop": 10,
+                  },
+                  {
+                    "borderBottomColor": "rgba(255,255,255,0.06)",
                   },
                 ]
               }
-            >
-              Question
-            </Text>
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1,
-                    "fontFamily": "Geist_600SemiBold",
-                    "fontSize": 11,
-                    "letterSpacing": 1.4,
-                    "textTransform": "uppercase",
-                  },
-                  {
-                    "color": "#8A8A98",
-                  },
-                ]
-              }
-            >
-              Latest
-            </Text>
-            <View
-              accessibilityLabel="Compare with 22 Nov"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessibilityValue={
-                {
-                  "max": undefined,
-                  "min": undefined,
-                  "now": undefined,
-                  "text": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              focusable={true}
-              onBlur={[Function]}
-              onClick={[Function]}
-              onFocus={[Function]}
-              onResponderGrant={[Function]}
-              onResponderMove={[Function]}
-              onResponderRelease={[Function]}
-              onResponderTerminate={[Function]}
-              onResponderTerminationRequest={[Function]}
-              onStartShouldSetResponder={[Function]}
-              style={
-                {
-                  "flex": 1,
-                }
-              }
-              testID="form-response-compare"
+              testID="form-response-row-sleep"
             >
               <View
                 style={
                   {
-                    "alignItems": "center",
+                    "alignItems": "flex-end",
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 12,
                   }
                 }
               >
-                <Text
-                  numberOfLines={1}
+                <View
                   style={
                     {
-                      "color": "#A78BFA",
-                      "fontFamily": "Geist_600SemiBold",
-                      "fontSize": 12,
+                      "flex": 1,
+                      "minWidth": 0,
                     }
                   }
-                  suppressHighlighting={true}
                 >
-                  vs 22 Nov
-                </Text>
-                <View>
-                  <View
-                    d="m6 9 6 6 6-6"
-                    fill="none"
-                    stroke="#A78BFA"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                  />
+                  <Text
+                    style={
+                      [
+                        {
+                          "fontFamily": "Geist",
+                          "fontSize": 12,
+                          "lineHeight": 16,
+                        },
+                        {
+                          "color": "#8A8A98",
+                        },
+                      ]
+                    }
+                  >
+                    Sleep?
+                  </Text>
+                  <Text
+                    style={
+                      [
+                        {
+                          "fontFamily": "Geist_500Medium",
+                          "fontSize": 15,
+                          "lineHeight": 20,
+                        },
+                        {
+                          "color": "#F4F4F8",
+                        },
+                      ]
+                    }
+                  >
+                    “Schlecht geschlafen”
+                  </Text>
                 </View>
+                <Text
+                  style={
+                    [
+                      {
+                        "fontFamily": "Geist",
+                        "fontSize": 12,
+                        "lineHeight": 18,
+                        "maxWidth": "40%",
+                        "textAlign": "right",
+                      },
+                      {
+                        "color": "#8A8A98",
+                      },
+                    ]
+                  }
+                >
+                  “Gut geschlafen”
+                </Text>
+              </View>
+            </View>
+            <View
+              style={
+                [
+                  {
+                    "gap": 0,
+                  },
+                  {
+                    "borderBottomWidth": 1,
+                    "borderStyle": "solid",
+                    "paddingBottom": 10,
+                    "paddingTop": 10,
+                  },
+                  {
+                    "borderBottomColor": "rgba(255,255,255,0.06)",
+                  },
+                ]
+              }
+              testID="form-response-row-pain"
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "flex-end",
+                    "flexDirection": "row",
+                    "gap": 12,
+                  }
+                }
+              >
+                <View
+                  style={
+                    {
+                      "flex": 1,
+                      "minWidth": 0,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      [
+                        {
+                          "fontFamily": "Geist",
+                          "fontSize": 12,
+                          "lineHeight": 16,
+                        },
+                        {
+                          "color": "#8A8A98",
+                        },
+                      ]
+                    }
+                  >
+                    Any pain?
+                  </Text>
+                  <Text
+                    style={
+                      [
+                        {
+                          "fontFamily": "Geist_500Medium",
+                          "fontSize": 15,
+                          "lineHeight": 20,
+                        },
+                        {
+                          "color": "#F4F4F8",
+                        },
+                      ]
+                    }
+                  >
+                    Yes · Linkes Knie
+                  </Text>
+                </View>
+                <Text
+                  style={
+                    [
+                      {
+                        "fontFamily": "Geist",
+                        "fontSize": 12,
+                        "lineHeight": 18,
+                        "maxWidth": "40%",
+                        "textAlign": "right",
+                      },
+                      {
+                        "color": "#8A8A98",
+                      },
+                    ]
+                  }
+                >
+                  Yes · Rücken
+                </Text>
+              </View>
+            </View>
+            <View
+              style={
+                [
+                  {
+                    "gap": 0,
+                  },
+                  {
+                    "borderBottomWidth": 1,
+                    "borderStyle": "solid",
+                    "paddingBottom": 10,
+                    "paddingTop": 10,
+                  },
+                  {
+                    "borderBottomColor": "rgba(255,255,255,0.06)",
+                  },
+                ]
+              }
+              testID="form-response-row-mood"
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "flex-end",
+                    "flexDirection": "row",
+                    "gap": 12,
+                  }
+                }
+              >
+                <View
+                  style={
+                    {
+                      "flex": 1,
+                      "minWidth": 0,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      [
+                        {
+                          "fontFamily": "Geist",
+                          "fontSize": 12,
+                          "lineHeight": 16,
+                        },
+                        {
+                          "color": "#8A8A98",
+                        },
+                      ]
+                    }
+                  >
+                    Wie war dein Schlaf?
+                  </Text>
+                  <Text
+                    style={
+                      [
+                        {
+                          "fontFamily": "Geist_500Medium",
+                          "fontSize": 15,
+                          "lineHeight": 20,
+                        },
+                        {
+                          "color": "#F4F4F8",
+                        },
+                      ]
+                    }
+                  >
+                    Gut
+                  </Text>
+                </View>
+                <Text
+                  style={
+                    [
+                      {
+                        "fontFamily": "Geist",
+                        "fontSize": 12,
+                        "lineHeight": 18,
+                        "maxWidth": "40%",
+                        "textAlign": "right",
+                      },
+                      {
+                        "color": "#8A8A98",
+                      },
+                    ]
+                  }
+                >
+                  Gut
+                </Text>
+              </View>
+            </View>
+            <View
+              style={
+                [
+                  {
+                    "gap": 0,
+                  },
+                  {
+                    "borderBottomWidth": 1,
+                    "borderStyle": "solid",
+                    "paddingBottom": 10,
+                    "paddingTop": 10,
+                  },
+                  {
+                    "borderBottomColor": "rgba(255,255,255,0.06)",
+                  },
+                ]
+              }
+              testID="form-response-row-kg"
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "flex-end",
+                    "flexDirection": "row",
+                    "gap": 12,
+                  }
+                }
+              >
+                <View
+                  style={
+                    {
+                      "flex": 1,
+                      "minWidth": 0,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      [
+                        {
+                          "fontFamily": "Geist",
+                          "fontSize": 12,
+                          "lineHeight": 16,
+                        },
+                        {
+                          "color": "#8A8A98",
+                        },
+                      ]
+                    }
+                  >
+                    Weight
+                  </Text>
+                  <Text
+                    style={
+                      [
+                        {
+                          "fontFamily": "Geist_500Medium",
+                          "fontSize": 15,
+                          "lineHeight": 20,
+                        },
+                        {
+                          "color": "#F4F4F8",
+                        },
+                      ]
+                    }
+                  >
+                    61
+                  </Text>
+                </View>
+                <Text
+                  style={
+                    [
+                      {
+                        "fontFamily": "Geist",
+                        "fontSize": 12,
+                        "lineHeight": 18,
+                        "maxWidth": "40%",
+                        "textAlign": "right",
+                      },
+                      {
+                        "color": "#8A8A98",
+                      },
+                    ]
+                  }
+                >
+                  61
+                </Text>
               </View>
             </View>
           </View>
-          <View
-            style={
-              [
-                {
-                  "alignItems": "flex-start",
-                  "borderBottomWidth": 1,
-                  "borderStyle": "solid",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "paddingBottom": 10,
-                  "paddingTop": 10,
-                },
-                {
-                  "borderBottomColor": "rgba(255,255,255,0.06)",
-                },
-              ]
+        </RCTScrollView>
+        <View
+          style={
+            {
+              "borderBottomColor": "rgba(255,255,255,0.06)",
+              "borderLeftColor": "rgba(255,255,255,0.06)",
+              "borderRightColor": "rgba(255,255,255,0.06)",
+              "borderStyle": "solid",
+              "borderTopColor": "rgba(255,255,255,0.06)",
+              "borderTopWidth": 1,
+              "gap": 10,
+              "paddingBottom": 48,
+              "paddingLeft": 20,
+              "paddingRight": 20,
+              "paddingTop": 14,
             }
-            testID="form-response-row-sleep"
-          >
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1.2,
-                    "fontFamily": "Geist",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#C2C2CE",
-                  },
-                ]
-              }
-            >
-              Sleep?
-            </Text>
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1,
-                    "fontFamily": "Geist_600SemiBold",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#F4F4F8",
-                  },
-                ]
-              }
-            >
-              “Schlecht geschlafen”
-            </Text>
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1,
-                    "fontFamily": "Geist",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#8A8A98",
-                  },
-                ]
-              }
-            >
-              “Gut geschlafen”
-            </Text>
-          </View>
-          <View
-            style={
-              [
-                {
-                  "alignItems": "flex-start",
-                  "borderBottomWidth": 1,
-                  "borderStyle": "solid",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "paddingBottom": 10,
-                  "paddingTop": 10,
-                },
-                {
-                  "borderBottomColor": "rgba(255,255,255,0.06)",
-                },
-              ]
-            }
-            testID="form-response-row-pain"
-          >
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1.2,
-                    "fontFamily": "Geist",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#C2C2CE",
-                  },
-                ]
-              }
-            >
-              Any pain?
-            </Text>
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1,
-                    "fontFamily": "Geist_600SemiBold",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#F4F4F8",
-                  },
-                ]
-              }
-            >
-              Yes · Linkes Knie
-            </Text>
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1,
-                    "fontFamily": "Geist",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#8A8A98",
-                  },
-                ]
-              }
-            >
-              Yes · Rücken
-            </Text>
-          </View>
-          <View
-            style={
-              [
-                {
-                  "alignItems": "flex-start",
-                  "borderBottomWidth": 1,
-                  "borderStyle": "solid",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "paddingBottom": 10,
-                  "paddingTop": 10,
-                },
-                {
-                  "borderBottomColor": "rgba(255,255,255,0.06)",
-                },
-              ]
-            }
-            testID="form-response-row-mood"
-          >
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1.2,
-                    "fontFamily": "Geist",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#C2C2CE",
-                  },
-                ]
-              }
-            >
-              Wie war dein Schlaf?
-            </Text>
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1,
-                    "fontFamily": "Geist_600SemiBold",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#F4F4F8",
-                  },
-                ]
-              }
-            >
-              Gut
-            </Text>
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1,
-                    "fontFamily": "Geist",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#8A8A98",
-                  },
-                ]
-              }
-            >
-              Gut
-            </Text>
-          </View>
-          <View
-            style={
-              [
-                {
-                  "alignItems": "flex-start",
-                  "borderBottomWidth": 1,
-                  "borderStyle": "solid",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "paddingBottom": 10,
-                  "paddingTop": 10,
-                },
-                {
-                  "borderBottomColor": "rgba(255,255,255,0.06)",
-                },
-              ]
-            }
-            testID="form-response-row-kg"
-          >
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1.2,
-                    "fontFamily": "Geist",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#C2C2CE",
-                  },
-                ]
-              }
-            >
-              Weight
-            </Text>
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1,
-                    "fontFamily": "Geist_600SemiBold",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#F4F4F8",
-                  },
-                ]
-              }
-            >
-              61
-            </Text>
-            <Text
-              style={
-                [
-                  {
-                    "flex": 1,
-                    "fontFamily": "Geist",
-                    "fontSize": 13,
-                  },
-                  {
-                    "color": "#8A8A98",
-                  },
-                ]
-              }
-            >
-              61
-            </Text>
-          </View>
-          <Text
-            style={
-              {
-                "color": "#C2C2CE",
-                "fontFamily": "Geist_600SemiBold",
-                "fontSize": 12.5,
-                "lineHeight": 16,
-                "marginBottom": 6,
-                "marginTop": 12,
-              }
-            }
-            suppressHighlighting={true}
-          >
-            Review and reply
-          </Text>
+          }
+        >
           <TextInput
-            accessibilityLabel="Reply"
+            accessibilityLabel="Reply to Sam"
             maxLength={2000}
             multiline={true}
             onChangeText={[Function]}
-            placeholder="Write a reply"
+            placeholder="Reply to Sam"
             placeholderTextColor="#5C5C68"
             style={
               {
                 "backgroundColor": "#1A1D29",
                 "borderColor": "rgba(255,255,255,0.10)",
-                "borderRadius": 12,
+                "borderRadius": 22,
                 "borderWidth": 1,
                 "color": "#F4F4F8",
                 "fontFamily": "Geist",
@@ -709,199 +643,90 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
             value=""
           />
           <View
-            style={
+            accessibilityRole="button"
+            accessibilityState={
               {
-                "flexDirection": "row",
-                "gap": 8,
-                "marginTop": 12,
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": false,
+                "expanded": undefined,
+                "selected": undefined,
               }
             }
+            accessibilityValue={
+              {
+                "max": undefined,
+                "min": undefined,
+                "now": undefined,
+                "text": undefined,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            focusable={true}
+            onBlur={[Function]}
+            onClick={[Function]}
+            onFocus={[Function]}
+            onResponderGrant={[Function]}
+            onResponderMove={[Function]}
+            onResponderRelease={[Function]}
+            onResponderTerminate={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
+            style={
+              {
+                "alignSelf": "stretch",
+                "minHeight": 52,
+                "opacity": 1,
+                "width": "100%",
+              }
+            }
+            testID="form-response-mark"
           >
             <View
               style={
                 {
-                  "flex": 1,
+                  "alignItems": "center",
+                  "backgroundColor": "#A78BFA",
+                  "borderBottomColor": "transparent",
+                  "borderBottomLeftRadius": 14,
+                  "borderBottomRightRadius": 14,
+                  "borderBottomWidth": 1,
+                  "borderLeftColor": "transparent",
+                  "borderLeftWidth": 1,
+                  "borderRightColor": "transparent",
+                  "borderRightWidth": 1,
+                  "borderStyle": "solid",
+                  "borderTopColor": "transparent",
+                  "borderTopLeftRadius": 14,
+                  "borderTopRightRadius": 14,
+                  "borderTopWidth": 1,
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "height": 52,
+                  "justifyContent": "center",
+                  "minHeight": 52,
+                  "paddingLeft": 20,
+                  "paddingRight": 20,
                 }
               }
             >
-              <View
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": false,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessibilityValue={
-                  {
-                    "max": undefined,
-                    "min": undefined,
-                    "now": undefined,
-                    "text": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
-                focusable={true}
-                onBlur={[Function]}
-                onClick={[Function]}
-                onFocus={[Function]}
-                onResponderGrant={[Function]}
-                onResponderMove={[Function]}
-                onResponderRelease={[Function]}
-                onResponderTerminate={[Function]}
-                onResponderTerminationRequest={[Function]}
-                onStartShouldSetResponder={[Function]}
+              <Text
                 style={
                   {
-                    "alignSelf": "stretch",
-                    "minHeight": 44,
-                    "opacity": 1,
-                    "width": "100%",
+                    "color": "#1E1B4B",
+                    "fontFamily": "Geist_600SemiBold",
+                    "fontSize": 15,
                   }
                 }
-                testID="form-response-mark"
+                suppressHighlighting={true}
               >
-                <View
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "transparent",
-                      "borderBottomColor": "#A78BFA",
-                      "borderBottomLeftRadius": 12,
-                      "borderBottomRightRadius": 12,
-                      "borderBottomWidth": 1.5,
-                      "borderLeftColor": "#A78BFA",
-                      "borderLeftWidth": 1.5,
-                      "borderRightColor": "#A78BFA",
-                      "borderRightWidth": 1.5,
-                      "borderStyle": "solid",
-                      "borderTopColor": "#A78BFA",
-                      "borderTopLeftRadius": 12,
-                      "borderTopRightRadius": 12,
-                      "borderTopWidth": 1.5,
-                      "flexDirection": "row",
-                      "gap": 7,
-                      "height": 44,
-                      "justifyContent": "center",
-                      "minHeight": 44,
-                      "paddingLeft": 16,
-                      "paddingRight": 16,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#A78BFA",
-                        "fontFamily": "Geist_600SemiBold",
-                        "fontSize": 14,
-                      }
-                    }
-                    suppressHighlighting={true}
-                  >
-                    Mark reviewed
-                  </Text>
-                </View>
-              </View>
-            </View>
-            <View
-              style={
-                {
-                  "flex": 1,
-                }
-              }
-            >
-              <View
-                accessibilityRole="button"
-                accessibilityState={
-                  {
-                    "busy": undefined,
-                    "checked": undefined,
-                    "disabled": true,
-                    "expanded": undefined,
-                    "selected": undefined,
-                  }
-                }
-                accessibilityValue={
-                  {
-                    "max": undefined,
-                    "min": undefined,
-                    "now": undefined,
-                    "text": undefined,
-                  }
-                }
-                accessible={true}
-                collapsable={false}
-                focusable={true}
-                onBlur={[Function]}
-                onClick={[Function]}
-                onFocus={[Function]}
-                onResponderGrant={[Function]}
-                onResponderMove={[Function]}
-                onResponderRelease={[Function]}
-                onResponderTerminate={[Function]}
-                onResponderTerminationRequest={[Function]}
-                onStartShouldSetResponder={[Function]}
-                style={
-                  {
-                    "alignSelf": "stretch",
-                    "minHeight": 44,
-                    "opacity": 0.45,
-                    "width": "100%",
-                  }
-                }
-                testID="form-response-send"
-              >
-                <View
-                  style={
-                    {
-                      "alignItems": "center",
-                      "backgroundColor": "#A78BFA",
-                      "borderBottomColor": "transparent",
-                      "borderBottomLeftRadius": 12,
-                      "borderBottomRightRadius": 12,
-                      "borderBottomWidth": 1,
-                      "borderLeftColor": "transparent",
-                      "borderLeftWidth": 1,
-                      "borderRightColor": "transparent",
-                      "borderRightWidth": 1,
-                      "borderStyle": "solid",
-                      "borderTopColor": "transparent",
-                      "borderTopLeftRadius": 12,
-                      "borderTopRightRadius": 12,
-                      "borderTopWidth": 1,
-                      "flexDirection": "row",
-                      "gap": 7,
-                      "height": 44,
-                      "justifyContent": "center",
-                      "minHeight": 44,
-                      "paddingLeft": 16,
-                      "paddingRight": 16,
-                    }
-                  }
-                >
-                  <Text
-                    style={
-                      {
-                        "color": "#1E1B4B",
-                        "fontFamily": "Geist_600SemiBold",
-                        "fontSize": 14,
-                      }
-                    }
-                    suppressHighlighting={true}
-                  >
-                    Send reply
-                  </Text>
-                </View>
-              </View>
+                Mark reviewed
+              </Text>
             </View>
           </View>
         </View>
-      </RCTScrollView>
+      </View>
     </View>
   </View>
 </View>

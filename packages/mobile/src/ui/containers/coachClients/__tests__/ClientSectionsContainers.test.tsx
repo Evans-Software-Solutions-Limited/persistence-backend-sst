@@ -181,6 +181,8 @@ beforeEach(() => {
   mockOnline.value = true;
 });
 
+const onOpenSession = jest.fn();
+
 describe("sectionState", () => {
   it("maps a cached read to off, ready (offline or not), error and loading", () => {
     expect(sectionState({ data: 1, error: null }, true, { off: true })).toEqual(
@@ -367,6 +369,7 @@ describe("a refusal (coaching ended)", () => {
     const ui = (refreshKey: number) => (
       <AdapterProvider adapters={adapters}>
         <ClientTrainingContainer
+          onOpenSession={onOpenSession}
           clientId={CLIENT}
           clientName="Sam Patel"
           activeProgramme={null}
@@ -408,7 +411,7 @@ describe("a refusal (coaching ended)", () => {
       expect(s).not.toContain("Lower A");
       expect(s).not.toContain("Core finisher");
     }
-    expect(r.queryByText("Wed 21 · Lower A")).toBeNull();
+    expect(r.queryByText("Lower A")).toBeNull();
     expect(r.queryByText("Core finisher added")).toBeNull();
   });
 
@@ -419,6 +422,7 @@ describe("a refusal (coaching ended)", () => {
     const ui = (refreshKey: number) => (
       <AdapterProvider adapters={adapters}>
         <ClientTrainingContainer
+          onOpenSession={onOpenSession}
           clientId={CLIENT}
           clientName="Sam Patel"
           activeProgramme={null}
@@ -435,7 +439,7 @@ describe("a refusal (coaching ended)", () => {
       await r.findByText("You no longer have access to Sam's training."),
     ).toBeTruthy();
     r.rerender(ui(1));
-    expect(await r.findByText("Wed 21 · Lower A")).toBeTruthy();
+    expect(await r.findByText(/^Wed 21 · 61 min/)).toBeTruthy();
     expect(
       r.queryByText("You no longer have access to Sam's training."),
     ).toBeNull();
@@ -460,6 +464,7 @@ describe("a refusal (coaching ended)", () => {
     const r = renderIn(
       adapters,
       <ClientTrainingContainer
+        onOpenSession={onOpenSession}
         clientId={CLIENT}
         clientName="Sam Patel"
         activeProgramme={null}
@@ -475,7 +480,7 @@ describe("a refusal (coaching ended)", () => {
     expect(
       await r.findByText("You no longer have access to Sam's coach changes."),
     ).toBeTruthy();
-    expect(r.queryByText("Wed 21 · Lower A")).toBeNull();
+    expect(r.queryByText("Lower A")).toBeNull();
     expect(r.queryByText("Core finisher added")).toBeNull();
     expect(r.queryByTestId("section-training-last-7-days-retry")).toBeNull();
     await waitFor(() => {
@@ -503,6 +508,7 @@ describe("refreshKey", () => {
     const ui = (refreshKey: number) => (
       <AdapterProvider adapters={adapters}>
         <ClientTrainingContainer
+          onOpenSession={onOpenSession}
           clientId={CLIENT}
           clientName="Sam Patel"
           activeProgramme={null}
@@ -515,7 +521,7 @@ describe("refreshKey", () => {
       </AdapterProvider>
     );
     const r = renderWithTheme(ui(0));
-    expect(await r.findByText("Wed 21 · Lower A")).toBeTruthy();
+    expect(await r.findByText(/^Wed 21 · 61 min/)).toBeTruthy();
     await waitFor(() => expect(api.coachChangesCalls).toHaveLength(1));
     expect(api.coachTrainingWeekCalls).toHaveLength(1);
 
@@ -532,7 +538,7 @@ describe("refreshKey", () => {
     await waitFor(() =>
       expect(api.coachTrainingWeekCalls.length).toBeGreaterThan(2),
     );
-    expect(r.getByText("Wed 21 · Lower A")).toBeTruthy();
+    expect(r.getByText(/^Wed 21 · 61 min/)).toBeTruthy();
     expect(r.queryByTestId("section-training-last-7-days-error")).toBeNull();
   });
 });
@@ -555,6 +561,7 @@ describe("ClientTrainingContainer", () => {
     const r = renderIn(
       adapters,
       <ClientTrainingContainer
+        onOpenSession={onOpenSession}
         clientId={CLIENT}
         clientName="Sam Patel"
         activeProgramme={null}
@@ -572,7 +579,7 @@ describe("ClientTrainingContainer", () => {
         weightUnit="kg"
       />,
     );
-    expect(await r.findByText("Wed 21 · Lower A")).toBeTruthy();
+    expect(await r.findByText(/^Wed 21 · 61 min/)).toBeTruthy();
     expect(r.getByText("142.5 kg")).toBeTruthy();
     expect(await r.findByText("Lunges → Split squats")).toBeTruthy();
     expect(r.getByText("No programme")).toBeTruthy();
@@ -584,6 +591,7 @@ describe("ClientTrainingContainer", () => {
     const r = renderIn(
       adapters,
       <ClientTrainingContainer
+        onOpenSession={onOpenSession}
         clientId={CLIENT}
         clientName={null}
         activeProgramme={null}
@@ -621,6 +629,7 @@ describe("Not shared (PER-193 / PER-212)", () => {
     const r = renderIn(
       adapters,
       <ClientTrainingContainer
+        onOpenSession={onOpenSession}
         clientId={CLIENT}
         clientName="Sam Patel"
         activeProgramme={null}
@@ -636,7 +645,7 @@ describe("Not shared (PER-193 / PER-212)", () => {
     ).toBeTruthy();
     expect(r.getByTestId("section-training-records-not-shared")).toBeTruthy();
     expect(r.getAllByText(LINE)).toHaveLength(2);
-    expect(r.queryByText("Wed 21 · Lower A")).toBeNull();
+    expect(r.queryByText("Lower A")).toBeNull();
     await settle();
   });
 

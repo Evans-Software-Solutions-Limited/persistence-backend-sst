@@ -1,3 +1,11 @@
+import type {
+  ClientWorkout,
+  ClientWorkoutError,
+  ClientWorkouts,
+  FinishedWorkout,
+  SaveClientWorkoutInput,
+  SavedClientWorkout,
+} from "@/domain/models/clientWorkout";
 import type { Language } from "@persistence/i18n";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import type { TogetherCloudApi } from "./togetherCloud.port";
@@ -2266,19 +2274,48 @@ export interface ApiPort extends ReferralsPort {
 
   // -- PER-214: coach iPhone Quick edit --
 
+  // -- PER-262: a client's workouts, opened and changed by their coach --
+
   /**
-   * `PATCH /trainers/me/clients/:clientId/program-assignments/:id/workouts`:
-   * point the open workouts of this client's programme assignment that
-   * stand where Next (`fromAssignmentId`) stands at `toWorkoutId` ("Rest of
-   * Sam's programme"). The server works out which workouts those are from
-   * Next's row. 403 `not_your_client`; 404 `not_found`; 409
-   * `nothing_to_swap`; 422 `invalid_workout`/`same_workout`. Online-direct.
+   * `GET /trainers/me/clients/:clientId/workouts`: one row per workout in each
+   * programme, in programme order, then the single workouts.
    */
-  swapClientProgrammeWorkout(
+  getClientWorkouts(
     clientId: string,
-    programAssignmentId: string,
-    input: SwapProgrammeWorkoutInput,
-  ): Promise<Result<SwapProgrammeWorkoutResult, ProgramApiError>>;
+  ): Promise<Result<ClientWorkouts, ClientWorkoutError>>;
+  /**
+   * `GET /trainers/me/clients/:clientId/workouts/:workoutId`. The id can be the
+   * Library copy's, the client's version's or a one-time copy's: the server
+   * finds what the client does next. 404 `workout_not_on_plan`; 403
+   * `training_plan_off`.
+   */
+  getClientWorkout(
+    clientId: string,
+    workoutId: string,
+  ): Promise<Result<ClientWorkout, ClientWorkoutError>>;
+  /**
+   * `PUT …/workouts/:workoutId`: all of it saves, or none of it does. 409
+   * `workout_changed` when it moved on since it was opened.
+   */
+  saveClientWorkout(
+    clientId: string,
+    workoutId: string,
+    input: SaveClientWorkoutInput,
+  ): Promise<Result<SavedClientWorkout, ClientWorkoutError>>;
+  /** `DELETE …/workouts/:workoutId/version`: back to the Library copy. */
+  removeClientWorkoutVersion(
+    clientId: string,
+    workoutId: string,
+    input: { revision: string; replyFollows?: boolean },
+  ): Promise<Result<SavedClientWorkout, ClientWorkoutError>>;
+  /**
+   * `GET /trainers/me/clients/:clientId/sessions/:sessionId`: finished
+   * workouts only. 403 `not_shared` when the client doesn't share workouts.
+   */
+  getClientFinishedWorkout(
+    clientId: string,
+    sessionId: string,
+  ): Promise<Result<FinishedWorkout, ClientWorkoutError>>;
 
   // -- PER-212: what the athlete lets each coach see --
 
@@ -2327,24 +2364,6 @@ export interface ApiPort extends ReferralsPort {
     clientId: string,
   ): Promise<Result<CoachClientHabits, ApiError>>;
 }
-
-/** Body for `PATCH …/program-assignments/:id/workouts` (PER-214). */
-export type SwapProgrammeWorkoutInput = {
-  /** Next's own row (`workout_assignments.id`). */
-  fromAssignmentId: string;
-  toWorkoutId: string;
-};
-
-/** What `PATCH …/program-assignments/:id/workouts` changed (PER-214). */
-export type SwapProgrammeWorkoutResult = {
-  programAssignmentId: string;
-  /** The open workout rows now on the new workout. */
-  assignmentIds: string[];
-  /** Next was already started, so it keeps its current version. */
-  nextKept: boolean;
-  /** Later open workouts left alone because they're on a different version. */
-  keptDifferent: number;
-};
 
 /** A refused session write, with the server's body for the form. */
 export type CoachSessionWriteError = ApiError & {
@@ -2537,9 +2556,7 @@ export type ProgramApiError = ApiError & {
     | "same_workout"
     // PER-140 "Me" (POST /users/me/program-assignments)
     | "planning_not_available"
-    | "coach_subscription_required"
-    // PER-214 Quick edit (rest of the programme)
-    | "nothing_to_swap";
+    | "coach_subscription_required";
 };
 
 /**

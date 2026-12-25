@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { Btn } from "@/ui/components/foundation";
+import { Btn, Pill } from "@/ui/components/foundation";
 import { IconChevronR } from "@/ui/components/icons";
 import type { CoachClientAssignment } from "@/domain/ports/api.port";
 import {
@@ -18,10 +18,11 @@ import { useT } from "@/ui/hooks/useT";
  * C3.1b Programmes on iPhone (PER-140), filling PER-151's `programmes` slot:
  * every programme from this coach as a dropdown listing its workouts in
  * programme order with Next (no weekdays or start dates), then the single
- * workouts. PER-191: each workout reads "6 exercises · ~50 min" then its
- * status in the canvas colour (green Done, gold "Done · record", violet
- * Next), with no days or times. Every workout has "Start session" (the coach runs it and logs
- * the client's sets, C3.1d). "+ Assign" opens the Assign programme sheet
+ * workouts. PER-262 (C14a): every workout is a row that opens to change it,
+ * reading "6 exercises · Next", with "Sam's version" when the client has their
+ * own. "Start session" (the coach runs it and logs the client's sets, C3.1d)
+ * is on the Next hero; a programme without the hero, and a single workout,
+ * keep it on the row. "+ Assign" opens the Assign programme sheet
  * (no start date) or the Assign workout sheet with the client picked.
  */
 
@@ -34,12 +35,17 @@ export type ClientProgrammesPresenterProps = {
   onAssignProgramme: () => void;
   onAssignWorkout: () => void;
   onStartSession: (workoutId: string) => void;
+  /** PER-262: open a workout to change it. */
+  onOpenWorkout: (workout: { workoutId: string; name: string }) => void;
+  /** "Sam's version". */
+  versionLabel: string;
+  /** The hero's programme: its rows leave Start session to the hero. */
+  heroAssignmentId?: string | null;
   /** PER-190: swap a single workout for another (the swap sheet). */
   onSwap?: (assignment: CoachClientAssignment) => void;
   onRetry: () => void;
   /**
-   * PER-214 (K3b): the Next session hero, drawn first. With it showing, the
-   * programmes start folded, as the canvas draws them.
+   * PER-214 (K3b): the Next session hero, drawn first.
    */
   hero?: ReactNode;
   /**
@@ -50,7 +56,7 @@ export type ClientProgrammesPresenterProps = {
 };
 
 const STATUS_COLOR: Record<WorkoutStatus["tone"], string> = {
-  done: "$success",
+  plain: "$text3",
   record: "$gold",
   next: "$accentTrainer",
 };
@@ -103,6 +109,8 @@ function WorkoutRow({
   name,
   meta,
   status,
+  versionLabel,
+  onOpen,
   onStart,
   onSwap,
   testID,
@@ -110,7 +118,9 @@ function WorkoutRow({
   name: string;
   meta: string;
   status: WorkoutStatus | null;
-  onStart: () => void;
+  versionLabel: string | null;
+  onOpen: () => void;
+  onStart?: () => void;
   onSwap?: () => void;
   testID: string;
 }) {
@@ -120,41 +130,72 @@ function WorkoutRow({
       flexDirection="row"
       alignItems="center"
       gap={10}
-      paddingVertical={10}
       borderTopWidth={1}
       borderColor="$border"
       testID={testID}
     >
-      <View flex={1} minWidth={0}>
-        <Text
-          fontFamily="$display"
-          fontWeight="600"
-          fontSize={14}
-          color="$text"
-          numberOfLines={1}
-        >
-          {name}
-        </Text>
-        {meta || status ? (
-          <Text
-            fontFamily="$body"
-            fontSize={11.5}
-            color="$text3"
-            testID={`${testID}-meta`}
-          >
-            {meta}
-            {meta && status ? " · " : ""}
-            {status ? (
-              <Text
-                color={STATUS_COLOR[status.tone]}
-                testID={`${testID}-status`}
-              >
-                {status.text}
-              </Text>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={[
+          name,
+          versionLabel,
+          [meta, status?.text].filter(Boolean).join(" · "),
+        ]
+          .filter(Boolean)
+          .join(", ")}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          minHeight: 56,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 10,
+          paddingVertical: 8,
+        }}
+        testID={`${testID}-open`}
+      >
+        <View flex={1} minWidth={0} gap={2}>
+          <View flexDirection="row" flexWrap="wrap" alignItems="center" gap={8}>
+            <Text
+              fontFamily="$body"
+              fontWeight="500"
+              fontSize={15}
+              lineHeight={20}
+              color="$text"
+              flexShrink={1}
+            >
+              {name}
+            </Text>
+            {versionLabel ? (
+              <Pill tone="trainer" testID={`${testID}-version`}>
+                {versionLabel}
+              </Pill>
             ) : null}
-          </Text>
-        ) : null}
-      </View>
+          </View>
+          {meta || status ? (
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              lineHeight={16}
+              color="$text3"
+              testID={`${testID}-meta`}
+            >
+              {meta}
+              {meta && status ? " · " : ""}
+              {status ? (
+                <Text
+                  color={STATUS_COLOR[status.tone]}
+                  testID={`${testID}-status`}
+                >
+                  {status.text}
+                </Text>
+              ) : null}
+            </Text>
+          ) : null}
+        </View>
+        {onStart ? null : <IconChevronR size={16} color="#8A8A98" />}
+      </Pressable>
       {onSwap ? (
         <Pressable
           onPress={onSwap}
@@ -173,15 +214,17 @@ function WorkoutRow({
           </Text>
         </Pressable>
       ) : null}
-      <Btn
-        variant="soft"
-        tone="trainer"
-        size="sm"
-        onPress={onStart}
-        testID={`${testID}-start`}
-      >
-        {t("coachTools:programme.startSession")}
-      </Btn>
+      {onStart ? (
+        <Btn
+          variant="soft"
+          tone="trainer"
+          size="sm"
+          onPress={onStart}
+          testID={`${testID}-start`}
+        >
+          {t("coachTools:programme.startSession")}
+        </Btn>
+      ) : null}
     </View>
   );
 }
@@ -189,12 +232,17 @@ function WorkoutRow({
 function ProgrammeBlock({
   programme,
   initiallyOpen,
+  versionLabel,
+  onOpenWorkout,
   onStartSession,
   recordSlots,
 }: {
   programme: ClientProgramme;
   initiallyOpen: boolean;
-  onStartSession: (workoutId: string) => void;
+  versionLabel: string;
+  onOpenWorkout: ClientProgrammesPresenterProps["onOpenWorkout"];
+  /** Left out where the hero starts this programme's Next. */
+  onStartSession?: (workoutId: string) => void;
   recordSlots?: ReadonlySet<string>;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
@@ -239,7 +287,11 @@ function ProgrammeBlock({
               name={w.name}
               meta={workoutMeta(w)}
               status={workoutStatus(w, recordSlots)}
-              onStart={() => onStartSession(w.workoutId)}
+              versionLabel={w.ownVersion ? versionLabel : null}
+              onOpen={() => onOpenWorkout(w)}
+              onStart={
+                onStartSession ? () => onStartSession(w.workoutId) : undefined
+              }
               testID={`client-programme-workout-${w.key}`}
             />
           ))
@@ -256,6 +308,9 @@ export function ClientProgrammesPresenter({
   onAssignProgramme,
   onAssignWorkout,
   onStartSession,
+  onOpenWorkout,
+  versionLabel,
+  heroAssignmentId = null,
   onSwap,
   onRetry,
   hero,
@@ -324,8 +379,14 @@ export function ClientProgrammesPresenter({
             <ProgrammeBlock
               key={p.assignmentId}
               programme={p}
-              initiallyOpen={i === 0 && !hero}
-              onStartSession={onStartSession}
+              initiallyOpen={i === 0}
+              versionLabel={versionLabel}
+              onOpenWorkout={onOpenWorkout}
+              onStartSession={
+                hero && p.assignmentId === heroAssignmentId
+                  ? undefined
+                  : onStartSession
+              }
               recordSlots={recordSlots}
             />
           ))
@@ -350,6 +411,13 @@ export function ClientProgrammesPresenter({
               name={a.name ?? t("coachTools:programme.workout")}
               meta={singleWorkoutMeta(a)}
               status={null}
+              versionLabel={null}
+              onOpen={() =>
+                onOpenWorkout({
+                  workoutId: a.workoutId,
+                  name: a.name ?? t("coachTools:programme.workout"),
+                })
+              }
               onStart={() => onStartSession(a.workoutId)}
               onSwap={onSwap ? () => onSwap(a) : undefined}
               testID={`client-single-${a.assignmentId}`}

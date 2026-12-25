@@ -72,7 +72,7 @@ export function ClientNextSessionPresenter({
         >
           <View
             testID="client-next-session-start-face"
-            height={42}
+            minHeight={44}
             borderRadius={14}
             backgroundColor="$accentTrainer"
             flexDirection="row"
@@ -100,7 +100,7 @@ export function ClientNextSessionPresenter({
         >
           <View
             testID="client-next-session-quick-edit-face"
-            height={42}
+            minHeight={44}
             borderRadius={14}
             borderWidth={1}
             borderColor="$border3"

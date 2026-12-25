@@ -1,9 +1,12 @@
+import { setCurrentLanguage } from "@persistence/i18n";
+import type { ReactNode } from "react";
+import { Alert, BackHandler } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import {
   backToEnglish,
   leftAfterGerman,
 } from "../../../../../__tests__/coachLeftInEnglish";
-import type { ReactNode } from "react";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
@@ -11,27 +14,39 @@ import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-s
 import { StubHealthAdapter } from "@/adapters/health";
 import { StubNotificationsAdapter } from "@/adapters/notifications";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
-import type { Adapters } from "@/shared/types";
+import {
+  clientWorkout,
+  clientWorkoutRow,
+} from "@/domain/models/__tests__/clientWorkoutFixtures";
+import type { ClientWorkout } from "@/domain/models/clientWorkout";
 import type { ProgramDetail } from "@/domain/models/program";
-import type { Workout } from "@/domain/models/workout";
+import type { Adapters } from "@/shared/types";
+import {
+  useClientWorkoutEdit,
+  type ClientWorkoutContext,
+  type ClientWorkoutResult,
+} from "@/state/client-workout-edit";
+import { keptClientWorkouts } from "@/state/kept-client-workouts";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { CoachQuickEditContainer } from "@/ui/containers/coachClients/CoachQuickEditContainer";
 
-jest.mock("@/adapters/api", () => ({
-  ...jest.requireActual("@/adapters/api"),
-  getApiBaseUrl: () => "https://api.test",
-}));
-
-const mockRouter = { back: jest.fn(), canGoBack: jest.fn(() => true) };
-const mockParams: { id: string; programId: string; name?: string } = {
-  id: "c-sam",
-  programId: "p-lean",
-  name: "Sam Patel",
+const mockRouter = {
+  back: jest.fn(),
+  push: jest.fn(),
+  replace: jest.fn(),
+  canGoBack: jest.fn(() => true),
 };
-jest.mock("expo-router", () => ({
-  useRouter: () => mockRouter,
-  useLocalSearchParams: () => mockParams,
-}));
+let mockParams: Record<string, string> = {};
+const mockSetOptions = jest.fn();
+jest.mock("expo-router", () => {
+  const { useEffect } = jest.requireActual("react");
+  return {
+    useRouter: () => mockRouter,
+    useLocalSearchParams: () => mockParams,
+    useNavigation: () => ({ setOptions: mockSetOptions }),
+    useFocusEffect: (run: () => void) => useEffect(run, [run]),
+  };
+});
 
 // Sheets render their content only while open, so a test sees what's open.
 jest.mock("@/ui/components/foundation/BottomSheet", () => {
@@ -64,39 +79,6 @@ jest.mock("@/ui/components/foundation/BottomSheet", () => {
   };
 });
 
-// The two pickers are their own components (tested on their own): stand-ins
-// that pick one exercise, or close.
-jest.mock("@/ui/components/workouts/EquipmentAwareSwapSheet", () => {
-  const { Pressable: P, Text: T, View: V } = jest.requireActual("react-native");
-  return {
-    EquipmentAwareSwapSheet: (p: {
-      visible: boolean;
-      forExerciseId: string | null;
-      onClose: () => void;
-      onSelect: (c: { id: string; name: string }, o: boolean) => void;
-    }) =>
-      p.visible ? (
-        <V testID="swap-picker">
-          <T testID="swap-picker-for">{p.forExerciseId}</T>
-          <P
-            onPress={() =>
-              p.onSelect({ id: "ex-db", name: "DB bench press" }, false)
-            }
-            testID="swap-picker-pick"
-          >
-            <T>pick</T>
-          </P>
-          <P onPress={p.onClose} testID="swap-picker-close">
-            <T>close</T>
-          </P>
-        </V>
-      ) : (
-        <P onPress={p.onClose} testID="swap-picker-late-close">
-          <T>late</T>
-        </P>
-      ),
-  };
-});
 jest.mock("@/ui/components/workouts/AddExercisePopover", () => {
   const { Pressable: P, Text: T, View: V } = jest.requireActual("react-native");
   return {
@@ -181,62 +163,18 @@ const DETAIL: ProgramDetail = {
   ],
 };
 
-const UPPER_B: Workout = {
-  id: "w-ub",
-  name: "Upper B",
-  description: null,
-  createdBy: "coach-1",
-  visibility: "private",
-  estimatedDurationMinutes: 55,
-  showInOwnerLibrary: false,
-  exercises: [
-    {
-      id: "we-row",
-      exerciseId: "ex-row",
-      sortOrder: 1,
-      supersetGroup: null,
-      targetSets: 4,
-      targetRepsMin: 10,
-      targetRepsMax: 10,
-      targetDurationSeconds: null,
-      restSeconds: 90,
-      notes: null,
-      exercise: {
-        id: "ex-row",
-        name: "Chest-supported row",
-        category: "",
-        difficultyLevel: "",
-        videoUrl: null,
-        thumbnailUrl: null,
-      },
-    },
-    {
-      id: "we-bench",
-      exerciseId: "ex-bench",
-      sortOrder: 0,
-      supersetGroup: null,
-      targetSets: 4,
-      targetRepsMin: 5,
-      targetRepsMax: 8,
-      targetDurationSeconds: null,
-      restSeconds: 150,
-      notes: null,
-      setTargets: [{ reps: 8 }, { reps: 6 }, { reps: 6 }, { reps: 5 }],
-      exercise: {
-        id: "ex-bench",
-        name: "Bench press",
-        category: "",
-        difficultyLevel: "",
-        videoUrl: null,
-        thumbnailUrl: null,
-      },
-    },
-  ],
-  createdAt: "",
-  updatedAt: "",
+/** What the phone keeps across a restart. */
+const disk = new Map<string, string>();
+
+type Setup = {
+  read?: ClientWorkout | null;
+  online?: boolean;
+  context?: Partial<ClientWorkoutContext>;
+  params?: Record<string, string>;
+  before?: (api: InMemoryApiAdapter) => void;
 };
 
-function setup() {
+function setup(p: Setup = {}) {
   const api = new InMemoryApiAdapter();
   const auth = new InMemoryAuthAdapter();
   auth.currentSession = {
@@ -246,631 +184,757 @@ function setup() {
     email: "c@x.com",
     expiresAt: Date.now() + 3_600_000,
   };
+  const netInfo = new InMemoryNetInfoAdapter(p.online ?? true);
+  const storage = new InMemoryStorageAdapter();
   const adapters: Adapters = {
     api,
     auth,
-    storage: new InMemoryStorageAdapter(),
+    storage,
     health: new StubHealthAdapter(),
     notifications: new StubNotificationsAdapter(),
-    netInfo: new InMemoryNetInfoAdapter(true),
+    netInfo,
   };
   api.programDetail = JSON.parse(JSON.stringify(DETAIL)) as ProgramDetail;
-  api.workouts = [JSON.parse(JSON.stringify(UPPER_B)) as Workout];
-  const createWorkout = jest.spyOn(api, "createWorkout");
-  const updateWorkout = jest.spyOn(api, "updateWorkout");
-  const deleteWorkout = jest.spyOn(api, "deleteWorkout");
-  const getProgram = jest.spyOn(api, "getProgram");
-  const getWorkout = jest.spyOn(api, "getWorkout");
-  const tree = () => (
+  if (p.read !== null)
+    api.clientWorkoutDetails.set("w-ub", p.read ?? clientWorkout());
+  api.substitutes = {
+    ...api.substitutes,
+    best: [],
+    others: [
+      { id: "ex-db", name: "Incline DB curl" },
+      { id: "ex-bench", name: "Bench press" },
+    ] as never,
+  };
+  p.before?.(api);
+  const editKey = p.context
+    ? useClientWorkoutEdit.getState().begin({
+        clientId: "c-sam",
+        ask: null,
+        origin: "training",
+        ...p.context,
+      })
+    : null;
+  mockParams = {
+    id: "c-sam",
+    name: "Sam Patel",
+    workoutId: "w-ub",
+    ...(editKey ? { editKey } : {}),
+    ...p.params,
+  };
+  const view = renderWithTheme(
     <AdapterProvider adapters={adapters}>
       <CoachQuickEditContainer />
-    </AdapterProvider>
+    </AdapterProvider>,
   );
-  const view = renderWithTheme(tree());
-  return {
-    api,
-    view,
-    rerender: () => view.rerender(tree()),
-    createWorkout,
-    updateWorkout,
-    deleteWorkout,
-    getProgram,
-    getWorkout,
-  };
+  return { api, netInfo, storage, view, editKey };
 }
 
-/** A promise the test settles by hand. */
-function deferred<T>() {
-  let resolve!: (v: T) => void;
-  const promise = new Promise<T>((r) => {
-    resolve = r;
-  });
-  return { promise, resolve };
-}
+type View = ReturnType<typeof setup>["view"];
 
-async function press(view: ReturnType<typeof setup>["view"], testID: string) {
+async function press(view: View, testID: string) {
   await act(async () => {
     fireEvent.press(view.getByTestId(testID));
   });
 }
+const say = (view: View, testID: string) => {
+  const flat = (c: unknown): string =>
+    Array.isArray(c) ? c.map(flat).join("") : typeof c === "string" ? c : "";
+  return flat(view.getByTestId(testID).props.children);
+};
+const takeResult = (key: string) => {
+  let result: ReturnType<
+    ReturnType<typeof useClientWorkoutEdit.getState>["takeResult"]
+  > = null;
+  act(() => {
+    result = useClientWorkoutEdit.getState().takeResult(key);
+  });
+  return result as ClientWorkoutResult | null;
+};
+/** Lets the extra read of the programme's week land. */
+const settle = () => act(async () => {});
+const canSave = (view: View) =>
+  !view.getByTestId("coach-quick-edit-save").props.accessibilityState?.disabled;
 
+/** Swaps Cable curl (row 1) for Incline DB curl. */
+async function swapCurl(view: View) {
+  await view.findByText("Cable curl");
+  await settle();
+  await press(view, "coach-quick-edit-row-1-swap");
+  await waitFor(() => view.getByTestId("swap-exercise-ex-db"));
+  await press(view, "swap-exercise-ex-db");
+  await press(view, "swap-exercise-confirm");
+}
+
+/** Presses a button of the last alert. */
+async function answer(alert: jest.SpyInstance, text: string) {
+  const buttons = alert.mock.calls.at(-1)![2] as {
+    text: string;
+    onPress?: () => void;
+  }[];
+  await act(async () => buttons.find((b) => b.text === text)!.onPress?.());
+}
+
+let alert: jest.SpyInstance;
 beforeEach(() => {
   jest.clearAllMocks();
   mockRouter.canGoBack.mockReturnValue(true);
-  mockParams.programId = "p-lean";
-  mockParams.name = "Sam Patel";
+  useClientWorkoutEdit.getState().reset();
+  disk.clear();
+  alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  jest
+    .spyOn(AsyncStorage, "getItem")
+    .mockImplementation(async (k) => disk.get(k) ?? null);
+  jest.spyOn(AsyncStorage, "setItem").mockImplementation(async (k, v) => {
+    disk.set(k, v);
+  });
+});
+afterEach(() => {
+  act(() => setCurrentLanguage("en"));
 });
 
-describe("CoachQuickEditContainer (PER-214, C5d/C5e)", () => {
-  it("lists Next's exercises in programme order with their sets", async () => {
+describe("a client's workout (C14b)", () => {
+  it("shows each exercise's reps, rest and last time, with nothing to save", async () => {
     const { view } = setup();
     expect(await view.findByText("Bench press")).toBeTruthy();
-    expect(view.getByTestId("coach-quick-edit-eyebrow").props.children).toBe(
-      "Sam Patel · Next",
-    );
-    expect(
-      view.getByText("Lean bulk · week 6 · 2 exercises · ~55 min"),
-    ).toBeTruthy();
-    expect(view.getByText("4 sets · 8, 6, 6, 5 reps · 2:30 rest")).toBeTruthy();
-    expect(
-      view.getByText("4 sets · 10, 10, 10, 10 reps · 1:30 rest"),
-    ).toBeTruthy();
-    // Bench (sort 0) is row 1.
-    expect(
-      view.getByTestId("coach-quick-edit-row-0-open").props.accessibilityLabel,
-    ).toContain("Bench press");
-  });
-
-  it("Rest of Sam's programme (the default): a hidden copy with the change, then the rest of the programme moves to it", async () => {
-    const { api, view, createWorkout, getProgram } = setup();
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-0-open");
-    expect(view.getByText("Sam sets the weight")).toBeTruthy();
-    expect(view.getByText("Rest 2:30")).toBeTruthy();
-    expect(
-      view.getByTestId("quick-edit-scope-rest").props.accessibilityState,
-    ).toMatchObject({ checked: true });
-    expect(view.getByText("Weeks 6–12 · Sam only")).toBeTruthy();
-    expect(view.getByText("Workout 22 of 48")).toBeTruthy();
-
-    await press(view, "quick-edit-set-1-plus");
-    expect(view.getByTestId("quick-edit-set-1-reps").props.children).toBe(9);
-    await press(view, "quick-edit-sheet-save");
-
+    expect(say(view, "coach-quick-edit-eyebrow")).toBe("Sam Patel · Next");
     await waitFor(() =>
-      expect(api.swapClientProgrammeWorkoutCalls).toHaveLength(1),
-    );
-    const body = createWorkout.mock.calls[0]![0];
-    expect(body).toMatchObject({
-      name: "Upper B",
-      visibility: "private",
-      showInOwnerLibrary: false,
-    });
-    expect(body.exercises[0]).toMatchObject({
-      exerciseId: "ex-bench",
-      setTargets: [{ reps: 9 }, { reps: 6 }, { reps: 6 }, { reps: 5 }],
-      targetRepsMin: 5,
-      targetRepsMax: 9,
-    });
-    expect(body.exercises[1]).toMatchObject({
-      exerciseId: "ex-row",
-      targetSets: 4,
-    });
-    const copyId = (await createWorkout.mock.results[0]!.value).value.id;
-    expect(api.swapClientProgrammeWorkoutCalls[0]).toEqual({
-      clientId: "c-sam",
-      programAssignmentId: "pa-1",
-      // Next's own row: the server works out which workouts move from it.
-      input: { fromAssignmentId: "wa-22", toWorkoutId: copyId },
-    });
-    expect(view.queryByTestId("coach-quick-edit-notice")).toBeNull();
-    expect(api.swapClientWorkoutAssignmentCalls).toHaveLength(0);
-    // The sheet closes and the page reads Next again.
-    await waitFor(() =>
-      expect(view.queryByTestId("quick-edit-sheet")).toBeNull(),
-    );
-    await waitFor(() => expect(getProgram).toHaveBeenCalledTimes(2));
-  });
-
-  it("This session only: the copy goes on Next alone", async () => {
-    const { api, view, createWorkout } = setup();
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-1-open");
-    await press(view, "quick-edit-add-set");
-    await press(view, "quick-edit-scope-session");
-    await press(view, "quick-edit-sheet-save");
-    await waitFor(() =>
-      expect(api.swapClientWorkoutAssignmentCalls).toHaveLength(1),
-    );
-    expect(createWorkout.mock.calls[0]![0].exercises[1]).toMatchObject({
-      exerciseId: "ex-row",
-      targetSets: 5,
-      setTargets: [10, 10, 10, 10, 10].map((reps) => ({ reps })),
-    });
-    expect(api.swapClientWorkoutAssignmentCalls[0]).toMatchObject({
-      clientId: "c-sam",
-      assignmentId: "wa-22",
-    });
-    expect(api.swapClientProgrammeWorkoutCalls).toHaveLength(0);
-  });
-
-  it("The programme in your Library: edits the programme's own workout, no copy", async () => {
-    const { api, view, createWorkout, updateWorkout } = setup();
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-0-open");
-    expect(
-      view.getByText("5 clients use it · they get it from their next workout"),
-    ).toBeTruthy();
-    await press(view, "quick-edit-same-reps");
-    await press(view, "quick-edit-scope-library");
-    await press(view, "quick-edit-sheet-save");
-    await waitFor(() => expect(updateWorkout).toHaveBeenCalledTimes(1));
-    expect(updateWorkout.mock.calls[0]![0]).toBe("w-ub");
-    expect(updateWorkout.mock.calls[0]![1].exercises![0]).toMatchObject({
-      setTargets: [8, 8, 8, 8].map((reps) => ({ reps })),
-    });
-    expect(createWorkout).not.toHaveBeenCalled();
-    expect(api.swapClientWorkoutAssignmentCalls).toHaveLength(0);
-  });
-
-  it("a lost response on the rest-of-programme swap never deletes the copy", async () => {
-    const { api, view, deleteWorkout, createWorkout } = setup();
-    await view.findByText("Bench press");
-    // The swap may have landed: the client's rows could already point at the
-    // copy, so deleting it could take them with it.
-    jest.spyOn(api, "swapClientProgrammeWorkout").mockResolvedValueOnce({
-      ok: false,
-      error: { kind: "api", code: "timeout", message: "no response" },
-    });
-    await press(view, "coach-quick-edit-row-0-open");
-    await press(view, "quick-edit-sheet-save");
-    expect(
-      await view.findByText("You're offline. Connect to save the change."),
-    ).toBeTruthy();
-    expect(createWorkout).toHaveBeenCalledTimes(1);
-    expect(deleteWorkout).not.toHaveBeenCalled();
-    expect(view.getByTestId("quick-edit-sheet")).toBeTruthy();
-  });
-
-  it("a started Next keeps its version: the coach is told, not shown a full success", async () => {
-    const { api, view } = setup();
-    api.swapProgrammeNextKept = true;
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-0-open");
-    await press(view, "quick-edit-sheet-save");
-    expect(
-      (await view.findByTestId("coach-quick-edit-notice")).props.children,
-    ).toBe(
-      "Saved for the rest of Sam’s programme. Sam has already started this session, so it keeps its current version.",
-    );
-    expect(view.queryByTestId("quick-edit-sheet")).toBeNull();
-
-    // The next save that applies fully clears it.
-    api.swapProgrammeNextKept = false;
-    await press(view, "coach-quick-edit-row-0-open");
-    await press(view, "quick-edit-sheet-save");
-    await waitFor(() =>
-      expect(view.queryByTestId("coach-quick-edit-notice")).toBeNull(),
-    );
-  });
-
-  it("later sessions on a different version are kept: the coach is told how many", async () => {
-    const { api, view } = setup();
-    api.swapProgrammeKeptDifferent = 2;
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-0-open");
-    await press(view, "quick-edit-sheet-save");
-    expect(
-      (await view.findByTestId("coach-quick-edit-notice")).props.children,
-    ).toBe(
-      "Saved. 2 later sessions in Sam’s programme use a different version, so they weren't changed.",
-    );
-  });
-
-  it("nothing left to change says so clearly (409 nothing_to_swap)", async () => {
-    const { api, view } = setup();
-    api.swapProgrammeWorkoutFailures.push({
-      kind: "api",
-      code: "server",
-      message: "none",
-      status: 409,
-      programCode: "nothing_to_swap",
-    } as never);
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-0-open");
-    await press(view, "quick-edit-sheet-save");
-    expect(
-      await view.findByText(
-        "Nothing was changed: no later sessions in the programme use this version of the workout.",
+      expect(say(view, "coach-quick-edit-line")).toBe(
+        "Lean bulk · week 6 · 3 exercises",
       ),
-    ).toBeTruthy();
-    expect(view.getByTestId("quick-edit-sheet")).toBeTruthy();
-    expect(view.queryByTestId("coach-quick-edit-notice")).toBeNull();
+    );
+    expect(say(view, "coach-quick-edit-row-0-planned")).toBe(
+      "8, 6, 6 · Rest 2:30",
+    );
+    expect(say(view, "coach-quick-edit-row-0-detail")).toBe(
+      "Last 92.5 kg × 8, 6, 6",
+    );
+    expect(say(view, "coach-quick-edit-row-1-detail")).toBe(
+      "Last 20 kg × 12, 8",
+    );
+    expect(view.queryByTestId("coach-quick-edit-version")).toBeNull();
+    expect(canSave(view)).toBe(false);
   });
 
-  it("a refused swap shows why, keeps the sheet open and keeps the copy", async () => {
-    const { api, view, deleteWorkout } = setup();
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-0-open");
-    await press(view, "quick-edit-scope-session");
-    api.nextProgramError = { code: "not_swappable", message: "started" };
-    await press(view, "quick-edit-sheet-save");
-    expect(
-      await view.findByText(
-        "This workout has already started, so it can't be changed.",
-      ),
-    ).toBeTruthy();
-    expect(view.getByTestId("quick-edit-sheet")).toBeTruthy();
-    expect(deleteWorkout).not.toHaveBeenCalled();
-
-    // Dismissing the sheet clears the error for next time.
-    await press(view, "quick-edit-sheet-dismiss");
-    expect(view.queryByTestId("quick-edit-sheet")).toBeNull();
-    await press(view, "coach-quick-edit-row-0-open");
-    expect(view.queryByTestId("quick-edit-sheet-error")).toBeNull();
-  });
-
-  it("a failed copy or Library edit shows why", async () => {
-    const { api, view, createWorkout, updateWorkout } = setup();
-    await view.findByText("Bench press");
-    createWorkout.mockResolvedValueOnce({
-      ok: false,
-      error: { kind: "api", code: "network", message: "offline" },
+  it("Quick edit, with no workout named, opens the client's next one", async () => {
+    const { api, view } = setup({
+      params: { workoutId: "" },
+      before: (a) =>
+        a.clientWorkouts.set("c-sam", {
+          workouts: [
+            clientWorkoutRow({ workoutId: "w-ua" }),
+            clientWorkoutRow({ workoutId: "w-ub", isNext: true }),
+          ],
+          sharing: { workouts: true },
+        }),
     });
-    await press(view, "coach-quick-edit-row-0-open");
-    await press(view, "quick-edit-sheet-save");
-    expect(
-      await view.findByText("You're offline. Connect to save the change."),
-    ).toBeTruthy();
-    expect(api.swapClientProgrammeWorkoutCalls).toHaveLength(0);
-
-    updateWorkout.mockResolvedValueOnce({
-      ok: false,
-      error: { kind: "api", code: "server", message: "no", status: 403 },
-    });
-    await press(view, "quick-edit-scope-library");
-    await press(view, "quick-edit-sheet-save");
-    expect(
-      await view.findByText(
-        "You can only change your own workouts in the Library.",
-      ),
-    ).toBeTruthy();
-  });
-
-  it("the row's swap icon opens the picker; the pick opens the sheet with the new exercise", async () => {
-    const { api, view, createWorkout } = setup();
     await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-0-swap");
-    expect(view.getByTestId("swap-picker-for").props.children).toBe("ex-bench");
-    expect(view.queryByTestId("quick-edit-sheet")).toBeNull();
-    await press(view, "swap-picker-pick");
-    expect(view.queryByTestId("swap-picker")).toBeNull();
-    expect(view.getByTestId("quick-edit-sheet-title").props.children).toBe(
-      "DB bench press",
-    );
-    await press(view, "quick-edit-sheet-save");
-    await waitFor(() =>
-      expect(api.swapClientProgrammeWorkoutCalls).toHaveLength(1),
-    );
-    expect(createWorkout.mock.calls[0]![0].exercises[0]).toMatchObject({
-      exerciseId: "ex-db",
-      setTargets: [8, 6, 6, 5].map((reps) => ({ reps })),
-    });
+    expect(api.clientWorkoutCalls).toEqual(["list:c-sam", "open:c-sam:w-ub"]);
   });
 
-  it("closing the picker from a row goes back to the list; from the sheet, back to the sheet", async () => {
-    const { view } = setup();
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-1-swap");
-    await press(view, "swap-picker-close");
-    expect(view.queryByTestId("swap-picker")).toBeNull();
-    expect(view.queryByTestId("quick-edit-sheet")).toBeNull();
-
-    await press(view, "coach-quick-edit-row-1-open");
-    await press(view, "quick-edit-swap-exercise");
-    expect(view.queryByTestId("quick-edit-sheet")).toBeNull();
-    expect(view.getByTestId("swap-picker-for").props.children).toBe("ex-row");
-    await press(view, "swap-picker-close");
-    expect(view.getByTestId("quick-edit-sheet-title").props.children).toBe(
-      "Chest-supported row",
-    );
-  });
-
-  it("Add exercise: three sets of ten at the end", async () => {
-    const { api, view, createWorkout } = setup();
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-add");
-    await press(view, "add-picker-close");
-    expect(view.queryByTestId("add-picker")).toBeNull();
-
-    await press(view, "coach-quick-edit-add");
-    await press(view, "add-picker-none");
-    expect(view.queryByTestId("quick-edit-sheet")).toBeNull();
-
-    await press(view, "coach-quick-edit-add");
-    await press(view, "add-picker-pick");
-    expect(view.getByTestId("quick-edit-sheet-title").props.children).toBe(
-      "Cable curl",
-    );
-    expect(view.getByText("Rest 1:30")).toBeTruthy();
-    expect(view.getByTestId("quick-edit-set-3-reps").props.children).toBe(10);
-    await press(view, "quick-edit-sheet-save");
-    await waitFor(() =>
-      expect(api.swapClientProgrammeWorkoutCalls).toHaveLength(1),
-    );
-    const exercises = createWorkout.mock.calls[0]![0].exercises;
-    expect(exercises).toHaveLength(3);
-    expect(exercises[2]).toMatchObject({ exerciseId: "ex-curl", sortOrder: 2 });
-  });
-
-  it("Done and Back return to the client", async () => {
-    const { view } = setup();
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-done");
-    await press(view, "coach-quick-edit-back");
-    expect(mockRouter.back).toHaveBeenCalledTimes(2);
-  });
-
-  it("can't read the programme: the error, then Try again", async () => {
-    const { api, view, getProgram } = setup();
-    // Swap in a failing read before the first one settles is racy: fail the
-    // next read instead and use Try again.
-    await view.findByText("Bench press");
-    view.unmount();
-    getProgram.mockResolvedValueOnce({
-      ok: false,
-      error: { kind: "api", code: "network", message: "offline" },
-    });
-    const again = renderWithTheme(
-      <AdapterProvider
-        adapters={{
-          api,
-          auth: new InMemoryAuthAdapter(),
-          storage: new InMemoryStorageAdapter(),
-          health: new StubHealthAdapter(),
-          notifications: new StubNotificationsAdapter(),
-          netInfo: new InMemoryNetInfoAdapter(true),
-        }}
-      >
-        <CoachQuickEditContainer />
-      </AdapterProvider>,
-    );
-    expect(await again.findByTestId("coach-quick-edit-error")).toBeTruthy();
-    await act(async () => {
-      fireEvent.press(again.getByTestId("coach-quick-edit-retry"));
-    });
-    expect(await again.findByText("Bench press")).toBeTruthy();
-  });
-
-  it("can't read Next's workout: the error", async () => {
-    const api = new InMemoryApiAdapter();
-    api.programDetail = DETAIL;
-    const view = renderWithTheme(
-      <AdapterProvider
-        adapters={{
-          api,
-          auth: new InMemoryAuthAdapter(),
-          storage: new InMemoryStorageAdapter(),
-          health: new StubHealthAdapter(),
-          notifications: new StubNotificationsAdapter(),
-          netInfo: new InMemoryNetInfoAdapter(true),
-        }}
-      >
-        <CoachQuickEditContainer />
-      </AdapterProvider>,
-    );
-    expect(await view.findByTestId("coach-quick-edit-error")).toBeTruthy();
-  });
-
-  it("a finished programme says so; with no name the copy reads 'They'", async () => {
-    mockParams.name = undefined;
-    const api = new InMemoryApiAdapter();
-    api.programDetail = {
-      ...DETAIL,
-      assignments: DETAIL.assignments.map((a) => ({
-        ...a,
-        next: null,
-        nextAssignmentId: null,
-      })),
-    };
-    const view = renderWithTheme(
-      <AdapterProvider
-        adapters={{
-          api,
-          auth: new InMemoryAuthAdapter(),
-          storage: new InMemoryStorageAdapter(),
-          health: new StubHealthAdapter(),
-          notifications: new StubNotificationsAdapter(),
-          netInfo: new InMemoryNetInfoAdapter(true),
-        }}
-      >
-        <CoachQuickEditContainer />
-      </AdapterProvider>,
-    );
+  it("says when nothing is assigned", async () => {
+    const { view } = setup({ params: { workoutId: "" } });
     expect(await view.findByTestId("coach-quick-edit-empty")).toBeTruthy();
-    expect(view.getByTestId("coach-quick-edit-eyebrow").props.children).toBe(
-      "Client · Next",
+    expect(view.queryByTestId("coach-quick-edit-save")).toBeNull();
+  });
+
+  it("the week is left out when the programme can't be read", async () => {
+    const { view } = setup({
+      before: (a) => {
+        jest.spyOn(a, "getProgram").mockResolvedValue({
+          ok: false,
+          error: { kind: "api", code: "unknown", message: "x" } as never,
+        });
+      },
+    });
+    await view.findByText("Bench press");
+    expect(say(view, "coach-quick-edit-line")).toBe("Lean bulk · 3 exercises");
+  });
+
+  it("shows what the client asked in chat, and says Back from Messages", async () => {
+    const { view } = setup({
+      context: {
+        origin: "messages",
+        ask: {
+          kind: "message",
+          text: "Can I swap this?",
+          exerciseName: "Cable curl",
+        },
+      },
+    });
+    await view.findByText("Bench press");
+    expect(view.getByText("Sam asked about Cable curl")).toBeTruthy();
+    expect(view.getByText("“Can I swap this?”")).toBeTruthy();
+  });
+
+  it("keeps the check-in's answers in view", async () => {
+    const { view } = setup({
+      context: {
+        origin: "checkIns",
+        ask: {
+          kind: "checkIn",
+          answers: [{ id: "q", prompt: "Any pain?", answer: "Elbow" }],
+        },
+      },
+    });
+    await view.findByText("Bench press");
+    expect(view.getByText("Any pain?")).toBeTruthy();
+    expect(view.getByText("Elbow")).toBeTruthy();
+  });
+
+  it("says when the client is training it now (C14k)", async () => {
+    const { view } = setup({ read: clientWorkout({ trainingNow: true }) });
+    expect(
+      await view.findByText(
+        "Sam is training this now. Your change starts the next time.",
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe("one exercise (C14c)", () => {
+  it("steps sets, rest and the note; the list follows and Save opens up", async () => {
+    const { view } = setup();
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-row-1-open");
+    expect(say(view, "quick-edit-last-time")).toBe("Last time 20 kg × 12, 8");
+    expect(say(view, "quick-edit-client-note")).toBe(
+      "Sam: “Elbow was sore, stopped early.”",
     );
-  });
-
-  it("with no name, the sheet speaks of 'they'", async () => {
-    mockParams.name = undefined;
-    const { view } = setup();
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-0-open");
-    expect(view.getByText("They set the weight")).toBeTruthy();
-    expect(view.getByText("Rest of their programme")).toBeTruthy();
-  });
-
-  it("a sheet's late onClose (closed in code) doesn't close the one now open", async () => {
-    const { view } = setup();
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-row-0-open");
-    await press(view, "swap-picker-late-close");
-    await press(view, "add-picker-late-close");
-    expect(view.getByTestId("quick-edit-sheet")).toBeTruthy();
-
-    await press(view, "quick-edit-swap-exercise");
-    await press(view, "quick-edit-sheet-late-close");
-    await press(view, "add-picker-late-close");
-    expect(view.getByTestId("swap-picker")).toBeTruthy();
+    await press(view, "quick-edit-set-2-minus");
+    await press(view, "quick-edit-add-set");
+    await press(view, "quick-edit-rest-plus");
+    await press(view, "quick-edit-add-note");
+    fireEvent.changeText(view.getByTestId("quick-edit-note"), "Go slow");
+    await press(view, "quick-edit-sheet-done");
     expect(view.queryByTestId("quick-edit-sheet")).toBeNull();
-
-    await press(view, "swap-picker-close");
-    await press(view, "quick-edit-sheet-dismiss");
-    await press(view, "coach-quick-edit-add");
-    await press(view, "quick-edit-sheet-late-close");
-    await press(view, "swap-picker-late-close");
-    expect(view.getByTestId("add-picker")).toBeTruthy();
+    expect(say(view, "coach-quick-edit-row-1-planned")).toBe(
+      "12, 11, 11 · Rest 1:15",
+    );
+    expect(canSave(view)).toBe(true);
+    // The note is there again next time.
+    await press(view, "coach-quick-edit-row-1-open");
+    expect(view.getByTestId("quick-edit-note").props.value).toBe("Go slow");
   });
 
-  it("a failed read after a save keeps the list on screen", async () => {
-    const { view, getProgram } = setup();
-    await view.findByText("Bench press");
-    getProgram.mockResolvedValueOnce({
-      ok: false,
-      error: { kind: "api", code: "network", message: "offline" },
-    });
+  it("a timed exercise steps in seconds", async () => {
+    const { view } = setup();
+    await view.findByText("Plank");
+    await press(view, "coach-quick-edit-row-2-open");
+    await press(view, "quick-edit-set-1-plus");
+    expect(say(view, "quick-edit-set-2-reps")).toBe("50s");
+    expect(view.getByLabelText("More time, set 1")).toBeTruthy();
+  });
+
+  it("removes exercises, but never the last one", async () => {
+    const { view } = setup();
+    await view.findByText("Plank");
+    await press(view, "coach-quick-edit-row-2-open");
+    await press(view, "quick-edit-remove");
+    expect(view.queryByText("Plank")).toBeNull();
+    await press(view, "coach-quick-edit-row-1-open");
+    await press(view, "quick-edit-remove");
     await press(view, "coach-quick-edit-row-0-open");
-    await press(view, "quick-edit-sheet-save");
-    await waitFor(() => expect(getProgram).toHaveBeenCalledTimes(2));
-    expect(view.queryByTestId("coach-quick-edit-error")).toBeNull();
-    expect(view.getByText("Bench press")).toBeTruthy();
+    await press(view, "quick-edit-remove");
+    expect(view.getAllByText("Bench press").length).toBeGreaterThan(0);
   });
 
-  it("an answer to an older read is dropped", async () => {
-    const { api, view, rerender, getProgram, getWorkout } = setup();
-    await view.findByText("Bench press");
-
-    // An older programme read that settles after a newer one.
-    const oldProgram = deferred<Awaited<ReturnType<typeof api.getProgram>>>();
-    getProgram.mockReturnValueOnce(oldProgram.promise);
-    mockParams.programId = "p-old";
-    await act(async () => rerender());
-    mockParams.programId = "p-lean";
-    await act(async () => rerender());
-    await waitFor(() => expect(getProgram).toHaveBeenCalledTimes(3));
-    const workoutReads = getWorkout.mock.calls.length;
-    await act(async () => {
-      oldProgram.resolve({ ok: true, value: api.programDetail! });
-    });
-    expect(getWorkout).toHaveBeenCalledTimes(workoutReads);
-
-    // An older workout read that settles after a newer one.
-    const oldWorkout = deferred<Awaited<ReturnType<typeof api.getWorkout>>>();
-    getWorkout.mockReturnValueOnce(oldWorkout.promise);
-    getProgram.mockResolvedValueOnce({ ok: true, value: api.programDetail! });
-    mockParams.programId = "p-old";
-    await act(async () => rerender());
-    await waitFor(() =>
-      expect(getWorkout).toHaveBeenCalledTimes(workoutReads + 1),
-    );
-    mockParams.programId = "p-lean";
-    await act(async () => rerender());
-    await waitFor(() =>
-      expect(getWorkout).toHaveBeenCalledTimes(workoutReads + 2),
-    );
-    await act(async () => {
-      oldWorkout.resolve({
-        ok: true,
-        value: { ...UPPER_B, id: "w-stale", name: "Stale workout" },
-      });
-    });
-    expect(view.queryByText("Stale workout")).toBeNull();
-    expect(view.getByText("Upper B")).toBeTruthy();
-  });
-
-  it("with no programme to read, nothing is fetched", async () => {
-    mockParams.programId = "";
-    const { view, getProgram } = setup();
-    await act(async () => {});
-    expect(getProgram).not.toHaveBeenCalled();
-    expect(view.getByText("Loading the workout…")).toBeTruthy();
-  });
-
-  it("an exercise with no name reads 'Exercise', in the list and the sheet", async () => {
-    const { api, view } = setup();
-    api.workouts = [
-      {
-        ...UPPER_B,
-        exercises: UPPER_B.exercises.map((we) =>
-          we.id === "we-bench" ? { ...we, exercise: null } : we,
-        ),
-      } as Workout,
-    ];
-    view.unmount();
-    const again = renderWithTheme(
-      <AdapterProvider
-        adapters={{
-          api,
-          auth: new InMemoryAuthAdapter(),
-          storage: new InMemoryStorageAdapter(),
-          health: new StubHealthAdapter(),
-          notifications: new StubNotificationsAdapter(),
-          netInfo: new InMemoryNetInfoAdapter(true),
-        }}
-      >
-        <CoachQuickEditContainer />
-      </AdapterProvider>,
-    );
-    expect(await again.findByText("Chest-supported row")).toBeTruthy();
-    expect(again.getByText("Exercise")).toBeTruthy();
-    await act(async () => {
-      fireEvent.press(again.getByTestId("coach-quick-edit-row-0-open"));
-    });
-    expect(again.getByTestId("quick-edit-sheet-title").props.children).toBe(
-      "Exercise",
-    );
-  });
-
-  it("an added exercise with no name reads 'Exercise'", async () => {
+  it("an added exercise opens to set its reps; several go straight in", async () => {
     const { view } = setup();
     await view.findByText("Bench press");
     await press(view, "coach-quick-edit-add");
     await press(view, "add-picker-unnamed");
-    expect(view.getByTestId("quick-edit-sheet-title").props.children).toBe(
-      "Exercise",
+    expect(say(view, "quick-edit-sheet-title")).toBe("Exercise");
+    await press(view, "quick-edit-sheet-done");
+    expect(say(view, "coach-quick-edit-row-3-planned")).toBe(
+      "10, 10, 10 · Rest 1:30",
     );
-  });
-
-  it("with nowhere to go back to, Done stays put", async () => {
-    mockRouter.canGoBack.mockReturnValue(false);
-    const { view } = setup();
-    await view.findByText("Bench press");
-    await press(view, "coach-quick-edit-done");
-    expect(mockRouter.back).not.toHaveBeenCalled();
+    await press(view, "coach-quick-edit-add");
+    await press(view, "add-picker-none");
+    expect(view.queryByTestId("add-picker")).toBeNull();
+    expect(view.queryByTestId("coach-quick-edit-row-4")).toBeNull();
   });
 });
 
-describe("CoachQuickEditContainer in German (PER-246)", () => {
-  afterEach(backToEnglish);
+describe("swapping (C14d)", () => {
+  it("offers the close matches, not what's in the workout already", async () => {
+    const { view } = setup();
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-row-1-open");
+    await press(view, "quick-edit-swap-exercise");
+    await waitFor(() => view.getByTestId("swap-exercise-ex-db"));
+    expect(say(view, "swap-exercise-title")).toBe("Swap Cable curl");
+    expect(view.getByTestId("swap-exercise-matches")).toBeTruthy();
+    expect(view.queryByTestId("swap-exercise-ex-bench")).toBeNull();
+    await press(view, "swap-exercise-ex-db");
+    await press(view, "swap-exercise-confirm");
+    // Back on the exercise it was opened from, reps and all.
+    expect(say(view, "quick-edit-sheet-title")).toBe("Incline DB curl");
+    expect(say(view, "quick-edit-set-1-reps")).toBe("12");
+    await press(view, "quick-edit-sheet-done");
+    expect(say(view, "coach-quick-edit-row-1-detail")).toBe("Was Cable curl");
+  });
 
-  it("the list, the sheet, a save error and a partly saved change follow the language", async () => {
-    const { api, view: v } = setup();
-    await v.findByText("Bench press");
-    await press(v, "coach-quick-edit-row-0-open");
-    jest.spyOn(api, "swapClientProgrammeWorkout").mockResolvedValueOnce({
-      ok: false,
-      error: { kind: "api", code: "server", message: "x" },
-    } as never);
-    await press(v, "quick-edit-sheet-save");
-    expect(v.getByTestId("quick-edit-sheet-error")).toBeTruthy();
-    expect(leftAfterGerman(v)).toEqual([]);
-    expect(v.getByText("Sam wählt das Gewicht")).toBeTruthy();
-    expect(v.getByText("Änderung speichern")).toBeTruthy();
-    expect(v.getByText("Rest des Programms von Sam")).toBeTruthy();
-    backToEnglish();
-    jest.spyOn(api, "swapClientProgrammeWorkout").mockResolvedValueOnce({
+  it("closing without a pick changes nothing", async () => {
+    const { view } = setup();
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-row-1-swap");
+    await press(view, "swap-exercise-sheet-dismiss");
+    expect(view.queryByTestId("swap-exercise-sheet")).toBeNull();
+    // A sheet's own late close doesn't shut the next one.
+    await press(view, "coach-quick-edit-row-1-open");
+    await press(view, "swap-exercise-sheet-late-close");
+    expect(view.getByTestId("quick-edit-sheet")).toBeTruthy();
+    expect(canSave(view)).toBe(false);
+  });
+
+  it("searches the whole library, and says what each works", async () => {
+    const { api, view } = setup();
+    const search = jest.spyOn(api, "searchExercises");
+    api.exercises = [
+      {
+        id: "ex-hammer",
+        name: "Hammer curl",
+        primaryMuscleGroupLabels: ["Biceps"],
+        equipmentLabels: ["Dumbbell"],
+      },
+    ] as never;
+    search.mockImplementation(async () => ({
       ok: true,
-      value: { nextKept: false, keptDifferent: 2 },
-    } as never);
-    await press(v, "quick-edit-sheet-save");
-    await v.findByTestId("coach-quick-edit-notice");
-    expect(leftAfterGerman(v)).toEqual([]);
+      value: { data: api.exercises } as never,
+    }));
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-row-1-swap");
+    fireEvent.changeText(view.getByTestId("swap-exercise-search"), "ham");
+    await waitFor(() => view.getByTestId("swap-exercise-ex-hammer"));
+    expect(view.getByText("Biceps · Dumbbell")).toBeTruthy();
+    expect(view.queryByTestId("swap-exercise-matches")).toBeNull();
+    search.mockResolvedValue({ ok: true, value: { data: [] } as never });
+    fireEvent.changeText(view.getByTestId("swap-exercise-search"), "zzz");
+    expect(await view.findByText("No exercises found")).toBeTruthy();
+  });
+
+  it("a failed read says so and can be tried again", async () => {
+    const { api, view } = setup();
+    await view.findByText("Cable curl");
+    const read = jest
+      .spyOn(api, "getExerciseSubstitutes")
+      .mockResolvedValueOnce({ ok: false, error: {} as never });
+    await press(view, "coach-quick-edit-row-1-swap");
+    await view.findByTestId("swap-exercise-failed");
+    await press(view, "swap-exercise-retry");
+    await waitFor(() => view.getByTestId("swap-exercise-ex-db"));
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("saving (C14e)", () => {
+  it("this client from now on is picked; the whole list goes, then back", async () => {
+    const { api, view } = setup();
+    await swapCurl(view);
+    await press(view, "coach-quick-edit-save");
+    expect(say(view, "save-change-summary")).toBe(
+      "Cable curl becomes Incline DB curl",
+    );
     expect(
-      v.getByText(
-        "Gespeichert. 2 spätere Einheiten im Programm von Sam haben eine andere Version und wurden nicht geändert.",
+      view.getByTestId("save-change-client").props.accessibilityState.checked,
+    ).toBe(true);
+    await press(view, "save-change-also-ex-curl:w-ua");
+    await press(view, "save-change-save");
+    expect(api.saveClientWorkoutCalls).toHaveLength(1);
+    const { clientId, workoutId, input } = api.saveClientWorkoutCalls[0]!;
+    expect([clientId, workoutId]).toEqual(["c-sam", "w-ub"]);
+    expect(input).toMatchObject({ revision: "rev-1", scope: "client" });
+    expect(input.exercises.map((e) => e.exerciseId)).toEqual([
+      "ex-bench",
+      "ex-db",
+      "ex-plank",
+    ]);
+    expect(input.alsoSwap).toEqual([
+      {
+        fromExerciseId: "ex-curl",
+        toExerciseId: "ex-db",
+        workoutIds: ["w-ua"],
+      },
+    ]);
+    expect(input).not.toHaveProperty("replyFollows");
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("Everyone never carries the client's other swaps, even one ticked before", async () => {
+    const { api, view } = setup();
+    await swapCurl(view);
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-also-ex-curl:w-ua");
+    await press(view, "save-change-everyone");
+    expect(view.queryByTestId("save-change-also-ex-curl:w-ua")).toBeNull();
+    expect(view.getByText("Change for 3 clients")).toBeTruthy();
+    await press(view, "save-change-save");
+    expect(api.saveClientWorkoutCalls[0]!.input.scope).toBe("everyone");
+    expect(api.saveClientWorkoutCalls[0]!.input).not.toHaveProperty("alsoSwap");
+  });
+
+  it("from a message: the reply follows, and chat hears what changed", async () => {
+    const changes = [
+      { kind: "edited" as const, exerciseId: "ex-curl", name: "Cable curl" },
+    ];
+    const { api, view, editKey } = setup({
+      context: { origin: "messages", ask: { kind: "message", text: "Sore" } },
+      before: (a) => {
+        a.savedClientWorkout = { workoutId: "w-sam", name: "Upper B", changes };
+      },
+    });
+    await swapCurl(view);
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-next");
+    await press(view, "save-change-save");
+    expect(api.saveClientWorkoutCalls[0]!.input.replyFollows).toBe(true);
+    expect(takeResult(editKey!)).toEqual({
+      clientId: "c-sam",
+      changeId: "change-1",
+      workoutId: "w-sam",
+      workoutName: "Upper B",
+      scope: "next",
+      changes,
+    });
+  });
+
+  it("a 409 asks for the latest, which loads without the old change", async () => {
+    const { api, view } = setup();
+    await swapCurl(view);
+    api.clientWorkoutSaveFailures = [
+      { kind: "api", code: "conflict", message: "", status: 409 } as never,
+    ];
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-save");
+    expect(view.queryByTestId("save-change-sheet")).toBeNull();
+    expect(view.getByTestId("coach-quick-edit-banner")).toBeTruthy();
+    expect(canSave(view)).toBe(false);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    await press(view, "coach-quick-edit-banner-action");
+    expect(await view.findByText("Cable curl")).toBeTruthy();
+    expect(view.queryByTestId("coach-quick-edit-banner")).toBeNull();
+  });
+
+  it("a 422 lands on the exercise it names", async () => {
+    const { api, view } = setup();
+    await swapCurl(view);
+    api.clientWorkoutSaveFailures = [
+      {
+        kind: "api",
+        code: "validation",
+        message: "",
+        status: 422,
+        serverCode: "exercise_not_found",
+        exerciseIds: ["ex-db"],
+      } as never,
+    ];
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-save");
+    expect(view.getByTestId("coach-quick-edit-row-1-error")).toBeTruthy();
+    expect(view.queryByTestId("coach-quick-edit-row-0-error")).toBeNull();
+  });
+
+  it("any other failure keeps the sheet and the change", async () => {
+    const { api, view } = setup();
+    await swapCurl(view);
+    api.clientWorkoutSaveFailures = [
+      { kind: "api", code: "server", message: "", status: 500 } as never,
+    ];
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-save");
+    expect(say(view, "save-change-error")).toBe(
+      "Couldn’t save. Your changes are still here.",
+    );
+    await press(view, "save-change-save");
+    expect(api.saveClientWorkoutCalls).toHaveLength(2);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("a workout that left the plan meanwhile can't be saved", async () => {
+    const { api, view } = setup();
+    await swapCurl(view);
+    api.clientWorkoutSaveFailures = [
+      {
+        kind: "api",
+        code: "not_found",
+        message: "",
+        status: 404,
+        serverCode: "workout_not_on_plan",
+      } as never,
+    ];
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-save");
+    expect(view.getByTestId("coach-quick-edit-problem")).toBeTruthy();
+    expect(view.queryByTestId("coach-quick-edit-save")).toBeNull();
+  });
+});
+
+describe("the client's own version (C14f)", () => {
+  const theirs = () =>
+    clientWorkout({
+      version: "ongoing",
+      differences: [
+        {
+          kind: "swapped",
+          from: { exerciseId: "ex-fly", name: "Fly" },
+          to: { exerciseId: "ex-bench", name: "Bench press" },
+        },
+      ],
+    });
+
+  it("says how it differs, and goes back to the Library copy once confirmed", async () => {
+    const { api, view, editKey } = setup({ read: theirs(), context: {} });
+    await view.findByText("Cable curl");
+    expect(view.getByText("Sam’s version")).toBeTruthy();
+    expect(say(view, "coach-quick-edit-row-0-detail")).toBe("Was Fly");
+    await press(view, "coach-quick-edit-back-to-library");
+    expect(api.removeClientWorkoutVersionCalls).toEqual([]);
+    api.clientWorkoutDetails.set("w-ub", clientWorkout());
+    await answer(alert, "Go back to the Library copy");
+    expect(api.removeClientWorkoutVersionCalls).toEqual([
+      { clientId: "c-sam", workoutId: "w-ub", input: { revision: "rev-1" } },
+    ]);
+    await waitFor(() =>
+      expect(view.queryByTestId("coach-quick-edit-version")).toBeNull(),
+    );
+    expect(await view.findByText("Bench press")).toBeTruthy();
+    await settle();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    expect(takeResult(editKey!)?.changeId).toBe("change-1");
+  });
+
+  it("a failed way back says so and stays; a 409 asks for the latest", async () => {
+    const { api, view } = setup({ read: theirs() });
+    await view.findByText("Cable curl");
+    api.clientWorkoutSaveFailures = [
+      { kind: "api", code: "server", message: "", status: 500 } as never,
+      { kind: "api", code: "conflict", message: "", status: 409 } as never,
+    ];
+    await press(view, "coach-quick-edit-back-to-library");
+    await answer(alert, "Go back to the Library copy");
+    expect(alert).toHaveBeenCalledTimes(2);
+    await press(view, "coach-quick-edit-back-to-library");
+    await answer(alert, "Go back to the Library copy");
+    expect(alert).toHaveBeenCalledTimes(3);
+    expect(view.getByTestId("coach-quick-edit-banner")).toBeTruthy();
+  });
+
+  it("no way back once the Library copy is gone", async () => {
+    const { view } = setup({ read: { ...theirs(), library: null } });
+    await view.findByText("Cable curl");
+    expect(view.getByTestId("coach-quick-edit-version")).toBeTruthy();
+    expect(view.queryByTestId("coach-quick-edit-back-to-library")).toBeNull();
+  });
+});
+
+describe("no signal (C14l)", () => {
+  it("keeps the change, waits, and never saves by itself", async () => {
+    const first = setup();
+    await first.view.findByText("Cable curl");
+    act(() => first.netInfo.setConnected(false));
+    await swapCurl(first.view);
+    expect(
+      first.view.getByText(
+        "You’re offline. Your change is kept here. Save it when you’re back.",
       ),
     ).toBeTruthy();
+    expect(canSave(first.view)).toBe(false);
+    // Nothing is lost by leaving, so nothing is asked.
+    await press(first.view, "coach-quick-edit-back");
+    expect(alert).not.toHaveBeenCalled();
+    expect(mockRouter.back).toHaveBeenCalled();
+    first.view.unmount();
+
+    // Still offline later: the kept change opens without a read.
+    const failing = { kind: "api", code: "network", message: "" } as never;
+    const second = setup({
+      online: false,
+      before: (a) => {
+        a.clientWorkoutFailures = [failing];
+      },
+    });
+    expect(await second.view.findByText("Incline DB curl")).toBeTruthy();
+    expect(canSave(second.view)).toBe(false);
+    // Back online: Save opens up, and only the coach's press sends it.
+    act(() => second.netInfo.setConnected(true));
+    await waitFor(() => expect(canSave(second.view)).toBe(true));
+    expect(second.api.saveClientWorkoutCalls).toEqual([]);
+    await press(second.view, "coach-quick-edit-save");
+    await press(second.view, "save-change-save");
+    expect(second.api.saveClientWorkoutCalls).toHaveLength(1);
+    expect(
+      await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"),
+    ).toBeNull();
+  });
+
+  async function keptOffline() {
+    const s = setup();
+    await s.view.findByText("Cable curl");
+    act(() => s.netInfo.setConnected(false));
+    await swapCurl(s.view);
+    await waitFor(async () =>
+      expect(
+        await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"),
+      ).not.toBeNull(),
+    );
+    s.view.unmount();
+  }
+
+  it("a workout that moved on meanwhile: the change shows, but can't be saved over it", async () => {
+    await keptOffline();
+    const { view } = setup({ read: clientWorkout({ revision: "rev-2" }) });
+    expect(await view.findByText("Incline DB curl")).toBeTruthy();
+    expect(canSave(view)).toBe(false);
+    await press(view, "coach-quick-edit-banner-action");
+    expect(await view.findByText("Cable curl")).toBeTruthy();
+    expect(
+      await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"),
+    ).toBeNull();
+  });
+
+  it("isn't kept once the client has gone", async () => {
+    await keptOffline();
+    const refused = {
+      kind: "api",
+      code: "forbidden",
+      message: "",
+      status: 403,
+      serverCode: "not_your_client",
+    } as never;
+    const { view } = setup({
+      before: (a) => {
+        a.clientWorkoutFailures = [refused];
+      },
+    });
+    expect(await view.findByTestId("coach-quick-edit-problem")).toBeTruthy();
+    expect(view.queryByText("Incline DB curl")).toBeNull();
+    expect(
+      await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"),
+    ).toBeNull();
+  });
+
+  it("undoing the change by hand forgets it", async () => {
+    await keptOffline();
+    const { view } = setup({ online: false });
+    await view.findByText("Incline DB curl");
+    await press(view, "coach-quick-edit-row-1-swap");
+    // The original is on offer again, now that it isn't in the workout.
+    fireEvent.changeText(view.getByTestId("swap-exercise-search"), "");
+    await press(view, "swap-exercise-sheet-dismiss");
+    await press(view, "coach-quick-edit-row-1-open");
+    await press(view, "quick-edit-sheet-done");
+    expect(
+      await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"),
+    ).not.toBeNull();
+  });
+
+  it("signal lost while saving keeps it too", async () => {
+    const { api, view } = setup();
+    await swapCurl(view);
+    api.clientWorkoutSaveFailures = [
+      { kind: "api", code: "network", message: "" } as never,
+    ];
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-save");
+    expect(view.getByTestId("save-change-error")).toBeTruthy();
+    expect(
+      (await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"))?.exercises[1]!
+        .name,
+    ).toBe("Incline DB curl");
+  });
+});
+
+describe("leaving and problems", () => {
+  it("asks before losing a change, by the button or Android's back", async () => {
+    const listen = jest.spyOn(BackHandler, "addEventListener");
+    const { view } = setup();
+    await view.findByText("Cable curl");
+    const androidBack = () =>
+      (listen.mock.calls.at(-1)![1] as () => boolean | null | undefined)();
+    expect(androidBack()).toBe(false);
+    await swapCurl(view);
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ gestureEnabled: false });
+    await press(view, "coach-quick-edit-back");
+    expect(alert.mock.calls[0]!.slice(0, 2)).toEqual([
+      "Leave without saving?",
+      "Your change to Upper B will be lost.",
+    ]);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    let handled: boolean | null | undefined;
+    act(() => {
+      handled = androidBack();
+    });
+    expect(handled).toBe(true);
+    await answer(alert, "Leave");
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("with nothing behind it, goes to the client's training", async () => {
+    mockRouter.canGoBack.mockReturnValue(false);
+    const { view } = setup();
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-back");
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: "/(app)/clients/[id]",
+      params: { id: "c-sam", tab: "training" },
+    });
+  });
+
+  it("a workout off the plan keeps the question and shows their training", async () => {
+    const { view } = setup({
+      read: null,
+      params: { workoutName: "Upper B" },
+      context: { origin: "messages", ask: { kind: "message", text: "Help" } },
+    });
+    expect(
+      await view.findByText("Upper B isn’t on Sam’s plan any more"),
+    ).toBeTruthy();
+    expect(view.getByText("“Help”")).toBeTruthy();
+    await press(view, "coach-quick-edit-problem-action");
+    expect(mockRouter.replace).toHaveBeenCalledWith(
+      expect.objectContaining({
+        params: { id: "c-sam", tab: "training", name: "Sam Patel" },
+      }),
+    );
+  });
+
+  it("a failed read can be tried again", async () => {
+    const { view } = setup({
+      before: (a) => {
+        a.clientWorkoutFailures = [
+          { kind: "api", code: "server", message: "", status: 500 } as never,
+        ];
+      },
+    });
+    await view.findByTestId("coach-quick-edit-problem");
+    await press(view, "coach-quick-edit-problem-action");
+    expect(await view.findByText("Bench press")).toBeTruthy();
+  });
+
+  it("a failed list says so when no workout was named", async () => {
+    const { view } = setup({
+      params: { workoutId: "" },
+      before: (a) => {
+        a.clientWorkoutFailures = [
+          { kind: "api", code: "server", message: "", status: 500 } as never,
+        ];
+      },
+    });
+    expect(await view.findByTestId("coach-quick-edit-problem")).toBeTruthy();
+  });
+
+  it("reads in German on every sheet", async () => {
+    const { view } = setup({ read: clientWorkout({ trainingNow: true }) });
+    await view.findByText("Bench press");
+    const left = () => leftAfterGerman(view);
+    expect(left()).toEqual([]);
+    for (const open of [
+      "coach-quick-edit-row-1-open",
+      "quick-edit-swap-exercise",
+    ]) {
+      backToEnglish();
+      await press(view, open);
+      expect(left()).toEqual([]);
+    }
   });
 });

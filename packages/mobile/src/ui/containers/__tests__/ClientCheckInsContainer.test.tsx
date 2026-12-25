@@ -1,3 +1,5 @@
+import { clientWorkoutRow } from "@/domain/models/__tests__/clientWorkoutFixtures";
+import { useClientWorkoutEdit } from "@/state/client-workout-edit";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import {
   ClientCheckInsContainer,
@@ -19,10 +21,20 @@ import { settle } from "../../../../__tests__/settle";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockParams: Record<string, string> = {};
-jest.mock("expo-router", () => ({
-  useRouter: () => mockRouter,
-  useLocalSearchParams: () => mockParams,
-}));
+const mockFocus: { run?: () => void } = {};
+jest.mock("expo-router", () => {
+  const { useEffect } = jest.requireActual("react");
+  return {
+    useRouter: () => mockRouter,
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: (run: () => void) => {
+      useEffect(() => {
+        mockFocus.run = run;
+        run();
+      }, [run]);
+    },
+  };
+});
 
 beforeEach(() => {
   mockParams = {};
@@ -503,6 +515,78 @@ describe("ClientCheckInsContainer (C3.3b)", () => {
 });
 
 describe("FormResponseContainer (review)", () => {
+  it("opens the client's next workouts with the answers in view, and refreshes on the way back (PER-262, C14h)", async () => {
+    const h = setupCoachForms();
+    seed(h);
+    h.api.clientWorkouts.set("c1", {
+      workouts: [
+        clientWorkoutRow({ workoutId: "w-ub", isNext: true }),
+        clientWorkoutRow({
+          workoutId: "w-lb",
+          name: "Lower B",
+          version: "ongoing",
+          programme: { ...clientWorkoutRow().programme!, position: 2 },
+        }),
+      ],
+      sharing: { workouts: true },
+    });
+    mockParams = { id: "c1", responseId: "r2", name: "Sam Patel" };
+    const view = h.render(<FormResponseContainer />);
+    expect(view.getByText("Sam Patel")).toBeTruthy();
+    expect(view.getByText("Weekly check-in · Sun 25 Oct")).toBeTruthy();
+    expect(await view.findByText("Change Sam’s training")).toBeTruthy();
+    expect(
+      view.getByLabelText("Lower B, Sam’s version, After that"),
+    ).toBeTruthy();
+    fireEvent.press(view.getByLabelText("Upper B, Next"));
+    const [{ params }] = mockRouter.push.mock.calls[0]! as [
+      { params: Record<string, string> },
+    ];
+    expect(params).toMatchObject({ id: "c1", workoutId: "w-ub" });
+    // The answers never travel in the route.
+    expect(JSON.stringify(params)).not.toContain("Work deadline");
+    const edit = () => useClientWorkoutEdit.getState();
+    expect(edit().contexts[params.editKey!]).toMatchObject({
+      origin: "checkIns",
+      ask: {
+        kind: "checkIn",
+        answers: expect.arrayContaining([
+          expect.objectContaining({ answer: "“Work deadline”" }),
+        ]),
+      },
+    });
+
+    h.api.clientWorkouts.set("c1", {
+      workouts: [clientWorkoutRow({ isNext: true, version: "ongoing" })],
+      sharing: { workouts: true },
+    });
+    act(() => mockFocus.run!());
+    expect(
+      await view.findByLabelText("Upper B, Sam’s version, Next"),
+    ).toBeTruthy();
+    expect(edit().contexts).toEqual({});
+    await settle();
+  });
+
+  it("a typed reply is sent and marks it reviewed in one press", async () => {
+    const h = setupCoachForms({ online: false });
+    seed(h);
+    h.server.offline = true;
+    mockParams = { id: "c1", responseId: "r2", name: "Sam Patel" };
+    const view = h.render(<FormResponseContainer />);
+    expect(view.getByText("Mark reviewed")).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText("Reply to Sam"), "Nice");
+    fireEvent.press(view.getByText("Send and mark reviewed"));
+    await waitFor(() =>
+      expect(view.getByTestId("form-response-reviewed")).toBeTruthy(),
+    );
+    expect(queued(h)).toHaveLength(1);
+    expect(JSON.parse(queued(h)[0]!.payload)).toEqual({ replyText: "Nice" });
+    // Reviewed already: only a reply is left to send.
+    expect(view.getByText("Send reply")).toBeTruthy();
+    expect(view.queryByText("Mark reviewed")).toBeNull();
+  });
+
   it("compares with the one before by default, any earlier on request, and queues review + reply", async () => {
     const h = setupCoachForms({ online: false });
     seed(h);
@@ -510,7 +594,6 @@ describe("FormResponseContainer (review)", () => {
     mockParams = { id: "c1", responseId: "r2" };
     const view = h.render(<FormResponseContainer />);
     expect(view.getByText("Weekly check-in")).toBeTruthy();
-    expect(view.getByTestId("form-response-to-review")).toBeTruthy();
     expect(view.getByText("vs Sun 18 Oct")).toBeTruthy();
     expect(view.getByText("4 / 5 ↑")).toBeTruthy();
     expect(view.getByText("3 / 5")).toBeTruthy();
