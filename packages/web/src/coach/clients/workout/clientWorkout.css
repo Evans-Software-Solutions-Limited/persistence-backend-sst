@@ -10,10 +10,20 @@
   font-size: 30px;
   line-height: 36px;
 }
+.persistence-coach .cw-head .h1 .pl {
+  letter-spacing: normal;
+}
+.persistence-coach .cw-ask a.lk,
+.persistence-coach .cw-side a.lk {
+  color: var(--violet);
+  flex: none;
+}
 .persistence-coach .cw-count {
   font: 400 12px var(--font);
   color: var(--violet-soft);
-  align-self: center;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 /* What the client said, in view while the coach edits. */
