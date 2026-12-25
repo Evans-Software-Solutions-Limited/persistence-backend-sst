@@ -6,7 +6,7 @@ import { useT } from "@/ui/hooks/useT";
 import { plainNumber } from "@/shared/utils/locale";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
-import { themedStyles } from "@/ui/theme/ColourMode";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <RepRange> — the workout creator/editor's per-exercise rep range: a
@@ -54,6 +54,7 @@ export function RepRange({
   maxAccessibilityLabel: maxLabelProp,
 }: RepRangeProps) {
   const t = useT();
+  const { pick } = usePalette();
   const styles = useStyles();
   const label =
     labelProp === undefined ? t("train:session.repRange.label") : labelProp;
@@ -132,7 +133,7 @@ export function RepRange({
           accessibilityLabel={minAccessibilityLabel}
           style={styles.input}
         />
-        <Text fontFamily="$mono" fontSize={13} color="$text4">
+        <Text fontFamily="$mono" fontSize={13} color={pick("$text4", "$text3")}>
           –
         </Text>
         <TextInput

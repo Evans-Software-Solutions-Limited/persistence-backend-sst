@@ -77,7 +77,7 @@ import { Pressable } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "@tamagui/core";
 import { Pill } from "@/ui/components/foundation";
-import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
+import { darkColours } from "@/ui/theme/colours";
 import {
   IconAlert,
   IconApple,
@@ -90,7 +90,8 @@ import { displayLocale } from "@/shared/utils";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { useT } from "@/ui/hooks/useT";
 
-const GOLD = toneHex("gold");
+const { $goldText, $goldInk, $goldDim } = darkColours;
+const GOLD = { base: $goldText, ink: $goldInk, dim: $goldDim };
 
 /** The design's card wash: `linear-gradient(135deg, gold-dim 0%, transparent 70%)`. */
 const WASH = [GOLD.dim, "rgba(245,197,24,0)"] as const;
@@ -225,7 +226,7 @@ export function MealprintEntryCard({
             alignItems="center"
             justifyContent="center"
           >
-            <IconAlert size={19} color={NEUTRAL_HEX.text3} />
+            <IconAlert size={19} color={darkColours.$text3} />
           </View>
           <View flex={1} gap={3}>
             <Text
@@ -671,7 +672,7 @@ function MealprintOfferCard({
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
             >
               <View flexDirection="row" alignItems="center" gap={4}>
-                <IconSettings size={12} color={NEUTRAL_HEX.text3} />
+                <IconSettings size={12} color={darkColours.$text3} />
                 <Text
                   fontFamily="$display"
                   fontWeight="600"

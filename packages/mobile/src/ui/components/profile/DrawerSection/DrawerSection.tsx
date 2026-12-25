@@ -1,7 +1,7 @@
 import { View } from "@tamagui/core";
 import { Children, type ReactNode } from "react";
 
-import { FLAT_HAIRLINE } from "@/ui/components/composite/Flat";
+import { useFlatHairline } from "@/ui/components/composite/Flat";
 
 /**
  * <DrawerSection> — the profile menu's list of rows, with a hairline between
@@ -17,6 +17,7 @@ export type DrawerSectionProps = {
 };
 
 export function DrawerSection({ children, testID }: DrawerSectionProps) {
+  const hairline = useFlatHairline();
   return (
     <View marginBottom={14} testID={testID}>
       {/* `toArray` leaves out rows that aren't shown. */}
@@ -24,7 +25,7 @@ export function DrawerSection({ children, testID }: DrawerSectionProps) {
         <View
           key={i}
           borderTopWidth={i === 0 ? 0 : 1}
-          style={{ borderTopColor: FLAT_HAIRLINE }}
+          style={{ borderTopColor: hairline }}
         >
           {row}
         </View>

@@ -82,9 +82,9 @@ const fuel: ComponentProps<typeof FuelPresenter> = {
   consumedCarbsG: 210,
   consumedFatG: 58,
   macros: [
-    { label: "Protein", eatenG: 142, targetG: 170, color: "#34D399" },
-    { label: "Carbs", eatenG: 210, targetG: 240, color: "#22D3EE" },
-    { label: "Fat", eatenG: 58, targetG: 70, color: "#FB923C" },
+    { label: "Protein", eatenG: 142, targetG: 170 },
+    { label: "Carbs", eatenG: 210, targetG: 240 },
+    { label: "Fat", eatenG: 58, targetG: 70 },
   ],
   noTarget: false,
   quickActions: {

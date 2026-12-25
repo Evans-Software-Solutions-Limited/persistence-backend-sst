@@ -1,7 +1,6 @@
 import { Pressable } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
 import { Text, View } from "@tamagui/core";
-import { darkColours } from "@/ui/theme/colours";
 import { themed, usePalette } from "@/ui/theme/ColourMode";
 import { layered } from "@/ui/theme/tint";
 import { displayLocale } from "@/shared/utils";
@@ -17,20 +16,11 @@ import { useT } from "@/ui/hooks/useT";
  * Pure: every number is a prop.
  */
 
-/**
- * Canvas macro colours (PER-66): protein green, carbs cyan, fat ember. Dark
- * only, for screens not yet converted (PER-261): see {@link useMacroColours}.
- */
-export const MACRO_HEX = {
-  protein: darkColours.$success,
-  carbs: darkColours.$primary,
-  fat: darkColours.$ember,
-} as const;
-
-export type MacroColours = Record<keyof typeof MACRO_HEX, string>;
+export type MacroColours = Record<"protein" | "carbs" | "fat", string>;
 
 /**
- * The macro colours in the current mode: `text` for words, `line` for
+ * Canvas macro colours (PER-66), in the current mode: protein green, carbs cyan,
+ * fat ember. `text` for words, `line` for
  * arcs and bars, `chip` behind the words in a pill. Light's chips are solid, as
  * a see-through one is too dark for its words over the page's glow.
  */
@@ -62,7 +52,6 @@ export type MacroColumnVM = {
   label: "Protein" | "Carbs" | "Fat";
   eatenG: number;
   targetG: number;
-  color: string;
 };
 
 export type FuelLogSummaryProps = {
@@ -96,7 +85,7 @@ export function ringSegments(
   fatG: number,
   proteinG: number,
   fill: number,
-  colours: MacroColours = MACRO_HEX,
+  colours: MacroColours,
 ): { color: string; length: number; offset: number }[] {
   const kc = carbsG * 4;
   const kf = fatG * 9;
@@ -250,7 +239,6 @@ export function FuelLogSummaryPresenter({
 
         <View flex={1} flexDirection="row" gap={10}>
           {macros.map((m) => {
-            // The container passes dark's colour; light has its own.
             const key = m.label.toLowerCase() as keyof MacroColours;
             return (
               <View
@@ -265,7 +253,7 @@ export function FuelLogSummaryPresenter({
                   fontWeight="600"
                   letterSpacing={1.6}
                   textTransform="uppercase"
-                  color={pick(m.color, macroColours.text[key])}
+                  color={macroColours.text[key]}
                 >
                   {t(COLUMN_KEYS[m.label])}
                 </Text>
@@ -291,7 +279,7 @@ export function FuelLogSummaryPresenter({
                     backgroundColor={
                       m.targetG > 0 && m.eatenG > m.targetG
                         ? color.$errorLine
-                        : pick(m.color, macroColours.line[key])
+                        : macroColours.line[key]
                     }
                   />
                 </View>

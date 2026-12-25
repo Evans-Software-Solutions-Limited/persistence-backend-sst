@@ -13,7 +13,7 @@ import { usePalette } from "@/ui/theme/ColourMode";
  * ported 1:1 from the prototype `~/Downloads/habit_design/habit-setup.jsx`
  * (`Switch`, `Stepper`, `WeekFreq`, `Row`). Kept together — they're only used
  * by `HabitCardPresenter`. Colours resolve through the tone tokens (Tamagui
- * `$token`) for Views and `toneHex` for the SVG icon glyphs.
+ * `$token`) for Views and `useToneColours` for the SVG icon glyphs.
  */
 
 // ── iOS-style toggle ─────────────────────────────────────────────

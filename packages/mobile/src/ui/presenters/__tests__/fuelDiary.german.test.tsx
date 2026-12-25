@@ -120,9 +120,7 @@ describe("Fuel diary and targets in German (PER-246)", () => {
           eatenProteinG={1}
           eatenCarbsG={1}
           eatenFatG={1}
-          macros={[
-            { label: "Carbs", eatenG: 210, targetG: 240, color: "#22D3EE" },
-          ]}
+          macros={[{ label: "Carbs", eatenG: 210, targetG: 240 }]}
           noTarget={false}
           onOpenTargets={jest.fn()}
         />

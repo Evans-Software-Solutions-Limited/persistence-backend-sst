@@ -30,7 +30,6 @@ import { Keyboard, Platform, Text, TouchableOpacity, View } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useT } from "@/ui/hooks/useT";
-import { darkColours } from "@/ui/theme/colours";
 import { themed, themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { SemiCircleSlider } from "@/ui/components/workouts/SemiCircleSlider";
 
@@ -56,10 +55,6 @@ const difficultyTone = (rating: number) => {
   if (rating <= 8) return "ember";
   return "error";
 };
-
-/** Dark only, for screens not yet converted (PER-261). */
-export const getDifficultyColor = (rating: number): string =>
-  darkColours[`$${difficultyTone(rating)}`];
 
 /** A band's colours in the current mode: fill, words, lines and rim. */
 export const useDifficultyColours = themed(({ color }) => (rating: number) => {

@@ -92,9 +92,9 @@ const fuel = {
   eatenCarbsG: 150,
   eatenFatG: 60,
   macros: [
-    { label: "Protein", eatenG: 110, targetG: 160, color: "#34D399" },
-    { label: "Carbs", eatenG: 150, targetG: 220, color: "#22D3EE" },
-    { label: "Fat", eatenG: 90, targetG: 70, color: "#FB923C" },
+    { label: "Protein", eatenG: 110, targetG: 160 },
+    { label: "Carbs", eatenG: 150, targetG: 220 },
+    { label: "Fat", eatenG: 90, targetG: 70 },
   ],
   noTarget: false,
   onOpenTargets: noop,

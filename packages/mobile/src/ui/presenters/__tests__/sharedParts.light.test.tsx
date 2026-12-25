@@ -1,6 +1,5 @@
 /**
- * PER-261: the shared parts drawn in light have none of dark's colours, and the
- * dark exports other screens still use keep their values.
+ * PER-261: the shared parts drawn in light have none of dark's colours.
  */
 import { StyleSheet, Text } from "react-native";
 
@@ -16,15 +15,10 @@ import { darkColours, lightColours } from "@/ui/theme/colours";
 import { PALETTES } from "@/ui/theme/palette";
 import { ConsentSheet } from "../ConsentSheet";
 import { MilestonesRowPresenter } from "../MilestonesRowPresenter";
-import { togetherToneColor } from "../TogetherAthleteAvatar";
 import { TogetherProbePresenter } from "../TogetherProbePresenter";
-import {
-  getDifficultyColor,
-  WorkoutRatingPresenter,
-} from "../WorkoutRatingPresenter";
-import { MACRO_HEX } from "../fuel/FuelLogSummaryPresenter";
+import { WorkoutRatingPresenter } from "../WorkoutRatingPresenter";
 import { EmptyPhotoRow, PhotoRow } from "../progressPhotos/PhotoTile";
-import { SHADE_SWATCHES, useShadeFills } from "../you/youKit";
+import { useShadeFills } from "../you/youKit";
 
 jest.mock("expo-image", () => ({ Image: () => null }));
 
@@ -123,9 +117,15 @@ describe("shared parts in light", () => {
     expect(darkColoursIn(view)).toEqual([]);
   });
 
-  it.each([1, 3, 5, 7, 10])(
+  it.each([
+    [1, "#34D399"],
+    [3, darkColours.$info],
+    [5, darkColours.$warning],
+    [7, "#FB923C"],
+    [10, "#F87171"],
+  ])(
     "colours a difficulty of %i for light and keeps dark's",
-    (rating) => {
+    (rating, inDark) => {
       const element = (
         <WorkoutRatingPresenter
           initialRating={rating}
@@ -141,7 +141,7 @@ describe("shared parts in light", () => {
         StyleSheet.flatten(
           dark.getByTestId("workout-rating-message").props.style,
         ).color,
-      ).toBe(getDifficultyColor(rating));
+      ).toBe(inDark);
     },
   );
 
@@ -171,24 +171,11 @@ describe("shared parts in light", () => {
     }
     const view = renderInLight(<Legend />);
     expect(view.getByText(new RegExp(lightColours.$primary))).toBeTruthy();
-  });
-
-  it("keeps the dark exports unchanged", () => {
-    expect(togetherToneColor("primary")).toBe("#22D3EE");
-    expect(togetherToneColor("neutral")).toBe(darkColours.$border2);
-    expect(getDifficultyColor(1)).toBe("#34D399");
-    expect(getDifficultyColor(9)).toBe("#F87171");
-    expect(MACRO_HEX).toEqual({
-      protein: "#34D399",
-      carbs: "#22D3EE",
-      fat: "#FB923C",
-    });
-    expect(SHADE_SWATCHES).toEqual([
-      "rgba(34,211,238,0.25)",
-      "rgba(34,211,238,0.5)",
-      "rgba(34,211,238,0.75)",
-      "#22D3EE",
-    ]);
-    expect(lightColours.$primary).not.toBe(darkColours.$primary);
+    view.unmount();
+    expect(
+      renderWithTheme(<Legend />).getByText(
+        "rgba(34,211,238,0.25) rgba(34,211,238,0.5) rgba(34,211,238,0.75) #22D3EE",
+      ),
+    ).toBeTruthy();
   });
 });

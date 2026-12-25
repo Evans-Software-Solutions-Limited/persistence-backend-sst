@@ -8,7 +8,6 @@ import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconChevronR } from "@/ui/components/icons";
-import { darkColours } from "@/ui/theme/colours";
 import { themed, usePalette } from "@/ui/theme/ColourMode";
 import { tint } from "@/ui/theme/tint";
 import { useT } from "@/ui/hooks/useT";
@@ -314,6 +313,3 @@ const shades = (primary: string) =>
 
 /** Canvas legend swatches: Train → Rest across the four shades. */
 export const useShadeFills = themed(({ color }) => shades(color.$primary));
-
-/** Dark only, for screens not yet converted (PER-261). */
-export const SHADE_SWATCHES = shades(darkColours.$primary);

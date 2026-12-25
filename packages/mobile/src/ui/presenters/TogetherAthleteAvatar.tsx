@@ -3,7 +3,6 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Image } from "expo-image";
 import { IconUser } from "@/ui/components/icons";
-import { darkColours } from "@/ui/theme/colours";
 import { themed, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
@@ -21,19 +20,6 @@ export const TOGETHER_PARTNER_TONES = [
 ] as const satisfies readonly TogetherAvatarTone[];
 /** A partner always has a seat, so always a colour. */
 export type TogetherPartnerTone = (typeof TOGETHER_PARTNER_TONES)[number];
-/** Dark only, for screens not yet converted (PER-261). */
-const DARK_RING: Record<TogetherAvatarTone, string> = {
-  primary: darkColours.$primary,
-  info: darkColours.$info,
-  success: darkColours.$success,
-  gold: darkColours.$gold,
-  neutral: darkColours.$border2,
-};
-
-export function togetherToneColor(tone: TogetherAvatarTone): string {
-  return DARK_RING[tone];
-}
-
 /** Each seat's colour in the current mode: `line` for rings, `text` for words. A solid button in a seat's colour is `fill`, with `rim` around it. */
 export const useTogetherToneColours = themed(({ color }) => ({
   line: {

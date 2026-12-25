@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { Pressable } from "react-native";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { darkColours } from "@/ui/theme/colours";
 import {
   IconBarcode,
   IconBook,
@@ -103,7 +103,7 @@ function QuickBtn({
           >
             <IconLock
               size={9}
-              color={lockTone === "gold" ? toneHex("gold").base : "#8A8A98"}
+              color={lockTone === "gold" ? darkColours.$goldText : "#8A8A98"}
             />
           </View>
         ) : null}
@@ -122,7 +122,7 @@ export function QuickAddRowPresenter({
   testID = "fuel-quick-add",
 }: QuickAddRowProps) {
   const t = useT();
-  const ink = toneHex("primary").base;
+  const ink = darkColours.$primaryText;
   const snapLocked = aiLocked || snapOffline;
   return (
     <View flexDirection="row" gap={10} testID={testID}>
@@ -137,7 +137,7 @@ export function QuickAddRowPresenter({
         icon={
           <IconCamera
             size={20}
-            color={snapLocked ? toneHex("gold").base : ink}
+            color={snapLocked ? darkColours.$goldText : ink}
           />
         }
         label={t("fuel:quickAdd.row.snap")}

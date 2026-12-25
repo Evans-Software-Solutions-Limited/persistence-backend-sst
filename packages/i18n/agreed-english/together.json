@@ -181,5 +181,7 @@
   "{} changed": "PER-262: new with chat about workouts. Not in the canvas; listed in the PR for approval.",
   "New order": "PER-262: new with chat about workouts. Not in the canvas; listed in the PR for approval.",
   "I’ve swapped {} for {} in {}.": "PER-262: new with chat about workouts (canvas C13 to C15).",
-  "I’ve changed {}.": "PER-262: new with chat about workouts. Not in the canvas; listed in the PR for approval."
+  "I’ve changed {}.": "PER-262: new with chat about workouts. Not in the canvas; listed in the PR for approval.",
+  "Saved with {} set": "PER-261: one set was counted as \"1 sets\" on the recovery page.",
+  "{} completed set · {} {}": "PER-261: one set was counted as \"1 completed sets\" on the recovery page."
 }
