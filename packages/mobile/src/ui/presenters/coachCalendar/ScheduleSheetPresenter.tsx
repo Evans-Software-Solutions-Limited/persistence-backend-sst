@@ -38,6 +38,7 @@ import {
 import { FieldError, KindTabs, LabeledField, ValueRow } from "./calendarKit";
 import { PickerModal, RepeatPicker } from "./SchedulePickers";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <ScheduleSheetPresenter> — "Schedule with Sam" on iPhone (canvas C4c,
@@ -130,6 +131,7 @@ function reminderText(m: number): string {
 }
 
 export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
+  const { edge, wash } = usePalette();
   const t = useT();
   const v = p.values;
   const own = v.kind === "own_training";
@@ -234,9 +236,11 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
                         borderRadius={9999}
                         justifyContent="center"
                         borderWidth={1}
-                        borderColor={on ? "rgba(167,139,250,0.5)" : "$border2"}
+                        borderColor={
+                          on ? edge("accentTrainer", 0.5) : "$border2"
+                        }
                         backgroundColor={
-                          on ? "rgba(167,139,250,0.14)" : "$surface"
+                          on ? wash("accentTrainer", 0.14) : "$surface"
                         }
                       >
                         <Text

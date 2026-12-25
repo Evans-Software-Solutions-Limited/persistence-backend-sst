@@ -2,7 +2,9 @@ import { t } from "@persistence/i18n";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
+import type { CalendarTone } from "@/domain/services/coachCalendar.service";
 import { useLanguage } from "@/ui/hooks/useT";
+import { themed } from "@/ui/theme/ColourMode";
 
 /**
  * Small shared pieces for the iPhone calendar (C4b), the schedule sheet
@@ -19,53 +21,59 @@ export type PillKind =
   | "invited"
   | null;
 
-const PILLS: Record<
-  Exclude<PillKind, null>,
-  { label: string; bg: string; color: string }
-> = {
-  done: {
-    get label() {
-      return t("coach:events.done");
-    },
-    bg: "rgba(52,211,153,0.12)",
-    color: "#34D399",
+const PILL_LABEL: Record<Exclude<PillKind, null>, string> = {
+  get done() {
+    return t("coach:events.done");
   },
-  next: {
-    get label() {
-      return t("coach:calendar.next");
-    },
-    bg: "rgba(167,139,250,0.14)",
-    color: "#C4B5FD",
+  get next() {
+    return t("coach:calendar.next");
   },
-  cancelled: {
-    get label() {
-      return t("coach:calendar.status.cancelled");
-    },
-    bg: "rgba(138,138,152,0.14)",
-    color: "#C2C2CE",
+  get cancelled() {
+    return t("coach:calendar.status.cancelled");
   },
-  declined: {
-    get label() {
-      return t("coach:calendar.status.declined");
-    },
-    bg: "rgba(251,146,60,0.14)",
-    color: "#FB923C",
+  get declined() {
+    return t("coach:calendar.status.declined");
   },
-  accepted: {
-    get label() {
-      return t("coach:answers.going");
-    },
-    bg: "rgba(52,211,153,0.12)",
-    color: "#34D399",
+  get accepted() {
+    return t("coach:answers.going");
   },
-  invited: {
-    get label() {
-      return t("coach:calendar.status.invited");
-    },
-    bg: "rgba(167,139,250,0.14)",
-    color: "#C4B5FD",
+  get invited() {
+    return t("coach:calendar.status.invited");
   },
 };
+
+const usePills = themed(({ color, line, pick, wash }) => {
+  const going = { bg: wash("success", 0.12), color: color.$successText };
+  const coach = {
+    bg: wash("accentTrainer", 0.14),
+    color: color.$accentTrainerBright,
+  };
+  return {
+    done: going,
+    next: coach,
+    cancelled: {
+      bg: pick("rgba(138,138,152,0.14)", line(0.08)),
+      color: color.$text2,
+    },
+    declined: { bg: wash("ember", 0.14), color: color.$emberText },
+    accepted: going,
+    invited: coach,
+  } satisfies Record<Exclude<PillKind, null>, { bg: string; color: string }>;
+});
+
+/** The canvas's five-colour key: a session's bar and dot, and its time. */
+export const useCalendarTones = themed(
+  ({ color }): Record<CalendarTone, { mark: string; text: string }> => ({
+    in_person: {
+      mark: color.$accentTrainerLine,
+      text: color.$accentTrainerText,
+    },
+    video: { mark: color.$infoLine, text: color.$infoText },
+    check_in_call: { mark: color.$emberLine, text: color.$emberText },
+    own_training: { mark: color.$primaryLine, text: color.$primaryText },
+    forms: { mark: color.$text3, text: color.$text3 },
+  }),
+);
 
 /** Canvas `.pl`: a small rounded status label. */
 export function AgendaPillView(p: {
@@ -75,7 +83,7 @@ export function AgendaPillView(p: {
   testID?: string;
 }) {
   useLanguage();
-  const spec = PILLS[p.kind];
+  const spec = usePills()[p.kind];
   return (
     <View
       paddingHorizontal={9}
@@ -92,7 +100,7 @@ export function AgendaPillView(p: {
         fontSize={11.5}
         color={spec.color}
       >
-        {p.label ?? spec.label}
+        {p.label ?? PILL_LABEL[p.kind]}
       </Text>
     </View>
   );
@@ -174,7 +182,7 @@ export function KindTabs<T extends string>(p: {
               paddingHorizontal={10}
               justifyContent="center"
               borderBottomWidth={2}
-              borderBottomColor={on ? "$accentTrainer" : "transparent"}
+              borderBottomColor={on ? "$accentTrainerLine" : "transparent"}
             >
               <Text
                 fontFamily="$body"
@@ -199,7 +207,7 @@ export function FieldError(p: { message?: string; testID: string }) {
     <Text
       fontFamily="$body"
       fontSize={12}
-      color="$error"
+      color="$errorText"
       marginTop={4}
       accessibilityRole="alert"
       testID={p.testID}
