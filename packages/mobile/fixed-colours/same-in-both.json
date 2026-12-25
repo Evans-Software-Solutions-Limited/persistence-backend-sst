@@ -7,6 +7,10 @@
     "count": 2,
     "why": "Plates and words over a video's picture."
   },
+  "src/ui/components/brand/GoogleMark.tsx": {
+    "count": 5,
+    "why": "Google sets the colours of its G, and of the button's outline in light."
+  },
   "src/ui/presenters/TogetherInvitationQr.tsx": {
     "count": 2,
     "why": "A QR code scans best black on white."

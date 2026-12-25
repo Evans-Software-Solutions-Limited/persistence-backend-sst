@@ -16,6 +16,7 @@ import {
 import { useBrandTitleStyle } from "@/ui/hooks/useBrandTitleStyle";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 type SignInPresenterProps = {
   email: string;
@@ -45,6 +46,7 @@ export function SignInPresenter({
   error,
 }: SignInPresenterProps) {
   const t = useT();
+  const { edge, pick } = usePalette();
   const insets = useSafeAreaInsets();
   const isAnyLoading = isLoading || oauthLoading !== null;
 
@@ -80,7 +82,7 @@ export function SignInPresenter({
               <View
                 width={40}
                 height={3}
-                backgroundColor="$primary"
+                backgroundColor="$primaryLine"
                 borderRadius="$full"
                 marginBottom="$md"
                 opacity={0.8}
@@ -138,7 +140,7 @@ export function SignInPresenter({
                 flex={1}
                 height={1}
                 backgroundColor="$borderColor"
-                opacity={0.3}
+                opacity={pick(0.3, 0.85)}
               />
               <TamaguiText
                 fontFamily="$body"
@@ -154,7 +156,7 @@ export function SignInPresenter({
                 flex={1}
                 height={1}
                 backgroundColor="$borderColor"
-                opacity={0.3}
+                opacity={pick(0.3, 0.85)}
               />
             </Row>
           </Animated.View>
@@ -163,17 +165,17 @@ export function SignInPresenter({
           {error && (
             <Animated.View entering={FadeIn.duration(200)}>
               <View
-                backgroundColor="rgba(239, 68, 68, 0.1)"
+                backgroundColor={pick("rgba(239, 68, 68, 0.1)", "$errorDim")}
                 borderRadius="$md"
                 paddingHorizontal="$base"
                 paddingVertical="$md"
                 marginBottom="$base"
                 borderWidth={1}
-                borderColor="rgba(239, 68, 68, 0.2)"
+                borderColor={pick("rgba(239, 68, 68, 0.2)", edge("error", 0.2))}
               >
                 <Text
                   variant="bodySmall"
-                  color="$error"
+                  color="$errorText"
                   align="center"
                   testID="error-message"
                 >
@@ -217,7 +219,7 @@ export function SignInPresenter({
                 testID="forgot-password-link"
                 hitSlop={8}
               >
-                <Text variant="caption" color="$primary" fontWeight="500">
+                <Text variant="caption" color="$primaryText" fontWeight="500">
                   {t("account:auth.forgot")}
                 </Text>
               </Pressable>
@@ -249,7 +251,11 @@ export function SignInPresenter({
                   <Text variant="bodySmall" muted>
                     {t("account:auth.noAccount")}
                   </Text>
-                  <Text variant="bodySmall" color="$primary" fontWeight="600">
+                  <Text
+                    variant="bodySmall"
+                    color="$primaryText"
+                    fontWeight="600"
+                  >
                     {t("account:auth.signUp")}
                   </Text>
                 </Row>

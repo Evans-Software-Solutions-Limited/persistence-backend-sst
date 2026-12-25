@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { accountScenes } from "./account";
 import { coachClientScenes } from "./coachClient";
 import { coachLibraryScenes } from "./coachLibrary";
 import { coachPartsScenes } from "./coachParts";
@@ -22,6 +23,7 @@ export type Scene = {
 
 /** One file per area, so sessions converting different areas don't meet. */
 export const scenes: Readonly<Record<string, Scene>> = {
+  ...accountScenes,
   ...coachClientScenes,
   ...coachLibraryScenes,
   ...coachPartsScenes,

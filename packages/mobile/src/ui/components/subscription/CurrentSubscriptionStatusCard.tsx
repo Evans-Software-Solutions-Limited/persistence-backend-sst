@@ -1,7 +1,7 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { displayLocale } from "@/shared/utils/locale";
 import { useT } from "@/ui/hooks/useT";
 
@@ -52,6 +52,8 @@ export function CurrentSubscriptionStatusCard({
   scheduledChange,
 }: CurrentSubscriptionStatusCardProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   return (
     <View
       style={styles.currentSubscriptionCard}
@@ -67,8 +69,8 @@ export function CurrentSubscriptionStatusCard({
           size={20}
           color={
             isCancelledButActive && !isFoundingAccess
-              ? color.$warning
-              : color.$success
+              ? color.$warningText
+              : color.$successText
           }
         />
         <View style={styles.currentSubscriptionContent}>
@@ -98,7 +100,11 @@ export function CurrentSubscriptionStatusCard({
           )}
           {scheduledChange && (
             <View style={styles.scheduledChangeContainer}>
-              <Ionicons name="time-outline" size={16} color={color.$primary} />
+              <Ionicons
+                name="time-outline"
+                size={16}
+                color={color.$primaryText}
+              />
               <View style={styles.scheduledChangeContent}>
                 <Text style={styles.scheduledChangeText}>
                   {t("account:plan.status.scheduled", {
@@ -123,16 +129,16 @@ export function CurrentSubscriptionStatusCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, shadowOpacity }) => ({
   currentSubscriptionCard: {
     backgroundColor: color.$surface,
     borderRadius: 16,
     padding: 16,
     marginTop: 16,
     marginBottom: 16,
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: shadowOpacity(0.1),
     shadowRadius: 4,
     elevation: 2,
   },
@@ -167,11 +173,11 @@ const styles = StyleSheet.create({
   },
   scheduledChangeText: {
     fontSize: 13,
-    color: color.$primary,
+    color: color.$primaryText,
     fontWeight: "600",
   },
   scheduledChangeSubtext: {
     fontSize: 12,
     color: color.$text2,
   },
-});
+}));
