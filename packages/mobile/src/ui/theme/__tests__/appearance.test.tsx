@@ -38,12 +38,14 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
 
 /** The phone: its own mode, and what the app last asked it to draw in. */
 let phone: "light" | "dark" = "dark";
-let phoneChanged: () => void = () => undefined;
+const readers = new Set<() => void>();
+const phoneChanged = () => readers.forEach((redraw) => redraw());
 /** As the real one: redraws whoever reads it when the phone changes. */
 function usePhone() {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
-    phoneChanged = redraw;
+    readers.add(redraw);
+    return () => void readers.delete(redraw);
   }, []);
   return phone;
 }
