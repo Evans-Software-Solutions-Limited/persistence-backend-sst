@@ -1,13 +1,15 @@
-import { act } from "@testing-library/react-native";
+import { act, fireEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
   mockRowHeight,
   mockSortableList,
   reorderableTestApi,
 } from "../../../../../__tests__/reorderable-test-api";
-import { ReorderableList, SETTLE_MS } from "../ReorderableList";
+import { color } from "@/ui/theme/tokens";
+import { CompactReorderRow } from "../CompactReorderRow";
+import { ReorderableList, SETTLE_MS, SPRING_MS } from "../ReorderableList";
 
 /**
  * What can honestly be tested here, and what cannot.
@@ -196,6 +198,96 @@ describe("ReorderableList", () => {
       expect(q.getByText("C is covering")).toBeTruthy();
       wait(200);
       expect(q.queryByText(/is lifted|is covering/)).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("fills the row on top while two trade places without a drag", () => {
+    jest.useFakeTimers();
+    try {
+      const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+      const [a, b, c] = ROWS as [Row, Row, Row];
+      const list = (data: Row[]) => (
+        <ReorderableList
+          data={data}
+          rowHeight={84}
+          onReorder={jest.fn()}
+          renderRow={(row, { lifted, covering }) => (
+            <Text testID="row">
+              {`${row.label}${lifted ? " lifted" : ""}${covering ? " covers" : ""}`}
+            </Text>
+          )}
+        />
+      );
+      const q = renderWithTheme(list([a, b, c]));
+      const rows = () => q.getAllByTestId("row").map((r) => r.props.children);
+      expect(rows()).toEqual(["A", "B", "C"]);
+
+      // A moves down (or B moves up, which is the same swap): A is on top.
+      q.rerender(list([b, a, c]));
+      expect(rows()).toEqual(["B", "A covers", "C"]);
+
+      // A second move before the first has settled starts the wait again.
+      wait(SPRING_MS - 1);
+      q.rerender(list([b, c, a]));
+      expect(rows()).toEqual(["B", "C", "A covers"]);
+      wait(SPRING_MS - 1);
+      expect(rows()).toEqual(["B", "C", "A covers"]);
+      wait(1);
+      expect(rows()).toEqual(["B", "C", "A"]);
+
+      // The same rows again is not a move.
+      q.rerender(list([{ ...b }, { ...c }, { ...a }]));
+      expect(rows()).toEqual(["B", "C", "A"]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["Move up", 2, "decrement"],
+    ["Move down", 1, "increment"],
+  ])("%s with VoiceOver never prints two names together", (_, from, action) => {
+    jest.useFakeTimers();
+    try {
+      const Live = () => {
+        const [rows, setRows] = useState(ROWS);
+        return (
+          <ReorderableList
+            data={rows}
+            rowHeight={84}
+            onReorder={jest.fn()}
+            renderRow={(row, { index, ...props }) => (
+              <CompactReorderRow
+                exerciseNames={[row.label]}
+                position={index + 1}
+                total={rows.length}
+                onMove={(direction) => {
+                  const next = rows.filter((r) => r !== row);
+                  next.splice(index + direction, 0, row);
+                  setRows(next);
+                }}
+                {...props}
+              />
+            )}
+          />
+        );
+      };
+      const q = renderWithTheme(<Live />);
+      const row = (id: string) => within(q.getByTestId(`sortable-item-${id}`));
+      fireEvent(q.getByTestId(`reorder-${from}`), "accessibilityAction", {
+        nativeEvent: { actionName: action },
+      });
+
+      // A and B trade places. A ends up lower, so it's drawn over B.
+      expect(q.getAllByTestId("compact-reorder-row-cover")).toHaveLength(1);
+      const cover = row("a").getByTestId("compact-reorder-row-cover");
+      expect(StyleSheet.flatten(cover.props.style).backgroundColor).toBe(
+        color.$bg,
+      );
+      act(() => jest.advanceTimersByTime(SPRING_MS));
+      expect(q.queryByTestId("compact-reorder-row-cover")).toBeNull();
     } finally {
       jest.useRealTimers();
     }

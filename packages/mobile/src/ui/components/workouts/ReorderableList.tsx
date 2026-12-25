@@ -63,6 +63,9 @@ export type ReorderableRowProps = {
    * or their words print over its own. Usually only the next row is over it,
    * but after a quick drag up the one after that can still be moving too. No
    * more than those two: the fill hides the glow behind the screen.
+   *
+   * Also while rows trade places without a drag (VoiceOver's Move up and Move
+   * down), for each of them that is drawn over another.
    */
   covering: boolean;
 };
@@ -85,6 +88,9 @@ export type ReorderableListProps<TItem extends ReorderableItem> = {
 
 /** How long the library slides a dropped row into its place. */
 export const SETTLE_MS = 300;
+
+/** Rows that move without a drag spring there, which takes longer. */
+export const SPRING_MS = 550;
 
 const itemId = (item: ReorderableItem) => item.id;
 
@@ -138,8 +144,23 @@ function ReorderableListInner<TItem extends ReorderableItem>({
    * against the stale map.
    */
   const orderKey = data.map((item) => item.id).join("|");
+  const [slidingIds, setSlidingIds] = useState<readonly string[]>([]);
+  const sliding = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(sliding.current), []);
+  /** The order the rows are in, or on their way to after a drop. */
+  const orderRef = useRef(data.map(itemId));
   useEffect(() => {
+    const before = orderRef.current;
+    const now = dataRef.current.map(itemId);
+    orderRef.current = now;
     if (isDraggingRef.current) return;
+    // Later rows are drawn on top, so the first one to move needs no fill.
+    const over = now.filter((id, index) => id !== before[index]).slice(1);
+    if (over.length > 0) {
+      clearTimeout(sliding.current);
+      setSlidingIds(over);
+      sliding.current = setTimeout(() => setSlidingIds([]), SPRING_MS);
+    }
     const seeded: Record<string, number> = {};
     dataRef.current.forEach((item, index) => {
       seeded[item.id] = index;
@@ -182,7 +203,8 @@ function ReorderableListInner<TItem extends ReorderableItem>({
       if (from === position) return;
       const ordered = [...dataRef.current]
         .sort((a, b) => (allPositions[a.id] ?? 0) - (allPositions[b.id] ?? 0))
-        .map((item) => item.id);
+        .map(itemId);
+      orderRef.current = ordered;
       onReorder(id, position, ordered);
     },
     [onReorder],
@@ -215,9 +237,10 @@ function ReorderableListInner<TItem extends ReorderableItem>({
               onDrop={handleDrop}
               onLanded={landed}
               covering={
-                landingIndex >= 0 &&
-                index > landingIndex &&
-                index <= landingIndex + 2
+                slidingIds.includes(item.id) ||
+                (landingIndex >= 0 &&
+                  index > landingIndex &&
+                  index <= landingIndex + 2)
               }
               renderRow={renderRow}
             />
