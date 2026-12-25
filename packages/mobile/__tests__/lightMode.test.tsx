@@ -17,6 +17,7 @@ import { ScreenGlow } from "@/ui/components/foundation/ScreenGlow";
 import { IconBell, IconPlus } from "@/ui/components/icons";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { BodyHistoryPresenter } from "@/ui/presenters/BodyHistoryPresenter";
+import { HistoryList } from "@/ui/presenters/history/HistoryList";
 import {
   bodyHistoryView,
   stepsHistoryView,
@@ -129,6 +130,24 @@ describe("the converted screens in light", () => {
     expect(view.getByTestId("history-chart-line")).toBeTruthy();
     expect(darkColoursIn(view)).toEqual([]);
   });
+});
+
+it("a history row's source has nothing dark left", () => {
+  const view = renderInLight(
+    <HistoryList
+      testID="list"
+      rowTestID={(row) => row.key}
+      sections={[
+        {
+          key: "all",
+          title: null,
+          rows: [{ key: "a", date: "1 Dec", sub: "Apple Health", value: "80" }],
+        },
+      ]}
+    />,
+  );
+  expect(view.getByText("Apple Health")).toBeTruthy();
+  expect(darkColoursIn(view)).toEqual([]);
 });
 
 describe("the shared parts in light", () => {

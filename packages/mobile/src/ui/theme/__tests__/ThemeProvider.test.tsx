@@ -6,6 +6,9 @@ import { ThemeProvider } from "../ThemeProvider";
 import type { ThemePreference } from "../theme.types";
 import { useTheme } from "../useTheme";
 
+const mockFonts = jest.fn((): [boolean, Error | null] => [true, null]);
+jest.mock("../useAppFonts", () => ({ useAppFonts: () => mockFonts() }));
+
 jest.mock("@react-native-async-storage/async-storage", () => ({
   getItem: jest.fn().mockResolvedValue(null),
   setItem: jest.fn().mockResolvedValue(undefined),
@@ -138,5 +141,20 @@ describe("ThemeProvider", () => {
     );
     // Should still work with default dark theme
     expect(getByTestId("preference").props.children).toBe("dark");
+  });
+
+  it("draws nothing until the fonts are in, and carries on if they fail", () => {
+    mockFonts.mockReturnValue([false, null]);
+    const tree = () => (
+      <ThemeProvider>
+        <Text>Hello</Text>
+      </ThemeProvider>
+    );
+    const view = render(tree());
+    expect(view.queryByText("Hello")).toBeNull();
+    mockFonts.mockReturnValue([false, new Error("no font")]);
+    view.rerender(tree());
+    expect(view.getByText("Hello")).toBeTruthy();
+    mockFonts.mockReturnValue([true, null]);
   });
 });
