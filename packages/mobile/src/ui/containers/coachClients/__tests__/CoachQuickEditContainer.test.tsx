@@ -739,6 +739,58 @@ describe("saving (C14e)", () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
+  it("the next time being over leaves the change, and the other choices", async () => {
+    const all = clientWorkout();
+    const { api, view } = setup();
+    await swapCurl(view);
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-next");
+    // The client did that one meanwhile; the workout itself hasn't changed.
+    api.clientWorkoutDetails.set(
+      "w-ub",
+      clientWorkout({
+        reach: {
+          ...all.reach,
+          nextTime: { available: false, reason: "no_open_workout" },
+        },
+      }),
+    );
+    api.clientWorkoutSaveFailures = [
+      {
+        kind: "api",
+        code: "conflict",
+        message: "",
+        status: 409,
+        serverCode: "reach_unavailable",
+      } as never,
+    ];
+    await press(view, "save-change-save");
+    expect(view.queryByTestId("coach-quick-edit-banner")).toBeNull();
+    expect(view.queryByTestId("save-change-next")).toBeNull();
+    expect(
+      view.getByText("Couldn’t save. Your changes are still here."),
+    ).toBeTruthy();
+    await press(view, "save-change-save");
+    expect(api.saveClientWorkoutCalls.map((c) => c.input.scope)).toEqual([
+      "next",
+      "client",
+    ]);
+    expect(api.saveClientWorkoutCalls[1]!.input.exercises).toEqual(
+      api.saveClientWorkoutCalls[0]!.input.exercises,
+    );
+  });
+
+  it("signal lost as it closes doesn't keep what was just saved", async () => {
+    const { netInfo, view } = setup();
+    await swapCurl(view);
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-save");
+    await act(async () => netInfo.setConnected(false));
+    expect(
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
+    ).toBeNull();
+  });
+
   it("a workout that left the plan meanwhile can't be saved", async () => {
     const { api, view } = setup();
     await swapCurl(view);
@@ -751,6 +803,7 @@ describe("saving (C14e)", () => {
         serverCode: "workout_not_on_plan",
       } as never,
     ];
+    api.clientWorkoutDetails.clear();
     await press(view, "coach-quick-edit-save");
     await press(view, "save-change-save");
     expect(view.getByTestId("coach-quick-edit-problem")).toBeTruthy();
@@ -861,8 +914,9 @@ describe("the client's own version (C14f)", () => {
     await swapCurl(view);
     view.unmount();
   }
+  /** By the id of the version it was made on, or the Library copy's. */
   const keptOnLibrary = () =>
-    keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] });
+    keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]);
 
   it("an edit kept after going back is found from a list with the old id", async () => {
     await keptAfterGoingBack();
@@ -890,6 +944,41 @@ describe("the client's own version (C14f)", () => {
     await press(view, "save-change-save");
     expect(api.saveClientWorkoutCalls[0]!.workoutId).toBe("w-ub");
     expect(await keptOnLibrary()).toBeNull();
+  });
+
+  it("load latest stays on the live workout, not the id that's gone", async () => {
+    await keptAfterGoingBack();
+    const { view } = setup({
+      params: { workoutId: "w-sam" },
+      read: clientWorkout({ revision: "rev-2" }),
+    });
+    expect(await view.findByText("Incline DB curl")).toBeTruthy();
+    await press(view, "coach-quick-edit-banner-action");
+    expect(await view.findByText("Cable curl")).toBeTruthy();
+    expect(view.queryByTestId("coach-quick-edit-problem")).toBeNull();
+  });
+
+  it("their version being gone while saving moves the change to the Library copy", async () => {
+    const { api, view } = setup(openTheirs());
+    await swapCurl(view);
+    libraryAgain(api);
+    api.clientWorkoutDetails.set("w-ub", clientWorkout({ revision: "rev-2" }));
+    api.clientWorkoutSaveFailures = [
+      {
+        kind: "api",
+        code: "not_found",
+        message: "",
+        status: 404,
+        serverCode: "workout_not_on_plan",
+      } as never,
+    ];
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-save");
+    // Shown, but not saved over the Library copy without a look.
+    expect(await view.findByText("Incline DB curl")).toBeTruthy();
+    expect(view.queryByTestId("coach-quick-edit-problem")).toBeNull();
+    expect(canSave(view)).toBe(false);
+    expect(await keptOnLibrary()).not.toBeNull();
   });
 
   it("the kept edit goes only when its own workout is gone too", async () => {
@@ -996,7 +1085,7 @@ describe("no signal (C14l)", () => {
     await press(second.view, "save-change-save");
     expect(second.api.saveClientWorkoutCalls).toHaveLength(1);
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
     ).toBeNull();
   });
 
@@ -1007,7 +1096,7 @@ describe("no signal (C14l)", () => {
     await swapCurl(s.view);
     await waitFor(async () =>
       expect(
-        await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
+        await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
       ).not.toBeNull(),
     );
     s.view.unmount();
@@ -1021,7 +1110,7 @@ describe("no signal (C14l)", () => {
     await press(view, "coach-quick-edit-banner-action");
     expect(await view.findByText("Cable curl")).toBeTruthy();
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
     ).toBeNull();
   });
 
@@ -1047,9 +1136,7 @@ describe("no signal (C14l)", () => {
     await press(view, "coach-quick-edit-banner-action");
     expect(await view.findByText("Cable curl")).toBeTruthy();
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", {
-        ids: ["w-ub", "w-sam"],
-      }),
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub", "w-sam"]),
     ).toBeNull();
   });
 
@@ -1098,7 +1185,7 @@ describe("no signal (C14l)", () => {
     await press(view, "coach-quick-edit-row-1-open");
     await press(view, "quick-edit-rest-minus");
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
     ).toBeNull();
   });
 
@@ -1119,7 +1206,7 @@ describe("no signal (C14l)", () => {
     expect(await view.findByTestId("coach-quick-edit-problem")).toBeTruthy();
     expect(view.queryByText("Incline DB curl")).toBeNull();
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
     ).toBeNull();
   });
 
@@ -1149,7 +1236,7 @@ describe("no signal (C14l)", () => {
       await press(saving.view, "save-change-save");
       expect(saving.view.getByTestId("coach-quick-edit-problem")).toBeTruthy();
       expect(
-        await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
+        await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
       ).not.toBeNull();
     },
   );
@@ -1165,7 +1252,7 @@ describe("no signal (C14l)", () => {
     await press(view, "coach-quick-edit-row-1-open");
     await press(view, "quick-edit-sheet-done");
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
     ).not.toBeNull();
   });
 
@@ -1179,7 +1266,7 @@ describe("no signal (C14l)", () => {
     await press(view, "save-change-save");
     expect(view.getByTestId("save-change-error")).toBeTruthy();
     expect(
-      (await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }))
+      (await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]))
         ?.exercises[1]!.name,
     ).toBe("Incline DB curl");
   });

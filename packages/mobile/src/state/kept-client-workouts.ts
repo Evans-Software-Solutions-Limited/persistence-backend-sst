@@ -37,34 +37,21 @@ const slot = accountSlot<KeptClientWorkout[]>(
       : null,
 );
 
-/** Which of a client's workouts is meant. */
-export type WorkoutRef = {
-  ids: readonly string[];
-  /** Null for a single workout; left out when it isn't known. */
-  programmeAssignmentId?: string | null;
-};
-
 /**
- * The client's copy and the Library's. The client's copy gets a new id when
- * they're given their own version, so a change made before that is found by
- * the Library's, within the same programme: the same Library workout in
- * another programme can have a version of its own.
+ * Every id a workout goes by: the client's copy and the Library's. The server
+ * holds one workout per client for these, whichever programme it's in, and
+ * the client's copy gets a new id when they're given their own version.
  */
-export const workoutRef = (read: ClientWorkout): Required<WorkoutRef> => ({
-  ids: [read.workout.id, ...(read.library ? [read.library.workoutId] : [])],
-  programmeAssignmentId: read.programme?.programmeAssignmentId ?? null,
-});
+export const workoutIds = (read: ClientWorkout): string[] => [
+  read.workout.id,
+  ...(read.library ? [read.library.workoutId] : []),
+];
 
-function isFor(k: KeptClientWorkout, clientId: string, ref: WorkoutRef) {
-  if (k.clientId !== clientId) return false;
-  if (k.read.workout.id === ref.ids[0]) return true;
-  const own = workoutRef(k.read);
-  return (
-    own.ids.some((id) => ref.ids.includes(id)) &&
-    (ref.programmeAssignmentId === undefined ||
-      ref.programmeAssignmentId === own.programmeAssignmentId)
-  );
-}
+const isFor = (
+  k: KeptClientWorkout,
+  clientId: string,
+  ids: readonly string[],
+) => k.clientId === clientId && workoutIds(k.read).some((x) => ids.includes(x));
 
 // One at a time: each write reads the list first, so two must not overlap.
 let queue: Promise<unknown> = Promise.resolve();
@@ -76,38 +63,33 @@ function inTurn<T>(run: () => Promise<T>): Promise<T> {
 
 export const keptClientWorkouts = {
   /**
-   * By any id the workout goes by. When the workout couldn't be read, so its
-   * other ids aren't known, also by the id the screen was opened with. That
-   * one only finds a change: it never decides what's replaced or dropped.
+   * By any id the workout goes by, or else by the one the screen was opened
+   * with. That one only finds a change: it never decides what's replaced or
+   * dropped.
    */
-  read: (userId: string, clientId: string, ref: WorkoutRef) =>
+  read: (userId: string, clientId: string, ids: readonly string[]) =>
     inTurn(async () => {
-      const all = (await slot.read(userId)) ?? [];
-      const opened = (k: KeptClientWorkout) =>
-        ref.programmeAssignmentId === undefined &&
-        k.clientId === clientId &&
-        k.openedId !== undefined &&
-        ref.ids.includes(k.openedId);
+      const all = ((await slot.read(userId)) ?? []).filter(
+        (k) => k.clientId === clientId,
+      );
       return (
-        all.find(
-          (k) => k.clientId === clientId && k.read.workout.id === ref.ids[0],
-        ) ??
-        all.find((k) => isFor(k, clientId, ref)) ??
-        all.find(opened) ??
+        all.find((k) => k.read.workout.id === ids[0]) ??
+        all.find((k) => isFor(k, clientId, ids)) ??
+        all.find((k) => k.openedId !== undefined && ids.includes(k.openedId)) ??
         null
       );
     }),
   keep: (userId: string, value: KeptClientWorkout) =>
     inTurn(async () => {
       const others = ((await slot.read(userId)) ?? []).filter(
-        (k) => !isFor(k, value.clientId, workoutRef(value.read)),
+        (k) => !isFor(k, value.clientId, workoutIds(value.read)),
       );
       await slot.write(userId, [...others, value].slice(-MAX_KEPT));
     }),
-  drop: (userId: string, clientId: string, ref: WorkoutRef) =>
+  drop: (userId: string, clientId: string, ids: readonly string[]) =>
     inTurn(async () => {
       const all = (await slot.read(userId)) ?? [];
-      const others = all.filter((k) => !isFor(k, clientId, ref));
+      const others = all.filter((k) => !isFor(k, clientId, ids));
       if (others.length !== all.length) await slot.write(userId, others);
     }),
   clear: () => inTurn(() => slot.clear()),

@@ -53,7 +53,7 @@ import {
   useClientWorkoutEdit,
   type ClientWorkoutOrigin,
 } from "@/state/client-workout-edit";
-import { keptClientWorkouts, workoutRef } from "@/state/kept-client-workouts";
+import { keptClientWorkouts, workoutIds } from "@/state/kept-client-workouts";
 import {
   applyWorkoutErrors,
   clientWorkoutResolver,
@@ -140,9 +140,11 @@ export function CoachQuickEditContainer() {
 
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
   const [reload, setReload] = useState(0);
-  // The Library copy's id once the client is back on it: the route still has
-  // their version's, which is no longer theirs.
-  const [libraryId, setLibraryId] = useState<string | null>(null);
+  // The id to load by once the route's isn't the one: their version's, after
+  // going back to the Library copy, or one that's gone.
+  const liveId = useRef<string | null>(null);
+  /** Saved: what's still on screen isn't a change to keep. */
+  const isSaved = useRef(false);
   const [conflict, setConflict] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -178,7 +180,7 @@ export function CoachQuickEditContainer() {
     const mine = ++request.current;
     const stale = () => mine !== request.current;
     void (async () => {
-      let opening = libraryId ?? workoutId;
+      let opening = liveId.current ?? workoutId;
       if (!opening) {
         const all = await api.getClientWorkouts(clientId);
         if (stale()) return;
@@ -190,17 +192,18 @@ export function CoachQuickEditContainer() {
       const kept = await keptClientWorkouts.read(
         userId,
         clientId,
-        read.ok ? workoutRef(read.value) : { ids: [opening] },
+        read.ok ? workoutIds(read.value) : [opening],
       );
       // This id is gone, but the change was made on the same workout by
       // another: it opens there, and is dropped only once that's gone too.
       const others = kept
-        ? workoutRef(kept.read).ids.filter((id) => id !== opening)
+        ? workoutIds(kept.read).filter((id) => id !== opening)
         : [];
       for (const id of others) {
         if (stale()) return;
         if (read.ok || openProblem(read.error) !== "gone") break;
         read = await api.getClientWorkout(clientId, id);
+        if (read.ok && !stale()) liveId.current = id;
       }
       if (stale()) return;
       if (!read.ok) {
@@ -212,7 +215,7 @@ export function CoachQuickEditContainer() {
           kept &&
           (openProblem(read.error) === "gone" || clientLeft(read.error))
         )
-          void keptClientWorkouts.drop(userId, clientId, workoutRef(kept.read));
+          void keptClientWorkouts.drop(userId, clientId, workoutIds(kept.read));
         return setLoaded({ status: "problem", error: read.error });
       }
       if (kept) {
@@ -241,7 +244,7 @@ export function CoachQuickEditContainer() {
     return () => {
       requests.current++;
     };
-  }, [api, clientId, workoutId, libraryId, userId, reload, show]);
+  }, [api, clientId, workoutId, userId, reload, show]);
 
   const ready = loaded.status === "ready" ? loaded : null;
   const read = ready?.read ?? null;
@@ -268,9 +271,10 @@ export function CoachQuickEditContainer() {
   const drop = useCallback(() => {
     isKept.current = false;
     if (userId && clientId && read)
-      void keptClientWorkouts.drop(userId, clientId, workoutRef(read));
+      void keptClientWorkouts.drop(userId, clientId, workoutIds(read));
   }, [userId, clientId, read]);
   useEffect(() => {
+    if (isSaved.current) return;
     if (dirty && !online) keep();
     else if (!dirty && isKept.current) drop();
   }, [dirty, online, keep, drop]);
@@ -281,21 +285,14 @@ export function CoachQuickEditContainer() {
     setFailed(false);
     setReload((n) => n + 1);
   }, []);
-  const loadLatest = useCallback(
-    (first?: () => void) => {
-      const load = () => {
-        first?.();
-        again();
-      };
-      if (!userId || !clientId || !read) return load();
-      isKept.current = false;
-      // Dropped first, or the read would bring the old change back.
-      void keptClientWorkouts
-        .drop(userId, clientId, workoutRef(read))
-        .then(load);
-    },
-    [userId, clientId, read, again],
-  );
+  const loadLatest = useCallback(() => {
+    if (!userId || !clientId || !read) return again();
+    isKept.current = false;
+    // Dropped first, or the read would bring the old change back.
+    void keptClientWorkouts
+      .drop(userId, clientId, workoutIds(read))
+      .then(again);
+  }, [userId, clientId, read, again]);
 
   const [mode, setMode] = useState<Mode>("list");
   const [editing, setEditing] = useState<string | null>(null);
@@ -398,16 +395,49 @@ export function CoachQuickEditContainer() {
     });
   };
 
+  /**
+   * The workout is as it was, but it can't be changed that way any more: the
+   * client may have done the next one. Read what's still possible and leave
+   * the change as it is, for the coach to pick again.
+   */
+  const readReach = async (was: ClientWorkout) => {
+    const mine = request.current;
+    const now = await api.getClientWorkout(clientId!, was.workout.id);
+    if (mine !== request.current) return;
+    if (now.ok && now.value.revision !== was.revision) {
+      setConflict(true);
+      setMode("list");
+      return;
+    }
+    setFailed(true);
+    if (!now.ok) return;
+    setLoaded((l) => (l.status === "ready" ? { ...l, read: now.value } : l));
+    const options = saveOptions(now.value, "").filter((o) => o.enabled);
+    if (!options.some((o) => o.scope === form.getValues("scope")))
+      form.setValue(
+        "scope",
+        options.find((o) => o.scope !== "everyone")?.scope ?? "client",
+      );
+  };
+
   /** A refused save or a refused way back: what the screen shows for it. */
-  const refused = (error: ClientWorkoutError) => {
+  const refused = async (error: ClientWorkoutError) => {
+    if (error.serverCode === "reach_unavailable") return readReach(read!);
     if (error.status === 409) {
       setConflict(true);
       setMode("list");
       return;
     }
     const problem = openProblem(error);
-    if (problem === "gone" || problem === "refused") {
-      if (problem === "gone" || clientLeft(error)) drop();
+    if (problem === "gone") {
+      // Opening it again finds it by its other id, or drops the change.
+      if (dirty) keep();
+      setMode("list");
+      return again();
+    }
+    if (problem === "refused") {
+      if (clientLeft(error)) drop();
+      else if (dirty) keep();
       setMode("list");
       setLoaded({ status: "problem", error });
       return;
@@ -433,8 +463,12 @@ export function CoachQuickEditContainer() {
       ...(also.length > 0 ? { alsoSwap: also } : {}),
       ...(replyFollows ? { replyFollows: true } : {}),
     });
+    if (!result.ok) {
+      await refused(result.error);
+      return setSaving(false);
+    }
     setSaving(false);
-    if (!result.ok) return refused(result.error);
+    isSaved.current = true;
     drop();
     tellOpener(result.value, v.scope);
     setMode("list");
@@ -452,26 +486,28 @@ export function CoachQuickEditContainer() {
         ...(replyFollows ? { replyFollows: true } : {}),
       },
     );
-    setSaving(false);
     if (!result.ok) {
-      refused(result.error);
+      await refused(result.error);
+      setSaving(false);
       const problem = openProblem(result.error);
       if (
-        result.error.status !== 409 &&
-        (problem === "offline" || problem === "failed")
+        result.error.serverCode === "reach_unavailable" ||
+        (result.error.status !== 409 &&
+          (problem === "offline" || problem === "failed"))
       )
         Alert.alert(t("coach:quickEdit.error.failed"));
       return;
     }
+    setSaving(false);
     tellOpener(result.value, read.version === "once" ? "next" : "client");
     // A reply can follow one change only, so chat hears about this one now.
     if (replyFollows) {
+      isSaved.current = true;
       drop();
       return leaveAfterSave(goBack);
     }
-    // With the reload, not before it: a read in between would bring back a
-    // change that's still being dropped.
-    loadLatest(() => setLibraryId(result.value.workoutId));
+    liveId.current = result.value.workoutId;
+    loadLatest();
   };
   const onBackToLibrary = () =>
     Alert.alert(
@@ -566,7 +602,7 @@ export function CoachQuickEditContainer() {
           text: t("coach:clientWorkout.conflict"),
           action: {
             label: t("coach:clientWorkout.loadLatest"),
-            onPress: () => loadLatest(),
+            onPress: loadLatest,
           },
         }
       : !online && dirty
