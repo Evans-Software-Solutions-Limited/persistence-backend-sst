@@ -10,7 +10,7 @@ import {
   workoutSessions,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
-import { SUPPORTED_LANGUAGES, type Language } from "@persistence/i18n";
+import type { Language } from "@persistence/i18n";
 import { ExerciseRepository } from "../repositories/exerciseRepository";
 import type { DbOrTx } from "../repositories/personalRecordsRepository";
 import {
@@ -18,7 +18,7 @@ import {
   type CreateWorkoutExerciseInput,
   type WorkoutWithExercises,
 } from "../repositories/workoutRepository";
-import { builtInText } from "../workouts/shared/builtInWorkouts";
+import { builtInText, storedNotes } from "../workouts/shared/builtInWorkouts";
 import { resolveWorkoutRepRange } from "../workouts/shared/repRange";
 import type { WorkoutExerciseInputBody } from "../workouts/shared/schemas";
 import {
@@ -161,31 +161,6 @@ const exactReps = (s: { reps: number; repsMax?: number | null }) => ({
 });
 
 /**
- * A built-in workout is shown in the coach's language, and the editor sends its
- * notes back that way. One they didn't touch keeps the text it is stored with:
- * a copy is never translated again, whoever reads it.
- */
-function storedNotes(opened: WorkoutWithExercises) {
-  const shown = opened.exercises.flatMap(({ exerciseId, notes }) =>
-    notes === null
-      ? []
-      : SUPPORTED_LANGUAGES.map((language) => ({
-          exerciseId,
-          notes,
-          text: builtInText(notes, opened.createdBy, language).trim(),
-        })),
-  );
-  return (exerciseId: string, sent: string | null | undefined) => {
-    const text = sent?.trim();
-    if (!sent || !text) return null;
-    const same = shown.filter((s) => s.text === text);
-    // The same exercise first; one swapped in has the note of the one it replaced.
-    const from = same.find((s) => s.exerciseId === exerciseId) ?? same[0];
-    return from?.notes ?? sent;
-  };
-}
-
-/**
  * What was sent, in the order it was sent, to store. `opened` is as stored too,
  * not in the coach's language. Reps per set left out keep the ones
  * the coach was looking at, when the exercise and its totals are unchanged.
@@ -197,7 +172,7 @@ export function normaliseExercises(
   const stored = indexStoredSetTargets(
     opened.exercises.map((e) => ({ ...e, setTargets: e.setTargets ?? [] })),
   );
-  const notesOf = storedNotes(opened);
+  const notesOf = storedNotes(opened.createdBy, opened.exercises);
   return sent.map((e, i) => {
     const setTargets =
       e.setTargets === undefined

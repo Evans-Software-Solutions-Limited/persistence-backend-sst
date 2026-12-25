@@ -17,12 +17,13 @@ import {
   programWorkouts,
   ptClientRelationships,
   workoutAssignments,
+  workoutExercises,
   workouts,
   type ClientWorkoutScope,
 } from "@persistence/db";
-import { SUPPORTED_LANGUAGES } from "@persistence/i18n";
+import { SYSTEM_USER_ID } from "../repositories/exerciseRepository";
 import type { DbOrTx } from "../repositories/personalRecordsRepository";
-import { builtInText } from "../workouts/shared/builtInWorkouts";
+import { isBuiltInText, storedNotes } from "../workouts/shared/builtInWorkouts";
 
 /**
  * Which workouts are one client's copy of a Library workout (PER-262). A
@@ -273,6 +274,7 @@ export async function registerQuickEdit(
     .select({
       id: workouts.id,
       name: workouts.name,
+      description: workouts.description,
       createdBy: workouts.createdBy,
       visibility: workouts.visibility,
       hidden: workouts.showInOwnerLibrary,
@@ -296,10 +298,7 @@ export async function registerQuickEdit(
     copy.hidden ||
     copy.parentWorkoutId ||
     // A built-in workout's name comes back in the coach's language.
-    !SUPPORTED_LANGUAGES.some(
-      (language) =>
-        builtInText(from.name, from.createdBy, language) === copy.name,
-    ) ||
+    !isBuiltInText(copy.name, from.name, from.createdBy) ||
     !copy.createdAt ||
     copy.createdAt.getTime() < Date.now() - QUICK_EDIT_MS
   )
@@ -325,6 +324,7 @@ export async function registerQuickEdit(
       .limit(1),
   ]);
   if (inProgramme[0] || elsewhere[0]) return;
+  await keepBuiltInText(tx, from, copy);
   await registerClientCopy(tx, {
     workoutId: toWorkoutId,
     trainerId,
@@ -334,6 +334,57 @@ export async function registerQuickEdit(
       fromWorkoutId,
     scope,
   });
+}
+
+interface CopiedText {
+  id: string;
+  name: string;
+  description: string | null;
+  createdBy: string | null;
+}
+
+/**
+ * Those apps copied a built-in workout as it was shown, in the coach's
+ * language. Put back the stored text of all the coach didn't change, so every
+ * client can read it and it doesn't count as a difference.
+ */
+async function keepBuiltInText(
+  tx: DbOrTx,
+  from: CopiedText,
+  copy: CopiedText,
+): Promise<void> {
+  if (from.createdBy !== SYSTEM_USER_ID) return;
+  await tx
+    .update(workouts)
+    .set({
+      name: from.name,
+      ...(isBuiltInText(copy.description, from.description, from.createdBy)
+        ? { description: from.description }
+        : {}),
+    })
+    .where(eq(workouts.id, copy.id));
+  const rows = await tx
+    .select({
+      id: workoutExercises.id,
+      workoutId: workoutExercises.workoutId,
+      exerciseId: workoutExercises.exerciseId,
+      notes: workoutExercises.notes,
+    })
+    .from(workoutExercises)
+    .where(inArray(workoutExercises.workoutId, [from.id, copy.id]))
+    .orderBy(workoutExercises.sortOrder);
+  const notesOf = storedNotes(
+    from.createdBy,
+    rows.filter((r) => r.workoutId === from.id),
+  );
+  for (const row of rows) {
+    const notes = notesOf(row.exerciseId, row.notes);
+    if (row.workoutId === copy.id && row.notes !== null && notes !== row.notes)
+      await tx
+        .update(workoutExercises)
+        .set({ notes })
+        .where(eq(workoutExercises.id, row.id));
+  }
 }
 
 /** This client's workouts that are the same workout as `workoutId`, itself included. */

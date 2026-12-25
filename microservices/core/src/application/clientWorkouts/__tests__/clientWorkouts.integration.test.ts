@@ -204,6 +204,7 @@ async function makeWorkout(
     createdAt: new Date("2026-12-01"),
     ...more,
   });
+  if (exercises.length === 0) return id;
   await insert(
     schema.workoutExercises,
     exercises.map((exerciseId, sortOrder) => ({
@@ -987,6 +988,111 @@ describe("a built-in workout, changed by a coach who uses German", () => {
     expect(await copies()).toMatchObject([
       { workoutId: copy, libraryWorkoutId: upper, scope: "once" },
     ]);
+  });
+
+  it("puts the text back in an older app's copy, but not what the coach wrote", async () => {
+    const upper = await builtIn();
+    await giveProgramme(await makeProgramme([upper]));
+    const next = (await openRows())[0]!;
+    // Made as those apps do: what was shown, sent on as a new hidden workout.
+    const { workout: shown } = await german(upper);
+    const [chest, back] = shown.exercises.map((e: Json) => e.notes);
+    const copyWith = async (list: [string, string | null][]) => {
+      const id = await makeWorkout(shown.name, [], cora, {
+        showInOwnerLibrary: false,
+        createdAt: new Date(),
+        description: shown.description,
+      });
+      await insert(
+        schema.workoutExercises,
+        list.map(([exerciseId, notes], sortOrder) => ({
+          workoutId: id,
+          ...ex(exerciseId, { sortOrder, notes }),
+        })),
+      );
+      return id;
+    };
+    const swapIn = (id: string) =>
+      programmes.swapProgrammeWorkouts(
+        cora,
+        sam,
+        next.programAssignmentId!,
+        next.id,
+        id,
+      );
+
+    const same = await copyWith([
+      [BENCH, chest],
+      [ROW, back],
+    ]);
+    expect((await swapIn(same)).result).toBe("swapped");
+    expect(await read(same)).toEqual({
+      name: "Upper Body",
+      description: ABOUT,
+      notes: [CHEST, BACK],
+    });
+    expect(await german(same)).toMatchObject({
+      version: "ongoing",
+      differences: [],
+    });
+    // Workouts added later have it too.
+    await programmes.linkCompletedSession(sam, same, randomUUID());
+    await programmes.ensureMaterializedForClient(sam, TODAY);
+    expect(new Set((await openRows()).map((r) => r.workoutId))).toEqual(
+      new Set([same]),
+    );
+
+    // Partly built-in: one swapped in with the note it took over, one the
+    // coach rewrote, one added with a note of another exercise, one with none.
+    await single(upper, mia);
+    const id = await single(upper, mia);
+    const mixed = await copyWith([
+      [PRESS, chest],
+      [ROW, "Langsam ablassen"],
+      [PLANK, back],
+      [BENCH, null],
+    ]);
+    await programmes.swapAssignment(cora, mia, id, mixed);
+    const notes = await db
+      .select({ notes: schema.workoutExercises.notes })
+      .from(schema.workoutExercises)
+      .where(eq(schema.workoutExercises.workoutId, mixed))
+      .orderBy(asc(schema.workoutExercises.sortOrder));
+    expect(notes.map((n) => n.notes)).toEqual([
+      CHEST,
+      "Langsam ablassen",
+      BACK,
+      null,
+    ]);
+    // The built-in workout itself is as it was.
+    expect((await german(upper)).workout.id).toBe(same);
+    expect(await exercisesOf(upper)).toEqual([BENCH, ROW]);
+  });
+
+  it("leaves a description the coach wrote, and exercises sharing one note", async () => {
+    const upper = await builtIn();
+    await db
+      .update(schema.workoutExercises)
+      .set({ notes: CHEST })
+      .where(eq(schema.workoutExercises.workoutId, upper));
+    const id = await single(upper);
+    const { workout: shown } = await german(upper);
+    const copy = await makeWorkout(shown.name, [ROW, BENCH], cora, {
+      showInOwnerLibrary: false,
+      createdAt: new Date(),
+      description: "Für Sam",
+    });
+    await db
+      .update(schema.workoutExercises)
+      .set({ notes: shown.exercises[0].notes })
+      .where(eq(schema.workoutExercises.workoutId, copy));
+    await programmes.swapAssignment(cora, sam, id, copy);
+    expect(await read(copy)).toEqual({
+      name: "Upper Body",
+      description: "Für Sam",
+      notes: [CHEST, CHEST],
+    });
+    expect((await german(copy)).differences).toEqual([{ kind: "reordered" }]);
   });
 
   it("can't change it for everyone, and goes back to it", async () => {
