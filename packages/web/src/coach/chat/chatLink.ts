@@ -46,7 +46,13 @@ export interface ChatLink {
   programme?: string;
   /** What the client asks about; left out for the whole workout. */
   exercise?: ChatExercise;
-  finished?: { completedAt: string; minutes: number; sets: number };
+  finished?: {
+    /** The workout it was started from; null for a quick workout. */
+    workoutId: string | null;
+    completedAt: string;
+    minutes: number;
+    sets: number;
+  };
   /** What the coach changed. */
   changes?: ChatWorkoutChange[];
   /**
@@ -155,6 +161,7 @@ export function linkFromAttachment(
       id: sessionId,
       ...about,
       finished: {
+        workoutId: raw.from_workout === true ? id : null,
         completedAt,
         minutes: count(raw.minutes),
         sets: count(raw.sets),

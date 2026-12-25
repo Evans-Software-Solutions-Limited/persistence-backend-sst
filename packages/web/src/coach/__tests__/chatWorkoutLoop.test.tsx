@@ -38,6 +38,7 @@ const asked = {
 };
 const finished = {
   ...asked,
+  from_workout: true,
   session_id: "s-1",
   completed_at: "2026-10-23T18:02:00.000Z",
   minutes: 62,
@@ -176,6 +177,9 @@ it("from a finished workout: the save goes back to the chat", async () => {
   await backInChat();
   await screen.findByText("Cable curl is now Incline DB press");
   await send(o.t);
+  expect(o.t.sends[0]).toMatchObject({
+    attachments: [{ item_id: "w-sam-upper-b", replaces_id: "w-upper-b" }],
+  });
   expect(alerts(o)).toBe(1);
 });
 

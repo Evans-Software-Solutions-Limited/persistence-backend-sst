@@ -220,6 +220,7 @@ export function ThreadPane({
     words: string,
   ): WorkoutGoTo | null => {
     if (frozen || m.userId === chat.me) return null;
+    const opened = link.finished ? link.finished.workoutId : link.id;
     const context = {
       clientId,
       ask: {
@@ -233,7 +234,9 @@ export function ThreadPane({
             }
           : null,
       },
-      returnTo: pathname,
+      returnTo: opened
+        ? `${pathname}?${OPENED}=${encodeURIComponent(opened)}`
+        : pathname,
       workoutName: link.title,
     };
     if (link.kind === "finished_workout")
@@ -244,11 +247,7 @@ export function ThreadPane({
     return link.kind === "workout"
       ? {
           kind: "change",
-          ...clientWorkoutLink({
-            ...context,
-            workoutId: link.id,
-            returnTo: `${pathname}?${OPENED}=${encodeURIComponent(link.id)}`,
-          }),
+          ...clientWorkoutLink({ ...context, workoutId: link.id }),
         }
       : null;
   };

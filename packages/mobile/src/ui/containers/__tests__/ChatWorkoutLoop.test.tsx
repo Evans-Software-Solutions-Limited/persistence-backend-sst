@@ -250,6 +250,9 @@ it("from a finished workout: one save goes all the way back to the chat", async 
   expect(inFront()).toBe("chat");
   expect(typed(o.v)).toContain("I’ve swapped");
   await press(o.v, "chat-send");
+  expect(o.h.chat.sendCalls[0]!.input).toMatchObject({
+    attachments: [{ item_id: "w-sam", replaces_id: "w-ub" }],
+  });
   expect(alerts(o)).toBe(1);
 });
 

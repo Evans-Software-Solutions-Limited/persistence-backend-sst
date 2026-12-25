@@ -352,7 +352,7 @@ export function ChatThreadContainer() {
     visit.current = {
       key,
       answers: !mine,
-      opened: link.kind === "workout" ? link.id : null,
+      opened: link.finished ? link.finished.workoutId : link.id,
     };
   };
 
