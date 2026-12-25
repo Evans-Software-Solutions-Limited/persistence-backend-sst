@@ -11,7 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { useT } from "@/ui/hooks/useT";
-import { colorPalette } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { P_LOGO_PATHS } from "./brand/pLogoPaths";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -39,13 +39,15 @@ type PLogoDrawLoaderProps = {
 
 export function PLogoDrawLoader({
   size = 220,
-  color = colorPalette.primary500,
+  color: given,
   testID = "logo-loader",
   containerPadding = 20,
   accessibilityLabel,
   accessible = true,
 }: PLogoDrawLoaderProps) {
   const t = useT();
+  const { color: colours, pick } = usePalette();
+  const color = given ?? pick("#00D4FF", colours.$primaryLine);
   const progress = useSharedValue(0);
 
   useEffect(() => {

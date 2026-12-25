@@ -5,15 +5,18 @@ import {
   type RenderResult,
 } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { processColor, StyleSheet, type ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import config from "../tamagui.config";
 import { screenBackgroundLayout } from "../src/ui/components/ScreenBackground";
 import {
-  SCREEN_GLOW_TONES,
+  screenGlowTones,
   type ScreenGlowTone,
 } from "../src/ui/components/foundation/ScreenGlow";
+import { ColourMode } from "../src/ui/theme/ColourMode";
+import { PALETTES } from "../src/ui/theme/palette";
+import { darkTheme, lightTheme } from "../src/ui/theme/themes";
 import { color } from "../src/ui/theme/tokens";
 
 const initialSafeAreaMetrics = {
@@ -98,9 +101,10 @@ export function expectOneVisibleGlow(view: RenderResult, tone: ScreenGlowTone) {
   const first = glows[0]!.findAll(
     (n) => n.props.offset === "0" && n.props.stopColor !== undefined,
   )[0]!;
+  const glow = screenGlowTones(PALETTES.dark)[tone];
   expect([first.props.stopColor, first.props.stopOpacity]).toEqual([
-    SCREEN_GLOW_TONES[tone].stopColor,
-    SCREEN_GLOW_TONES[tone].stopOpacity,
+    glow.stopColor,
+    glow.stopOpacity,
   ]);
   expect(opaqueScreenFills(view).map((n) => n.props.testID ?? n.type)).toEqual(
     [],
@@ -134,3 +138,128 @@ export {
   fireEvent,
   waitFor,
 } from "@testing-library/react-native";
+
+/** Renders in light mode, the way the app will. */
+export function renderInLight(ui: ReactElement) {
+  return renderWithTheme(<ColourMode mode="light">{ui}</ColourMode>);
+}
+
+const written = (value: string) => value.toLowerCase().replace(/\s/g, "");
+
+/** A fill's pressed shade in light is dark's fill, and nothing draws it. */
+const PRESSED = /^(primary7|accentTrainer7|primaryDark)$/;
+/** Dark's page. Light has the same colour, for words on a solid fill only. */
+const DARK_PAGE = written(darkTheme.bg);
+const PAGE_OR_EDGE = /[ .](backgroundColor|stopColor|border\w*Color)$/;
+/** Where {@link darkColoursIn} finds words, icons and lines. */
+const INKED = /[ .](color|tintColor|stroke|border\w*Color)(\.payload)?$/;
+const FILLS = [
+  "primary",
+  "accentTrainer",
+  "gold",
+  "ember",
+  "success",
+  "warning",
+  "error",
+  "info",
+] as const;
+
+/** Too bright on white to be words, icons or lines, whichever mode it's from. */
+const TOO_BRIGHT: ReadonlyMap<string | number, string> = new Map(
+  FILLS.flatMap((name) =>
+    [darkTheme[name], lightTheme[name]].flatMap((value) => {
+      const what = `$${name} ${value}, a fill`;
+      const number = processColor(value);
+      return [
+        [written(value), what] as [string | number, string],
+        ...(typeof number === "number"
+          ? [[number, what] as [string | number, string]]
+          : []),
+      ];
+    }),
+  ),
+);
+
+/** Every dark value light has no use for, as text and as react-native-svg's number. */
+const DARK_ONLY: ReadonlyMap<string | number, string> = (() => {
+  const light = new Set(
+    Object.entries(lightTheme)
+      .filter(([name]) => !PRESSED.test(name))
+      .map(([, value]) => written(value)),
+  );
+  const dark = new Map<string | number, string>();
+  for (const [name, value] of Object.entries(darkTheme)) {
+    // No colour, and the shadow black that an unset svg fill also reads as.
+    if (light.has(written(value)) || /^(transparent|#000000)$/.test(value))
+      continue;
+    dark.set(written(value), `$${name} ${value}`);
+    const number = processColor(value);
+    if (typeof number === "number") dark.set(number, `$${name} ${value}`);
+  }
+  return dark;
+})();
+
+/**
+ * Colours on the screen that only dark mode should have. A converted screen
+ * rendered with {@link renderInLight} gives an empty list.
+ */
+export function darkColoursIn(view: RenderResult): string[] {
+  const found: string[] = [];
+  const read = (value: unknown, where: string): void => {
+    if (typeof value === "string" || typeof value === "number") {
+      const colour = typeof value === "string" ? written(value) : value;
+      const dark =
+        DARK_ONLY.get(colour) ??
+        (INKED.test(where) ? TOO_BRIGHT.get(colour) : undefined) ??
+        (colour === DARK_PAGE && PAGE_OR_EDGE.test(where)
+          ? `$bg ${darkTheme.bg}`
+          : undefined);
+      if (dark) found.push(`${where}: ${dark}`);
+    } else if (Array.isArray(value)) {
+      value.forEach((item) => read(item, where));
+    } else if (value && typeof value === "object") {
+      for (const [key, item] of Object.entries(value))
+        read(item, `${where}.${key}`);
+    }
+  };
+  /** An svg colour as one number, whether it's text or already converted. */
+  const svgColour = (value: unknown) =>
+    typeof value === "string"
+      ? processColor(value)
+      : (value as { payload?: unknown } | null | undefined)?.payload;
+  /**
+   * A ring in the page's colour around a point of another. An icon is a stroke
+   * with no fill, or with its own; a fill nobody set is missing, or black.
+   */
+  const isRing = ({ fill, stroke }: Record<string, unknown>) => {
+    const isGradient =
+      typeof fill === "string"
+        ? fill.startsWith("url(")
+        : Boolean(
+            (fill as { brushRef?: unknown } | null | undefined)?.brushRef,
+          );
+    const point = isGradient ? "a gradient" : svgColour(fill);
+    const ring = svgColour(stroke);
+    return (
+      ring === processColor(darkTheme.bg) &&
+      point != null &&
+      point !== ring &&
+      point !== processColor("transparent") &&
+      point !== processColor("black")
+    );
+  };
+  type Drawn = ReturnType<RenderResult["toJSON"]> | string;
+  const walk = (node: Drawn, inside: string): void => {
+    if (!node || typeof node === "string") return;
+    if (Array.isArray(node)) return node.forEach((n) => walk(n, inside));
+    const id = (node.props.testID as string | undefined) ?? inside;
+    for (const [prop, value] of Object.entries(node.props))
+      if (/style|color|fill|stroke|gradient/i.test(prop))
+        read(value, `${node.type} in ${id}, ${prop}`);
+    if (isRing(node.props))
+      found.push(`${node.type} in ${id}, stroke: $bg ${darkTheme.bg}`);
+    node.children?.forEach((child) => walk(child as Drawn, id));
+  };
+  walk(view.toJSON(), "the screen");
+  return found;
+}

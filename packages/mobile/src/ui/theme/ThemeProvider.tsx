@@ -10,6 +10,7 @@ import {
 import { useColorScheme } from "react-native";
 
 import config from "../../../tamagui.config";
+import { ColourMode } from "./ColourMode";
 import type {
   EffectiveTheme,
   ThemeContextValue,
@@ -72,7 +73,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       value={{ themePreference, setThemePreference, effectiveTheme, isDark }}
     >
       <TamaguiProvider config={config} defaultTheme={effectiveTheme}>
-        {children}
+        <ColourMode mode={effectiveTheme}>{children}</ColourMode>
       </TamaguiProvider>
     </ThemeContext.Provider>
   );
