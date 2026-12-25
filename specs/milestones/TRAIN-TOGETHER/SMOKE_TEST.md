@@ -98,8 +98,8 @@ on Brad-built devices before physical sign-off.
   Development/web remain unaffected. This needs a deliberately prepared owner
   build; the automated module fixture is not binary-linkage proof.
 - In staging policy configuration, raise and then correct an erroneous minimum.
-  Check again must recover after a valid lower policy response, including after
-  app restart. Do not ask users to reinstall and risk local workout data.
+  The app must recover after a valid lower policy response: on the next return to
+  it, with Check again on staging Android, and after an app restart. Do not ask users to reinstall and risk local workout data.
 
 Deployment rollback accepts true/false, 1/0 and on/off, ignoring surrounding
 whitespace and case. An unrecognised explicit setting aborts configuration rather
