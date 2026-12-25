@@ -13,6 +13,7 @@ import {
 } from "@/ui/components/icons";
 import type { ResourceKind } from "@/domain/models/coachResources";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-143 pieces shared by the resources screens (C3.7b/c, Library →
@@ -26,7 +27,8 @@ export function ResourceGlyph(p: {
   mime: string | null;
   color?: string;
 }) {
-  const color = p.color ?? "#8A8A98";
+  const { color: colours } = usePalette();
+  const color = p.color ?? colours.$text3;
   if (p.kind === "link") return <IconLink size={20} color={color} />;
   if (p.mime?.startsWith("image/")) {
     return <ImageGlyph size={20} color={color} />;
@@ -57,6 +59,7 @@ export function ResourceRow(p: {
   accessibilityState?: { checked?: boolean; disabled?: boolean };
   testID?: string;
 }) {
+  const { color } = usePalette();
   const body = (
     <View
       flexDirection="row"
@@ -92,7 +95,7 @@ export function ResourceRow(p: {
             fontFamily="$body"
             fontSize={12}
             lineHeight={16}
-            color={p.detailAccent ? "#C4B5FD" : "$text3"}
+            color={p.detailAccent ? "$accentTrainerBright" : "$text3"}
             numberOfLines={1}
             testID={p.testID ? `${p.testID}-detail` : undefined}
           >
@@ -101,7 +104,7 @@ export function ResourceRow(p: {
         ) : null}
       </View>
       {p.right}
-      {p.chevron ? <IconChevronR size={16} color="#5C5C68" /> : null}
+      {p.chevron ? <IconChevronR size={16} color={color.$text4} /> : null}
     </View>
   );
   if (!p.onPress && !p.onLongPress) {
@@ -130,6 +133,7 @@ export function OpenedPill(p: {
   label?: string;
   testID?: string;
 }) {
+  const { line, wash } = usePalette();
   const t = useT();
   return (
     <View
@@ -139,16 +143,14 @@ export function OpenedPill(p: {
       flexDirection="row"
       alignItems="center"
       flexShrink={0}
-      backgroundColor={
-        p.opened ? "rgba(255,255,255,0.08)" : "rgba(251,191,36,0.14)"
-      }
+      backgroundColor={p.opened ? line(0.08) : wash("warning", 0.14)}
       testID={p.testID}
     >
       <Text
         fontFamily="$body"
         fontWeight="600"
         fontSize={11}
-        color={p.opened ? "#C2C2CE" : "#FBBF24"}
+        color={p.opened ? "$text2" : "$warningText"}
       >
         {p.label ??
           (p.opened
@@ -161,18 +163,25 @@ export function OpenedPill(p: {
 
 /** Canvas `.box`: the picker's tick box. */
 export function TickBox(p: { checked: boolean }) {
+  const { color, pick } = usePalette();
   return (
     <View
       width={24}
       height={24}
       borderRadius={7}
       borderWidth={1.5}
-      borderColor={p.checked ? "$accentTrainer" : "$border3"}
+      borderColor={
+        p.checked
+          ? "$accentTrainerLine"
+          : pick(color.$border3, color.$controlLine)
+      }
       backgroundColor={p.checked ? "$accentTrainer" : "transparent"}
       alignItems="center"
       justifyContent="center"
     >
-      {p.checked ? <IconCheck size={14} color="#1E1B4B" /> : null}
+      {p.checked ? (
+        <IconCheck size={14} color={color.$accentTrainerInk} />
+      ) : null}
     </View>
   );
 }
@@ -184,6 +193,7 @@ export function SearchField(p: {
   placeholder: string;
   testID?: string;
 }) {
+  const { color } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -194,20 +204,20 @@ export function SearchField(p: {
       borderRadius={12}
       backgroundColor="$surface2"
       borderWidth={1}
-      borderColor="rgba(255,255,255,0.10)"
+      borderColor="$border2"
     >
-      <IconSearch size={16} color="#8A8A98" />
+      <IconSearch size={16} color={color.$text3} />
       <TextInput
         value={p.value}
         onChangeText={p.onChangeText}
         placeholder={p.placeholder}
-        placeholderTextColor="#5C5C68"
+        placeholderTextColor={color.$placeholder}
         accessibilityLabel={p.placeholder}
         autoCorrect={false}
         testID={p.testID}
         style={{
           flex: 1,
-          color: "#F4F4F8",
+          color: color.$text,
           fontFamily: "Geist",
           fontSize: 14,
         }}
@@ -243,6 +253,9 @@ export function SmallButton(p: {
         gap={6}
         opacity={p.disabled ? 0.45 : 1}
         backgroundColor={p.filled ? "$accentTrainer" : "transparent"}
+        outlineWidth={1}
+        outlineColor={p.filled ? "$accentTrainerEdge" : "transparent"}
+        outlineOffset={-1}
         borderWidth={p.filled ? 0 : 1}
         borderColor="$border3"
       >
@@ -251,7 +264,7 @@ export function SmallButton(p: {
           fontFamily="$body"
           fontWeight="600"
           fontSize={13.5}
-          color={p.filled ? "#1E1B4B" : "$text"}
+          color={p.filled ? "$accentTrainerInk" : "$text"}
         >
           {p.label}
         </Text>
@@ -262,11 +275,12 @@ export function SmallButton(p: {
 
 /** Field error text under an input. */
 export function FieldError(p: { message?: string; testID?: string }) {
+  const { color, pick } = usePalette();
   return p.message ? (
     <Text
       fontFamily="$body"
       fontSize={12}
-      color="#FCA5A5"
+      color={pick("#FCA5A5", color.$errorText)}
       marginTop={4}
       testID={p.testID}
     >

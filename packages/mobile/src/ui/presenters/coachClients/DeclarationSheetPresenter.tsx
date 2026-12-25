@@ -12,6 +12,7 @@ import {
 } from "@/domain/models/coachDeclaration";
 import { ErrorLine } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * The coach declaration (design A D6b), asked before the first personal
@@ -28,6 +29,7 @@ export type DeclarationSheetPresenterProps = {
 };
 
 export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   return (
     <Modal
@@ -39,7 +41,7 @@ export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
     >
       <View
         flex={1}
-        backgroundColor="rgba(5,6,10,0.62)"
+        backgroundColor={pick("rgba(5,6,10,0.62)", color.$scrim)}
         justifyContent="center"
         padding={20}
       >
@@ -110,10 +112,15 @@ export function DeclarationSheetPresenter(p: DeclarationSheetPresenterProps) {
                   alignItems="center"
                   justifyContent="center"
                   borderWidth={p.agreed ? 0 : 1.5}
-                  borderColor="$text4"
+                  borderColor="$controlLine"
                   backgroundColor={p.agreed ? "$accentTrainer" : "transparent"}
+                  outlineWidth={1}
+                  outlineColor={p.agreed ? "$accentTrainerEdge" : "transparent"}
+                  outlineOffset={-1}
                 >
-                  {p.agreed ? <IconCheck size={14} color="#1E1B4B" /> : null}
+                  {p.agreed ? (
+                    <IconCheck size={14} color={color.$accentTrainerInk} />
+                  ) : null}
                 </View>
                 <Text
                   flex={1}

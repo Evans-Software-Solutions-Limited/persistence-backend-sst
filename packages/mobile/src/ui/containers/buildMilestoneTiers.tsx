@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { toneTokens, type Tone } from "@/ui/components/foundation/tones";
 import type { ColourName } from "@/ui/theme/colours";
-import { PALETTES, type Palette } from "@/ui/theme/palette";
+import type { Palette } from "@/ui/theme/palette";
 import {
   IconFlame,
   IconBolt,
@@ -74,7 +74,7 @@ const WORKOUT_TIERS: {
  */
 export function buildMilestoneTiers(
   achievements: Achievement[],
-  { color }: Palette = PALETTES.dark,
+  { color }: Palette,
 ): MilestoneTier[] {
   const earned = new Set(
     achievements

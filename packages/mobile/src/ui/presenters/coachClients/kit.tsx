@@ -14,6 +14,7 @@ import { QUESTION_TYPE_LABELS } from "@/domain/services/coachForms.service";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { useT } from "@/ui/hooks/useT";
 import { buttonHeight } from "@/shared/utils/fitWord";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-125 shared pieces for the iPhone add-client boards (C11f–s, C11i).
@@ -44,6 +45,7 @@ export function Steps(p: {
   states: readonly [StepState, StepState, StepState];
   compact?: boolean;
 }) {
+  const { color, wash } = usePalette();
   const t = useT();
   const size = p.compact ? 24 : 28;
   const labels = [
@@ -78,14 +80,19 @@ export function Steps(p: {
                 state === "current"
                   ? "$accentTrainer"
                   : state === "done"
-                    ? "rgba(167,139,250,0.18)"
+                    ? wash("accentTrainer", 0.18)
                     : "transparent"
               }
+              outlineWidth={1}
+              outlineColor={
+                state === "current" ? "$accentTrainerEdge" : "transparent"
+              }
+              outlineOffset={-1}
               borderWidth={state === "todo" ? 1.5 : 0}
-              borderColor="$text4"
+              borderColor="$controlLine"
             >
               {state === "done" ? (
-                <IconCheck size={14} color="#C4B5FD" />
+                <IconCheck size={14} color={color.$accentTrainerBright} />
               ) : (
                 <Text
                   fontFamily="$mono"
@@ -114,18 +121,19 @@ export function Steps(p: {
 
 /** The green tick / dashed circle at the start of a checklist row. */
 function AddedMark(p: { added: boolean }) {
+  const { color, wash } = usePalette();
   const t = useT();
   return p.added ? (
     <View
       width={24}
       height={24}
       borderRadius={9999}
-      backgroundColor="rgba(52,211,153,0.14)"
+      backgroundColor={wash("success", 0.14)}
       alignItems="center"
       justifyContent="center"
       accessibilityLabel={t("coach:setup.added")}
     >
-      <IconCheck size={14} color="#34D399" />
+      <IconCheck size={14} color={color.$successText} />
     </View>
   ) : (
     <View
@@ -134,7 +142,7 @@ function AddedMark(p: { added: boolean }) {
       borderRadius={9999}
       borderWidth={1.5}
       borderStyle="dashed"
-      borderColor="$text4"
+      borderColor="$controlLine"
       accessibilityLabel={t("coach:setup.notAdded")}
     />
   );
@@ -148,6 +156,7 @@ export function ChecklistRow(p: {
   onPress: () => void;
   testID?: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <Pressable
@@ -190,12 +199,12 @@ export function ChecklistRow(p: {
             fontFamily="$body"
             fontWeight="600"
             fontSize={13}
-            color="$accentTrainer"
+            color="$accentTrainerText"
           >
             {t("coach:setup.plusAdd")}
           </Text>
         ) : null}
-        <IconChevronR size={16} color="#5C5C68" />
+        <IconChevronR size={16} color={color.$text4} />
       </View>
     </Pressable>
   );
@@ -212,6 +221,7 @@ export function GhostButton(p: {
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const { color } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -234,7 +244,7 @@ export function GhostButton(p: {
         gap={6}
         opacity={p.disabled ? 0.5 : 1}
       >
-        {p.icon === "eye" ? <IconEye size={16} color="#F4F4F8" /> : null}
+        {p.icon === "eye" ? <IconEye size={16} color={color.$text} /> : null}
         <Text fontFamily="$body" fontWeight="600" fontSize={13} color="$text">
           {p.label}
         </Text>
@@ -296,12 +306,13 @@ export function UpdatedElsewhere(p: {
 }
 
 export function ErrorLine(p: { children: string; testID?: string }) {
+  const { color, pick } = usePalette();
   return (
     <Text
       fontFamily="$body"
       fontSize={12.5}
       lineHeight={17}
-      color="#FCA5A5"
+      color={pick("#FCA5A5", color.$errorText)}
       marginTop={6}
       accessibilityRole="alert"
       testID={p.testID}
@@ -316,6 +327,7 @@ export function QuestionsToggle(p: {
   questions: readonly Question[];
   testID?: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const [open, setOpen] = useState(false);
   if (p.questions.length === 0) return null;
@@ -341,7 +353,7 @@ export function QuestionsToggle(p: {
               : t("coach:setup.showQuestions")}
           </Text>
           <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
-            <IconChevronD size={14} color="#C2C2CE" />
+            <IconChevronD size={14} color={color.$text2} />
           </View>
         </View>
       </Pressable>
@@ -416,7 +428,7 @@ export function LibraryPicker(p: {
           fontFamily="$body"
           fontWeight="600"
           fontSize={13}
-          color="$accentTrainer"
+          color="$accentTrainerText"
         >
           {p.label}
         </Text>

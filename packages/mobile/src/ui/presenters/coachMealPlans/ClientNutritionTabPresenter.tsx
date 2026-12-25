@@ -13,6 +13,7 @@ import {
 import type { CoachCalorieAdherence } from "@/domain/models/coachMealPlans";
 import { CalorieDaysPresenter } from "@/ui/presenters/coach/AdherencePresenters";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type NutritionPlanRow = {
   assignmentId: string;
@@ -60,6 +61,7 @@ export type ClientNutritionTabProps = {
  * so the dashed card keeps the title "Target" (not "Days without a plan").
  */
 export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
+  const { color, edge, line, pick } = usePalette();
   const t = useT();
   return (
     <View paddingHorizontal={20} paddingTop={12} testID="client-nutrition-tab">
@@ -108,7 +110,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
               borderRadius={14}
               borderWidth={1}
               borderColor="$border"
-              backgroundColor="rgba(255,255,255,0.02)"
+              backgroundColor={line(0.02)}
               testID={`client-plan-card-${r.assignmentId}`}
             >
               <Pressable
@@ -120,7 +122,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
               >
                 <View gap={4}>
                   <View flexDirection="row" alignItems="center" gap={8}>
-                    <IconApple size={16} color="#A78BFA" />
+                    <IconApple size={16} color={color.$accentTrainerText} />
                     <Text
                       flex={1}
                       fontFamily="$body"
@@ -184,7 +186,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
         borderRadius={14}
         borderWidth={1}
         borderStyle="dashed"
-        borderColor="rgba(45,212,191,0.35)"
+        borderColor={pick("rgba(45,212,191,0.35)", edge("primary", 0.35))}
         gap={4}
         testID="client-nutrition-target-card"
       >

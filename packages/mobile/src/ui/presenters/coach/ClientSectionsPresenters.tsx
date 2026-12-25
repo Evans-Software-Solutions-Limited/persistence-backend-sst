@@ -31,6 +31,7 @@ import {
 } from "@/ui/presenters/coachPhotos/ClientPhotosTabPresenter";
 import { OverviewRow } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-159: the iPhone sections that fill PER-151's Overview (C3b–c) and
@@ -102,7 +103,7 @@ export function SectionShell(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={13}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {p.link.label}
             </Text>
@@ -187,7 +188,7 @@ function StateLine<T>(p: {
             fontFamily="$body"
             fontWeight="600"
             fontSize={13}
-            color="$accentTrainer"
+            color="$accentTrainerText"
           >
             {t("tryAgain")}
           </Text>
@@ -249,7 +250,7 @@ function WeekStrip(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={12}
-              color="$gold"
+              color="$goldText"
             >
               {stripRecord(d.record, p.weightUnit)}
             </Text>
@@ -436,6 +437,9 @@ export function OverviewCheckInSection(
                 paddingHorizontal={18}
                 borderRadius={14}
                 backgroundColor="$accentTrainer"
+                outlineWidth={1}
+                outlineColor="$accentTrainerEdge"
+                outlineOffset={-1}
                 alignItems="center"
                 justifyContent="center"
               >
@@ -551,6 +555,7 @@ export function TrainingWeekSection(
     onOpenSession: (sessionId: string) => void;
   },
 ) {
+  const { color } = usePalette();
   const t = useT();
   const s = p.state;
   return (
@@ -635,7 +640,7 @@ export function TrainingWeekSection(
                           {t("coach:events.record")}
                         </Pill>
                       ) : null}
-                      <IconChevronR size={16} color="#8A8A98" />
+                      <IconChevronR size={16} color={color.$text3} />
                     </View>
                   </Pressable>
                 );
@@ -687,7 +692,7 @@ export function RecordsSection(
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={13}
-                color="$gold"
+                color="$goldText"
               >
                 {recordValue(r.type, r.value, p.weightUnit)}
               </Text>

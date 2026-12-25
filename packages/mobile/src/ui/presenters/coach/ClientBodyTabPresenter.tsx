@@ -8,9 +8,9 @@ import {
   type BodyHeroView,
   type MeasureRowView,
 } from "@/domain/services/coachClientBody.service";
-import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { buttonHeight } from "@/shared/utils/fitWord";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-213: the coach's iPhone client Body tab (C3.5b). The hero weight and
@@ -18,10 +18,6 @@ import { buttonHeight } from "@/shared/utils/fitWord";
  * the measurements table (Measure, Now, Week, Start) and "Log weight for
  * Sam". Pure: the container reads and routes.
  */
-
-const VIOLET = color.$accentTrainer;
-const CYAN = color.$primary;
-const MUTED = color.$text3;
 
 /** Each part's state, from its read. */
 export type BodyPart<T> =
@@ -85,7 +81,7 @@ function ErrorLine(p: { text: string; onRetry: () => void; testID: string }) {
           fontFamily="$body"
           fontWeight="600"
           fontSize={12.5}
-          color="$accentTrainer"
+          color="$accentTrainerText"
         >
           {t("retry")}
         </Text>
@@ -96,6 +92,7 @@ function ErrorLine(p: { text: string; onRetry: () => void; testID: string }) {
 
 /** C3.5b: 44pt mono weight, unit, and the pill on the right. */
 function Hero(p: { view: BodyHeroView }) {
+  const { wash } = usePalette();
   const v = p.view;
   return (
     <View
@@ -136,9 +133,7 @@ function Hero(p: { view: BodyHeroView }) {
           borderRadius={9999}
           alignSelf="center"
           backgroundColor={
-            v.pill.tone === "ok"
-              ? "rgba(52,211,153,0.12)"
-              : "rgba(251,191,36,0.12)"
+            v.pill.tone === "ok" ? wash("success", 0.12) : wash("warning", 0.12)
           }
           justifyContent="center"
           testID={`body-hero-pill-${v.pill.tone}`}
@@ -147,7 +142,7 @@ function Hero(p: { view: BodyHeroView }) {
             fontFamily="$body"
             fontWeight="600"
             fontSize={11}
-            color={v.pill.tone === "ok" ? "$success" : "$warning"}
+            color={v.pill.tone === "ok" ? "$successText" : "$warningText"}
           >
             {v.pill.text}
           </Text>
@@ -159,6 +154,7 @@ function Hero(p: { view: BodyHeroView }) {
 
 /** C3.5b: the cyan weight line, its last point and the dashed target. */
 function Chart(p: { chart: NonNullable<BodyHeroView["chart"]> }) {
+  const { color } = usePalette();
   const c = p.chart;
   return (
     <View
@@ -179,7 +175,7 @@ function Chart(p: { chart: NonNullable<BodyHeroView["chart"]> }) {
               x2={BODY_CHART.width}
               y1={c.targetY}
               y2={c.targetY}
-              stroke={VIOLET}
+              stroke={color.$accentTrainerLine}
               strokeDasharray="3 3"
               testID="body-chart-target"
             />
@@ -197,12 +193,12 @@ function Chart(p: { chart: NonNullable<BodyHeroView["chart"]> }) {
         <Path
           d={c.path}
           fill="none"
-          stroke={CYAN}
+          stroke={color.$primaryLine}
           strokeWidth={2}
           strokeLinejoin="round"
         />
-        <Circle cx={c.last.x} cy={c.last.y} r={4} fill={CYAN} />
-        <SvgText x={4} y={94} fontSize={9.5} fill={MUTED}>
+        <Circle cx={c.last.x} cy={c.last.y} r={4} fill={color.$primaryLine} />
+        <SvgText x={4} y={94} fontSize={9.5} fill={color.$text3}>
           {c.from}
         </SvgText>
         <SvgText
@@ -210,7 +206,7 @@ function Chart(p: { chart: NonNullable<BodyHeroView["chart"]> }) {
           y={94}
           textAnchor="end"
           fontSize={9.5}
-          fill={MUTED}
+          fill={color.$text3}
         >
           {c.to}
         </SvgText>
@@ -256,7 +252,7 @@ function Table(p: { rows: MeasureRowView[] }) {
           alignItems="center"
           paddingVertical={9}
           borderBottomWidth={1}
-          borderBottomColor="rgba(255,255,255,0.06)"
+          borderBottomColor="$border"
           accessible
           accessibilityLabel={t("coach:bodyTab.row", {
             label: r.label,
@@ -284,7 +280,7 @@ function Table(p: { rows: MeasureRowView[] }) {
             flex={COLS[2]}
             fontFamily="$mono"
             fontSize={13}
-            color={r.weekTone === "up" ? "$success" : "$text3"}
+            color={r.weekTone === "up" ? "$successText" : "$text3"}
             testID={`body-row-${r.key}-week-${r.weekTone}`}
           >
             {r.week}
@@ -372,6 +368,9 @@ export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
             {...buttonHeight(44)}
             borderRadius={14}
             backgroundColor="$accentTrainer"
+            outlineWidth={1}
+            outlineColor="$accentTrainerEdge"
+            outlineOffset={-1}
             alignItems="center"
             justifyContent="center"
           >

@@ -5,7 +5,7 @@ import { Text, View } from "@tamagui/core";
 import { useForm } from "react-hook-form";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { IconCheck } from "@/ui/components/icons";
 import { Chip } from "@/ui/presenters/coachNotifications/kit";
@@ -36,9 +36,7 @@ import {
   type AssignProgramValues,
 } from "@/ui/forms/assignProgramForms";
 import { useT } from "@/ui/hooks/useT";
-
-/** Concrete track colour for the visibility Switches (RN consumer, not Tamagui). */
-const SWITCH_ON = toneHex("trainer").base;
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /** C2d row line for an assignment waiting in the offline queue. */
 /** The English of a waiting row, for tests. */
@@ -124,6 +122,7 @@ function PickerRow({
   onPress: () => void;
   testID?: string;
 }) {
+  const tones = useToneColours();
   return (
     <Pressable
       onPress={onPress}
@@ -139,7 +138,7 @@ function PickerRow({
         padding={12}
         borderRadius={12}
         borderWidth={1}
-        borderColor={selected ? "$accentTrainer" : "$border"}
+        borderColor={selected ? "$accentTrainerLine" : "$border"}
         backgroundColor={selected ? "$accentTrainerDim" : "$surface2"}
       >
         <View flex={1} minWidth={0}>
@@ -158,9 +157,7 @@ function PickerRow({
             </Text>
           ) : null}
         </View>
-        {selected ? (
-          <IconCheck size={16} color={toneHex("trainer").base} />
-        ) : null}
+        {selected ? <IconCheck size={16} color={tones.trainer.text} /> : null}
       </View>
     </Pressable>
   );
@@ -194,6 +191,7 @@ function CheckRow({
   locked: boolean;
   onPress: () => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const tone = avatarTone(id);
   const on = checked || locked;
@@ -224,7 +222,7 @@ function CheckRow({
           alignItems="center"
           justifyContent="center"
           borderWidth={me ? 2 : 0}
-          borderColor="$primary"
+          borderColor="$primaryLine"
           backgroundColor={me ? "$primaryDim" : tone.bg}
         >
           <Text
@@ -274,9 +272,9 @@ function CheckRow({
             lineHeight={16}
             color={
               lineTone === "error"
-                ? "$error"
+                ? "$errorText"
                 : lineTone === "success"
-                  ? "$success"
+                  ? "$successText"
                   : "$text3"
             }
             testID={`assign-line-${id}`}
@@ -291,13 +289,21 @@ function CheckRow({
           alignItems="center"
           justifyContent="center"
           borderWidth={on ? 0 : 1.5}
-          borderColor="$text4"
+          borderColor="$controlLine"
           backgroundColor={
             on ? (me ? "$primary" : "$accentTrainer") : "transparent"
           }
+          outlineWidth={1}
+          outlineColor={
+            on ? (me ? "$primaryEdge" : "$accentTrainerEdge") : "transparent"
+          }
+          outlineOffset={-1}
         >
           {on ? (
-            <IconCheck size={16} color={me ? "#042F39" : "#1E1B4B"} />
+            <IconCheck
+              size={16}
+              color={me ? color.$primaryInk : color.$accentTrainerInk}
+            />
           ) : null}
         </View>
       </View>
@@ -755,7 +761,7 @@ export function AssignProgramSheet() {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$error"
+            color="$errorText"
             testID="assign-error"
           >
             {anchoredError}
@@ -777,6 +783,7 @@ function ToggleRow({
   onValueChange: (next: boolean) => void;
   testID?: string;
 }) {
+  const tones = useToneColours();
   return (
     <View
       flexDirection="row"
@@ -790,7 +797,7 @@ function ToggleRow({
       <Switch
         value={value}
         onValueChange={onValueChange}
-        trackColor={{ true: SWITCH_ON }}
+        trackColor={{ true: tones.trainer.base }}
         testID={testID}
       />
     </View>

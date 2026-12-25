@@ -33,6 +33,7 @@ import {
 } from "./kit";
 import { useNumberText } from "@/ui/hooks/useNumberText";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C10b on iPhone: the same fields as the web editor, one column. The
@@ -67,6 +68,7 @@ export type FormEditorPresenterProps = {
 };
 
 export function FormEditorPresenter(p: FormEditorPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <ScreenShell
@@ -108,13 +110,13 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
           value={p.title}
           onChangeText={p.onTitle}
           placeholder={t("coachTools:editor.formTitle")}
-          placeholderTextColor="#5C5C68"
+          placeholderTextColor={color.$placeholder}
           accessibilityLabel={t("coachTools:editor.formTitle")}
           maxLength={120}
           testID="form-editor-title"
           style={{
             marginTop: 8,
-            color: "#F4F4F8",
+            color: color.$text,
             fontFamily: "Geist",
             fontWeight: "800",
             fontSize: 26,
@@ -171,12 +173,12 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
               gap={8}
               paddingVertical={14}
             >
-              <IconPlus size={16} color="#A78BFA" />
+              <IconPlus size={16} color={color.$accentTrainerText} />
               <Text
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={14}
-                color="$accentTrainer"
+                color="$accentTrainerText"
               >
                 {t("coachTools:editor.addQuestion")}
               </Text>
@@ -187,7 +189,7 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$error"
+            color="$errorText"
             marginTop={6}
             accessibilityRole="alert"
             testID="form-editor-problem"
@@ -218,6 +220,7 @@ function QuestionItem({
   index: number;
   p: FormEditorPresenterProps;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const open = p.openIndex === index;
   const id = `form-editor-q-${index}`;
@@ -246,7 +249,7 @@ function QuestionItem({
             fontFamily="$mono"
             fontWeight="600"
             fontSize={13}
-            color="$accentTrainer"
+            color="$accentTrainerText"
             width={20}
           >
             {index + 1}
@@ -355,7 +358,7 @@ function QuestionItem({
                       justifyContent: "center",
                     }}
                   >
-                    <IconX size={16} color="#8A8A98" />
+                    <IconX size={16} color={color.$text3} />
                   </Pressable>
                 </View>
               ))}
@@ -490,7 +493,7 @@ function QuestionItem({
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={13}
-                color="$error"
+                color="$errorText"
               >
                 {t("delete")}
               </Text>

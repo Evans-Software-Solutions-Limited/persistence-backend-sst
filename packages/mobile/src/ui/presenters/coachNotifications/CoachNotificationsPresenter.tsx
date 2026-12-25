@@ -32,6 +32,7 @@ import type {
 } from "@/domain/services/coachNotifications.service";
 import { Chip, Initials, NoteLine } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <CoachNotificationsPresenter> — the coach's Notifications on iPhone
@@ -102,10 +103,10 @@ export type CoachNotificationsPresenterProps = {
 };
 
 const PILL: Record<FeedTone, { color: string; bg: string }> = {
-  done: { color: "$success", bg: "$surface2" },
-  trained: { color: "$primary", bg: "$surface2" },
-  outstanding: { color: "$ember", bg: "$emberDim" },
-  record: { color: "$gold", bg: "$surface2" },
+  done: { color: "$successText", bg: "$surface2" },
+  trained: { color: "$primaryText", bg: "$surface2" },
+  outstanding: { color: "$emberText", bg: "$emberDim" },
+  record: { color: "$goldText", bg: "$surface2" },
   info: { color: "$text2", bg: "$surface2" },
 };
 
@@ -214,6 +215,7 @@ function Group(p: {
   onRemove(id: string): void;
   onAction(id: string): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const { group } = p;
   const head = (
@@ -233,7 +235,7 @@ function Group(p: {
           {group.summary}
         </Text>
       </View>
-      {group.canOpen ? <IconChevronR size={16} color="#5C5C68" /> : null}
+      {group.canOpen ? <IconChevronR size={16} color={color.$text4} /> : null}
     </View>
   );
   return (
@@ -300,6 +302,7 @@ function Group(p: {
 export function CoachNotificationsPresenter(
   p: CoachNotificationsPresenterProps,
 ) {
+  const { color } = usePalette();
   const t = useT();
   let body: ReactNode;
   if (p.isLoading) {
@@ -353,13 +356,13 @@ export function CoachNotificationsPresenter(
             paddingHorizontal={14}
             borderRadius={12}
             borderWidth={1}
-            borderColor="rgba(255,255,255,0.08)"
+            borderColor="$hairline"
             backgroundColor="$surface2"
             flexDirection="row"
             alignItems="center"
             gap={10}
           >
-            <IconUsers size={16} color="#8A8A98" />
+            <IconUsers size={16} color={color.$text3} />
             <Text
               flex={1}
               fontFamily="$body"
@@ -370,7 +373,7 @@ export function CoachNotificationsPresenter(
             >
               {p.clientLabel}
             </Text>
-            <IconChevronD size={16} color="#8A8A98" />
+            <IconChevronD size={16} color={color.$text3} />
           </View>
         </Pressable>
         {p.unreadTotal > 0 ? (
@@ -517,6 +520,7 @@ export type CoachNotificationsFilterPresenterProps = {
 
 /** The canvas `.box`: a 24pt square checkbox, filled violet when ticked. */
 function Box(p: { on: boolean; testID: string }) {
+  const { color } = usePalette();
   return (
     <View
       width={24}
@@ -525,11 +529,14 @@ function Box(p: { on: boolean; testID: string }) {
       alignItems="center"
       justifyContent="center"
       borderWidth={p.on ? 0 : 1.5}
-      borderColor="$text4"
+      borderColor="$controlLine"
       backgroundColor={p.on ? "$accentTrainer" : "transparent"}
+      outlineWidth={1}
+      outlineColor={p.on ? "$accentTrainerEdge" : "transparent"}
+      outlineOffset={-1}
       testID={p.testID}
     >
-      {p.on ? <IconCheck size={14} color="#1E1B4B" /> : null}
+      {p.on ? <IconCheck size={14} color={color.$accentTrainerInk} /> : null}
     </View>
   );
 }
@@ -594,6 +601,7 @@ function SheetLabel(p: { children: string; first?: boolean }) {
 export function CoachNotificationsFilterPresenter(
   p: CoachNotificationsFilterPresenterProps,
 ) {
+  const { color, pick } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   return (
@@ -606,7 +614,7 @@ export function CoachNotificationsFilterPresenter(
       <View
         flex={1}
         justifyContent="flex-end"
-        backgroundColor="rgba(5,6,10,0.62)"
+        backgroundColor={pick("rgba(5,6,10,0.62)", color.$scrim)}
         testID="coach-notes-filter-view"
       >
         {/* Tapping above the sheet closes it without applying. */}
@@ -660,7 +668,7 @@ export function CoachNotificationsFilterPresenter(
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={13}
-                color="$accentTrainer"
+                color="$accentTrainerText"
               >
                 {t("coach:notices.reset")}
               </Text>
@@ -705,7 +713,7 @@ export function CoachNotificationsFilterPresenter(
                   fontWeight="600"
                   fontSize={13}
                   lineHeight={18}
-                  color="$accentTrainer"
+                  color="$accentTrainerText"
                   paddingTop={12}
                 >
                   {t("coach:notices.moreClients", { count: p.hiddenPeople })}
@@ -723,6 +731,9 @@ export function CoachNotificationsFilterPresenter(
               height={52}
               borderRadius={14}
               backgroundColor="$accentTrainer"
+              outlineWidth={1}
+              outlineColor="$accentTrainerEdge"
+              outlineOffset={-1}
               alignItems="center"
               justifyContent="center"
             >

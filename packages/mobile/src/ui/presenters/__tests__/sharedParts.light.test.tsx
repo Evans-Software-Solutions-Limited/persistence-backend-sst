@@ -58,7 +58,7 @@ describe("shared parts in light", () => {
   });
 
   it("keeps dark tier icons for a caller that passes no palette", () => {
-    const icons = buildMilestoneTiers(achievements).map(
+    const icons = buildMilestoneTiers(achievements, PALETTES.dark).map(
       (tier) => (tier.icon as { props: { color: string } }).props.color,
     );
     expect(icons).toEqual([
@@ -68,7 +68,7 @@ describe("shared parts in light", () => {
       darkColours.$accentTrainer,
       darkColours.$gold,
     ]);
-    const [locked] = buildMilestoneTiers([]);
+    const [locked] = buildMilestoneTiers([], PALETTES.dark);
     expect((locked!.icon as { props: { color: string } }).props.color).toBe(
       darkColours.$text3,
     );

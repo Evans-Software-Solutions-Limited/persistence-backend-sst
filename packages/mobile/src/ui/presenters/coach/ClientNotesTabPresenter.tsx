@@ -11,9 +11,9 @@ import {
   type NoteFilter,
 } from "@/domain/services/coachClientNotes.service";
 import { IconPlus } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { buttonHeight } from "@/shared/utils/fitWord";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-213: the coach's iPhone client Notes tab (C3.8b). All / Private /
@@ -23,11 +23,17 @@ import { buttonHeight } from "@/shared/utils/fitWord";
  * A private note opens the note sheet to edit or delete. Pure.
  */
 
-const PILL_STYLE: Record<CoachNoteKind, { bg: string; fg: string }> = {
-  private: { bg: color.$surface2, fg: color.$text2 },
-  brief: { bg: "rgba(167,139,250,0.14)", fg: color.$accentTrainerBright },
-  session: { bg: "rgba(96,165,250,0.12)", fg: "#93C5FD" },
-};
+const usePills = themed(
+  ({
+    color,
+    pick,
+    wash,
+  }): Record<CoachNoteKind, { bg: string; fg: string }> => ({
+    private: { bg: color.$surface2, fg: color.$text2 },
+    brief: { bg: wash("accentTrainer", 0.14), fg: color.$accentTrainerBright },
+    session: { bg: wash("info", 0.12), fg: pick("#93C5FD", color.$infoText) },
+  }),
+);
 
 export type ClientNotesTabProps = {
   clientFirst: string;
@@ -92,7 +98,7 @@ function RetryLine(p: { text: string; onRetry: () => void; testID: string }) {
           fontFamily="$body"
           fontWeight="600"
           fontSize={12.5}
-          color="$accentTrainer"
+          color="$accentTrainerText"
         >
           {t("retry")}
         </Text>
@@ -107,6 +113,7 @@ function Chips(p: {
   filter: NoteFilter;
   onFilter: (f: NoteFilter) => void;
 }) {
+  const { edge, wash } = usePalette();
   return (
     <ScrollView
       horizontal
@@ -131,8 +138,8 @@ function Chips(p: {
               paddingHorizontal={13}
               borderRadius={9999}
               borderWidth={1}
-              borderColor={on ? "rgba(167,139,250,0.5)" : "$border2"}
-              backgroundColor={on ? "rgba(167,139,250,0.14)" : "$surface"}
+              borderColor={on ? edge("accentTrainer", 0.5) : "$border2"}
+              backgroundColor={on ? wash("accentTrainer", 0.14) : "$surface"}
               flexDirection="row"
               alignItems="center"
               gap={6}
@@ -168,13 +175,13 @@ function Entry(p: {
 }) {
   const t = useT();
   const e = p.entry;
-  const pill = PILL_STYLE[e.kind];
+  const pill = usePills()[e.kind];
   const day = dayMonth(e.at);
   const body = (
     <View
       paddingVertical={12}
       borderBottomWidth={1}
-      borderBottomColor="rgba(255,255,255,0.06)"
+      borderBottomColor="$border"
       gap={4}
     >
       <View flexDirection="row" alignItems="center" gap={8}>
@@ -290,6 +297,7 @@ export function ClientNotesActions(p: {
   onAddNote: () => void;
   onSendBrief: () => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View flexDirection="row" gap={8} testID="notes-actions">
@@ -303,7 +311,7 @@ export function ClientNotesActions(p: {
           {...buttonHeight(48)}
           borderRadius={14}
           borderWidth={1}
-          borderColor="rgba(255,255,255,0.16)"
+          borderColor="$border3"
           backgroundColor="$bg"
           flexDirection="row"
           alignItems="center"
@@ -326,6 +334,9 @@ export function ClientNotesActions(p: {
           {...buttonHeight(48)}
           borderRadius={14}
           backgroundColor="$accentTrainer"
+          outlineWidth={1}
+          outlineColor="$accentTrainerEdge"
+          outlineOffset={-1}
           alignItems="center"
           justifyContent="center"
         >

@@ -3,8 +3,8 @@ import { Text, View } from "@tamagui/core";
 import { notSharedLine } from "@/domain/models/coachSharing";
 import type { HabitsTabView } from "@/domain/services/coachClientHabits.service";
 import { IconPlus } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-189: the coach's iPhone client Habits tab (C3.5d), inside the client
@@ -32,9 +32,6 @@ export type ClientHabitsTabProps = {
   onAddHabit: () => void;
 };
 
-const DONE = color.$success;
-const NOT_DONE = color.$surface2;
-
 function Line(p: { text: string; testID: string }) {
   return (
     <Text
@@ -56,7 +53,7 @@ function HabitRow(p: { row: HabitsTabView["rows"][number] }) {
     <View
       paddingVertical={10}
       borderBottomWidth={1}
-      borderBottomColor="rgba(255,255,255,0.06)"
+      borderBottomColor="$border"
       testID={`habit-row-${r.goalId}`}
     >
       <View flexDirection="row" marginBottom={6}>
@@ -92,7 +89,10 @@ function HabitRow(p: { row: HabitsTabView["rows"][number] }) {
             width={20}
             height={20}
             borderRadius={4}
-            backgroundColor={done ? DONE : NOT_DONE}
+            backgroundColor={done ? "$success" : "$surface2"}
+            outlineWidth={1}
+            outlineColor={done ? "$successEdge" : "transparent"}
+            outlineOffset={-1}
             testID={`habit-day-${r.goalId}-${i}-${done ? "done" : "missed"}`}
           />
         ))}
@@ -116,7 +116,7 @@ function Strip(p: { view: HabitsTabView }) {
       gap={3}
       paddingLeft={first ? 0 : 14}
       borderLeftWidth={first ? 0 : 1}
-      borderLeftColor="rgba(255,255,255,0.08)"
+      borderLeftColor="$hairline"
       testID={testID}
     >
       <Text>
@@ -155,7 +155,7 @@ function Strip(p: { view: HabitsTabView }) {
       paddingVertical={12}
       borderTopWidth={1}
       borderBottomWidth={1}
-      borderColor="rgba(255,255,255,0.10)"
+      borderColor="$border2"
       testID="habits-strip"
     >
       {cell(
@@ -179,6 +179,7 @@ function Strip(p: { view: HabitsTabView }) {
 }
 
 function Actions(p: { onEdit: () => void; onAdd: () => void }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View flexDirection="row" gap={8} marginTop={12} testID="habits-actions">
@@ -192,7 +193,7 @@ function Actions(p: { onEdit: () => void; onAdd: () => void }) {
           height={44}
           borderRadius={14}
           borderWidth={1}
-          borderColor="rgba(255,255,255,0.16)"
+          borderColor="$border3"
           alignItems="center"
           justifyContent="center"
         >
@@ -211,6 +212,9 @@ function Actions(p: { onEdit: () => void; onAdd: () => void }) {
           height={44}
           borderRadius={14}
           backgroundColor="$accentTrainer"
+          outlineWidth={1}
+          outlineColor="$accentTrainerEdge"
+          outlineOffset={-1}
           flexDirection="row"
           alignItems="center"
           justifyContent="center"
@@ -280,7 +284,7 @@ export function ClientHabitsTabPresenter(p: ClientHabitsTabProps) {
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={12.5}
-                color="$accentTrainer"
+                color="$accentTrainerText"
               >
                 {t("retry")}
               </Text>

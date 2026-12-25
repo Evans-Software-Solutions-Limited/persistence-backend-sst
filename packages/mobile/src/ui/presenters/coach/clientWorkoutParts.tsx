@@ -1,26 +1,31 @@
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /** PER-262: the small controls the client workout screen and sheets share. */
 
 /** The canvas's colours for a row's second line, softer than the tokens. */
-export const LINE_COLOR = {
-  last: "$text3",
+export const useLineColours = themed(({ color, pick }) => {
   /** Fewer reps than planned. Never gold, which is for records. */
-  short: "#FDBA74",
-  was: "$accentTrainerBright",
-} as const;
+  const shortColor = pick("#FDBA74", color.$emberText);
+  return {
+    last: color.$text3,
+    short: shortColor,
+    was: color.$accentTrainerBright,
+  };
+});
 
 /** "Sam's version": the client has their own copy (the canvas's `.pl.plV`). */
 export function VersionPill(p: { children: string; testID?: string }) {
+  const { wash } = usePalette();
   return (
     <View
       minHeight={22}
       paddingHorizontal={8}
       paddingVertical={3}
       borderRadius={9999}
-      backgroundColor="rgba(167,139,250,0.14)"
+      backgroundColor={wash("accentTrainer", 0.14)}
       justifyContent="center"
       testID={p.testID}
     >
@@ -44,6 +49,7 @@ export function RoundButton(p: {
   children: ReactNode;
   testID: string;
 }) {
+  const { line } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -57,9 +63,9 @@ export function RoundButton(p: {
         width={44}
         height={44}
         borderRadius={9999}
-        backgroundColor="rgba(255,255,255,0.06)"
+        backgroundColor={line(0.06)}
         borderWidth={1}
-        borderColor="rgba(255,255,255,0.08)"
+        borderColor="$hairline"
         alignItems="center"
         justifyContent="center"
         opacity={p.disabled ? 0.4 : 1}
@@ -92,7 +98,7 @@ export function TextLink(p: {
         fontWeight="600"
         fontSize={13}
         lineHeight={18}
-        color="$accentTrainer"
+        color="$accentTrainerText"
       >
         {p.label}
       </Text>
@@ -176,7 +182,7 @@ export function ChoiceRow(p: {
           height={22}
           borderRadius={radio ? 9999 : 6}
           borderWidth={2}
-          borderColor={p.on ? "$accentTrainer" : "$text4"}
+          borderColor={p.on ? "$accentTrainerLine" : "$controlLine"}
           backgroundColor={!radio && p.on ? "$accentTrainer" : "transparent"}
           alignItems="center"
           justifyContent="center"
@@ -186,7 +192,7 @@ export function ChoiceRow(p: {
               width={10}
               height={10}
               borderRadius={9999}
-              backgroundColor="$accentTrainer"
+              backgroundColor="$accentTrainerLine"
             />
           ) : p.on ? (
             <Text fontSize={12} lineHeight={16} color="$accentTrainerInk">

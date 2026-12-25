@@ -16,6 +16,7 @@ import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
 import { NotTranslatedLine } from "@/ui/components/translation/TranslationLine";
 import { FieldInput, OfflineNote } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Review a response (PER-262, canvas C14h): each answer with the one before it
@@ -137,6 +138,7 @@ function WorkoutRow(p: {
   versionLabel: string | null;
   onOpen: () => void;
 }) {
+  const { color } = usePalette();
   const { workout: w } = p;
   return (
     <Pressable
@@ -183,13 +185,14 @@ function WorkoutRow(p: {
             </Text>
           ) : null}
         </View>
-        <IconChevronR size={16} color="#8A8A98" />
+        <IconChevronR size={16} color={color.$text3} />
       </View>
     </Pressable>
   );
 }
 
 export function FormResponsePresenter(p: FormResponsePresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const [choosing, setChoosing] = useState(false);
@@ -234,7 +237,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                 lineHeight={14}
                 letterSpacing={2.6}
                 textTransform="uppercase"
-                color="$accentTrainer"
+                color="$accentTrainerText"
                 testID="form-response-eyebrow"
               >
                 {p.clientName ? `${p.title} · ${date}` : date}
@@ -255,7 +258,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                 <Text
                   fontFamily="$body"
                   fontSize={12.5}
-                  color="$success"
+                  color="$successText"
                   marginTop={4}
                   testID="form-response-reviewed"
                 >
@@ -288,7 +291,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                       fontFamily="$body"
                       fontWeight="600"
                       fontSize={12}
-                      color="$accentTrainer"
+                      color="$accentTrainerText"
                     >
                       {p.compareLabel
                         ? t("coachTools:response.versus", {
@@ -296,7 +299,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                           })
                         : t("coachTools:response.compare")}
                     </Text>
-                    <IconChevronD size={14} color="#A78BFA" />
+                    <IconChevronD size={14} color={color.$accentTrainerText} />
                   </View>
                 </Pressable>
               ) : null}
@@ -335,7 +338,12 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
                           >
                             {o.label}
                           </Text>
-                          {on ? <IconCheck size={14} color="#A78BFA" /> : null}
+                          {on ? (
+                            <IconCheck
+                              size={14}
+                              color={color.$accentTrainerText}
+                            />
+                          ) : null}
                         </View>
                       </Pressable>
                     );
