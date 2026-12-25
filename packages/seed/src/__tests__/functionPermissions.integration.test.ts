@@ -292,7 +292,20 @@ describe.each([
   });
 });
 
+// From the schema they were written for, never the full one: a later migration
+// may add to it, or change what these two touched.
 describe("the lock-down and the tidy-up", () => {
+  const migrate = async () => {
+    for (const name of [LOCK_DOWN, REMOVE]) {
+      await pg.exec(sqlFile("migrations", name));
+    }
+  };
+
+  beforeEach(async () => {
+    await pg.close();
+    pg = new PGlite({ loadDataDir: before, extensions });
+  });
+
   const LEFTOVERS = `
     select 'function ' || proname as name from pg_proc where proname in
       ('create_test_user_direct', 'delete_auth_user', 'trigger_push_notification', 'sync_exercise_to_algolia')
@@ -320,6 +333,8 @@ describe("the lock-down and the tidy-up", () => {
   });
 
   it("removes the leftovers, and keeps the other workout_id index", async () => {
+    expect(await rows(LEFTOVERS)).toHaveLength(11);
+    await migrate();
     expect(await rows(LEFTOVERS)).toEqual([]);
     expect(
       await names(
@@ -329,16 +344,14 @@ describe("the lock-down and the tidy-up", () => {
   });
 
   it("can run twice", async () => {
+    await migrate();
     const once = await state();
-    for (const name of [LOCK_DOWN, REMOVE]) {
-      await pg.exec(sqlFile("migrations", name));
-    }
+    await migrate();
     expect(await state()).toEqual(once);
   });
 
   it("won't drop the index unless its twin is the same", async () => {
     await pg.exec(`
-      create index idx_workout_exercises_workout on workout_exercises (workout_id);
       drop index idx_workout_exercises_workout_id;
       create index idx_workout_exercises_workout_id on workout_exercises (exercise_id);`);
     await expect(pg.exec(sqlFile("migrations", REMOVE))).rejects.toThrow(
@@ -347,23 +360,13 @@ describe("the lock-down and the tidy-up", () => {
   });
 
   it("goes back to what it was, and forward again", async () => {
-    const locked = await state();
-    // A function newer than the lock-down is not opened by undoing it.
-    await pg.exec(
-      "create function public.later() returns int language sql as 'select 1'",
-    );
-    await pg.exec(sqlFile("rollbacks", LOCK_DOWN));
-    expect(await openFunctions()).not.toContain("later()");
-    await pg.close();
-    pg = new PGlite({ loadDataDir: before, extensions });
     const open = await state();
     expect(await openFunctions()).toContain("delete_auth_user(uuid)");
-    expect(await rows(LEFTOVERS)).toHaveLength(11);
+    await migrate();
+    const locked = await state();
+    expect(await openFunctions()).toEqual([]);
+    expect(await rows(LEFTOVERS)).toEqual([]);
 
-    for (const name of [LOCK_DOWN, REMOVE]) {
-      await pg.exec(sqlFile("migrations", name));
-    }
-    expect(await state()).toEqual(locked);
     // Twice, because a rollback can be cut off too.
     for (const name of [REMOVE, LOCK_DOWN, REMOVE, LOCK_DOWN]) {
       await pg.exec(sqlFile("rollbacks", name));
@@ -373,9 +376,19 @@ describe("the lock-down and the tidy-up", () => {
     expect(back.triggers).toEqual(open.triggers);
     expect(back.indexes).toEqual(open.indexes);
     expect(back.policies).toEqual(open.policies);
-    for (const name of [LOCK_DOWN, REMOVE]) {
-      await pg.exec(sqlFile("migrations", name));
-    }
+
+    await migrate();
     expect(await state()).toEqual(locked);
+  });
+
+  it("undone, leaves a function newer than the lock-down closed", async () => {
+    await migrate();
+    await pg.exec(
+      "create function public.later() returns int language sql as 'select 1'",
+    );
+    await pg.exec(sqlFile("rollbacks", LOCK_DOWN));
+    const opened = await openFunctions();
+    expect(opened).toContain("get_user_stats(uuid)");
+    expect(opened).not.toContain("later()");
   });
 });
