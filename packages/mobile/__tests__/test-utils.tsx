@@ -222,16 +222,30 @@ export function darkColoursIn(view: RenderResult): string[] {
         read(item, `${where}.${key}`);
     }
   };
-  /** A ring around a filled point; an icon is a stroke with no fill. */
+  /** An svg colour as one number, whether it's text or already converted. */
+  const svgColour = (value: unknown) =>
+    typeof value === "string"
+      ? processColor(value)
+      : (value as { payload?: unknown } | null | undefined)?.payload;
+  /**
+   * A ring in the page's colour around a point of another. An icon is a stroke
+   * with no fill, or with its own; a fill nobody set is missing, or black.
+   */
   const isRing = ({ fill, stroke }: Record<string, unknown>) => {
-    const colour =
-      typeof stroke === "string"
-        ? written(stroke)
-        : (stroke as { payload?: unknown } | undefined)?.payload;
+    const isGradient =
+      typeof fill === "string"
+        ? fill.startsWith("url(")
+        : Boolean(
+            (fill as { brushRef?: unknown } | null | undefined)?.brushRef,
+          );
+    const point = isGradient ? "a gradient" : svgColour(fill);
+    const ring = svgColour(stroke);
     return (
-      fill != null &&
-      fill !== "none" &&
-      (colour === DARK_PAGE || colour === processColor(darkTheme.bg))
+      ring === processColor(darkTheme.bg) &&
+      point != null &&
+      point !== ring &&
+      point !== processColor("transparent") &&
+      point !== processColor("black")
     );
   };
   type Drawn = ReturnType<RenderResult["toJSON"]> | string;

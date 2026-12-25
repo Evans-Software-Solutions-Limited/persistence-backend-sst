@@ -1,5 +1,6 @@
 import {
   type NodePath,
+  types,
   parseSync,
   traverse,
   type types as t,
@@ -51,9 +52,24 @@ const WORDS_PLACE = /^(?:color|tintColor)$|ink|text|label|^fg$|foreground/i;
 const NOT_FILL = /color$|border|stroke|outline|line/i;
 const COLOUR_KEY = /colou?rs?$|^(?:fill|stroke)$/i;
 
+/** `a.b`, and `a?.b`. */
+const isMember = (
+  node: t.Node | null | undefined,
+): node is t.MemberExpression | t.OptionalMemberExpression =>
+  node?.type === "MemberExpression" ||
+  node?.type === "OptionalMemberExpression";
+
+/** `a!`, `a as B` and `a satisfies B` are all `a`. */
+const isTyped = (
+  node: t.Node | null | undefined,
+): node is t.TSNonNullExpression | t.TSAsExpression | t.TSSatisfiesExpression =>
+  node?.type === "TSNonNullExpression" ||
+  node?.type === "TSAsExpression" ||
+  node?.type === "TSSatisfiesExpression";
+
 const isPick = (callee: t.Node) =>
   (callee.type === "Identifier" && callee.name === "pick") ||
-  (callee.type === "MemberExpression" &&
+  (isMember(callee) &&
     callee.property.type === "Identifier" &&
     callee.property.name === "pick");
 
@@ -62,9 +78,42 @@ const nameOf = (node: t.Node | null | undefined): string =>
     ? node.name
     : node?.type === "StringLiteral"
       ? node.value
-      : node?.type === "MemberExpression"
+      : isMember(node)
         ? nameOf(node.property)
-        : "";
+        : isTyped(node)
+          ? nameOf(node.expression)
+          : "";
+
+/** The palette's name for a theme's: `primary` is `$primary`. */
+const tokenOf = (name: string) => (name.startsWith("$") ? name : `$${name}`);
+
+/** Tamagui's theme: `useTheme()`, a variable set to it, or one called `theme`. */
+function isTheme(node: t.Node | null | undefined, path: NodePath): boolean {
+  if (isTyped(node)) return isTheme(node.expression, path);
+  if (node?.type === "LogicalExpression")
+    return isTheme(node.left, path) || isTheme(node.right, path);
+  // Some files import it as `useTamaguiTheme`.
+  if (node?.type === "CallExpression")
+    return /^use\w*Theme$/.test(nameOf(node.callee));
+  const name = nameOf(node);
+  if (/theme$/i.test(name)) return !DARK_TABLES.has(name);
+  if (node?.type !== "Identifier") return false;
+  const set = path.scope.getBinding(name)?.path;
+  return Boolean(
+    set?.isVariableDeclarator() &&
+    set.node.id.type === "Identifier" &&
+    set.node.init !== node &&
+    isTheme(set.node.init, set),
+  );
+}
+
+/** The list at the end of `useMemo(…, [a, b])`. */
+const isHookDeps = (path: NodePath) =>
+  path.isArrayExpression() &&
+  path.listKey === "arguments" &&
+  Number(path.key) > 0 &&
+  path.parent.type === "CallExpression" &&
+  /^use[A-Z]/.test(nameOf(path.parent.callee));
 
 /**
  * The names of where this value ends up, nearest first: a prop or style key,
@@ -80,14 +129,18 @@ function placesOf(path: NodePath): string[] | null {
       up.isBinaryExpression() ||
       up.isTSType() ||
       (up.isSwitchCase() && at.key === "test") ||
-      (up.isConditionalExpression() && at.key === "test") ||
-      (up.isMemberExpression() &&
+      ((up.isConditionalExpression() || up.isIfStatement()) &&
+        at.key === "test") ||
+      up.isUnaryExpression({ operator: "!" }) ||
+      isHookDeps(up) ||
+      (isMember(up.node) &&
         at.key === "object" &&
         /^(?:includes|indexOf|has)$/.test(nameOf(up.node.property)))
     )
       return null;
     if (up.isJSXAttribute()) {
-      named(String(up.node.name.name));
+      const { name } = up.node.name;
+      named(typeof name === "string" ? name : name.name);
       return places;
     }
     if (up.isObjectProperty() && at.key === "value") named(nameOf(up.node.key));
@@ -120,8 +173,10 @@ function isPickedDark(path: NodePath): boolean {
   return Boolean(
     path.find((up) => {
       const call = up.parentPath;
-      if (!call?.isCallExpression() || up.key !== 0) return false;
-      return isPick(call.node.callee);
+      if (up.key !== 0 || up.listKey !== "arguments") return false;
+      return call?.isCallExpression() || call?.isOptionalCallExpression()
+        ? isPick(call.node.callee)
+        : false;
     }),
   );
 }
@@ -175,25 +230,34 @@ export function findFixedColours(source: string, file: string): FixedColour[] {
     TemplateElement(path) {
       text(path, path.node.value.raw);
     },
-    MemberExpression(path) {
+    "MemberExpression|OptionalMemberExpression"(path: NodePath) {
+      if (!isMember(path.node)) return;
       const { object, property, computed } = path.node;
-      if (computed || property.type !== "Identifier") return;
-      const { name } = property;
-      if (isRole(name) || (readsTones && name === "base")) role(path, name);
-      // Tamagui's own way in: `useTheme().primary.val`.
-      if (name === "val" && object.type === "MemberExpression") {
-        const token = `$${nameOf(object.property)}`;
-        if (isRole(token)) role(path, token);
-      }
+      if (computed && property.type !== "StringLiteral") return;
+      const name = nameOf(property);
+      if (isTheme(object, path) && isRole(tokenOf(name)))
+        role(path, tokenOf(name));
+      // `color["$gold"]` is counted as the text it is.
+      else if (!computed && (isRole(name) || (readsTones && name === "base")))
+        role(path, name);
     },
     ObjectPattern(path) {
+      const { parent } = path;
+      const fromTheme =
+        parent.type === "VariableDeclarator"
+          ? isTheme(parent.init, path)
+          : parent.type === "ObjectProperty" && isTheme(parent.key, path);
       for (const property of path.node.properties) {
         if (property.type !== "ObjectProperty") continue;
-        const name = nameOf(property.key);
+        const key = nameOf(property.key);
+        const name = fromTheme ? tokenOf(key) : key;
         if (!isRole(name) && !(readsTones && name === "base")) continue;
-        const uses =
-          path.scope.getBinding(nameOf(property.value))?.referencePaths ?? [];
-        for (const use of uses) role(use, name);
+        // One name, or several: `{ primary: { val } }`.
+        for (const bound of Object.keys(
+          types.getBindingIdentifiers(property.value),
+        ))
+          for (const use of path.scope.getBinding(bound)?.referencePaths ?? [])
+            role(use, name);
       }
     },
     ImportDeclaration(path) {
@@ -206,7 +270,7 @@ export function findFixedColours(source: string, file: string): FixedColour[] {
           for (const use of uses) {
             const parent = use.parentPath;
             const name =
-              parent?.isMemberExpression() &&
+              isMember(parent?.node) &&
               parent.node.property.type === "Identifier"
                 ? parent.node.property.name
                 : null;

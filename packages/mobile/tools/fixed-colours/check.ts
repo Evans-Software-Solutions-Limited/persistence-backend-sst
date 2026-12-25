@@ -4,7 +4,7 @@
  * still has, and only get shorter.
  *
  *   bun run colours:check [base ref, default origin/main]
- *   bun run colours:check --write     lower the lists to what's left
+ *   bun run colours:check --write     lower the lists to what's left, and follow renames
  *   bun run colours:check --show src/ui/presenters/Example.tsx
  *
  * See src/ui/theme/README.md.
@@ -13,7 +13,14 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { type Counts, type SameInBoth, listProblems } from "./compareLists";
+import {
+  type Counts,
+  type SameInBoth,
+  listProblems,
+  lowered,
+  renamed,
+  renamesIn,
+} from "./compareLists";
 import { findFixedColours } from "./findFixedColours";
 
 const mobile = path.join(import.meta.dirname, "../..");
@@ -62,22 +69,7 @@ const lists = Object.fromEntries(
     .filter((name) => name.endsWith(".json") && name !== SAME)
     .map((name) => [name, JSON.parse(read(`${LISTS}/${name}`)) as Counts]),
 );
-const sameInBoth = JSON.parse(read(`${LISTS}/${SAME}`)) as SameInBoth;
-
-if (args[0] === "--write") {
-  for (const [name, list] of Object.entries(lists)) {
-    const lowered = Object.fromEntries(
-      Object.entries(list)
-        .map(([file, n]) => [file, Math.min(n, found[file] ?? 0)] as const)
-        .filter(([, n]) => n > 0),
-    );
-    lists[name] = lowered;
-    writeFileSync(
-      path.join(mobile, LISTS, name),
-      `${JSON.stringify(lowered, null, 2)}\n`,
-    );
-  }
-}
+let sameInBoth = JSON.parse(read(`${LISTS}/${SAME}`)) as SameInBoth;
 
 const git = (...rest: string[]) =>
   execFileSync("git", rest, {
@@ -91,8 +83,8 @@ const mergeBase = git("merge-base", base, "HEAD").trim();
 const baseFiles = new Set(
   git("ls-tree", "-r", "--name-only", mergeBase, ".").split("\n"),
 );
-/** New paths of files that only moved: they aren't new. */
-const moved = new Set(
+/** Files that only moved keep what they were allowed: they aren't new. */
+const renames = renamesIn(
   git(
     "diff",
     "--relative",
@@ -100,10 +92,42 @@ const moved = new Set(
     "--name-status",
     "--diff-filter=R",
     mergeBase,
+  ),
+);
+
+if (args[0] === "--write") {
+  const kept = new Set(renames.values());
+  const gone = [...Object.values(lists), sameInBoth]
+    .flatMap((list) => Object.keys(list))
+    .filter((file) => !kept.has(file) && !existsSync(path.join(mobile, file)));
+  const unknown = git(
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "src",
+    "app",
   )
     .split("\n")
-    .map((line) => line.split("\t")[2]),
-);
+    .filter(isSource);
+  // Git can't tell a rename until it knows the new file, and a number taken
+  // off a list can't go back on.
+  if (gone.length && unknown.length) {
+    console.error(
+      `${gone.join(", ")} has gone, and git doesn't know ${unknown.join(", ")} yet. \`git add\` both, in case one became the other, then run this again.`,
+    );
+    process.exit(1);
+  }
+  const save = (name: string, list: object) =>
+    writeFileSync(
+      path.join(mobile, LISTS, name),
+      `${JSON.stringify(list, null, 2)}\n`,
+    );
+  for (const [name, list] of Object.entries(lists))
+    save(name, (lists[name] = lowered(list, found, renames)));
+  sameInBoth = renamed(sameInBoth, renames);
+  save(SAME, sameInBoth);
+}
+
 const then = (file: string) =>
   JSON.parse(git("show", `${mergeBase}:./${file}`)) as Counts;
 const listsThen = [...baseFiles].filter(
@@ -124,7 +148,8 @@ const problems = [
     sameInBothBefore: baseFiles.has(`${LISTS}/${SAME}`)
       ? (then(`${LISTS}/${SAME}`) as unknown as SameInBoth)
       : null,
-    wasThere: (file) => baseFiles.has(file) || moved.has(file),
+    nameBefore: (file) =>
+      renames.get(file) ?? (baseFiles.has(file) ? file : undefined),
   }),
 ];
 for (const problem of problems) console.error(problem);

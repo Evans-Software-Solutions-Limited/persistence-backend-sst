@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import type { ReactElement } from "react";
+import Svg, { Circle, Line, Path } from "react-native-svg";
 
 import {
   Btn,
@@ -88,6 +89,40 @@ describe("darkColoursIn", () => {
       </View>,
     );
     expect(darkColoursIn(right)).toEqual([]);
+  });
+
+  it("tells a ring around a point from ink's own strokes", () => {
+    const { $ink, $primary, $primaryLine } = lightColours;
+    const draw = (shape: ReactElement) =>
+      darkColoursIn(renderInLight(<Svg>{shape}</Svg>)).filter((found) =>
+        found.includes("stroke"),
+      );
+    for (const ink of [
+      <Line key="line" x1={0} x2={9} stroke={$ink} />,
+      <Path key="none" d="M0 0h9" fill="none" stroke={$ink} />,
+      <Path key="clear" d="M0 0h9" fill="transparent" stroke={$ink} />,
+      <IconBell key="icon" color={$ink} />,
+      <IconBell key="filled" color={$ink} fill={$ink} />,
+      // What the real library passes on for a fill nobody set.
+      <Circle
+        key="unset"
+        r={4}
+        fill={{ type: 0, payload: 0xff000000 } as never}
+        stroke={$ink}
+      />,
+    ])
+      expect(draw(ink)).toEqual([]);
+    const ring = darkColours.$bg;
+    for (const fill of [
+      $primary,
+      $primaryLine,
+      "rgba(10,125,155,0.5)",
+      "url(#g)",
+      { type: 1, brushRef: "g" } as never,
+    ])
+      expect(draw(<Circle r={4} fill={fill} stroke={ring} />)).toEqual([
+        "View in the screen, stroke: $bg #0A0B12",
+      ]);
   });
 
   it("sees svg colours", () => {
