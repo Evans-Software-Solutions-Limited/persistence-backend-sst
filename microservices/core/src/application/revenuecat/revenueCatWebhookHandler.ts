@@ -7,6 +7,7 @@ import {
 } from "./revenueCatSync";
 import { notifySubscriptionTransferred } from "./notifySubscriptionTransferred";
 import { emitEvent } from "../analytics/emitEvent";
+import { showsErrorDetails } from "../../shared/stage";
 import { mapRevenueCatEventToAnalytics } from "../analytics/revenueCatEventMap";
 
 // The customer-reconcile logic now lives in `revenueCatSync` (shared with
@@ -208,7 +209,13 @@ export async function handleRevenueCatWebhook(req: Request): Promise<Response> {
         }`,
       );
     });
-    return jsonResponse({ error: "sync_failed", message }, 500);
+    return jsonResponse(
+      {
+        error: "sync_failed",
+        ...(showsErrorDetails() ? { message } : {}),
+      },
+      500,
+    );
   }
 
   // 4.5 Best-effort funnel emit (spec-30 R1.4). Runs only after the sync

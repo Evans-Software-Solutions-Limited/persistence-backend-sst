@@ -21,6 +21,9 @@ export default $config({
     };
   },
   async run() {
+    // First: it only reaches functions made after it.
+    const { giveEveryFunctionItsStage } = await import("./infra/stage");
+    giveEveryFunctionItsStage();
     const api = await import("./infra/api");
     const web = await import("./infra/web");
     // SES email + SMTP creds. Self-guards: `email` is `undefined` on dev /

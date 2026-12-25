@@ -487,6 +487,13 @@ describe("handleRevenueCatWebhook", () => {
     fetchSubsMock.mockRejectedValue(new Error("rc down"));
     const res = await handleRevenueCatWebhook(buildRequest());
     expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "sync_failed" });
+    vi.stubEnv("SST_STAGE", "staging");
+    const staging = await handleRevenueCatWebhook(buildRequest());
+    expect(await staging.json()).toMatchObject({
+      message: expect.stringContaining("rc down"),
+    });
+    vi.unstubAllEnvs();
     // The message now names WHICH app user failed, because a TRANSFER syncs two
     // and each is isolated — so assert the cause surfaces rather than pinning the
     // exact string.

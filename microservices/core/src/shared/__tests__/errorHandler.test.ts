@@ -76,7 +76,7 @@ describe("coreErrorHandler", () => {
   });
 
   it("returns structured 500 body with stack outside production", async () => {
-    delete process.env.SST_STAGE;
+    process.env.SST_STAGE = "staging";
 
     const app = new Elysia().use(coreErrorHandler).get("/boom", () => {
       throw new Error("kaboom");
@@ -91,6 +91,43 @@ describe("coreErrorHandler", () => {
     expect(typeof body.stack).toBe("string");
     expect(body.stack).toMatch(/kaboom/);
   });
+
+  it.each([
+    ["production", false],
+    [undefined, false],
+    ["", false],
+    [" ", false],
+    ["staging", true],
+    ["brad", true],
+  ])(
+    "stage %j shows a driver's words, SQL and stack: %s",
+    async (stage, shows) => {
+      if (stage === undefined) delete process.env.SST_STAGE;
+      else process.env.SST_STAGE = stage;
+      const app = new Elysia().use(coreErrorHandler).get("/boom", () => {
+        throw new Error('Failed query: select "secret_column"', {
+          cause: Object.assign(new Error("host db.internal refused"), {
+            code: "57P01",
+            table: "secret_table",
+          }),
+        });
+      });
+      const response = await app.handle(new Request("http://localhost/boom"));
+      expect(response.status).toBe(500);
+      const text = await response.text();
+      for (const word of [
+        "secret_column",
+        "db.internal",
+        "secret_table",
+        "stack",
+      ])
+        expect(text.includes(word)).toBe(shows);
+      // The log always has them.
+      expect(JSON.stringify(consoleErrorSpy.mock.calls)).toContain(
+        "db.internal",
+      );
+    },
+  );
 
   it("strips the stack in production", async () => {
     process.env.SST_STAGE = "production";
@@ -164,7 +201,7 @@ describe("coreErrorHandler", () => {
   });
 
   it("reports a genuine 5xx to Sentry (with request context), but not 4xx", async () => {
-    delete process.env.SST_STAGE;
+    process.env.SST_STAGE = "staging";
     const boom = new Error("kaboom");
 
     const app = new Elysia().use(coreErrorHandler).get("/boom", () => {
@@ -191,7 +228,7 @@ describe("coreErrorHandler", () => {
   });
 
   it("forwards only identifier cause fields to Sentry — never the driver's raw detail/where (health PII)", async () => {
-    delete process.env.SST_STAGE;
+    process.env.SST_STAGE = "staging";
     // A CHECK-constraint violation: Postgres puts the whole offending row into
     // `detail` ("Failing row contains (…)") — health data that must not leave
     // the platform.
@@ -234,7 +271,7 @@ describe("coreErrorHandler", () => {
   });
 
   it("maps a malformed JSON body (PARSE) to 400 without a Sentry capture", async () => {
-    delete process.env.SST_STAGE;
+    process.env.SST_STAGE = "staging";
     const app = new Elysia()
       .use(coreErrorHandler)
       .post("/x", () => ({ ok: true }), { body: t.Object({ a: t.String() }) });
@@ -252,7 +289,7 @@ describe("coreErrorHandler", () => {
   });
 
   it("maps an unknown route (NOT_FOUND) to 404 without a Sentry capture", async () => {
-    delete process.env.SST_STAGE;
+    process.env.SST_STAGE = "staging";
     const app = new Elysia().use(coreErrorHandler).get("/known", () => "ok");
     const response = await app.handle(new Request("http://localhost/nope"));
     expect(response.status).toBe(404);
@@ -262,7 +299,7 @@ describe("coreErrorHandler", () => {
   });
 
   it("drops a cause that carries no identifier fields (nothing safe to forward)", async () => {
-    delete process.env.SST_STAGE;
+    process.env.SST_STAGE = "staging";
     const app = new Elysia().use(coreErrorHandler).get("/boom", () => {
       // Only free-text row values, no code/constraint/etc → nothing safe.
       throw Object.assign(new Error("Failed query"), {
@@ -388,7 +425,7 @@ describe("coreErrorHandler", () => {
   });
 
   it("surfaces requestId from x-amz-request-id when present", async () => {
-    delete process.env.SST_STAGE;
+    process.env.SST_STAGE = "staging";
     const app = new Elysia().use(coreErrorHandler).get("/boom", () => {
       throw new Error("kaboom");
     });
@@ -406,7 +443,7 @@ describe("coreErrorHandler", () => {
     // Mirrors how Drizzle wraps a node-postgres / postgres.js driver error:
     // the outer Error carries "Failed query: ..." and the real PG error
     // hangs off `.cause` with its code/severity/detail as own fields.
-    delete process.env.SST_STAGE;
+    process.env.SST_STAGE = "staging";
 
     const app = new Elysia().use(coreErrorHandler).get("/boom", () => {
       const driverError = Object.assign(
@@ -468,7 +505,7 @@ describe("coreErrorHandler", () => {
   // adapter's parser verbatim — these tests are the contract.
   describe("EntitlementError → HTTP 402 mapping", () => {
     it("maps a limit deny to 402 with the spec snake_case body", async () => {
-      delete process.env.SST_STAGE;
+      process.env.SST_STAGE = "staging";
       const app = new Elysia().use(coreErrorHandler).post("/workouts", () => {
         throw new EntitlementError(
           {
@@ -506,7 +543,7 @@ describe("coreErrorHandler", () => {
     });
 
     it("maps a cancelled deny to 402 with null upgrade fields", async () => {
-      delete process.env.SST_STAGE;
+      process.env.SST_STAGE = "staging";
       const app = new Elysia().use(coreErrorHandler).post("/workouts", () => {
         throw new EntitlementError(
           {
@@ -543,7 +580,7 @@ describe("coreErrorHandler", () => {
     });
 
     it("does NOT include stack / causes on the 402 response (it's not a server fault)", async () => {
-      delete process.env.SST_STAGE;
+      process.env.SST_STAGE = "staging";
       const app = new Elysia().use(coreErrorHandler).post("/workouts", () => {
         throw new EntitlementError(
           {
@@ -573,7 +610,7 @@ describe("coreErrorHandler", () => {
     });
 
     it("logs a concise [api:402] line (not the generic [api:error] line)", async () => {
-      delete process.env.SST_STAGE;
+      process.env.SST_STAGE = "staging";
       const app = new Elysia().use(coreErrorHandler).post("/workouts", () => {
         throw new EntitlementError(
           {
@@ -604,7 +641,7 @@ describe("coreErrorHandler", () => {
     });
 
     it("surfaces requestId on the 402 body when x-amz-request-id is set", async () => {
-      delete process.env.SST_STAGE;
+      process.env.SST_STAGE = "staging";
       const app = new Elysia().use(coreErrorHandler).post("/workouts", () => {
         throw new EntitlementError(
           {
