@@ -58,7 +58,9 @@ export function PrivacyPolicyPresenter({
       backTestID="privacy-policy-back"
     >
       <ScrollView style={styles.content} testID="privacy-policy-scroll">
-        <Text style={styles.lastUpdated}>Last Updated: 8 December 2026</Text>
+        <Text style={styles.lastUpdated}>
+          Last Updated: [date to be set when this ships]
+        </Text>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>1. Who we are</Text>
@@ -175,7 +177,8 @@ export function PrivacyPolicyPresenter({
             you have given us. In every case the processing is carried out by
             our AI provider (Amazon Web Services) in UK or EEA regions, and
             nothing you send is used to train AI models, ours or anyone
-            else&apos;s.
+            else&apos;s. Translation between you and your coach also uses AI,
+            from a different provider: see section 7.
           </Text>
           <Text style={styles.listItem}>
             • Food logging from a photo — the meal photo you capture is analysed
@@ -345,6 +348,116 @@ export function PrivacyPolicyPresenter({
             data, for 12 months, so we can answer any request about who has seen
             your information.
           </Text>
+          <Text style={styles.bodyText}>
+            Translation between you and your coach. If you and your coach use
+            different languages, we translate what you write to each other. The
+            translating is done by an AI model from Anthropic (Claude), and
+            nobody else. A translation is always marked as one, and the original
+            is one tap away.
+          </Text>
+          <Text style={styles.listItem}>
+            • Chat messages — the messages you and your coach send each other,
+            in both directions.
+          </Text>
+          <Text style={styles.listItem}>
+            • What your coach writes for you — workout and programme names,
+            descriptions and exercise notes; form titles, descriptions,
+            questions, help text and choices; meal plan names, notes and meal
+            names, and the note sent with a plan; resource titles; briefs and
+            welcome messages.
+          </Text>
+          <Text style={styles.listItem}>
+            • What you write for your coach — typed form and check-in answers,
+            the details you add after a &quot;Yes&quot;, and the note on a
+            finished workout. This includes typed answers to consent or
+            declaration questions.
+          </Text>
+          <Text style={styles.bodyText}>
+            Messages, notes and answers can include health details, such as an
+            injury or a medical condition. Whatever you type is sent, including
+            any names and health details in it. We send the text, the language
+            wanted and fixed instructions; we do not add your name, email
+            address or account details. Text over 3,000 characters, or with no
+            words in it, is not sent. Neither is an answer that is only a date,
+            a number (such as &quot;80 kg&quot;), or your own or your
+            coach&apos;s name. Private coach notes, client profile notes,
+            session planning notes and coaches&apos; replies to form answers are
+            not translated.
+          </Text>
+          <Text style={styles.bodyText}>
+            [TO CONFIRM: the legal basis for sending health details to be
+            translated. The app does not currently ask for a separate consent
+            for this.]
+          </Text>
+          <Text style={styles.bodyText}>
+            Chat messages are translated when they are sent or edited. Other
+            text is translated when the app or website of the person reading it
+            loads it, while the coach is actively coaching that client.
+          </Text>
+          <Text style={styles.bodyText}>
+            Anthropic may process what we send in the United States, Europe,
+            Asia or Australia, and stores data in the United States. It does not
+            use it to train AI models. [TO CONFIRM: how long Anthropic keeps
+            what we send, and whether our agreement with Anthropic covers health
+            information.]
+          </Text>
+          <Text style={styles.bodyText}>
+            Who can see a translation, and how long we keep it:
+          </Text>
+          <Text style={styles.listItem}>
+            • Chat — stored by Stream, beside the original message, and seen by
+            the people who can read that chat. After coaching ends the client
+            loses access, while the coach can still read the chat, including
+            translations already made. A translation is kept with its message
+            and deleted when the account of the person who wrote the message is
+            erased. If a message is edited and not translated again, the earlier
+            translation is hidden but kept with the message.
+          </Text>
+          <Text style={styles.listItem}>
+            • What your coach writes — stored in our database and shown only to
+            clients of that coach who can already read the original (a brief, or
+            the note with a plan, only to the client it was written to). It is
+            deleted when the original is changed or deleted, including when the
+            coach&apos;s account is erased; a brief&apos;s translation goes with
+            the client&apos;s notification. After coaching ends it is no longer
+            shown, but is kept for as long as the original.
+          </Text>
+          <Text style={styles.listItem}>
+            • What you write for your coach — stored in our database and seen
+            only by the coach it was written to. It is deleted as soon as the
+            answer or note is changed or deleted, the workout is deleted,
+            coaching ends, you stop sharing Workouts (workout notes only), or
+            you or the coach ask for your account to be deleted.
+          </Text>
+          <Text style={styles.listItem}>
+            • Saved on phones — the app saves some translations for offline use
+            and removes them when you sign out. A phone that is offline keeps
+            its copy until it next connects.
+          </Text>
+          <Text style={styles.bodyText}>
+            Deleting your account: from the moment you ask, no text between you
+            and your coach or clients is sent for translation. Text already on
+            its way to Anthropic cannot be called back, but the result is thrown
+            away. A chat that is already open can keep showing translations for
+            up to about 24 hours, or until it is reloaded, and the other person
+            can still see chat translations made earlier. Translations of what a
+            coach writes are kept but not shown, for as long as the original is.
+            If you cancel the deletion, translation starts again.
+          </Text>
+          <Text style={styles.bodyText}>
+            Reporting a translation: in the app you can report a bad
+            translation. We store who reported it, which translation, the
+            language (for chat) and the time, not the text. To look into a
+            report, someone on our team reads the message or translation. A chat
+            report is deleted when your account or the other person&apos;s is
+            erased, or with the record of that coaching. Any other report is
+            deleted with the translation or your account.
+          </Text>
+          <Text style={styles.bodyText}>
+            We also keep a record that a translation was made (the account it
+            counts against, the time, how long it took and what it cost), never
+            the text. It is deleted when that account is erased.
+          </Text>
         </View>
 
         <View style={styles.section}>
@@ -374,8 +487,22 @@ export function PrivacyPolicyPresenter({
             • Expo — delivery of push notifications.
           </Text>
           <Text style={styles.listItem}>
+            • Stream (GetStream.io) — storage and delivery of the messages you
+            exchange with your coach or clients, including their translations.
+            If you have a coaching chat and use the app in German, your Stream
+            profile also records that you read German, so that chat
+            notifications reach you in German and the other person&apos;s app
+            knows which language you use. [TO CONFIRM: the region Stream stores
+            this in, and whether our agreement with Stream covers health details
+            in messages.]
+          </Text>
+          <Text style={styles.listItem}>
             • Amazon Web Services (AWS) — hosting, and the AI processing behind
-            the features described in section 5.
+            the features described in section 5, apart from translation.
+          </Text>
+          <Text style={styles.listItem}>
+            • Anthropic — translation of the text exchanged between you and your
+            coach.
           </Text>
           <Text style={styles.listItem}>
             • Sentry — error and crash reporting to help us keep the app
@@ -398,8 +525,11 @@ export function PrivacyPolicyPresenter({
           <Text style={styles.bodyText}>
             Your personal data is stored and processed within the United Kingdom
             and the European Economic Area, including the AI processing
-            described in section 5. We have configured our providers to store
-            and process data in UK or EEA regions.
+            described in section 5, except for the following. Text sent to be
+            translated is processed by Anthropic, which may process it in the
+            United States, Europe, Asia or Australia and stores data in the
+            United States. Messages, and their translations, are stored by
+            Stream [TO CONFIRM: region].
           </Text>
           <Text style={styles.bodyText}>
             Some of our providers are based outside the UK, and their support or
