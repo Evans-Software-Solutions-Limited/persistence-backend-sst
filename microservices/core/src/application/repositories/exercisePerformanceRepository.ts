@@ -93,20 +93,43 @@ function setSource(
   };
 }
 
+/** When a set was done, for the summary's sources. */
+export const setRecordedAt = sql<Date>`coalesce(${exerciseSets.completedAt}, ${workoutSessions.completedAt})`;
+
+/** The estimated 1RM of a set of 1 to 10 reps, as {@link estimateOneRepMax}. */
+export const setEstimate = sql<number>`(
+      (${exerciseSets.weightKg})::numeric *
+      CASE WHEN ${exerciseSets.reps} = 1 THEN 1 ELSE (1 + (${exerciseSets.reps})::numeric / 30) END
+    )`;
+
+export const setVolume = sql<number>`(
+      (${exerciseSets.weightKg})::numeric * (${exerciseSets.reps})::numeric
+    )`;
+
+/**
+ * Whether a completed set's weight counts as a lift: the one rule for the
+ * summary and the exercise's history. Needs `exercises` joined. An assisted
+ * movement's weight is help, not load.
+ */
+export const isWeightedSet = and(
+  gt(exerciseSets.weightKg, "0"),
+  gt(exerciseSets.reps, 0),
+  isNotNull(setRecordedAt),
+  // A positive recorded load keeps weighted bodyweight work eligible;
+  // bodyweight-only sets remain excluded by weight > 0.
+  sql`coalesce(lower(${exercises.movementType}), '') <> 'assisted'`,
+  sql`lower(${exercises.name}) NOT LIKE '%assisted%'`,
+  sql`lower(${exercises.name}) <> 'banded dip'`,
+)!;
+
 /** Current-user performance reads; every query scopes through session owner. */
 export class ExercisePerformanceRepository {
   async getSummary(
     userId: string,
     exerciseId: string,
   ): Promise<ExercisePerformanceSummary | null> {
-    const recordedAt = sql<Date>`coalesce(${exerciseSets.completedAt}, ${workoutSessions.completedAt})`;
-    const estimate = sql<number>`(
-      (${exerciseSets.weightKg})::numeric *
-      CASE WHEN ${exerciseSets.reps} = 1 THEN 1 ELSE (1 + (${exerciseSets.reps})::numeric / 30) END
-    )`;
-    const setVolume = sql<number>`(
-      (${exerciseSets.weightKg})::numeric * (${exerciseSets.reps})::numeric
-    )`;
+    const recordedAt = setRecordedAt;
+    const estimate = setEstimate;
     const oneToTen = sql`${exerciseSets.reps} between 1 and 10`;
     const exactlyTen = sql`${exerciseSets.reps} = 10`;
 
@@ -154,14 +177,7 @@ export class ExercisePerformanceRepository {
           eq(sessionExercises.exerciseId, exerciseId),
           eq(workoutSessions.status, "completed"),
           eq(exerciseSets.isCompleted, true),
-          gt(exerciseSets.weightKg, "0"),
-          gt(exerciseSets.reps, 0),
-          isNotNull(recordedAt),
-          // A positive recorded load keeps weighted bodyweight work eligible;
-          // bodyweight-only sets remain excluded by weight > 0.
-          sql`coalesce(lower(${exercises.movementType}), '') <> 'assisted'`,
-          sql`lower(${exercises.name}) NOT LIKE '%assisted%'`,
-          sql`lower(${exercises.name}) <> 'banded dip'`,
+          isWeightedSet,
         ),
       )
       .limit(1);
