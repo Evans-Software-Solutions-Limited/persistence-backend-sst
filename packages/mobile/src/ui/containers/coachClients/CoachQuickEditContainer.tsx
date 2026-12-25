@@ -52,7 +52,7 @@ import {
   useClientWorkoutEdit,
   type ClientWorkoutOrigin,
 } from "@/state/client-workout-edit";
-import { keptClientWorkouts, workoutIds } from "@/state/kept-client-workouts";
+import { keptClientWorkouts, workoutRef } from "@/state/kept-client-workouts";
 import {
   applyWorkoutErrors,
   clientWorkoutResolver,
@@ -183,10 +183,11 @@ export function CoachQuickEditContainer() {
         if (!opening) return setLoaded({ status: "empty" });
       }
       const read = await api.getClientWorkout(clientId, opening);
-      const kept = await keptClientWorkouts.read(userId, clientId, [
-        opening,
-        ...(read.ok ? workoutIds(read.value) : []),
-      ]);
+      const kept = await keptClientWorkouts.read(
+        userId,
+        clientId,
+        read.ok ? workoutRef(read.value) : { ids: [opening] },
+      );
       if (stale()) return;
       if (!read.ok) {
         if (kept && isConnection(read.error)) {
@@ -201,7 +202,7 @@ export function CoachQuickEditContainer() {
             void keptClientWorkouts.drop(
               userId,
               clientId,
-              workoutIds(kept.read),
+              workoutRef(kept.read),
             );
         }
         return setLoaded({ status: "problem", error: read.error });
@@ -253,7 +254,7 @@ export function CoachQuickEditContainer() {
   const drop = useCallback(() => {
     isKept.current = false;
     if (userId && clientId && read)
-      void keptClientWorkouts.drop(userId, clientId, workoutIds(read));
+      void keptClientWorkouts.drop(userId, clientId, workoutRef(read));
   }, [userId, clientId, read]);
   useEffect(() => {
     if (dirty && !online) keep();
@@ -271,7 +272,7 @@ export function CoachQuickEditContainer() {
     isKept.current = false;
     // Dropped first, or the read would bring the old change back.
     void keptClientWorkouts
-      .drop(userId, clientId, workoutIds(read))
+      .drop(userId, clientId, workoutRef(read))
       .then(again);
   }, [userId, clientId, read, again]);
 

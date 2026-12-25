@@ -870,7 +870,7 @@ describe("no signal (C14l)", () => {
     await press(second.view, "save-change-save");
     expect(second.api.saveClientWorkoutCalls).toHaveLength(1);
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
+      await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
     ).toBeNull();
   });
 
@@ -881,7 +881,7 @@ describe("no signal (C14l)", () => {
     await swapCurl(s.view);
     await waitFor(async () =>
       expect(
-        await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
+        await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
       ).not.toBeNull(),
     );
     s.view.unmount();
@@ -895,7 +895,7 @@ describe("no signal (C14l)", () => {
     await press(view, "coach-quick-edit-banner-action");
     expect(await view.findByText("Cable curl")).toBeTruthy();
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
+      await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
     ).toBeNull();
   });
 
@@ -921,7 +921,9 @@ describe("no signal (C14l)", () => {
     await press(view, "coach-quick-edit-banner-action");
     expect(await view.findByText("Cable curl")).toBeTruthy();
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub", "w-sam"]),
+      await keptClientWorkouts.read("coach-1", "c-sam", {
+        ids: ["w-ub", "w-sam"],
+      }),
     ).toBeNull();
   });
 
@@ -945,7 +947,7 @@ describe("no signal (C14l)", () => {
     await press(view, "coach-quick-edit-row-1-open");
     await press(view, "quick-edit-rest-minus");
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
+      await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
     ).toBeNull();
   });
 
@@ -966,7 +968,7 @@ describe("no signal (C14l)", () => {
     expect(await view.findByTestId("coach-quick-edit-problem")).toBeTruthy();
     expect(view.queryByText("Incline DB curl")).toBeNull();
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
+      await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
     ).toBeNull();
   });
 
@@ -981,7 +983,7 @@ describe("no signal (C14l)", () => {
     await press(view, "coach-quick-edit-row-1-open");
     await press(view, "quick-edit-sheet-done");
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
+      await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
     ).not.toBeNull();
   });
 
@@ -995,7 +997,7 @@ describe("no signal (C14l)", () => {
     await press(view, "save-change-save");
     expect(view.getByTestId("save-change-error")).toBeTruthy();
     expect(
-      (await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]))
+      (await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }))
         ?.exercises[1]!.name,
     ).toBe("Incline DB curl");
   });
