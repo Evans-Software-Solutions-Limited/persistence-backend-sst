@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   clientWorkoutLink,
@@ -782,6 +783,34 @@ describe("C13g the client's own version, later", () => {
         false,
       ),
     );
+    expect(
+      await screen.findByText(/^Sam is back on your Library copy of Upper B\./),
+    ).toBeTruthy();
+  });
+
+  it("still says so when the page reads the new copy before the answer comes", async () => {
+    let dropped!: (r: unknown) => void;
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce(ownVersion())
+      .mockResolvedValue(opened({ revision: "r2" }));
+    const api = open(
+      own({
+        open: read,
+        dropVersion: vi.fn(() => new Promise((resolve) => (dropped = resolve))),
+      }),
+    );
+    await ready();
+    press("Go back to the Library copy");
+    await waitFor(() => expect(api.dropVersion).toHaveBeenCalled());
+    // The coach looks at another tab and comes back.
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    focusManager.setFocused(undefined);
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    await act(async () => dropped(saved()));
     expect(
       await screen.findByText(/^Sam is back on your Library copy of Upper B\./),
     ).toBeTruthy();

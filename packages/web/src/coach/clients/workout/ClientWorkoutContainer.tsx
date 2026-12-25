@@ -206,16 +206,17 @@ function Editor({
   const base = useDraftNames(opened.values.exercises, detail.workout.exercises);
   const changes = draftChanges(base, values.exercises);
   const dirty = changes.length > 0;
+  const [busy, setBusy] = useState(false);
   // A newer copy takes over only while there is nothing to lose. Otherwise
-  // the save is refused and the coach chooses when to load it (S5).
+  // the save is refused and the coach chooses when to load it (S5). Not while
+  // a request is out: the newer copy may be its own, and it has yet to finish.
   useEffect(() => {
-    if (newer && !dirty) onOpen(latest);
+    if (newer && !dirty && !busy) onOpen(latest);
   });
 
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
-  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<EditorProblem | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const saveForm = useForm<SaveValues>({
