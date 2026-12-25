@@ -11,6 +11,7 @@ import type {
   TogetherLobbySnapshot,
 } from "@/domain/ports/togetherLobby.port";
 import type { TogetherWorkoutStatus } from "@/domain/ports/togetherWorkout.port";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -187,6 +188,7 @@ export function togetherWorkoutCopy(
 
 /** Reviewed cards, consent lines and entry layout; connection/error states are approved additions. */
 export function TogetherLobbyPresenter(p: TogetherLobbyPresenterProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   const s = p.snapshot;
   const idle = s.phase === "idle" && !p.workoutStatus;
@@ -276,13 +278,13 @@ export function TogetherLobbyPresenter(p: TogetherLobbyPresenterProps) {
                 accessibilityLabel={t("together:lobby.invitation")}
                 testID="together-code"
                 placeholder={t("together:lobby.paste")}
-                placeholderTextColor="#8A8A98"
+                placeholderTextColor={color.$text3}
                 style={{
                   minHeight: 48,
                   maxHeight: 100,
                   padding: 12,
-                  color: "#F4F4F8",
-                  backgroundColor: "#181B26",
+                  color: color.$text,
+                  backgroundColor: pick("#181B26", color.$surface2),
                   borderRadius: 12,
                   fontFamily: "Geist",
                 }}
@@ -406,7 +408,7 @@ export function TogetherLobbyPresenter(p: TogetherLobbyPresenterProps) {
           fontFamily="$body"
           fontSize={13}
           lineHeight={20}
-          color="$warning"
+          color="$warningText"
           accessibilityRole="alert"
         >
           {error}

@@ -23,8 +23,8 @@ export function TogetherJoinRequestBar(p: {
         paddingRight={10}
         borderRadius={12}
         borderWidth={1}
-        borderColor="$info"
-        backgroundColor="rgba(96,165,250,0.12)"
+        borderColor="$infoLine"
+        backgroundColor="$infoDim"
         accessibilityRole="alert"
         testID="together-join-request"
       >

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView } from "react-native";
-import { Text, View, useTheme } from "@tamagui/core";
+import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   FlatRow,
@@ -17,6 +17,7 @@ import {
   IconUsers,
 } from "@/ui/components/icons";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -68,8 +69,8 @@ export function TogetherHubPresenter(p: {
   /** Nearby is offered (TOGETHER_NEARBY_ENABLED); otherwise the copy is Online only. */
   nearby?: boolean;
 }) {
+  const { color } = usePalette();
   const t = useT();
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
@@ -78,7 +79,7 @@ export function TogetherHubPresenter(p: {
         <RefreshControl
           refreshing={p.refreshing}
           onRefresh={p.onRefresh}
-          tintColor={theme.primary.val}
+          tintColor={color.$primaryLine}
         />
       }
       contentContainerStyle={{
@@ -206,7 +207,7 @@ export function TogetherHubPresenter(p: {
 function Warning(p: { children: string }) {
   return (
     <Text
-      color="$warning"
+      color="$warningText"
       fontFamily="$body"
       fontSize={12}
       lineHeight={17}

@@ -13,14 +13,14 @@ import type {
 } from "@/domain/services/workoutSummary";
 import { volumeInUnit, weightInUnit, type WeightUnit } from "@/shared/utils";
 import { displayLocale } from "@/shared/utils/locale";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   TOGETHER_PARTNER_TONES,
   TogetherAthleteAvatar,
 } from "../TogetherAthleteAvatar";
 import { TogetherEyebrow } from "../TogetherEyebrow";
 import { clock } from "../summaryFormat";
-import { FlatRow, HAIRLINE, Small } from "./onePhoneKit";
+import { FlatRow, Small, useHairline } from "./onePhoneKit";
 import { andNames, dayAndTime, personNames, startedWhen } from "./onePhoneCopy";
 import { StatusChip } from "./PickPartnersPresenter";
 import { useT } from "@/ui/hooks/useT";
@@ -133,6 +133,8 @@ export function OnePhoneSavedPresenter(p: {
   onBack(): void;
   onShare(): void;
 }) {
+  const hairline = useHairline();
+  const { color } = usePalette();
   const t = useT();
   const unit = p.weightUnit ?? "kg";
   const m = p.model;
@@ -188,7 +190,7 @@ export function OnePhoneSavedPresenter(p: {
           flexDirection="row"
           borderTopWidth={1}
           borderBottomWidth={1}
-          style={{ borderColor: HAIRLINE }}
+          style={{ borderColor: hairline }}
         >
           {stats.map(([value, label], i) => (
             <View
@@ -198,7 +200,7 @@ export function OnePhoneSavedPresenter(p: {
               paddingVertical={12}
               paddingLeft={i ? 12 : 0}
               borderLeftWidth={i ? 1 : 0}
-              style={{ borderColor: HAIRLINE }}
+              style={{ borderColor: hairline }}
               accessible
               accessibilityLabel={`${label}: ${value}`}
             >
@@ -253,7 +255,7 @@ export function OnePhoneSavedPresenter(p: {
                       status.tone === "amber" ? (
                         <IconWifiOff
                           size={11}
-                          color={color.$ember}
+                          color={color.$emberText}
                           strokeWidth={2}
                         />
                       ) : undefined
