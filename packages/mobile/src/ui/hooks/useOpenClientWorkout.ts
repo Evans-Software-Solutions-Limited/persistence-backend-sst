@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useRouter } from "expo-router";
+import { initialsOf } from "@/shared/utils";
 import {
   useClientWorkoutEdit,
   type ClientWorkoutAsk,
@@ -10,6 +11,24 @@ import {
  * PER-262: opens a client's workout (C14b) or finished workout (C14g). See
  * `state/client-workout-edit` for how the opener hears what changed.
  */
+
+/** Where a coach runs a client's workout and logs their sets (C3.1d). */
+export const clientSessionHref = (p: {
+  workoutId: string;
+  clientId: string;
+  clientName: string | null | undefined;
+  clientInitials?: string;
+}) =>
+  ({
+    pathname: "/(app)/session",
+    params: {
+      workoutId: p.workoutId,
+      clientId: p.clientId,
+      clientName: p.clientName ?? "",
+      clientInitials:
+        p.clientInitials ?? (p.clientName ? initialsOf(p.clientName) : "?"),
+    },
+  }) as never;
 
 type Common = {
   clientId: string;

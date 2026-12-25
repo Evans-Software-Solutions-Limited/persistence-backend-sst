@@ -138,6 +138,12 @@ export function addDraftSet(exercise: DraftExercise): DraftExercise {
   return { ...exercise, sets: [...exercise.sets, { ...last }] };
 }
 
+/** "Remove set" takes the last one off; an exercise keeps at least one. */
+export function removeDraftSet(exercise: DraftExercise): DraftExercise {
+  if (exercise.sets.length < 2) return exercise;
+  return { ...exercise, sets: exercise.sets.slice(0, -1) };
+}
+
 export function stepRest(
   exercise: DraftExercise,
   delta: number,

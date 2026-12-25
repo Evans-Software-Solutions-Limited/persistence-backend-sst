@@ -102,6 +102,8 @@ export type ClientWorkout = {
     everyone: Reach & { changes: ClientRef[]; keepsOwn: ClientRef[] };
   };
   /** The client's other workouts, for "Swap it in Upper A too". */
+  /** Exercises the client has done in a finished workout, when they share them. */
+  doneExerciseIds: string[];
   otherWorkouts: { workoutId: string; name: string; exerciseIds: string[] }[];
   lastTime: {
     status: "done" | "never" | "not_shared";

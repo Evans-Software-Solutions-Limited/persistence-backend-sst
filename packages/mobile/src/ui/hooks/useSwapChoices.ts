@@ -46,6 +46,10 @@ export function useSwapChoices(p: {
   exerciseId: string | null;
   /** Already in the workout, so not offered. */
   excludeIds: readonly string[];
+  /** The client has done these, so the sheet says so. */
+  doneIds: readonly string[];
+  /** "Sam did this before". */
+  doneLabel: string;
 }) {
   const { api, storage } = useAdapters();
   const language = useLanguage();
@@ -115,17 +119,24 @@ export function useSwapChoices(p: {
   );
   const current = found?.for === asking ? found : null;
   const excluded = p.excludeIds.join(",");
+  const { doneIds, doneLabel } = p;
   const choices = useMemo<SwapChoice[]>(() => {
     void language; // The labels are in the language on screen.
+    const done = new Set(doneIds);
     const skip = new Set(excluded.split(","));
     return (current?.rows ?? [])
       .filter((r) => !skip.has(r.id))
       .map((r) => ({
         id: r.id,
         name: r.name,
-        detail: detailOf(r.exercise ?? library.get(r.id)),
+        detail: [
+          detailOf(r.exercise ?? library.get(r.id)),
+          done.has(r.id) ? doneLabel : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
       }));
-  }, [current, excluded, library, language]);
+  }, [current, excluded, library, language, doneIds, doneLabel]);
 
   const retry = useCallback(() => {
     setFound(null);

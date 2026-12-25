@@ -1180,7 +1180,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
       params: {
         id: "client-1",
         editKey: expect.any(String),
-        name: "Jordan",
+        name: "Jordan Blake",
         workoutName: "Upper B",
         workoutId: "w-ub",
       },

@@ -50,7 +50,10 @@ import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosC
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
-import { useOpenClientWorkout } from "@/ui/hooks/useOpenClientWorkout";
+import {
+  clientSessionHref,
+  useOpenClientWorkout,
+} from "@/ui/hooks/useOpenClientWorkout";
 import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
 import { useWeeklySummaryView } from "@/ui/containers/coachClients/ClientWeeklySummaryContainer";
 import { ClientWeeklySummaryPresenter } from "@/ui/presenters/coach/ClientWeeklySummaryPresenter";
@@ -444,17 +447,15 @@ export function ClientDetailContainer({
   const onStartSession = useCallback(
     (assignment: { workoutId: string }) => {
       if (!id) return;
-      const clientInitials =
-        detail.data?.client.initials ?? (name ? initialsOf(name) : "?");
-      router.push({
-        pathname: "/(app)/session",
-        params: {
+      router.push(
+        clientSessionHref({
           workoutId: assignment.workoutId,
           clientId: id,
-          clientName: name ?? "",
-          clientInitials,
-        },
-      } as never);
+          clientName: name,
+          clientInitials:
+            detail.data?.client.initials ?? (name ? initialsOf(name) : "?"),
+        }),
+      );
     },
     [id, name, detail.data, router],
   );

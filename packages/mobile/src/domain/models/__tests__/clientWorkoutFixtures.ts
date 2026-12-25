@@ -177,6 +177,7 @@ export const clientWorkout = (
       keepsOwn: [{ clientId: "c-bo", name: "Bo King" }],
     },
   },
+  doneExerciseIds: [],
   otherWorkouts: [
     { workoutId: "w-ua", name: "Upper A", exerciseIds: ["ex-curl"] },
     { workoutId: "w-la", name: "Lower A", exerciseIds: ["ex-squat"] },

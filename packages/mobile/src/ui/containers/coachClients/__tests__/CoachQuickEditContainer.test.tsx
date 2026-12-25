@@ -388,6 +388,27 @@ describe("a client's workout (C14b)", () => {
         "Sam is training this now. Your change starts the next time.",
       ),
     ).toBeTruthy();
+    // Nor can the coach start a second one over it.
+    expect(view.queryByTestId("coach-quick-edit-start")).toBeNull();
+  });
+
+  it("Start session runs this workout, until there's a change to save", async () => {
+    const { view } = setup();
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-start");
+    expect(mockRouter.replace).toHaveBeenLastCalledWith({
+      pathname: "/(app)/session",
+      params: {
+        workoutId: "w-ub",
+        clientId: "c-sam",
+        clientName: "Sam Patel",
+        clientInitials: "SP",
+      },
+    });
+    await press(view, "coach-quick-edit-row-1-open");
+    await press(view, "quick-edit-add-set");
+    await press(view, "quick-edit-sheet-done");
+    expect(view.queryByTestId("coach-quick-edit-start")).toBeNull();
   });
 });
 
@@ -414,6 +435,18 @@ describe("one exercise (C14c)", () => {
     // The note is there again next time.
     await press(view, "coach-quick-edit-row-1-open");
     expect(view.getByTestId("quick-edit-note").props.value).toBe("Go slow");
+  });
+
+  it("Remove set takes the last one off, says which, and leaves one", async () => {
+    const { view } = setup();
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-row-1-open");
+    await press(view, "quick-edit-set-2-minus");
+    fireEvent.press(view.getByLabelText("Remove set 2"));
+    expect(view.queryByTestId("quick-edit-remove-set")).toBeNull();
+    await press(view, "quick-edit-sheet-done");
+    expect(say(view, "coach-quick-edit-row-1-planned")).toBe("12 · Rest 1:00");
+    expect(canSave(view)).toBe(true);
   });
 
   it("a timed exercise steps in seconds", async () => {
@@ -472,6 +505,16 @@ describe("swapping (C14d)", () => {
     expect(say(view, "quick-edit-set-1-reps")).toBe("12");
     await press(view, "quick-edit-sheet-done");
     expect(say(view, "coach-quick-edit-row-1-detail")).toBe("Was Cable curl");
+  });
+
+  it("says which exercises the client did before", async () => {
+    const { view } = setup({
+      read: clientWorkout({ doneExerciseIds: ["ex-db"] }),
+    });
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-row-1-swap");
+    await waitFor(() => view.getByTestId("swap-exercise-ex-db"));
+    expect(view.getAllByText(/Sam did this before$/)).toHaveLength(1);
   });
 
   it("closing without a pick changes nothing", async () => {

@@ -5,6 +5,7 @@ import {
 import {
   REST_MAX_SECONDS,
   addDraftSet,
+  removeDraftSet,
   addedExercise,
   draftChanges,
   draftInputs,
@@ -195,4 +196,16 @@ describe("the draft of a client's workout (PER-262)", () => {
     expect(draftInputs(pair, both).map((e) => e.supersetGroup)).toEqual([1, 1]);
     expect(draftInputs(pair, [both[0]!])[0]!.supersetGroup).toBeNull();
   });
+});
+
+it("Remove set takes the last set off, and never the only one", () => {
+  const two = {
+    sets: [
+      { min: 8, max: 10 },
+      { min: 6, max: 6 },
+    ],
+  } as never;
+  const one = removeDraftSet(two);
+  expect(one.sets).toEqual([{ min: 8, max: 10 }]);
+  expect(removeDraftSet(one)).toBe(one);
 });

@@ -5,7 +5,7 @@ import { Text, View } from "@tamagui/core";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
 import { Avatar, Pill } from "@/ui/components/foundation";
-import { IconPlus, IconSwap } from "@/ui/components/icons";
+import { IconPlay, IconPlus, IconSwap } from "@/ui/components/icons";
 import type { WorkoutRow } from "@/domain/services/clientWorkoutView.service";
 import { useT } from "@/ui/hooks/useT";
 import {
@@ -72,6 +72,8 @@ export type CoachQuickEditPresenterProps = {
   onOpenExercise: (index: number) => void;
   onSwapExercise: (index: number) => void;
   onAddExercise: () => void;
+  /** The coach runs this workout with the client; null while it can't start. */
+  onStartSession: (() => void) | null;
   /** The sheets, mounted by the container. */
   sheet?: ReactNode;
 };
@@ -194,35 +196,58 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
                 onSwap={() => p.onSwapExercise(i)}
               />
             ))}
-            <Pressable
-              onPress={p.onAddExercise}
-              accessibilityRole="button"
-              testID="coach-quick-edit-add"
+            <View
+              flexDirection="row"
+              flexWrap="wrap"
+              justifyContent="space-between"
+              columnGap={16}
+              marginTop={6}
             >
-              <View
-                flexDirection="row"
-                alignItems="center"
-                gap={6}
-                minHeight={44}
-                marginTop={6}
-              >
-                <IconPlus size={14} color="#A78BFA" />
-                <Text
-                  fontFamily="$body"
-                  fontWeight="600"
-                  fontSize={13}
-                  lineHeight={18}
-                  color="$accentTrainer"
-                >
-                  {t("coach:quickEdit.addExercise")}
-                </Text>
-              </View>
-            </Pressable>
+              <IconLink
+                icon={<IconPlus size={14} color="#A78BFA" />}
+                label={t("coach:quickEdit.addExercise")}
+                onPress={p.onAddExercise}
+                testID="coach-quick-edit-add"
+              />
+              {p.onStartSession ? (
+                <IconLink
+                  icon={<IconPlay size={14} color="#A78BFA" />}
+                  label={t("coachTools:programme.startSession")}
+                  onPress={p.onStartSession}
+                  testID="coach-quick-edit-start"
+                />
+              ) : null}
+            </View>
           </View>
         )}
       </ScrollView>
       {p.sheet ?? null}
     </ScreenShell>
+  );
+}
+
+/** A violet text action with its icon. */
+function IconLink(p: {
+  icon: ReactNode;
+  label: string;
+  onPress: () => void;
+  testID: string;
+}) {
+  return (
+    <Pressable onPress={p.onPress} accessibilityRole="button" testID={p.testID}>
+      <View flexDirection="row" alignItems="center" gap={6} minHeight={44}>
+        {p.icon}
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={13}
+          lineHeight={18}
+          color="$accentTrainer"
+        >
+          {p.label}
+        </Text>
+      </View>
+    </Pressable>
   );
 }
 

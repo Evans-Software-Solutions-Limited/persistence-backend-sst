@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
@@ -5,6 +6,7 @@ import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import {
   IconEdit,
+  IconMinus,
   IconPlus,
   IconSearch,
   IconSwap,
@@ -37,6 +39,45 @@ const Sign = ({ children }: { children: string }) => (
   </Text>
 );
 
+/** "+ Add set" and "− Remove set". */
+function SetChip(p: {
+  icon: ReactNode;
+  text: string;
+  /** Said by a screen reader, when it needs more than the text. */
+  label?: string;
+  onPress: () => void;
+  disabled?: boolean;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      disabled={p.disabled}
+      accessibilityRole="button"
+      accessibilityLabel={p.label ?? p.text}
+      accessibilityState={{ disabled: !!p.disabled }}
+      testID={p.testID}
+    >
+      <View
+        minHeight={44}
+        paddingHorizontal={14}
+        borderRadius={9999}
+        borderWidth={1}
+        borderColor="$border2"
+        flexDirection="row"
+        alignItems="center"
+        gap={6}
+        opacity={p.disabled ? 0.5 : 1}
+      >
+        {p.icon}
+        <Text fontFamily="$body" fontWeight="600" fontSize={13} color="$text2">
+          {p.text}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 // ─── C14c ────────────────────────────────────────────────────────────────────
 
 export type QuickEditSheetProps = {
@@ -63,6 +104,7 @@ export type QuickEditSheetProps = {
   canRemove: boolean;
   onStep: (set: number, delta: number) => void;
   onAddSet: () => void;
+  onRemoveSet: () => void;
   onRest: (delta: number) => void;
   onSwapExercise: () => void;
   onOpenNote: () => void;
@@ -174,36 +216,32 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
           gap={8}
           paddingTop={14}
         >
-          <Pressable
-            onPress={p.onAddSet}
-            disabled={!p.canAddSet}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !p.canAddSet }}
-            testID="quick-edit-add-set"
+          <View flexDirection="row" flexWrap="wrap" gap={8}>
+            <SetChip
+              icon={<IconPlus size={14} color="#C2C2CE" />}
+              text={t("coach:quickEdit.addSet")}
+              onPress={p.onAddSet}
+              disabled={!p.canAddSet}
+              testID="quick-edit-add-set"
+            />
+            {p.sets.length > 1 ? (
+              <SetChip
+                icon={<IconMinus size={14} color="#C2C2CE" />}
+                text={t("coach:clientWorkout.removeSet")}
+                label={t("coach:clientWorkout.removeSetNumber", {
+                  number: p.sets.length,
+                })}
+                onPress={p.onRemoveSet}
+                testID="quick-edit-remove-set"
+              />
+            ) : null}
+          </View>
+          <View
+            flexDirection="row"
+            alignItems="center"
+            gap={8}
+            marginLeft="auto"
           >
-            <View
-              minHeight={44}
-              paddingHorizontal={14}
-              borderRadius={9999}
-              borderWidth={1}
-              borderColor="$border2"
-              flexDirection="row"
-              alignItems="center"
-              gap={6}
-              opacity={p.canAddSet ? 1 : 0.5}
-            >
-              <IconPlus size={14} color="#C2C2CE" />
-              <Text
-                fontFamily="$body"
-                fontWeight="600"
-                fontSize={13}
-                color="$text2"
-              >
-                {t("coach:quickEdit.addSet")}
-              </Text>
-            </View>
-          </Pressable>
-          <View flexDirection="row" alignItems="center" gap={8}>
             <Text fontFamily="$body" fontSize={13} color="$text3">
               {t("coach:clientWorkout.restTitle")}
             </Text>

@@ -17,6 +17,7 @@ import {
   draftInputs,
   draftOf,
   plannedLine,
+  removeDraftSet,
   setLabel,
   stepRest,
   stepSet,
@@ -62,6 +63,7 @@ import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { useNoBackSwipeWhile } from "@/ui/hooks/useNoBackSwipeWhile";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
+import { clientSessionHref } from "@/ui/hooks/useOpenClientWorkout";
 import { useSwapChoices } from "@/ui/hooks/useSwapChoices";
 import {
   CoachQuickEditPresenter,
@@ -103,6 +105,8 @@ const BACK_LABEL = {
   checkIns: "coachTools:response.back",
   messages: "back",
 } as const satisfies Record<ClientWorkoutOrigin, string>;
+
+const NONE: readonly string[] = [];
 
 const isConnection = (e: ClientWorkoutError) => openProblem(e) === "offline";
 
@@ -305,6 +309,8 @@ export function CoachQuickEditContainer() {
   const swap = useSwapChoices({
     exerciseId: mode === "swap" ? (current?.exerciseId ?? null) : null,
     excludeIds: exercises.map((e) => e.exerciseId),
+    doneIds: read?.doneExerciseIds ?? NONE,
+    doneLabel: t("coach:clientWorkout.didBefore", { name: who }),
   });
   const chosen = swap.choices.find((c) => c.id === picked) ?? null;
   const onSwap = () => {
@@ -616,6 +622,7 @@ export function CoachQuickEditContainer() {
         canRemove={exercises.length > 1}
         onStep={(set, delta) => change((e) => stepSet(e, set, delta))}
         onAddSet={() => change(addDraftSet)}
+        onRemoveSet={() => change(removeDraftSet)}
         onRest={(delta) => change((e) => stepRest(e, delta))}
         onSwapExercise={() => current && openSwap(current.key, true)}
         onOpenNote={() => setNoteOpen(true)}
@@ -723,6 +730,21 @@ export function CoachQuickEditContainer() {
       onOpenExercise={openExercise}
       onSwapExercise={(i) => openSwap(exercises[i]!.key, false)}
       onAddExercise={() => setMode("add")}
+      // The saved workout is what starts, so not over an unsaved change, and
+      // not while the client is in it. It takes this screen's place, so
+      // leaving the session lands where the workout was opened.
+      onStartSession={
+        read && !dirty && !conflict && !saving && !read.trainingNow
+          ? () =>
+              router.replace(
+                clientSessionHref({
+                  workoutId: read.workout.id,
+                  clientId,
+                  clientName: params.name,
+                }),
+              )
+          : null
+      }
       sheet={sheets}
     />
   );

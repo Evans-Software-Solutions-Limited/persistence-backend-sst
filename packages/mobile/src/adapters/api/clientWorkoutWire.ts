@@ -27,7 +27,12 @@ export type WireWorkoutChange =
     }
   | { kind: "reordered" };
 
-export type WireClientWorkout = Omit<ClientWorkout, "differences"> & {
+export type WireClientWorkout = Omit<
+  ClientWorkout,
+  "differences" | "doneExerciseIds"
+> & {
+  /** Newer than the rest, so a server may not send it yet. */
+  doneExerciseIds?: string[];
   differences: WireWorkoutChange[];
 };
 
@@ -65,6 +70,7 @@ function change(c: WireWorkoutChange): ClientWorkoutChange[] {
 
 export const clientWorkoutFromWire = (w: WireClientWorkout): ClientWorkout => ({
   ...w,
+  doneExerciseIds: w.doneExerciseIds ?? [],
   differences: w.differences.flatMap(change),
 });
 
