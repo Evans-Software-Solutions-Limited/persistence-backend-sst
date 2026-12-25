@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("../../../clientWorkouts/clientVersions", () => ({
+  lockCoachClient: vi.fn(async () => true),
+}));
 vi.mock("@persistence/db/client", () => ({
   getDb: vi.fn(),
 }));

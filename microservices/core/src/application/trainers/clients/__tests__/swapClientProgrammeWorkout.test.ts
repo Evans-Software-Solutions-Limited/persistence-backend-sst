@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("../../../clientWorkouts/clientVersions", () => ({
+  lockCoachClient: vi.fn(async () => true),
+}));
 vi.mock("@persistence/db/client", () => ({
   getDb: vi.fn(),
 }));
@@ -51,6 +54,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
     (getDb as any).mockReturnValue(makeDb());
     repoSwap.mockResolvedValue({
       result: "swapped",
+      toWorkoutId: "w-new",
       assignmentIds: ["wa-1", "wa-2"],
       fromWorkoutId: "w-old",
       slotWorkoutId: "w-template",
@@ -141,6 +145,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
     (assertTrainerCanActForClient as any).mockResolvedValue({ allowed: true });
     repoSwap.mockResolvedValue({
       result: "swapped",
+      toWorkoutId: "w-new",
       assignmentIds: ["wa-2"],
       fromWorkoutId: "w-old",
       slotWorkoutId: "w-old",
@@ -168,6 +173,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
     (assertTrainerCanActForClient as any).mockResolvedValue({ allowed: true });
     repoSwap.mockResolvedValue({
       result: "swapped",
+      toWorkoutId: "w-new",
       assignmentIds: ["wa-next"],
       fromWorkoutId: "w-c2",
       slotWorkoutId: "w-template",

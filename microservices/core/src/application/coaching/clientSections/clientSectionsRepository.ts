@@ -28,6 +28,7 @@ import {
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { BOOKED_STATUSES } from "../sessions/sessionRepository";
+import { workoutChangeOf } from "./clientSectionsModels";
 import type {
   BriefRow,
   CoachChangeRow,
@@ -249,7 +250,10 @@ export class ClientSectionsRepository {
         : [],
     );
     for (const a of audits) {
-      if (a.actionType === "workout_swapped") {
+      const change = workoutChangeOf(a.payload);
+      if (change) {
+        rows.push({ kind: "workout_swapped", at: a.at, ...change });
+      } else if (a.actionType === "workout_swapped") {
         rows.push({
           kind: "workout_swapped",
           at: a.at,

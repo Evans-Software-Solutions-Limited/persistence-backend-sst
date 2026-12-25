@@ -14,6 +14,7 @@ import { channelByStreamId } from "./chatChannels";
 import { recipientLanguage } from "../notifications/text/recipientLanguage";
 import { messagePreview } from "./chatPushTemplates";
 import { noteCoachMessageForAthlete } from "./coachMessageNotice";
+import { noteChangeReply } from "../clientWorkouts/changeNotice";
 import {
   type ChatTranslationQueue,
   sqsChatTranslationQueue,
@@ -39,7 +40,8 @@ import { readerOf } from "./translateChatMessage";
  * `chat_channels.coach_replied_at` (PER-222: the This week band's "replied"
  * signal), never earlier than a time already stamped (Stream may deliver out
  * of order), and writes or bumps the athlete's one unread in-app row for
- * the thread (`coachMessageNotice.ts`).
+ * the thread (`coachMessageNotice.ts`). One that says it is about a change to
+ * a workout (`workout_change_id`, PER-262) replaces that change's own push.
  *
  * With translation switched on (PER-246), a new or edited message between two
  * people who read different languages also has its id queued for translation.
@@ -90,6 +92,8 @@ interface StreamWebhookEvent {
     attachments?: unknown;
     shadowed?: unknown;
     translation?: unknown;
+    /** PER-262: the change to a workout this message tells the client about. */
+    workout_change_id?: unknown;
   };
 }
 
@@ -226,6 +230,7 @@ export async function handleStreamWebhook(
       streamChannelId: channelId,
       messageId,
     });
+    await noteChangeReply(channel, str(event.message?.workout_change_id));
     return json(200, { ok: true });
   }
   // Otherwise only the client's own messages tell the coach anything.
