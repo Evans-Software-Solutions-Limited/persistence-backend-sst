@@ -496,7 +496,7 @@ function Badge({ badge }: { badge: YouBadge }) {
   const Icon = BADGE_ICON[badge.icon];
   const tint = badge.earned
     ? color.$emberText
-    : pick(color.$surface5, color.$text4);
+    : pick(color.$surface5, color.$text3);
   return (
     <View
       flex={1}

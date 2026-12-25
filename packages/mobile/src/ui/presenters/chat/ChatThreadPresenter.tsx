@@ -169,6 +169,8 @@ function WorkoutSummary(p: {
   tile: string;
   icon: string;
   ink: string;
+  /** How strong the second line is. */
+  faint?: number;
 }) {
   return (
     <View flexDirection="row" alignItems="center" gap={10} flexShrink={1}>
@@ -197,7 +199,7 @@ function WorkoutSummary(p: {
           fontSize={12.5}
           lineHeight={17}
           color={p.ink}
-          opacity={0.85}
+          opacity={p.faint ?? 0.85}
         >
           {p.line}
         </Text>
@@ -213,7 +215,7 @@ function WorkoutCard(p: {
   nameOf: ExerciseNameOf;
   onPress(): void;
 }) {
-  const { color, line: veil } = usePalette();
+  const { color, line: veil, pick } = usePalette();
   const line =
     workoutLine(p.link, p.role, p.nameOf) ?? linkKindLabel(p.link.kind);
   return (
@@ -226,6 +228,7 @@ function WorkoutCard(p: {
     >
       <WorkoutSummary
         link={p.link}
+        faint={p.own ? pick(0.85, 1) : 0.85}
         line={line}
         tile={p.own ? tint(color.$primaryInk, 0.14) : veil(0.07)}
         icon={
@@ -248,7 +251,7 @@ function WorkoutCard(p: {
 }
 
 function LinkCard(p: { link: ChatLink; own: boolean; onPress(): void }) {
-  const { color } = usePalette();
+  const { color, pick } = usePalette();
   const Icon = LINK_ICON[p.link.kind];
   return (
     <Pressable
@@ -284,7 +287,8 @@ function LinkCard(p: { link: ChatLink; own: boolean; onPress(): void }) {
             fontFamily="$body"
             fontSize={11}
             color={p.own ? "$accentTrainerInk" : "$text3"}
-            opacity={0.8}
+            // Fainter would be too hard to read on light's fills.
+            opacity={pick(0.8, 1)}
           >
             {linkKindLabel(p.link.kind)}
           </Text>
@@ -320,7 +324,7 @@ function Bubble(p: {
   onOptions(): void;
 }) {
   const t = useT();
-  const { edge } = usePalette();
+  const { color, edge, pick } = usePalette();
   const { message } = p.item;
   if (message.system) {
     return (
@@ -347,6 +351,9 @@ function Bubble(p: {
   const ownEdge = p.role === "coach" ? "$accentTrainerEdge" : "$primaryEdge";
   const ownInk = p.role === "coach" ? "$accentTrainerInk" : "$primaryInk";
   const otherBg = "$surface2";
+  // Light fades an unsent bubble's fill, not its words, so they stay readable.
+  const unsent = p.item.status !== "sent";
+  const fadedBg = pick(ownBg, tint(color[ownBg], 0.75));
   const failed = p.item.status === "failed";
   const translated =
     p.translation?.kind === "translated" ? p.translation : null;
@@ -372,12 +379,12 @@ function Bubble(p: {
       borderRadius={18}
       borderBottomRightRadius={p.own ? 6 : 18}
       borderBottomLeftRadius={p.own ? 18 : 6}
-      backgroundColor={p.own ? ownBg : otherBg}
+      backgroundColor={p.own ? (unsent ? fadedBg : ownBg) : otherBg}
       outlineWidth={1}
       outlineColor={p.own ? ownEdge : "transparent"}
       outlineOffset={-1}
       testID={`chat-bubble-${message.id}`}
-      opacity={p.item.status === "sent" ? 1 : 0.75}
+      opacity={unsent ? pick(0.75, 1) : 1}
       gap={8}
     >
       {message.attachments.map((a, i) =>
@@ -465,7 +472,7 @@ function Bubble(p: {
       <Text
         fontFamily="$mono"
         fontSize={10}
-        opacity={0.65}
+        opacity={p.own ? pick(0.65, 1) : 0.65}
         textAlign="right"
         color={p.own ? ownInk : "$text"}
         testID={`chat-status-${message.id}`}
