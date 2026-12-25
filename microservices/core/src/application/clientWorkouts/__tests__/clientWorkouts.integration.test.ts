@@ -1079,6 +1079,66 @@ describe("a built-in workout, changed by a coach who uses German", () => {
     expect(await exercisesOf(upper)).toEqual([BENCH, ROW]);
   });
 
+  const GERMAN = {
+    name: "Oberkörper",
+    description:
+      "Oberkörper-Workout an Maschinen für Brust, Schultern, Rücken, Bizeps und Trizeps.",
+    note: "8–10 Wiederholungen, achte auf eine kontrollierte Bewegung",
+  };
+  const ENGLISH = { name: "Upper Body", description: ABOUT, note: CHEST };
+  const OWN = {
+    name: "Upper Body – Sam",
+    description: "Für Sam",
+    note: "Langsam ablassen",
+  };
+  it.each([
+    { of: "the built-in one", sent: "English", text: ENGLISH, kept: ENGLISH },
+    { of: "the built-in one", sent: "German", text: GERMAN, kept: ENGLISH },
+    // A new name makes it another workout, so that one stays the same here.
+    {
+      of: "the built-in one",
+      sent: "the coach's",
+      text: { ...OWN, name: GERMAN.name },
+      kept: { ...OWN, name: ENGLISH.name },
+    },
+    { of: "a version", sent: "English", text: ENGLISH, kept: ENGLISH },
+    { of: "a version", sent: "German", text: GERMAN, kept: ENGLISH },
+    { of: "a version", sent: "the coach's", text: OWN, kept: OWN },
+  ])(
+    "an older app's copy of $of, with $sent text",
+    async ({ of, text, kept }) => {
+      const upper = await builtIn();
+      const id = await single(upper);
+      if (of === "a version") {
+        const { body } = await saveGerman(upper, "from_now_on", swapBench);
+        if (text === OWN)
+          await db
+            .update(schema.workouts)
+            .set({ name: OWN.name })
+            .where(eq(schema.workouts.id, body.data.workoutId));
+      }
+      const copy = await makeWorkout(text.name, [BENCH], cora, {
+        showInOwnerLibrary: false,
+        createdAt: new Date(),
+        description: text.description,
+      });
+      await db
+        .update(schema.workoutExercises)
+        .set({ notes: text.note })
+        .where(eq(schema.workoutExercises.workoutId, copy));
+      await programmes.swapAssignment(cora, sam, id, copy);
+      expect((await copies()).find((c) => c.workoutId === copy)).toMatchObject({
+        libraryWorkoutId: upper,
+        scope: "once",
+      });
+      expect(await read(copy)).toEqual({
+        name: kept.name,
+        description: kept.description,
+        notes: [kept.note],
+      });
+    },
+  );
+
   it("leaves a description the coach wrote, and exercises sharing one note", async () => {
     const upper = await builtIn();
     await db

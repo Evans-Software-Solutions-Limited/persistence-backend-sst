@@ -369,13 +369,13 @@ async function keepBuiltInText(
   copy: CopiedText,
 ): Promise<void> {
   if (from.createdBy !== SYSTEM_USER_ID) return;
+  const stored = <T extends string | null>(sent: T, original: T): T =>
+    isBuiltInText(sent, original, from.createdBy) ? original : sent;
   await tx
     .update(workouts)
     .set({
-      name: from.name,
-      ...(isBuiltInText(copy.description, from.description, from.createdBy)
-        ? { description: from.description }
-        : {}),
+      name: stored(copy.name, from.name),
+      description: stored(copy.description, from.description),
     })
     .where(eq(workouts.id, copy.id));
   const rows = await tx
