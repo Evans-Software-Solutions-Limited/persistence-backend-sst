@@ -3,7 +3,6 @@ import { AccessibilityInfo, StyleSheet } from "react-native";
 import React from "react";
 import {
   KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
-  KEYBOARD_TOOLBAR_THEME,
   KeyboardToolbar,
 } from "@/ui/components/foundation/KeyboardToolbar";
 import { KEYBOARD_AWARE_BOTTOM_OFFSET } from "@/ui/components/foundation/KeyboardAwareScroll";
@@ -859,7 +858,7 @@ function drawnToolbars(
 ) {
   return root.findAll(
     (n) =>
-      typeof n.type === "string" && n.props.theme === KEYBOARD_TOOLBAR_THEME,
+      typeof n.type === "string" && n.props.theme?.dark?.primary === "#22D3EE",
   );
 }
 

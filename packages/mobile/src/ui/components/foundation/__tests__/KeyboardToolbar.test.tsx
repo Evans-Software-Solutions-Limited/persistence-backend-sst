@@ -9,7 +9,6 @@ import {
   focusNextInput,
   KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
   KEYBOARD_TOOLBAR_HEIGHT,
-  KEYBOARD_TOOLBAR_THEME,
   KeyboardToolbar,
   keyboardToolbarBottomOffset,
   needsKeyboardToolbar,
@@ -28,11 +27,13 @@ describe("KeyboardToolbar", () => {
       ios18(() => {
         const v = renderWithTheme(<KeyboardToolbar />);
         const bar = v.UNSAFE_getByType(LibraryKeyboardToolbar);
-        expect(bar.props.theme).toBe(KEYBOARD_TOOLBAR_THEME);
-        expect(KEYBOARD_TOOLBAR_THEME.dark.primary).toBe("#22D3EE");
-        expect(KEYBOARD_TOOLBAR_THEME.light).toEqual(
-          KEYBOARD_TOOLBAR_THEME.dark,
-        );
+        const colours = {
+          primary: "#22D3EE",
+          disabled: "#5C5C68",
+          background: "#1A1D29",
+          ripple: "#22D3EE33",
+        };
+        expect(bar.props.theme).toEqual({ light: colours, dark: colours });
       }));
 
     it("passes other props through", () =>

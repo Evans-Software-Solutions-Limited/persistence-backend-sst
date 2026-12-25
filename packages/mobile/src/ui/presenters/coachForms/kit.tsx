@@ -189,7 +189,7 @@ export function CountText(p: { text: string; muted: boolean }) {
       fontFamily="$mono"
       fontWeight="600"
       fontSize={12.5}
-      color={p.muted ? "$text4" : "$text"}
+      color={p.muted ? "$placeholder" : "$text"}
     >
       {p.text}
     </Text>

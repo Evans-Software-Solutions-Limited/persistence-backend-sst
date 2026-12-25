@@ -8,7 +8,7 @@ import type {
   FinishedStat,
 } from "@/domain/services/clientWorkoutView.service";
 import { useT } from "@/ui/hooks/useT";
-import { LINE_COLOR, TextLink } from "./clientWorkoutParts";
+import { TextLink, useLineColours } from "./clientWorkoutParts";
 
 /**
  * PER-262 (canvas C14g): a client's finished workout. Every set beside what
@@ -31,6 +31,7 @@ export type FinishedWorkoutPresenterProps = {
 };
 
 export function FinishedWorkoutPresenter(p: FinishedWorkoutPresenterProps) {
+  const lineColours = useLineColours();
   const t = useT();
   const insets = useSafeAreaInsets();
   const anyShort = p.rows.some((r) =>
@@ -59,7 +60,7 @@ export function FinishedWorkoutPresenter(p: FinishedWorkoutPresenterProps) {
           lineHeight={14}
           letterSpacing={2.6}
           textTransform="uppercase"
-          color="$accentTrainer"
+          color="$accentTrainerText"
           testID="finished-workout-eyebrow"
         >
           {p.eyebrow}
@@ -171,7 +172,7 @@ export function FinishedWorkoutPresenter(p: FinishedWorkoutPresenterProps) {
                 marginTop={10}
                 testID="finished-workout-legend"
               >
-                <Text color={LINE_COLOR.short}>
+                <Text color={lineColours.short}>
                   {t("coach:clientWorkout.finished.short")}
                 </Text>{" "}
                 {t("coach:clientWorkout.finished.shortMeans")}
@@ -204,6 +205,7 @@ export function FinishedWorkoutPresenter(p: FinishedWorkoutPresenterProps) {
 }
 
 function Exercise({ row }: { row: FinishedRow }) {
+  const lineColours = useLineColours();
   return (
     <View
       paddingVertical={9}
@@ -244,7 +246,7 @@ function Exercise({ row }: { row: FinishedRow }) {
                   fontFamily="$mono"
                   fontWeight="700"
                   fontSize={13}
-                  color={s.short ? LINE_COLOR.short : "$text"}
+                  color={s.short ? lineColours.short : "$text"}
                 >
                   {n > 0 ? " " : ""}
                   {s.text}

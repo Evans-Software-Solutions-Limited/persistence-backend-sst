@@ -11,6 +11,7 @@ import {
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { ResourceRow, SearchField, SmallButton, TickBox } from "./resourceKit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type ResourceFilter = "all" | "file" | "link";
 
@@ -47,6 +48,7 @@ export function ResourcesLibraryPresenter(p: {
    */
   sharedWith: (r: CoachResource) => { text: string; shared: boolean } | null;
 }) {
+  const { color, edge, wash } = usePalette();
   const t = useT();
   return (
     <ScrollView
@@ -59,14 +61,14 @@ export function ResourcesLibraryPresenter(p: {
       <View flexDirection="row" gap={8} marginTop={4} marginBottom={12}>
         <SmallButton
           label={t("coachTools:resources.addLink")}
-          icon={<IconLink size={16} color="#F4F4F8" />}
+          icon={<IconLink size={16} color={color.$text} />}
           onPress={p.onLink}
           testID="resources-library-link"
         />
         <SmallButton
           label={t("coachTools:resources.upload")}
           filled
-          icon={<IconPlus size={16} color="#1E1B4B" />}
+          icon={<IconPlus size={16} color={color.$accentTrainerInk} />}
           onPress={p.onUpload}
           disabled={p.offline}
           testID="resources-library-upload"
@@ -98,8 +100,8 @@ export function ResourcesLibraryPresenter(p: {
                 paddingHorizontal={13}
                 borderRadius={9999}
                 borderWidth={1}
-                borderColor={on ? "rgba(167,139,250,0.5)" : "$border2"}
-                backgroundColor={on ? "rgba(167,139,250,0.14)" : "$surface"}
+                borderColor={on ? edge("accentTrainer", 0.5) : "$border2"}
+                backgroundColor={on ? wash("accentTrainer", 0.14) : "$surface"}
                 flexDirection="row"
                 alignItems="center"
                 gap={6}

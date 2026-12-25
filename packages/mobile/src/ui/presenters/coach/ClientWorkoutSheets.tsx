@@ -25,6 +25,7 @@ import {
   SheetLine,
   SheetTitle,
 } from "./clientWorkoutParts";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-262: the three sheets over a client's workout. Pure.
@@ -113,6 +114,7 @@ export type QuickEditSheetProps = {
 };
 
 export function QuickEditSheet(p: QuickEditSheetProps) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <BottomSheet
@@ -218,7 +220,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
         >
           <View flexDirection="row" flexWrap="wrap" flexShrink={1} gap={8}>
             <SetChip
-              icon={<IconPlus size={14} color="#C2C2CE" />}
+              icon={<IconPlus size={14} color={color.$text2} />}
               text={t("coach:quickEdit.addSet")}
               onPress={p.onAddSet}
               disabled={!p.canAddSet}
@@ -226,7 +228,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
             />
             {p.sets.length > 1 ? (
               <SetChip
-                icon={<IconMinus size={14} color="#C2C2CE" />}
+                icon={<IconMinus size={14} color={color.$text2} />}
                 text={t("coach:clientWorkout.removeSet")}
                 label={t("coach:clientWorkout.removeSetNumber", {
                   number: p.sets.length,
@@ -278,7 +280,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
 
       <View marginTop={10}>
         <ActionRow
-          icon={<IconSwap size={18} color="#A78BFA" />}
+          icon={<IconSwap size={18} color={color.$accentTrainerText} />}
           label={t("coach:quickEdit.swapExercise")}
           onPress={p.onSwapExercise}
           testID="quick-edit-swap-exercise"
@@ -293,7 +295,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
               value={p.note}
               onChangeText={p.onNote}
               placeholder={p.noteLabel}
-              placeholderTextColor="#8A8A98"
+              placeholderTextColor={color.$text3}
               accessibilityLabel={p.noteLabel}
               multiline
               maxLength={NOTE_MAX}
@@ -302,11 +304,11 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
                 minHeight: 72,
                 borderRadius: 12,
                 borderWidth: 1,
-                borderColor: "#232735",
-                backgroundColor: "#1A1D29",
+                borderColor: color.$surface3,
+                backgroundColor: color.$surface2,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
-                color: "#F4F4F8",
+                color: color.$text,
                 fontSize: 15,
                 textAlignVertical: "top",
               }}
@@ -314,14 +316,14 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
           </View>
         ) : (
           <ActionRow
-            icon={<IconEdit size={18} color="#A78BFA" />}
+            icon={<IconEdit size={18} color={color.$accentTrainerText} />}
             label={p.noteLabel}
             onPress={p.onOpenNote}
             testID="quick-edit-add-note"
           />
         )}
         <ActionRow
-          icon={<IconTrash size={18} color="#F87171" />}
+          icon={<IconTrash size={18} color={color.$errorText} />}
           label={t("coach:clientWorkout.remove")}
           danger
           disabled={!p.canRemove}
@@ -366,7 +368,7 @@ function ActionRow(p: {
           fontWeight="500"
           fontSize={15}
           lineHeight={20}
-          color={p.danger ? "$error" : "$text"}
+          color={p.danger ? "$errorText" : "$text"}
         >
           {p.label}
         </Text>
@@ -401,6 +403,7 @@ export type SwapExerciseSheetProps = {
 };
 
 export function SwapExerciseSheet(p: SwapExerciseSheetProps) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <BottomSheet
@@ -441,17 +444,17 @@ export function SwapExerciseSheet(p: SwapExerciseSheetProps) {
         borderColor="$border2"
         backgroundColor="$surface2"
       >
-        <IconSearch size={16} color="#8A8A98" />
+        <IconSearch size={16} color={color.$text3} />
         <TextInput
           value={p.query}
           onChangeText={p.onQuery}
           placeholder={t("coach:clientWorkout.searchAll")}
-          placeholderTextColor="#8A8A98"
+          placeholderTextColor={color.$text3}
           accessibilityLabel={t("coach:clientWorkout.searchAll")}
           autoCorrect={false}
           returnKeyType="search"
           testID="swap-exercise-search"
-          style={{ flex: 1, minHeight: 46, color: "#F4F4F8", fontSize: 15 }}
+          style={{ flex: 1, minHeight: 46, color: color.$text, fontSize: 15 }}
         />
       </View>
       {p.matches && p.choices.length > 0 ? (
@@ -550,7 +553,7 @@ export function SaveChangeSheet(p: SaveChangeSheetProps) {
               fontFamily="$body"
               fontSize={13}
               lineHeight={18}
-              color="$error"
+              color="$errorText"
               accessibilityRole="alert"
               testID="save-change-error"
             >

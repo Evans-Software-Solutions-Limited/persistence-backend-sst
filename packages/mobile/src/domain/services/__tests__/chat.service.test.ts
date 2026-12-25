@@ -6,8 +6,8 @@ import type {
 } from "@/domain/models/chat";
 import {
   applyIncoming,
-  AVATAR_TONES,
-  avatarTone,
+  AVATAR_TONE_COUNT,
+  avatarToneIndex,
   applySummaries,
   classifySendError,
   clockTime,
@@ -671,13 +671,15 @@ describe("coach iPhone inbox and thread (PER-192)", () => {
   });
 
   it("gives each person a steady tint from the canvas palette", () => {
-    expect(avatarTone("client-1")).toBe(avatarTone("client-1"));
+    expect(avatarToneIndex("client-1")).toBe(avatarToneIndex("client-1"));
     for (const id of ["a", "b", "client-1", "", "x".repeat(50)]) {
-      expect(AVATAR_TONES).toContain(avatarTone(id));
+      expect([...Array(AVATAR_TONE_COUNT).keys()]).toContain(
+        avatarToneIndex(id),
+      );
     }
     // Different ids spread across the palette.
     const used = new Set(
-      ["a", "b", "c", "d", "e", "f", "g", "h"].map((id) => avatarTone(id)),
+      ["a", "b", "c", "d", "e", "f", "g", "h"].map((id) => avatarToneIndex(id)),
     );
     expect(used.size).toBeGreaterThan(2);
   });

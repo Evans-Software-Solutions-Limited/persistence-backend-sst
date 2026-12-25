@@ -4,8 +4,6 @@ import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapt
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
 import {
-  REVIEW_COLORS,
-  VIOLET_SHADES,
   asOfTime,
   strengthLabel,
   workedLabel,
@@ -14,6 +12,7 @@ import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { ClientMusclesPresenter } from "@/ui/presenters/coach/ClientMusclesPresenter";
+import { darkColours } from "@/ui/theme/colours";
 import { ClientMusclesContainer } from "../ClientMusclesContainer";
 import { EMPTY_REVIEW, REVIEW } from "./fixtures";
 
@@ -125,15 +124,18 @@ describe("C3 Overview muscles (PER-142)", () => {
     expect(
       view.UNSAFE_getAllByProps({
         id: "quadriceps",
-        fill: REVIEW_COLORS.gold,
+        fill: darkColours.$gold,
       }).length,
     ).toBeGreaterThan(0);
     expect(
-      view.UNSAFE_getAllByProps({ id: "chest", fill: VIOLET_SHADES[3] }).length,
+      view.UNSAFE_getAllByProps({ id: "chest", fill: "rgba(167,139,250,1)" })
+        .length,
     ).toBeGreaterThan(0);
     expect(
-      view.UNSAFE_getAllByProps({ id: "deltoids", fill: VIOLET_SHADES[2] })
-        .length,
+      view.UNSAFE_getAllByProps({
+        id: "deltoids",
+        fill: "rgba(167,139,250,0.75)",
+      }).length,
     ).toBeGreaterThan(0);
     expect(
       view.UNSAFE_getAllByProps({ accessibilityLabel: "male-body-front" }),
@@ -216,7 +218,7 @@ describe("C3 Overview muscles (PER-142)", () => {
     expect(view.getByText(" · record")).toBeTruthy();
     expect(view.getByLabelText(strengthLabel(REVIEW.strength))).toBeTruthy();
     expect(
-      view.UNSAFE_getAllByProps({ id: "deltoids", fill: REVIEW_COLORS.red })
+      view.UNSAFE_getAllByProps({ id: "deltoids", fill: darkColours.$error })
         .length,
     ).toBeGreaterThan(0);
     // No PR carousel on Strength; back to Worked brings it back.

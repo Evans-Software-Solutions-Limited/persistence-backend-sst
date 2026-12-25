@@ -633,22 +633,17 @@ export function withQuickReply(current: string, reply: string): string {
   return typed ? `${reply} ${typed}` : reply;
 }
 
-/** The C6c avatar tints. `useAvatarColours` has their colours. */
-export const AVATAR_TONES = [
-  "blue",
-  "violet",
-  "green",
-  "orange",
-  "grey",
-] as const;
+/** How many avatar tints there are (C6c). `useAvatarTones()` has them. */
+export const AVATAR_TONE_COUNT = 5;
 
-export type AvatarTone = (typeof AVATAR_TONES)[number];
-
-/** One person always gets the same tint (a small hash of their id). */
-export function avatarTone(id: string): AvatarTone {
+/**
+ * Which of the tints a person gets, for `useAvatarTones()`: always the same one
+ * (a small hash of their id).
+ */
+export function avatarToneIndex(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return AVATAR_TONES[h % AVATAR_TONES.length]!;
+  return h % AVATAR_TONE_COUNT;
 }
 
 export type NewMessageTarget = {

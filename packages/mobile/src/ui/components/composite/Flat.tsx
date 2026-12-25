@@ -572,7 +572,7 @@ export function StatStrip(p: {
                 fontFamily="$body"
                 fontSize={9.5}
                 lineHeight={12}
-                color="$text4"
+                color="$placeholder"
                 numberOfLines={1}
                 testID={`${id}-window`}
               >

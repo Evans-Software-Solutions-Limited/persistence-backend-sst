@@ -1,6 +1,7 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconWifiOff } from "@/ui/components/icons";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Small shared pieces for the iPhone coach Today (C2b), Notifications
@@ -31,7 +32,7 @@ export function Chip(p: {
         paddingHorizontal={13}
         borderRadius={9999}
         borderWidth={1}
-        borderColor={p.on ? "$accentTrainer" : "$border2"}
+        borderColor={p.on ? "$accentTrainerLine" : "$border2"}
         backgroundColor={p.on ? "$accentTrainerDim" : "$surface"}
         flexDirection="row"
         alignItems="center"
@@ -89,6 +90,7 @@ export function NoteLine(p: {
   tone?: "info" | "error";
   testID: string;
 }) {
+  const { color } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -101,12 +103,14 @@ export function NoteLine(p: {
       backgroundColor="$surface"
       testID={p.testID}
     >
-      {p.tone === "error" ? null : <IconWifiOff size={14} color="#8A8A98" />}
+      {p.tone === "error" ? null : (
+        <IconWifiOff size={14} color={color.$text3} />
+      )}
       <Text
         flex={1}
         fontFamily="$body"
         fontSize={12.5}
-        color={p.tone === "error" ? "$error" : "$text2"}
+        color={p.tone === "error" ? "$errorText" : "$text2"}
       >
         {p.text}
       </Text>

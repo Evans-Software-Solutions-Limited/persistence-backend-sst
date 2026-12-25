@@ -20,6 +20,7 @@ import {
 } from "./kit";
 import { RuleFieldsPresenter } from "./RuleFieldsPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C10h — Send a form: Who (select clients / all clients), When (join · once ·
@@ -51,16 +52,24 @@ export type SendFormSheetPresenterProps = {
   onDismissConflict: () => void;
 };
 
-const AVATAR_TINTS = [
-  { bg: "rgba(167,139,250,0.16)", fg: "#C4B5FD" },
-  { bg: "rgba(96,165,250,0.16)", fg: "#93C5FD" },
-  { bg: "rgba(52,211,153,0.14)", fg: "#6EE7B7" },
-  { bg: "rgba(244,114,182,0.14)", fg: "#F9A8D4" },
-  { bg: "rgba(250,204,21,0.12)", fg: "#FDE047" },
-];
+const useAvatarTints = themed(({ color, pick, wash }) => [
+  { bg: wash("accentTrainer", 0.16), fg: color.$accentTrainerBright },
+  { bg: wash("info", 0.16), fg: pick("#93C5FD", color.$infoText) },
+  { bg: wash("success", 0.14), fg: pick("#6EE7B7", color.$successText) },
+  // Light has no pink or yellow: cyan and amber keep the five apart.
+  {
+    bg: pick("rgba(244,114,182,0.14)", wash("primary", 0.14)),
+    fg: pick("#F9A8D4", color.$primaryText),
+  },
+  {
+    bg: pick("rgba(250,204,21,0.12)", wash("warning", 0.12)),
+    fg: pick("#FDE047", color.$warningText),
+  },
+]);
 
 function MiniAvatar(p: { initials: string; index: number; size?: number }) {
-  const tint = AVATAR_TINTS[p.index % AVATAR_TINTS.length]!;
+  const tints = useAvatarTints();
+  const tint = tints[p.index % tints.length]!;
   const size = p.size ?? 28;
   return (
     <View
@@ -86,6 +95,7 @@ function MiniAvatar(p: { initials: string; index: number; size?: number }) {
 }
 
 export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   const [picking, setPicking] = useState(false);
   const [choosingWhen, setChoosingWhen] = useState(false);
@@ -159,7 +169,7 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
             accessibilityLabel={t("coachTools:send.chosen", {
               number: chosen.length,
             })}
-            trailing={<IconChevronD size={16} color="#8A8A98" />}
+            trailing={<IconChevronD size={16} color={color.$text3} />}
             testID="send-form-choose"
           >
             {chosen.length > 0 ? (
@@ -232,10 +242,21 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
                           backgroundColor={
                             on ? "$accentTrainer" : "transparent"
                           }
+                          outlineStyle="solid"
+                          outlineWidth={1}
+                          outlineColor={
+                            on ? "$accentTrainerEdge" : "transparent"
+                          }
+                          outlineOffset={-1}
                           borderWidth={on ? 0 : 1.5}
-                          borderColor="$border3"
+                          borderColor={pick(color.$border3, color.$controlLine)}
                         >
-                          {on ? <IconCheck size={14} color="#1E1B4B" /> : null}
+                          {on ? (
+                            <IconCheck
+                              size={14}
+                              color={color.$accentTrainerInk}
+                            />
+                          ) : null}
                         </View>
                       </View>
                     </Pressable>
@@ -253,7 +274,7 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
         accessibilityLabel={t("coachTools:send.whenValue", {
           trigger: TRIGGER_LABELS[p.trigger],
         })}
-        trailing={<IconChevronD size={16} color="#8A8A98" />}
+        trailing={<IconChevronD size={16} color={color.$text3} />}
         testID="send-form-when"
       >
         {TRIGGER_LABELS[p.trigger]}
@@ -289,7 +310,9 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
                   >
                     {TRIGGER_LABELS[trigger]}
                   </Text>
-                  {on ? <IconCheck size={16} color="#A78BFA" /> : null}
+                  {on ? (
+                    <IconCheck size={16} color={color.$accentTrainerText} />
+                  ) : null}
                 </View>
               </Pressable>
             );

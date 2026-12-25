@@ -34,7 +34,6 @@ const DARK_TABLES = new Set([
   "themes",
   "tokens",
   "TONE_HEX",
-  "iconBtnForeground",
   "toneHex",
 ]);
 const FROM_THEME =

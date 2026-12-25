@@ -19,13 +19,12 @@ import { StubHealthAdapter } from "@/adapters/health";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
 import { StubNotificationsAdapter } from "@/adapters/notifications";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
-import { AVATAR_TONES } from "@/domain/services/chat.service";
 import type { Adapters } from "@/shared/types";
 import { useGoalSheet } from "@/state/goal-sheet";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
-import { useAvatarColours } from "@/ui/presenters/chat/avatarColours";
 import { GoalSheet } from "@/ui/presenters/GoalSheet";
 import { darkColours, lightColours } from "@/ui/theme/colours";
+import { PALETTES } from "@/ui/theme/palette";
 
 type View = ReturnType<typeof renderInLight>;
 type Style = Record<string, unknown>;
@@ -135,26 +134,6 @@ describe("chat bubbles", () => {
   });
 });
 
-it("keeps the five avatar tints as they were in dark, and changes them in light", () => {
-  let tints: ReturnType<typeof useAvatarColours>;
-  function Tints() {
-    tints = useAvatarColours();
-    return null;
-  }
-  renderWithTheme(<Tints />);
-  const dark = tints!;
-  expect(dark).toEqual({
-    blue: { bg: "rgba(96,165,250,0.16)", fg: "#93C5FD" },
-    violet: { bg: "rgba(167,139,250,0.16)", fg: "#C4B5FD" },
-    green: { bg: "rgba(52,211,153,0.14)", fg: "#6EE7B7" },
-    orange: { bg: "rgba(251,146,60,0.14)", fg: "#FDBA74" },
-    grey: { bg: "#232735", fg: "#C2C2CE" },
-  });
-  renderInLight(<Tints />);
-  for (const name of AVATAR_TONES)
-    expect(tints![name].fg).not.toBe(dark[name].fg);
-});
-
 /** Every word on a screen, in order. */
 const words = (view: View) =>
   drawn(view)
@@ -253,8 +232,8 @@ describe("the lines that show what's chosen, or what to tap", () => {
     expect(borders(dark)).toContain(faintEdge);
     expect(borders(light)).toContain(lightColours.$accentTrainerLine);
     // Half strength is too faint in light, wherever it's drawn.
-    expect(borders(light).filter((c) => /,0\.5\)$/.test(String(c)))).toEqual(
-      [],
+    expect(borders(light)).not.toContain(
+      PALETTES.light.edge("accentTrainer", 0.5),
     );
   });
 

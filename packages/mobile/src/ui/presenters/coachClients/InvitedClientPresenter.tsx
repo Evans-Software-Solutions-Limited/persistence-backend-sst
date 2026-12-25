@@ -21,6 +21,7 @@ import {
 import { ListRow, Note } from "@/ui/presenters/coachForms/kit";
 import { ErrorLine, GhostButton, PrimaryButton, UpdatedElsewhere } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C11i — the invited client. It looks like their client page, but only
@@ -60,17 +61,20 @@ export type InvitedClientPresenterProps = {
   declaration: ReactNode;
 };
 
-const ICON: Partial<Record<SetupSection, ReactNode>> = {
-  starter_form: <IconUserPlus size={18} color="#A78BFA" />,
-  repeating_form: <IconRepeat size={18} color="#A78BFA" />,
-  programme: <IconDumbbell size={18} color="#A78BFA" />,
-  nutrition_target: <IconApple size={18} color="#A78BFA" />,
-  meal_plan: <IconApple size={18} color="#A78BFA" />,
-  resource: <IconNote size={18} color="#A78BFA" />,
-  welcome_message: <IconMessage size={18} color="#A78BFA" />,
-};
+const useIcons = themed(
+  ({ color }): Partial<Record<SetupSection, ReactNode>> => ({
+    starter_form: <IconUserPlus size={18} color={color.$accentTrainerText} />,
+    repeating_form: <IconRepeat size={18} color={color.$accentTrainerText} />,
+    programme: <IconDumbbell size={18} color={color.$accentTrainerText} />,
+    nutrition_target: <IconApple size={18} color={color.$accentTrainerText} />,
+    meal_plan: <IconApple size={18} color={color.$accentTrainerText} />,
+    resource: <IconNote size={18} color={color.$accentTrainerText} />,
+    welcome_message: <IconMessage size={18} color={color.$accentTrainerText} />,
+  }),
+);
 
 function LockedTabs() {
+  const { color } = usePalette();
   const t = useT();
   return (
     <ScrollView
@@ -79,7 +83,7 @@ function LockedTabs() {
       contentContainerStyle={{
         gap: 2,
         borderBottomWidth: 1,
-        borderBottomColor: "rgba(255,255,255,0.08)",
+        borderBottomColor: color.$hairline,
         flexGrow: 1,
       }}
       accessibilityRole="tablist"
@@ -96,7 +100,7 @@ function LockedTabs() {
             alignItems="center"
             gap={4}
             borderBottomWidth={2}
-            borderBottomColor={open ? "#A78BFA" : "transparent"}
+            borderBottomColor={open ? "$accentTrainerLine" : "transparent"}
             accessibilityRole="tab"
             accessibilityState={{ selected: open, disabled: !open }}
             accessibilityLabel={
@@ -106,7 +110,7 @@ function LockedTabs() {
             }
             testID={`invited-tab-${tab}`}
           >
-            {open ? null : <IconLock size={12} color="#5C5C68" />}
+            {open ? null : <IconLock size={12} color={color.$text4} />}
             <Text
               fontFamily="$body"
               fontWeight="600"
@@ -123,6 +127,8 @@ function LockedTabs() {
 }
 
 export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
+  const icons = useIcons();
+  const { color, line, pick, wash } = usePalette();
   const t = useT();
   return (
     <ScreenShell
@@ -149,7 +155,10 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
             width={40}
             height={40}
             borderRadius={9999}
-            backgroundColor="rgba(244,114,182,0.14)"
+            backgroundColor={pick(
+              "rgba(244,114,182,0.14)",
+              wash("primary", 0.14),
+            )}
             alignItems="center"
             justifyContent="center"
             accessibilityElementsHidden
@@ -158,7 +167,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
               fontFamily="$body"
               fontWeight="700"
               fontSize={13}
-              color="#F9A8D4"
+              color={pick("#F9A8D4", color.$primaryText)}
             >
               {p.initials}
             </Text>
@@ -191,13 +200,13 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
             height={22}
             paddingHorizontal={8}
             borderRadius={9999}
-            backgroundColor="rgba(255,255,255,0.06)"
+            backgroundColor={line(0.06)}
             flexDirection="row"
             alignItems="center"
             gap={4}
             testID="invited-pill"
           >
-            <IconClock size={12} color="#C2C2CE" />
+            <IconClock size={12} color={color.$text2} />
             <Text
               fontFamily="$body"
               fontWeight="600"
@@ -294,7 +303,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
             key={r.section}
             title={r.title}
             subtitle={r.sub}
-            leading={ICON[r.section]}
+            leading={icons[r.section]}
             onPress={() => p.onOpen(r.section)}
             accessibilityLabel={t("coach:invited.change", { title: r.title })}
             testID={`invited-row-${r.section}`}
@@ -311,7 +320,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
               fontFamily="$body"
               fontWeight="600"
               fontSize={13}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {t("coach:invited.addMore")}
             </Text>
@@ -329,7 +338,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
               fontFamily="$body"
               fontWeight="600"
               fontSize={13}
-              color="#FCA5A5"
+              color={pick("#FCA5A5", color.$errorText)}
             >
               {t("coach:invite.cancel")}
             </Text>

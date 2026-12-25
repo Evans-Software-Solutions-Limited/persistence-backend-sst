@@ -7,13 +7,13 @@ import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation";
 import { IconPlus, IconSearch, IconWifiOff } from "@/ui/components/icons";
 import {
-  avatarTone,
+  avatarToneIndex,
   type InboxFilter,
   type InboxRow,
 } from "@/domain/services/chat.service";
 import { useT } from "@/ui/hooks/useT";
 import { usePalette } from "@/ui/theme/ColourMode";
-import { useAvatarColours } from "./avatarColours";
+import { useAvatarTones } from "@/ui/components/foundation/avatarTones";
 
 /**
  * <ChatInboxPresenter> — the coach Messages page (canvas C6c, PER-136,
@@ -103,7 +103,7 @@ export function ChatAvatar(p: {
   toneId: string;
 }) {
   const size = p.size ?? 40;
-  const tone = useAvatarColours()[avatarTone(p.toneId)];
+  const tone = useAvatarTones()[avatarToneIndex(p.toneId)]!;
   return (
     <View
       width={size}

@@ -36,6 +36,7 @@ import {
   WeightRow,
 } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <ClientDetailPresenter> — the Client Detail screen (M8 Coach Phase 5).
@@ -441,14 +442,15 @@ const BAR_FOOTER_GAP = 40;
 
 /** PER-189: the canvas' client avatar: violet tint, 2pt violet ring. */
 function ClientAvatar(p: { initials: string; size: number }) {
+  const { wash } = usePalette();
   return (
     <View
       width={p.size}
       height={p.size}
       borderRadius={9999}
-      backgroundColor="rgba(167,139,250,0.16)"
+      backgroundColor={wash("accentTrainer", 0.16)}
       borderWidth={2}
-      borderColor="$accentTrainer"
+      borderColor="$accentTrainerLine"
       alignItems="center"
       justifyContent="center"
       flexShrink={0}
@@ -466,15 +468,25 @@ function ClientAvatar(p: { initials: string; size: number }) {
   );
 }
 
-const PILL_TONE: Record<HeaderPill["tone"], { bg: string; fg: string }> = {
-  success: { bg: "rgba(52,211,153,0.12)", fg: "#34D399" },
-  neutral: { bg: "rgba(255,255,255,0.06)", fg: "#C2C2CE" },
-  trainer: { bg: "rgba(167,139,250,0.14)", fg: "#C4B5FD" },
-  info: { bg: "rgba(96,165,250,0.12)", fg: "#93C5FD" },
-};
+const usePillTones = themed(
+  ({
+    color,
+    line,
+    pick,
+    wash,
+  }): Record<HeaderPill["tone"], { bg: string; fg: string }> => ({
+    success: { bg: wash("success", 0.12), fg: color.$successText },
+    neutral: { bg: line(0.06), fg: color.$text2 },
+    trainer: {
+      bg: wash("accentTrainer", 0.14),
+      fg: color.$accentTrainerBright,
+    },
+    info: { bg: wash("info", 0.12), fg: pick("#93C5FD", color.$infoText) },
+  }),
+);
 
 function HeaderPillView({ pill }: { pill: HeaderPill }) {
-  const t = PILL_TONE[pill.tone];
+  const t = usePillTones()[pill.tone];
   return (
     <View
       height={22}

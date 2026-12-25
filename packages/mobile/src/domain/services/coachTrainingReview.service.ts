@@ -20,24 +20,6 @@ import type { BodyMapSlug } from "./workoutSummary";
 import { displayLocale, fixedNumber } from "@/shared/utils/locale";
 import { listOf } from "./coachCalendar.service";
 
-/** Canvas colours: coach violet, gold for a PR, green / red / grey change. */
-export const REVIEW_COLORS = {
-  violet: "167,139,250",
-  gold: "#F5C518",
-  green: "#34D399",
-  red: "#F87171",
-  flat: "#5C5C68",
-} as const;
-
-/** Level 1–4 is violet at 25 / 50 / 75 / 100 % (canvas `n3b_shade`). */
-export const violetShade = (level: 1 | 2 | 3 | 4) =>
-  `rgba(${REVIEW_COLORS.violet},${level / 4})`;
-
-/** The four violet steps, as the body map's shade palette. */
-export const VIOLET_SHADES = [1, 2, 3, 4].map((l) =>
-  violetShade(l as 1 | 2 | 3 | 4),
-);
-
 /** How many muscle rows each iPhone board shows before "+N more". */
 export const TOP_ROWS = { overview: 5, training: 4, row: 3 } as const;
 
@@ -78,11 +60,11 @@ export function weightText(kg: number, unit: "kg" | "lb" = "kg"): string {
   return `${num(v)} ${unit}`;
 }
 
-/** A shaded region on the map; `fill` overrides the shade (gold, tones). */
+/** A shaded region on the map; `tone` overrides the shade (gold, change). */
 export type ReviewRegion = {
   slug: BodyMapSlug;
   intensity: 1 | 2 | 3 | 4;
-  fill?: string;
+  tone?: StrengthTone;
 };
 
 /** Worked: violet by level, gold where a PR this week trains the muscle. */
@@ -95,9 +77,7 @@ export function workedRegions(
     const intensity = (r.level || 1) as 1 | 2 | 3 | 4;
     for (const slug of GROUP_SLUGS[r.muscle])
       regions.push(
-        r.pr
-          ? { slug, intensity, fill: REVIEW_COLORS.gold }
-          : { slug, intensity },
+        r.pr ? { slug, intensity, tone: "record" } : { slug, intensity },
       );
   }
   return regions;
@@ -117,14 +97,7 @@ export function strengthTone(r: CoachStrengthRow): StrengthTone {
   return "flat";
 }
 
-export const TONE_COLOR: Record<StrengthTone, string> = {
-  record: REVIEW_COLORS.gold,
-  up: REVIEW_COLORS.green,
-  down: REVIEW_COLORS.red,
-  flat: REVIEW_COLORS.flat,
-};
-
-/** Strength: each group's regions in its tone's colour. */
+/** Strength: each group's regions, with its tone. */
 export function strengthRegions(
   strength: readonly CoachStrengthRow[],
 ): ReviewRegion[] {
@@ -132,7 +105,7 @@ export function strengthRegions(
     GROUP_SLUGS[r.muscle].map((slug) => ({
       slug,
       intensity: 4 as const,
-      fill: TONE_COLOR[strengthTone(r)],
+      tone: strengthTone(r),
     })),
   );
 }
