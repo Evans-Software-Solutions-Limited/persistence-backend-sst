@@ -28,7 +28,7 @@ export async function openChrome({ width, height }) {
   );
   const portFile = path.join(profile, "DevToolsActivePort");
   for (let i = 0; !existsSync(portFile); i++) {
-    if (i > 100) throw new Error("Chrome didn't start");
+    if (i > 600) throw new Error("Chrome didn't start");
     await sleep(100);
   }
   await sleep(100);

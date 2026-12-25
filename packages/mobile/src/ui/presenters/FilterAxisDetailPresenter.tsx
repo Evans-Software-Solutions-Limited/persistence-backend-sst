@@ -2,11 +2,11 @@ import { Text, View } from "@tamagui/core";
 import { Pressable } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { FLAT_HAIRLINE } from "@/ui/components/composite/Flat";
+import { useFlatHairline } from "@/ui/components/composite/Flat";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { IconCheck } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Pure presenter for a single filter axis (muscles, equipment, difficulty,
@@ -74,6 +74,8 @@ function FilterAxisRowBase({
   onToggle,
   testIDPrefix,
 }: FilterAxisRowProps) {
+  const { color, line, pick } = usePalette();
+  const hairline = useFlatHairline();
   return (
     <Pressable
       onPress={() => onToggle(item.key)}
@@ -90,7 +92,7 @@ function FilterAxisRowBase({
         paddingVertical={12}
         minHeight={48}
         borderTopWidth={first ? 0 : 1}
-        style={{ borderTopColor: FLAT_HAIRLINE }}
+        style={{ borderTopColor: hairline }}
       >
         <View flex={1}>
           <Text
@@ -122,7 +124,9 @@ function FilterAxisRowBase({
           justifyContent="center"
           style={{
             backgroundColor: selected ? color.$primary : "transparent",
-            borderColor: selected ? color.$primary : "rgba(255,255,255,0.22)",
+            borderColor: selected
+              ? color.$primaryLine
+              : pick(line(0.22), color.$controlLine),
           }}
         >
           {selected ? (

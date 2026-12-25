@@ -5,7 +5,7 @@ import { TextInput } from "@/ui/components/foundation/TextInput";
 
 import { toneTokens } from "@/ui/components/foundation";
 import { IconCamera, IconCheck } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 import {
@@ -72,6 +72,7 @@ export function ExerciseFormFields({
   autoFocus = true,
   testID,
 }: ExerciseFormFieldsProps) {
+  const { color } = usePalette();
   const t = useT();
   const setPrimary = (label: MuscleLabel) => {
     // Dropping the new primary from the secondary set keeps the two pickers
@@ -172,13 +173,13 @@ export function ExerciseFormFields({
                   alignItems="center"
                   backgroundColor={active ? "$primaryDim" : "$surface2"}
                   borderWidth={1}
-                  borderColor={active ? "$primary" : "$border"}
+                  borderColor={active ? "$primaryLine" : "$border"}
                 >
                   <Text
                     fontFamily="$display"
                     fontWeight="600"
                     fontSize={12}
-                    color={active ? "$primary" : "$text2"}
+                    color={active ? "$primaryText" : "$text2"}
                   >
                     {t(CATEGORY_TEXT_KEYS[category])}
                   </Text>
@@ -213,7 +214,7 @@ export function ExerciseFormFields({
                     justifyContent="center"
                     backgroundColor={active ? "$primary" : "$surface2"}
                     borderWidth={1}
-                    borderColor={active ? "$primary" : "$border"}
+                    borderColor={active ? "$primaryLine" : "$border"}
                   >
                     <Text
                       fontFamily="$display"
@@ -258,20 +259,20 @@ export function ExerciseFormFields({
                     gap={4}
                     backgroundColor={active ? "$primaryDim" : "$surface2"}
                     borderWidth={1}
-                    borderColor={active ? "$primary" : "$border"}
+                    borderColor={active ? "$primaryLine" : "$border"}
                   >
                     {active ? (
                       <IconCheck
                         size={10}
                         strokeWidth={3}
-                        color={color.$primary}
+                        color={color.$primaryText}
                       />
                     ) : null}
                     <Text
                       fontFamily="$display"
                       fontWeight="500"
                       fontSize={12}
-                      color={active ? "$primary" : "$text3"}
+                      color={active ? "$primaryText" : "$text3"}
                     >
                       {t(MUSCLE_TEXT_KEYS[m])}
                     </Text>
@@ -306,13 +307,13 @@ export function ExerciseFormFields({
                   justifyContent="center"
                   backgroundColor={active ? "$goldDim" : "$surface2"}
                   borderWidth={1}
-                  borderColor={active ? "$gold" : "$border"}
+                  borderColor={active ? "$goldLine" : "$border"}
                 >
                   <Text
                     fontFamily="$display"
                     fontWeight="600"
                     fontSize={12}
-                    color={active ? "$gold" : "$text2"}
+                    color={active ? "$goldText" : "$text2"}
                   >
                     {t(EQUIPMENT_TEXT_KEYS[e])}
                   </Text>
@@ -347,13 +348,13 @@ export function ExerciseFormFields({
                   justifyContent="center"
                   backgroundColor={active ? tone.dim : "$surface2"}
                   borderWidth={1}
-                  borderColor={active ? tone.base : "$border"}
+                  borderColor={active ? tone.line : "$border"}
                 >
                   <Text
                     fontFamily="$display"
                     fontWeight="600"
                     fontSize={12.5}
-                    color={active ? tone.base : "$text2"}
+                    color={active ? tone.text : "$text2"}
                     {...fitWord(t(LEVEL_TEXT_KEYS[l.id]))}
                   >
                     {t(LEVEL_TEXT_KEYS[l.id])}
@@ -412,6 +413,7 @@ type FieldLabelProps = {
 
 /** Eyebrow label above each field (`create-exercise.jsx` `.p-eyebrow`). */
 function FieldLabel({ children, required, hint }: FieldLabelProps) {
+  const { pick } = usePalette();
   return (
     <Text
       fontFamily="$display"
@@ -424,13 +426,13 @@ function FieldLabel({ children, required, hint }: FieldLabelProps) {
     >
       {children}
       {required ? (
-        <Text color="$ember" fontWeight="600">
+        <Text color="$emberText" fontWeight="600">
           {" *"}
         </Text>
       ) : null}
       {hint ? (
         <Text
-          color="$text4"
+          color={pick("$text4", "$text3")}
           fontWeight="500"
           fontSize={10.5}
           textTransform="none"

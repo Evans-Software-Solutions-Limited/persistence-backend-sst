@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import type {
   LoadoutPreview,
   LoadoutPreviewRow,
@@ -11,7 +11,8 @@ import type {
 import { Pill } from "@/ui/components/foundation";
 import type { PillTone } from "@/ui/components/foundation";
 import { LoadoutScaffold } from "./LoadoutScaffold";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 import { buttonHeight } from "@/shared/utils/fitWord";
@@ -134,6 +135,8 @@ export function LoadoutReviewStep({
   onSave,
   onSaveAndStart,
 }: LoadoutReviewStepProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const keptCount = preview.meta.keptCount;
   const swappedCount = preview.meta.swappedCount;
@@ -204,7 +207,7 @@ export function LoadoutReviewStep({
 
       {attentionCount > 0 ? (
         <View style={styles.attentionBanner} testID="loadout-review-attention">
-          <Ionicons name="alert-circle" size={16} color={color.$warning} />
+          <Ionicons name="alert-circle" size={16} color={color.$warningText} />
           <Text style={styles.attentionText}>
             {t("account:loadout.review.attention", { count: attentionCount })}
           </Text>
@@ -213,7 +216,7 @@ export function LoadoutReviewStep({
 
       {saveError !== null ? (
         <View style={styles.errorBanner} testID="loadout-review-save-error">
-          <Ionicons name="alert-circle" size={16} color={color.$error} />
+          <Ionicons name="alert-circle" size={16} color={color.$errorText} />
           <Text style={styles.errorText}>{saveError}</Text>
         </View>
       ) : null}
@@ -263,6 +266,8 @@ function ReviewRow({
   readonly onDropRow: (sortOrder: number) => void;
   readonly onRestoreRow: (sortOrder: number) => void;
 }) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const { row, copy, isDropped } = view;
   const sortOrder = row.sortOrder;
@@ -356,7 +361,11 @@ function ReviewRow({
           })}
           hitSlop={6}
         >
-          <Ionicons name="swap-horizontal" size={16} color={color.$primary} />
+          <Ionicons
+            name="swap-horizontal"
+            size={16}
+            color={color.$primaryText}
+          />
         </TouchableOpacity>
       </View>
 
@@ -364,7 +373,7 @@ function ReviewRow({
         <Ionicons
           name={copy.tone === "kept" ? "checkmark" : "sparkles"}
           size={12}
-          color={copy.tone === "kept" ? color.$success : color.$primary}
+          color={copy.tone === "kept" ? color.$successText : color.$primaryText}
         />
         <Text style={styles.reasonText}>{copy.explanation}</Text>
       </View>
@@ -460,7 +469,7 @@ function ReviewRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick }) => ({
   banner: {
     flexDirection: "row",
     alignItems: "center",
@@ -476,12 +485,15 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: radius.$md,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     alignItems: "center",
     justifyContent: "center",
   },
   bannerBody: { flex: 1, gap: 2 },
   bannerTitle: { fontSize: 14, fontWeight: "700", color: color.$text },
-  bannerGym: { color: color.$primary },
+  bannerGym: { color: color.$primaryText },
   bannerSub: { fontSize: 11.5, color: color.$text3 },
   attentionBanner: {
     flexDirection: "row",
@@ -489,7 +501,7 @@ const styles = StyleSheet.create({
     gap: space.$sm,
     padding: space.$md,
     borderRadius: radius.$md,
-    backgroundColor: color.$surface2,
+    backgroundColor: color.$cardRaised,
     borderWidth: 1,
     borderColor: color.$border2,
   },
@@ -514,7 +526,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: color.$text3,
   },
-  planNote: { fontSize: 10.5, color: color.$text4 },
+  planNote: { fontSize: 10.5, color: pick(color.$text4, color.$text3) },
   row: {
     gap: space.$sm,
     padding: space.$md,
@@ -523,9 +535,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.$border,
   },
-  rowSuperset: { borderLeftWidth: 3, borderLeftColor: color.$primary },
-  rowAttention: { borderColor: color.$ember },
-  rowDropped: { opacity: 0.5 },
+  rowSuperset: { borderLeftWidth: 3, borderLeftColor: color.$primaryLine },
+  rowAttention: { borderColor: color.$emberLine },
+  rowDropped: { opacity: pick(0.5, 0.9) },
   rowHead: { flexDirection: "row", alignItems: "center", gap: space.$sm },
   tag: {
     minWidth: 26,
@@ -536,7 +548,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  tagSuperset: { backgroundColor: color.$primary },
+  tagSuperset: {
+    backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
+  },
   tagText: { fontSize: 11, fontWeight: "700", color: color.$text2 },
   tagTextSuperset: { color: color.$primaryInk },
   rowBody: { flex: 1, gap: 2 },
@@ -578,7 +595,7 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     letterSpacing: 0.9,
     fontWeight: "700",
-    color: color.$text4,
+    color: pick(color.$text4, color.$text3),
     textTransform: "uppercase",
   },
   noteText: { fontSize: 11.5, color: color.$text3, lineHeight: 16 },
@@ -594,21 +611,29 @@ const styles = StyleSheet.create({
     backgroundColor: color.$surface2,
   },
   actionChipText: { fontSize: 12, fontWeight: "600", color: color.$text },
-  inlineAction: { fontSize: 12.5, fontWeight: "700", color: color.$primary },
-  truncated: { fontSize: 11, color: color.$text4, lineHeight: 16 },
+  inlineAction: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: color.$primaryText,
+  },
+  truncated: {
+    fontSize: 11,
+    color: pick(color.$text4, color.$text3),
+    lineHeight: 16,
+  },
   footerSecondary: {
     flex: 1,
     height: 50,
     borderRadius: radius.$lg,
     borderWidth: 1.5,
-    borderColor: color.$primary,
+    borderColor: color.$primaryLine,
     alignItems: "center",
     justifyContent: "center",
   },
   footerSecondaryText: {
     fontSize: 14,
     fontWeight: "700",
-    color: color.$primary,
+    color: color.$primaryText,
   },
   footerPrimary: {
     flex: 1.3,
@@ -617,6 +642,9 @@ const styles = StyleSheet.create({
     gap: space.$sm,
     borderRadius: radius.$lg,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -626,4 +654,4 @@ const styles = StyleSheet.create({
     color: color.$primaryInk,
   },
   ctaBusy: { opacity: 0.6 },
-});
+}));

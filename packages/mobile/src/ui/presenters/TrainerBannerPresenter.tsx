@@ -21,10 +21,9 @@
 
 import { Text, View } from "@tamagui/core";
 import { LinearGradient } from "expo-linear-gradient";
-import { StyleSheet } from "react-native";
 import { Avatar } from "@/ui/components/foundation/Avatar";
 import { Pill } from "@/ui/components/foundation/Pill";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 export type TrainerBannerPresenterProps = {
@@ -39,10 +38,12 @@ export function TrainerBannerPresenter({
   retroactive,
   testID = "trainer-banner",
 }: TrainerBannerPresenterProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   return (
     <LinearGradient
-      colors={[color.$accentTrainerDim, color.$surface2]}
+      colors={[color.$accentTrainerDim, color.$cardRaised]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.container}
@@ -57,7 +58,7 @@ export function TrainerBannerPresenter({
           fontSize={9}
           letterSpacing={0.5}
           textTransform="uppercase"
-          color="$accentTrainer"
+          color="$accentTrainerText"
           testID={`${testID}-eyebrow`}
         >
           {retroactive
@@ -85,7 +86,7 @@ export function TrainerBannerPresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick, edge }) => ({
   container: {
     marginHorizontal: 16,
     marginBottom: 12,
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: color.$accentTrainerDim,
+    borderColor: edge("accentTrainer", 0.1),
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -102,11 +103,11 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: color.$success,
-    shadowColor: color.$success,
+    backgroundColor: color.$successLine,
+    shadowColor: color.$successLine,
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
+    shadowOpacity: pick(0.9, 0),
     shadowRadius: 4,
     elevation: 2,
   },
-});
+}));

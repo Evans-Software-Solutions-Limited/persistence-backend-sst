@@ -58,13 +58,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import type {
@@ -80,7 +74,8 @@ import type { LoadoutApiError } from "@/domain/ports/api.port";
 import { BottomSheet, Pill } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useDebouncedValue } from "@/ui/hooks/useDebouncedValue";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -197,6 +192,8 @@ export function EquipmentAwareSwapSheet({
   unavailableMessage = null,
   testID = "equipment-aware-swap-sheet",
 }: EquipmentAwareSwapSheetProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const { api } = useAdapters();
 
@@ -510,7 +507,7 @@ export function EquipmentAwareSwapSheet({
             <TextInput
               style={styles.searchInput}
               placeholder={t("account:swap.search")}
-              placeholderTextColor={color.$text4}
+              placeholderTextColor={color.$placeholder}
               value={query}
               onChangeText={setQuery}
               autoCapitalize="none"
@@ -537,7 +534,7 @@ export function EquipmentAwareSwapSheet({
               <Ionicons
                 name="cloud-offline-outline"
                 size={22}
-                color={color.$warning}
+                color={color.$warningText}
               />
               <Text style={styles.stateText}>{unavailableMessage}</Text>
             </View>
@@ -546,7 +543,7 @@ export function EquipmentAwareSwapSheet({
           {isLoading ? (
             <View style={styles.stateBlock} testID="swap-sheet-loading">
               <LoadingSpinner
-                color={color.$primary}
+                color={color.$primaryText}
                 accessibilityLabel={t("account:swap.finding")}
               />
               <Text style={styles.stateText}>
@@ -560,7 +557,7 @@ export function EquipmentAwareSwapSheet({
               <Ionicons
                 name="alert-circle-outline"
                 size={22}
-                color={color.$error}
+                color={color.$errorText}
               />
               <Text style={styles.stateText}>
                 {t("account:swap.loadFailed")}
@@ -667,6 +664,8 @@ function CandidateGroup({
   readonly unrankedReason?: string;
   readonly testIDPrefix: string;
 }) {
+  const styles = useStyles();
+  const { color, pick } = usePalette();
   const t = useT();
   return (
     <View style={styles.group}>
@@ -703,7 +702,9 @@ function CandidateGroup({
               <Ionicons
                 name={incompatible ? "lock-closed-outline" : "barbell-outline"}
                 size={16}
-                color={incompatible ? color.$text4 : color.$text2}
+                color={
+                  incompatible ? pick(color.$text4, color.$text3) : color.$text2
+                }
               />
             </View>
             <View style={styles.rowBody}>
@@ -720,7 +721,11 @@ function CandidateGroup({
               <Ionicons
                 name="swap-horizontal"
                 size={16}
-                color={incompatible ? color.$text4 : color.$primary}
+                color={
+                  incompatible
+                    ? pick(color.$text4, color.$text3)
+                    : color.$primaryText
+                }
               />
             )}
           </TouchableOpacity>
@@ -749,11 +754,13 @@ function OverrideConfirm({
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   return (
     <View style={styles.confirm} testID="swap-sheet-override-confirm">
       <View style={styles.confirmIcon}>
-        <Ionicons name="alert-circle" size={26} color={color.$warning} />
+        <Ionicons name="alert-circle" size={26} color={color.$warningText} />
       </View>
       <Text style={styles.confirmTitle}>{candidate.name}</Text>
       <Text style={styles.confirmBody}>
@@ -788,7 +795,7 @@ function OverrideConfirm({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick }) => ({
   scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: space.$base,
@@ -801,7 +808,11 @@ const styles = StyleSheet.create({
     gap: space.$sm,
     paddingTop: space.$sm,
   },
-  contextText: { flex: 1, fontSize: 11.5, color: color.$text4 },
+  contextText: {
+    flex: 1,
+    fontSize: 11.5,
+    color: pick(color.$text4, color.$text3),
+  },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -814,7 +825,7 @@ const styles = StyleSheet.create({
     height: 44,
   },
   searchInput: { flex: 1, color: color.$text, fontSize: 14, padding: 0 },
-  createText: { color: color.$primary, fontSize: 13, fontWeight: "600" },
+  createText: { color: color.$primaryText, fontSize: 13, fontWeight: "600" },
   stateBlock: {
     alignItems: "center",
     gap: space.$sm,
@@ -830,7 +841,7 @@ const styles = StyleSheet.create({
   groupLabel: {
     fontSize: 10.5,
     letterSpacing: 0.9,
-    color: color.$text4,
+    color: pick(color.$text4, color.$text3),
     fontWeight: "700",
     paddingTop: space.$sm,
   },
@@ -842,7 +853,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: color.$border,
   },
-  rowDim: { opacity: 0.55 },
+  rowDim: { opacity: pick(0.55, 0.95) },
   rowDisabled: { opacity: 0.35 },
   rowIcon: {
     width: 34,
@@ -856,7 +867,7 @@ const styles = StyleSheet.create({
   rowName: { color: color.$text, fontSize: 14, fontWeight: "600" },
   rowReason: { color: color.$text3, fontSize: 11.5, lineHeight: 16 },
   truncatedNote: {
-    color: color.$text4,
+    color: pick(color.$text4, color.$text3),
     fontSize: 11,
     textAlign: "center",
     paddingTop: space.$sm,
@@ -899,6 +910,9 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: radius.$lg,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     alignItems: "center",
     justifyContent: "center",
     marginTop: space.$sm,
@@ -919,4 +933,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
-});
+}));

@@ -1,4 +1,5 @@
-import { fireEvent } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
+import { act, fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { IconFlame } from "@/ui/components/icons";
 import type { Achievement } from "@/domain/models/achievement";
@@ -142,5 +143,24 @@ describe("AchievementsPresenter", () => {
     });
     expect(queryByTestId("achievements-error-state")).toBeNull();
     expect(getByTestId("achievements-scroll")).toBeTruthy();
+  });
+});
+
+describe("in German", () => {
+  beforeEach(() => setCurrentLanguage("de"));
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  it("names a catalogue achievement in German, and keeps the server's words for any other", () => {
+    const { getByText, queryByText } = render({
+      achievements: [
+        {
+          ...ACHIEVEMENTS[0]!,
+          requirements: { streak_type: "workout_streak", threshold: 1 },
+        },
+        ACHIEVEMENTS[1]!,
+      ],
+    });
+    expect(queryByText(ACHIEVEMENTS[0]!.name)).toBeNull();
+    getByText(ACHIEVEMENTS[1]!.name);
   });
 });
