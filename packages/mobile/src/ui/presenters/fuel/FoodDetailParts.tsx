@@ -67,23 +67,18 @@ export function DetailHero({
         </LinearGradient>
       )}
       <LinearGradient
-        {...(isDark
-          ? { colors: [tint(color.$bg, 0), color.$bg] }
-          : {
-              // Dark words need more of the photo faded behind them.
-              colors: [tint(color.$bg, 0), tint(color.$bg, 0.92), color.$bg],
-              locations: [0, 0.4, 1],
-            })}
+        colors={[tint(color.$bg, 0), color.$bg]}
         style={{
           position: "absolute",
           left: 0,
           right: 0,
           bottom: 0,
-          height: isDark ? 120 : 200,
+          height: 120,
         }}
         pointerEvents="none"
       />
       <View position="absolute" left={20} right={20} bottom={14}>
+        {isDark ? null : <WordsFade />}
         <Text
           fontFamily="$display"
           fontWeight="600"
@@ -365,5 +360,26 @@ export function PinnedActionBar({
         testID={testID}
       />
     </LinearGradient>
+  );
+}
+
+/** Light's dark words need the photo faded right behind them, however many
+ * lines a long name takes, so this grows with the words. */
+function WordsFade() {
+  const { color } = usePalette();
+  const across = { position: "absolute", left: -20, right: -20 } as const;
+  return (
+    <>
+      <LinearGradient
+        colors={[tint(color.$bg, 0), tint(color.$bg, 0.92)]}
+        style={{ ...across, bottom: "100%", height: 80, marginBottom: 8 }}
+        pointerEvents="none"
+      />
+      <LinearGradient
+        colors={[tint(color.$bg, 0.92), color.$bg]}
+        style={{ ...across, top: -8, bottom: -14 }}
+        pointerEvents="none"
+      />
+    </>
   );
 }

@@ -719,6 +719,16 @@ export const fuelScenes: Record<string, Scene> = {
       <MealDetailPresenter {...detail} foodCount={4} photoUrl={PHOTO} />
     ),
   },
+  "fuel-meal-photo-long": {
+    render: () => (
+      <MealDetailPresenter
+        {...detail}
+        name="Chicken tikka masala with basmati rice, naan and mango chutney"
+        foodCount={4}
+        photoUrl={PHOTO}
+      />
+    ),
+  },
   "fuel-meal-missing": {
     render: () => (
       <MealDetailPresenter {...detail} foodCount={0} found={false} />

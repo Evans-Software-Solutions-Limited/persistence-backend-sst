@@ -70,12 +70,6 @@ const EMPTY = {
 
 const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 
-const MACRO_FILLS = {
-  carbs: "primary",
-  fat: "ember",
-  protein: "success",
-} as const;
-
 function MacroChip({
   grams,
   macro,
@@ -84,15 +78,14 @@ function MacroChip({
   macro: "carbs" | "fat" | "protein";
 }) {
   const t = useT();
-  const { wash } = usePalette();
-  const { text } = useMacroColours();
+  const { chip, text } = useMacroColours();
   return (
     <View
       height={22}
       paddingHorizontal={8}
       borderRadius={9999}
       justifyContent="center"
-      backgroundColor={wash(MACRO_FILLS[macro], 0.12)}
+      backgroundColor={chip[macro]}
     >
       <Text
         fontFamily="$mono"

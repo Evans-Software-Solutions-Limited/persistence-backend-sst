@@ -1,3 +1,4 @@
+import { useMacroColours } from "@/ui/presenters/fuel/FuelLogSummaryPresenter";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Utensils } from "lucide-react-native";
@@ -27,14 +28,14 @@ import { themed, usePalette } from "@/ui/theme/ColourMode";
  * Pure: <PlanTabContainer> builds the view model.
  */
 
-const useMacro = themed(
-  ({ color, wash }) =>
-    ({
-      C: { bg: wash("primary", 0.12), fg: color.$primaryText },
-      F: { bg: wash("ember", 0.12), fg: color.$emberText },
-      P: { bg: wash("success", 0.12), fg: color.$successText },
-    }) as const,
-);
+function useMacro() {
+  const { chip, text } = useMacroColours();
+  return {
+    C: { bg: chip.carbs, fg: text.carbs },
+    F: { bg: chip.fat, fg: text.fat },
+    P: { bg: chip.protein, fg: text.protein },
+  } as const;
+}
 
 export type PlanMealVM = {
   id: string;

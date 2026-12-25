@@ -196,6 +196,7 @@ export function FuelTargetsPresenter({
   onOpenFoodPreferences,
   testID = "fuel-targets-screen",
 }: FuelTargetsPresenterProps) {
+  const { color, pick, wash } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const splitValid = macroSplitSumsTo100(macroSplit);
@@ -253,7 +254,7 @@ export function FuelTargetsPresenter({
               paddingHorizontal={14}
               paddingVertical={10}
               borderRadius={12}
-              backgroundColor="$errorDim"
+              backgroundColor={pick(color.$errorDim, wash("error", 0.08))}
               borderWidth={1}
               borderColor="$errorLine"
               testID="fuel-targets-error"

@@ -295,8 +295,7 @@ export function MacroChips({
   fatG: number;
 }) {
   const t = useT();
-  const { wash } = usePalette();
-  const { text } = useMacroColours();
+  const { chip: fill, text } = useMacroColours();
   const chip = (label: string, colour: string, dim: string) => (
     <View
       height={22}
@@ -315,17 +314,17 @@ export function MacroChips({
       {chip(
         t("fuel:mealprint.chip.protein", { number: Math.round(proteinG) }),
         text.protein,
-        wash("success", 0.12),
+        fill.protein,
       )}
       {chip(
         t("fuel:mealprint.chip.carbs", { number: Math.round(carbsG) }),
         text.carbs,
-        wash("primary", 0.12),
+        fill.carbs,
       )}
       {chip(
         t("fuel:mealprint.chip.fat", { number: Math.round(fatG) }),
         text.fat,
-        wash("ember", 0.12),
+        fill.fat,
       )}
     </View>
   );

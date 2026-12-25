@@ -201,7 +201,7 @@ export function MealprintPreferencesPresenter({
   dismissLabel,
   testID = "mealprint-preferences-screen",
 }: MealprintPreferencesProps) {
-  const { color } = usePalette();
+  const { color, pick, wash } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const isWizard = mode === "wizard";
@@ -353,7 +353,7 @@ export function MealprintPreferencesPresenter({
               paddingHorizontal={14}
               paddingVertical={10}
               borderRadius={12}
-              backgroundColor="$errorDim"
+              backgroundColor={pick(color.$errorDim, wash("error", 0.08))}
               borderWidth={1}
               borderColor="$errorLine"
               testID="mealprint-preferences-error"

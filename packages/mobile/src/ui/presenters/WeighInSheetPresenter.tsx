@@ -666,7 +666,7 @@ export function WeighInSheetPresenter({
                 cx={lastPoint[0]}
                 cy={lastPoint[1]}
                 r={3.5}
-                fill={color.$primary}
+                fill={color.$primaryLine}
               />
             </Svg>
           </Card>
