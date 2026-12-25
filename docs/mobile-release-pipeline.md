@@ -151,7 +151,9 @@ Two paths, both gated on a GitHub release:
 ## Making a new version required
 
 The app asks `/app-policy` for the oldest version it may run, on each fresh open and
-each return, and asks for an update when it is older.
+each return, and asks for an update when it is older. "Update now" opens the App Store,
+Google Play or, for the staging iPhone app, its page in TestFlight. Staging Android has
+no page to open: it says to install the latest test build and offers "Check again".
 
 The minimum is set in one place: the `app_minimum_versions` table in Supabase, one row
 for `ios` and one for `android`. Staging and production each have their own. A change

@@ -62,8 +62,9 @@ this checklist. Lower-priced tiers and coached classes are not part of this test
   flags. With cached valid credentials, lose Internet and confirm LAN still works.
 - Deliver a higher minimum policy to that binary: only Update/Check again remain;
   foreground/retry/offline must not reopen the app from an older cached policy.
-- Confirm store links target the installed production app; internal variants show
-  installation guidance for the testing distribution, not the production store.
+- Confirm store links target the installed production app, and that the staging
+  iPhone app opens its own page in TestFlight. Staging Android shows installation
+  guidance for the testing distribution, not the production store.
 - Verify an old native version or missing required native module is blocked even
   when the OTA manifest claims a newer JS version. Preserve local workouts.
 - Record the separate compatible bootstrap rollout for pre-gate 1.1.2 clients;
