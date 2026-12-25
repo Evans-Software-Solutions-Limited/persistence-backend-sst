@@ -57,7 +57,7 @@ describe("shared parts in light", () => {
     }
   });
 
-  it("keeps dark tier icons for a caller that passes no palette", () => {
+  it("keeps every tier icon its dark colour in dark", () => {
     const icons = buildMilestoneTiers(achievements, PALETTES.dark).map(
       (tier) => (tier.icon as { props: { color: string } }).props.color,
     );

@@ -120,10 +120,13 @@ const session = {
 /**
  * The native record draws once and stops, so there the reads never answer:
  * an answer after its render would be a React warning, which fails a test.
+ * A test that waits for the rows sets `answered` itself.
  */
-const inBrowser = typeof document !== "undefined";
+export const sheetReads = { answered: typeof document !== "undefined" };
 const later = <T,>(value: T) =>
-  inBrowser ? Promise.resolve(value) : new Promise<T>(() => undefined);
+  sheetReads.answered
+    ? Promise.resolve(value)
+    : new Promise<T>(() => undefined);
 
 const answering = (answer: (name: string) => unknown) =>
   new Proxy(
