@@ -670,7 +670,7 @@ function WorkoutAction(p: {
 export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
   const t = useT();
   const { color, pick, wash } = usePalette();
-  const noteInk = pick("#FDE68A", color.$warningText);
+  const noteColor = pick("#FDE68A", color.$warningText);
   const nameOf = p.exerciseNameOf ?? NO_NAMES;
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollViewInstance>(null);
@@ -748,12 +748,12 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             accessibilityLiveRegion={waiting ? "polite" : undefined}
             testID="chat-thread-connection"
           >
-            <IconWifiOff size={14} color={waiting ? noteInk : color.$text3} />
+            <IconWifiOff size={14} color={waiting ? noteColor : color.$text3} />
             <Text
               flex={1}
               fontFamily="$body"
               fontSize={waiting ? 13.5 : 12}
-              color={waiting ? noteInk : "$text2"}
+              color={waiting ? noteColor : "$text2"}
             >
               {p.connectionNote}
             </Text>
