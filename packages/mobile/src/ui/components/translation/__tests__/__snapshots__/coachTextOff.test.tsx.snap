@@ -1020,62 +1020,52 @@ exports[`Form question: off, it is exactly as before 1`] = `
           >
             <View
               style={
-                [
-                  {
-                    "alignItems": "center",
-                    "borderBottomLeftRadius": 14,
-                    "borderBottomRightRadius": 14,
-                    "borderBottomWidth": 1,
-                    "borderLeftWidth": 1,
-                    "borderRightWidth": 1,
-                    "borderStyle": "solid",
-                    "borderTopLeftRadius": 14,
-                    "borderTopRightRadius": 14,
-                    "borderTopWidth": 1,
-                    "flexDirection": "row",
-                    "gap": 12,
-                    "minHeight": 52,
-                    "paddingLeft": 14,
-                    "paddingRight": 14,
-                  },
-                  {
-                    "backgroundColor": "rgba(167,139,250,0.14)",
-                    "borderBottomColor": "rgba(167,139,250,0.5)",
-                    "borderLeftColor": "rgba(167,139,250,0.5)",
-                    "borderRightColor": "rgba(167,139,250,0.5)",
-                    "borderTopColor": "rgba(167,139,250,0.5)",
-                  },
-                ]
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "rgba(167,139,250,0.14)",
+                  "borderBottomColor": "rgba(167,139,250,0.5)",
+                  "borderBottomLeftRadius": 14,
+                  "borderBottomRightRadius": 14,
+                  "borderBottomWidth": 1,
+                  "borderLeftColor": "rgba(167,139,250,0.5)",
+                  "borderLeftWidth": 1,
+                  "borderRightColor": "rgba(167,139,250,0.5)",
+                  "borderRightWidth": 1,
+                  "borderStyle": "solid",
+                  "borderTopColor": "rgba(167,139,250,0.5)",
+                  "borderTopLeftRadius": 14,
+                  "borderTopRightRadius": 14,
+                  "borderTopWidth": 1,
+                  "flexDirection": "row",
+                  "gap": 12,
+                  "minHeight": 52,
+                  "paddingLeft": 14,
+                  "paddingRight": 14,
+                }
               }
             >
               <View
                 style={
-                  [
-                    {
-                      "alignItems": "center",
-                      "borderBottomWidth": 1.5,
-                      "borderLeftWidth": 1.5,
-                      "borderRightWidth": 1.5,
-                      "borderStyle": "solid",
-                      "borderTopWidth": 1.5,
-                      "height": 20,
-                      "justifyContent": "center",
-                      "width": 20,
-                    },
-                    {
-                      "borderBottomLeftRadius": 9999,
-                      "borderBottomRightRadius": 9999,
-                      "borderTopLeftRadius": 9999,
-                      "borderTopRightRadius": 9999,
-                    },
-                    {
-                      "backgroundColor": "#A78BFA",
-                      "borderBottomColor": "#A78BFA",
-                      "borderLeftColor": "#A78BFA",
-                      "borderRightColor": "#A78BFA",
-                      "borderTopColor": "#A78BFA",
-                    },
-                  ]
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#A78BFA",
+                    "borderBottomColor": "#A78BFA",
+                    "borderBottomLeftRadius": 9999,
+                    "borderBottomRightRadius": 9999,
+                    "borderBottomWidth": 1.5,
+                    "borderLeftColor": "#A78BFA",
+                    "borderLeftWidth": 1.5,
+                    "borderRightColor": "#A78BFA",
+                    "borderRightWidth": 1.5,
+                    "borderStyle": "solid",
+                    "borderTopColor": "#A78BFA",
+                    "borderTopLeftRadius": 9999,
+                    "borderTopRightRadius": 9999,
+                    "borderTopWidth": 1.5,
+                    "height": 20,
+                    "justifyContent": "center",
+                    "width": 20,
+                  }
                 }
               >
                 <View>
@@ -1143,66 +1133,52 @@ exports[`Form question: off, it is exactly as before 1`] = `
           >
             <View
               style={
-                [
-                  {
-                    "alignItems": "center",
-                    "borderBottomLeftRadius": 14,
-                    "borderBottomRightRadius": 14,
-                    "borderBottomWidth": 1,
-                    "borderLeftWidth": 1,
-                    "borderRightWidth": 1,
-                    "borderStyle": "solid",
-                    "borderTopLeftRadius": 14,
-                    "borderTopRightRadius": 14,
-                    "borderTopWidth": 1,
-                    "flexDirection": "row",
-                    "gap": 12,
-                    "minHeight": 52,
-                    "paddingLeft": 14,
-                    "paddingRight": 14,
-                  },
-                  {
-                    "backgroundColor": "#12141D",
-                    "borderBottomColor": "rgba(255,255,255,0.10)",
-                    "borderLeftColor": "rgba(255,255,255,0.10)",
-                    "borderRightColor": "rgba(255,255,255,0.10)",
-                    "borderTopColor": "rgba(255,255,255,0.10)",
-                  },
-                ]
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#12141D",
+                  "borderBottomColor": "rgba(255,255,255,0.10)",
+                  "borderBottomLeftRadius": 14,
+                  "borderBottomRightRadius": 14,
+                  "borderBottomWidth": 1,
+                  "borderLeftColor": "rgba(255,255,255,0.10)",
+                  "borderLeftWidth": 1,
+                  "borderRightColor": "rgba(255,255,255,0.10)",
+                  "borderRightWidth": 1,
+                  "borderStyle": "solid",
+                  "borderTopColor": "rgba(255,255,255,0.10)",
+                  "borderTopLeftRadius": 14,
+                  "borderTopRightRadius": 14,
+                  "borderTopWidth": 1,
+                  "flexDirection": "row",
+                  "gap": 12,
+                  "minHeight": 52,
+                  "paddingLeft": 14,
+                  "paddingRight": 14,
+                }
               }
             >
               <View
                 style={
-                  [
-                    {
-                      "alignItems": "center",
-                      "borderBottomWidth": 1.5,
-                      "borderLeftWidth": 1.5,
-                      "borderRightWidth": 1.5,
-                      "borderStyle": "solid",
-                      "borderTopWidth": 1.5,
-                      "height": 20,
-                      "justifyContent": "center",
-                      "width": 20,
-                    },
-                    {
-                      "borderBottomLeftRadius": 9999,
-                      "borderBottomRightRadius": 9999,
-                      "borderTopLeftRadius": 9999,
-                      "borderTopRightRadius": 9999,
-                    },
-                    [
-                      {
-                        "backgroundColor": "transparent",
-                      },
-                      {
-                        "borderBottomColor": "rgba(255,255,255,0.16)",
-                        "borderLeftColor": "rgba(255,255,255,0.16)",
-                        "borderRightColor": "rgba(255,255,255,0.16)",
-                        "borderTopColor": "rgba(255,255,255,0.16)",
-                      },
-                    ],
-                  ]
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "transparent",
+                    "borderBottomColor": "rgba(255,255,255,0.16)",
+                    "borderBottomLeftRadius": 9999,
+                    "borderBottomRightRadius": 9999,
+                    "borderBottomWidth": 1.5,
+                    "borderLeftColor": "rgba(255,255,255,0.16)",
+                    "borderLeftWidth": 1.5,
+                    "borderRightColor": "rgba(255,255,255,0.16)",
+                    "borderRightWidth": 1.5,
+                    "borderStyle": "solid",
+                    "borderTopColor": "rgba(255,255,255,0.16)",
+                    "borderTopLeftRadius": 9999,
+                    "borderTopRightRadius": 9999,
+                    "borderTopWidth": 1.5,
+                    "height": 20,
+                    "justifyContent": "center",
+                    "width": 20,
+                  }
                 }
               />
               <Text

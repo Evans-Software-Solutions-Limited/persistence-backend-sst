@@ -19,9 +19,11 @@ import { StubHealthAdapter } from "@/adapters/health";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
 import { StubNotificationsAdapter } from "@/adapters/notifications";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
+import { AVATAR_TONES } from "@/domain/services/chat.service";
 import type { Adapters } from "@/shared/types";
 import { useGoalSheet } from "@/state/goal-sheet";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { useAvatarColours } from "@/ui/presenters/chat/avatarColours";
 import { GoalSheet } from "@/ui/presenters/GoalSheet";
 import { darkColours, lightColours } from "@/ui/theme/colours";
 
@@ -133,18 +135,24 @@ describe("chat bubbles", () => {
   });
 });
 
-describe("the avatar tints", () => {
-  it("keep their five dark colours, and are readable in light", () => {
-    const colours = (view: View) => {
-      const all = drawn(view).map((n) => styleOf(n).color);
-      return new Set(all.filter(Boolean));
-    };
-    const { dark, light } = both("chat-new");
-    const shown = colours(dark);
-    const tints = ["#93C5FD", "#C4B5FD", "#6EE7B7", "#FDBA74"];
-    expect(tints.filter((c) => shown.has(c)).length).toBeGreaterThan(1);
-    expect(tints.filter((c) => colours(light).has(c))).toEqual([]);
+it("keeps the five avatar tints as they were in dark, and changes them in light", () => {
+  let tints: ReturnType<typeof useAvatarColours>;
+  function Tints() {
+    tints = useAvatarColours();
+    return null;
+  }
+  renderWithTheme(<Tints />);
+  const dark = tints!;
+  expect(dark).toEqual({
+    blue: { bg: "rgba(96,165,250,0.16)", fg: "#93C5FD" },
+    violet: { bg: "rgba(167,139,250,0.16)", fg: "#C4B5FD" },
+    green: { bg: "rgba(52,211,153,0.14)", fg: "#6EE7B7" },
+    orange: { bg: "rgba(251,146,60,0.14)", fg: "#FDBA74" },
+    grey: { bg: "#232735", fg: "#C2C2CE" },
   });
+  renderInLight(<Tints />);
+  for (const name of AVATAR_TONES)
+    expect(tints![name].fg).not.toBe(dark[name].fg);
 });
 
 /** Every word on a screen, in order. */
@@ -159,7 +167,7 @@ it.each([
   "you-privacy",
   "you-privacy-policy",
   "you-terms",
-])("%s says the same in light as in dark", (name) => {
+])("%s has the same words in both modes", (name) => {
   const { dark, light } = both(name);
   expect(words(dark).length).toBeGreaterThan(5);
   expect(words(light)).toEqual(words(dark));
@@ -230,5 +238,30 @@ describe("the goal sheet", () => {
       "#1A1D29",
       "#F4F4F8",
     ]);
+  });
+});
+
+describe("the lines that show what's chosen, or what to tap", () => {
+  const borders = (view: View) =>
+    drawn(view)
+      .map(styleOf)
+      .map((s) => s.borderTopColor ?? s.borderColor);
+  const faintEdge = "rgba(167,139,250,0.5)";
+
+  it.each(["form", "form-errors", "chat-inbox"])("%s", (name) => {
+    const { dark, light } = both(name);
+    expect(borders(dark)).toContain(faintEdge);
+    expect(borders(light)).toContain(lightColours.$accentTrainerLine);
+  });
+
+  it("outlines the days a habit isn't set for", () => {
+    const pip = (view: View) =>
+      drawn(view)
+        .map(styleOf)
+        .filter((s) => s.width === 13 && s.height === 24)
+        .map((s) => s.borderTopColor ?? s.borderColor);
+    const { dark, light } = both("you-habits");
+    expect(pip(light)).toContain(lightColours.$controlLine);
+    expect(pip(dark)).toContain(darkColours.$border2);
   });
 });

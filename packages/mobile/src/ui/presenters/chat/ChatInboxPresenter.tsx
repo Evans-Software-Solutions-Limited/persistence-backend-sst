@@ -48,7 +48,7 @@ function Chip(p: {
   onPress(): void;
   testID: string;
 }) {
-  const { edge, wash } = usePalette();
+  const { color, edge, pick, wash } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -63,7 +63,11 @@ function Chip(p: {
         paddingHorizontal={13}
         borderRadius={9999}
         borderWidth={1}
-        borderColor={p.on ? edge("accentTrainer", 0.5) : "$border2"}
+        borderColor={
+          p.on
+            ? pick(edge("accentTrainer", 0.5), color.$accentTrainerLine)
+            : "$border2"
+        }
         backgroundColor={p.on ? wash("accentTrainer", 0.14) : "$surface"}
         flexDirection="row"
         alignItems="center"

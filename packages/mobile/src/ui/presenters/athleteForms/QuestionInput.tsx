@@ -76,7 +76,11 @@ function Choice(p: {
         paddingHorizontal={14}
         borderRadius={14}
         borderWidth={1}
-        borderColor={p.selected ? edge("accentTrainer", 0.5) : "$border2"}
+        borderColor={
+          p.selected
+            ? pick(edge("accentTrainer", 0.5), color.$accentTrainerLine)
+            : "$border2"
+        }
         backgroundColor={p.selected ? wash("accentTrainer", 0.14) : "$surface"}
       >
         <View
@@ -110,7 +114,7 @@ function Seg(p: {
   accessibilityLabel?: string;
   testID?: string;
 }) {
-  const { edge, wash } = usePalette();
+  const { color, edge, pick, wash } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -124,7 +128,11 @@ function Seg(p: {
         height={52}
         borderRadius={14}
         borderWidth={1}
-        borderColor={p.selected ? edge("accentTrainer", 0.5) : "$border2"}
+        borderColor={
+          p.selected
+            ? pick(edge("accentTrainer", 0.5), color.$accentTrainerLine)
+            : "$border2"
+        }
         backgroundColor={p.selected ? wash("accentTrainer", 0.14) : "$surface"}
         alignItems="center"
         justifyContent="center"

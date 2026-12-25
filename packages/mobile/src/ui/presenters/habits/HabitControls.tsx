@@ -193,6 +193,7 @@ export function WeekFreq({
   testID?: string;
 }) {
   const t = useT();
+  const { pick } = usePalette();
   const colors = toneTokens(tone);
   return (
     <View flexDirection="row" alignItems="center" gap={9} testID={testID}>
@@ -215,7 +216,9 @@ export function WeekFreq({
                 borderRadius={4}
                 borderWidth={1}
                 backgroundColor={active ? colors.base : "$surface3"}
-                borderColor={active ? colors.line : "$border2"}
+                borderColor={
+                  active ? colors.line : pick("$border2", "$controlLine")
+                }
               />
             </Pressable>
           );
