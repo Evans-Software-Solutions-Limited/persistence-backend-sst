@@ -151,6 +151,19 @@ describe("the open workout", () => {
     expect(lines("e")).toEqual([1, 1]);
   });
 
+  it("writes Start workout in the ink made for the bright fill", () => {
+    const q = openWorkout();
+    const start = q.getByTestId("workout-detail-start");
+    expect(StyleSheet.flatten(start.props.style).backgroundColor).toBe(
+      color.$primary,
+    );
+    expect(
+      StyleSheet.flatten(q.getByText("Start workout").props.style).color,
+    ).toBe(color.$primaryInk);
+    const icon = start.findAll((n) => n.props.name === "play")[0]!;
+    expect(icon.props.color).toBe(color.$primaryInk);
+  });
+
   it("tags an exercise the coach changed, without tinting its row", () => {
     const q = openWorkout({ changedBy: new Map([["b", "Changed by Ellie"]]) });
     expect(q.getByText("Changed by Ellie")).toBeTruthy();

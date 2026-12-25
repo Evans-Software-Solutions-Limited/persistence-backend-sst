@@ -341,7 +341,7 @@ export function WorkoutDetailPresenter({
                 onPress={() => onStartWorkout(workout.id)}
                 testID="workout-detail-start"
               >
-                <Ionicons name="play" size={18} color={color.$text} />
+                <Ionicons name="play" size={18} color={color.$primaryInk} />
                 <Text style={styles.startButtonText}>
                   {t("train:workout.startWorkout")}
                 </Text>
@@ -1049,6 +1049,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     lineHeight: 20,
-    color: color.$text,
+    color: color.$primaryInk,
   },
 });
