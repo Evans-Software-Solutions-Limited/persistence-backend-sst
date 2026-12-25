@@ -50,10 +50,14 @@ export type HistoryChartProps = {
   /** The y axis: the same on every range. */
   domain: YDomain;
   unit: string;
+  /** Decimals in the press-and-hold card (1). Steps are always whole. */
+  digits?: number;
   ticks: readonly XTick[];
   goal?: number | null;
   /** Dots on each reading (1M). */
   showDots?: boolean;
+  /** A dot on a reading alone between two breaks, which has no line. */
+  dotLone?: boolean;
   /** Break the line across longer gaps. */
   maxGapMs?: number;
   accessibilityLabel: string;
@@ -150,7 +154,7 @@ export function HistoryChart(p: HistoryChartProps) {
   );
 
   const target = selected != null ? targets[selected] : undefined;
-  const tip = target ? chartTooltip(target, p.unit) : null;
+  const tip = target ? chartTooltip(target, p.unit, p.digits) : null;
   const tipX = target ? x(target.t) : 0;
   const onAccessibilityAction = (e: AccessibilityActionEvent) => {
     const name = e.nativeEvent.actionName;
@@ -248,20 +252,19 @@ export function HistoryChart(p: HistoryChartProps) {
               />
             ) : null,
           )}
-          {p.showDots
-            ? runs
-                .flat()
-                .map(([cx, cy], i) => (
-                  <Circle
-                    key={`dot-${i}`}
-                    testID="history-chart-dot"
-                    cx={cx}
-                    cy={cy}
-                    r={2.75}
-                    fill={color.$primary}
-                  />
-                ))
-            : null}
+          {runs
+            .filter((run) => p.showDots || (p.dotLone && run.length === 1))
+            .flat()
+            .map(([cx, cy], i) => (
+              <Circle
+                key={`dot-${i}`}
+                testID="history-chart-dot"
+                cx={cx}
+                cy={cy}
+                r={2.75}
+                fill={color.$primary}
+              />
+            ))}
           {last ? (
             <Circle
               testID="history-chart-latest"

@@ -189,6 +189,10 @@ export default function AppLayout() {
           options={{ headerShown: false }}
         />
         <Stack.Screen
+          name="exercises/[id]/history"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
           name="exercises/create"
           options={{ headerShown: false }}
         />

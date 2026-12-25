@@ -1,3 +1,4 @@
+import type { ExerciseHistoryPage } from "@/domain/models/exerciseHistory";
 import {
   type Language,
   currentLanguage,
@@ -1329,6 +1330,21 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<ExercisePerformanceSummary | null, ApiError>> {
     return this.requestEnvelope<ExercisePerformanceSummary | null>(
       `/exercises/${exerciseId}/performance-summary`,
+    );
+  }
+
+  async getExerciseHistory(
+    exerciseId: string,
+    cursor?: string,
+  ): Promise<Result<ExerciseHistoryPage, ApiError>> {
+    return this.requestEnvelope<ExerciseHistoryPage>(
+      `/exercises/${exerciseId}/history`,
+      {
+        ...(cursor ? { params: { cursor } } : {}),
+        // Never hand the page something it can't list. New fields are fine.
+        validateResponse: (data) =>
+          Array.isArray((data as ExerciseHistoryPage | null)?.workouts),
+      },
     );
   }
 

@@ -530,11 +530,9 @@
       "failed": "Änderungen konnten nicht gespeichert werden"
     },
     "detail": {
-      "title": "Übung",
       "edit": "Übung bearbeiten",
       "loading": "Übung wird geladen …",
       "loadError": "Übung nicht geladen",
-      "records": "BESTLEISTUNGEN",
       "description": "BESCHREIBUNG",
       "primary": "HAUPTMUSKELN",
       "secondary": "NEBENMUSKELN",
@@ -542,16 +540,12 @@
       "instructions": "ANLEITUNG",
       "notFound": "Übung nicht gefunden",
       "notFoundBody": "Diese Übung wurde vielleicht entfernt oder ist nicht zugänglich.",
-      "estimate": "GESCHÄTZTES 1RM",
-      "estimateFrom": "Aus {{weight}} {{unit}} × {{reps}}",
       "noDemo": "Für diese Übung gibt es noch keine Demonstration.",
       "demo": "Demonstration: {{name}}",
       "watchNamed": "Demonstration ansehen: {{name}}",
       "watch": "Demonstration ansehen",
       "videoError": "Video konnte nicht geöffnet werden",
-      "videoErrorBody": "Bitte versuche es später noch einmal.",
-      "estimateLabel_one": "Geschätztes 1RM {{estimate}} {{unit}}, aus {{weight}} {{unit}} bei {{count}} Wiederholung",
-      "estimateLabel_other": "Geschätztes 1RM {{estimate}} {{unit}}, aus {{weight}} {{unit}} bei {{count}} Wiederholungen"
+      "videoErrorBody": "Bitte versuche es später noch einmal."
     },
     "list": {
       "notSynced": "Noch nicht synchronisiert",
@@ -586,6 +580,85 @@
       "equipment": "Ungültiges Gerät",
       "instructions": "Die Anleitung darf höchstens 10.000 Zeichen lang sein",
       "description": "Die Beschreibung darf höchstens 5.000 Zeichen lang sein"
+    },
+    "records": {
+      "max_weight": {
+        "label": "Höchstes Gewicht",
+        "meaning": "Das meiste Gewicht, das du in einem Satz bewegt hast"
+      },
+      "max_volume": {
+        "label": "Bester Satz",
+        "meaning": "Das höchste Produkt aus Gewicht × Wiederholungen in einem Satz"
+      },
+      "1rm": {
+        "label": "Bestwert für 1 Wdh.",
+        "meaning": "Das meiste Gewicht, das du für genau 1 Wiederholung bewegt hast"
+      },
+      "3rm": {
+        "label": "Bestwert für 3 Wdh.",
+        "meaning": "Das meiste Gewicht, das du für genau 3 Wiederholungen bewegt hast"
+      },
+      "5rm": {
+        "label": "Bestwert für 5 Wdh.",
+        "meaning": "Das meiste Gewicht, das du für genau 5 Wiederholungen bewegt hast"
+      },
+      "10rm": {
+        "label": "Bestwert für 10 Wdh.",
+        "meaning": "Das meiste Gewicht, das du für genau 10 Wiederholungen bewegt hast"
+      },
+      "max_reps": {
+        "label": "Meiste Wiederholungen",
+        "meaning": "Die meisten Wiederholungen in einem Satz"
+      },
+      "longest_distance": {
+        "label": "Längste Distanz",
+        "meaning": "Die weiteste Strecke in einem Satz"
+      },
+      "best_time": {
+        "label": "Kürzeste Zeit",
+        "meaning": "Dein kürzester Satz auf Zeit"
+      },
+      "estimate": {
+        "label": "Geschätztes Maximum für 1 Wdh.",
+        "meaning": "So viel könntest du wahrscheinlich einmal bewegen, geschätzt aus {{weight}} × {{reps}}"
+      },
+      "card": "{{label}}, {{value}}. {{meaning}}. {{date}}",
+      "none": "Noch keine Bestleistungen. Beende ein Workout mit dieser Übung, um deine erste aufzustellen.",
+      "loadError": "Deine Bestleistungen konnten nicht geladen werden."
+    },
+    "history": {
+      "viewAll": "Ganzen Verlauf ansehen",
+      "title": "Verlauf",
+      "metric": {
+        "weight": "Gewicht",
+        "reps": "Wdh.",
+        "estimate": "Gesch. 1RM",
+        "volume": "Volumen",
+        "distance": "Distanz",
+        "time": "Zeit"
+      },
+      "fact": {
+        "weight": "Höchstes Gewicht",
+        "estimate": "Bestes geschätztes Maximum für 1 Wdh.",
+        "set": "Bester Satz",
+        "distance": "Längste Distanz",
+        "time": "Längste Zeit",
+        "workouts": "Workouts"
+      },
+      "set": "Satz",
+      "setNumber": "Satz {{number}}",
+      "minutes": "Min.",
+      "chartLabel": "{{name}} in den letzten {{span}}",
+      "openWorkout": "{{name}}, {{date}}. Workout öffnen",
+      "emptyTitle": "Noch kein Verlauf",
+      "emptyBody": "Hier erscheinen Workouts, die du mit dieser Übung beendest.",
+      "loadError": "Der Verlauf dieser Übung konnte nicht geladen werden.",
+      "loadOffline": "Du bist offline. Verbinde dich, um den Verlauf dieser Übung zu laden.",
+      "savedOffline": "Du bist offline. Das ist der zuletzt geladene Verlauf.",
+      "savedError": "Aktualisieren fehlgeschlagen. Das ist der zuletzt geladene Verlauf.",
+      "moreError": "Ältere Workouts konnten nicht geladen werden.",
+      "openErrorTitle": "Workout konnte nicht geöffnet werden",
+      "openErrorBody": "Prüfe deine Verbindung und versuche es noch einmal."
     }
   },
   "home": {

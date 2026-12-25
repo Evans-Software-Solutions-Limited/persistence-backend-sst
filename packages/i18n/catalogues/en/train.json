@@ -530,11 +530,9 @@
       "failed": "Failed to save changes"
     },
     "detail": {
-      "title": "Exercise",
       "edit": "Edit exercise",
       "loading": "Loading exercise…",
       "loadError": "Couldn’t load exercise",
-      "records": "PERSONAL RECORDS",
       "description": "DESCRIPTION",
       "primary": "PRIMARY MUSCLES",
       "secondary": "SECONDARY MUSCLES",
@@ -542,16 +540,12 @@
       "instructions": "INSTRUCTIONS",
       "notFound": "Exercise not found",
       "notFoundBody": "This exercise may have been removed or isn’t accessible.",
-      "estimate": "ESTIMATED 1RM",
-      "estimateFrom": "From {{weight}} {{unit}} × {{reps}}",
       "noDemo": "No demonstration for this exercise yet.",
       "demo": "{{name}} demonstration",
       "watchNamed": "Watch {{name}} demonstration",
       "watch": "Watch demonstration",
       "videoError": "Couldn't open video",
-      "videoErrorBody": "Please try again later.",
-      "estimateLabel_one": "Estimated one rep max {{estimate}} {{unit}}, from {{weight}} {{unit}} for {{count}} reps",
-      "estimateLabel_other": "Estimated one rep max {{estimate}} {{unit}}, from {{weight}} {{unit}} for {{count}} reps"
+      "videoErrorBody": "Please try again later."
     },
     "list": {
       "notSynced": "Not synced yet",
@@ -586,6 +580,85 @@
       "equipment": "Invalid equipment type",
       "instructions": "Instructions must be under 10,000 characters",
       "description": "Description must be under 5,000 characters"
+    },
+    "records": {
+      "max_weight": {
+        "label": "Heaviest weight",
+        "meaning": "The most you've lifted in any set"
+      },
+      "max_volume": {
+        "label": "Best set",
+        "meaning": "Most weight × reps in a single set"
+      },
+      "1rm": {
+        "label": "1 rep best",
+        "meaning": "The most you've lifted for exactly 1 rep"
+      },
+      "3rm": {
+        "label": "3 rep best",
+        "meaning": "The most you've lifted for exactly 3 reps"
+      },
+      "5rm": {
+        "label": "5 rep best",
+        "meaning": "The most you've lifted for exactly 5 reps"
+      },
+      "10rm": {
+        "label": "10 rep best",
+        "meaning": "The most you've lifted for exactly 10 reps"
+      },
+      "max_reps": {
+        "label": "Most reps",
+        "meaning": "The most reps in one set"
+      },
+      "longest_distance": {
+        "label": "Longest distance",
+        "meaning": "The furthest you've gone in one set"
+      },
+      "best_time": {
+        "label": "Shortest time",
+        "meaning": "Your shortest timed set"
+      },
+      "estimate": {
+        "label": "Estimated 1 rep max",
+        "meaning": "The most you could probably lift once, based on {{weight}} × {{reps}}"
+      },
+      "card": "{{label}}, {{value}}. {{meaning}}. {{date}}",
+      "none": "No records yet. Finish a workout with this exercise to set your first.",
+      "loadError": "Couldn't load your records."
+    },
+    "history": {
+      "viewAll": "View all history",
+      "title": "History",
+      "metric": {
+        "weight": "Weight",
+        "reps": "Reps",
+        "estimate": "Est. 1RM",
+        "volume": "Volume",
+        "distance": "Distance",
+        "time": "Time"
+      },
+      "fact": {
+        "weight": "Heaviest weight",
+        "estimate": "Best estimated 1 rep max",
+        "set": "Best set",
+        "distance": "Longest distance",
+        "time": "Longest time",
+        "workouts": "Workouts"
+      },
+      "set": "Set",
+      "setNumber": "Set {{number}}",
+      "minutes": "min",
+      "chartLabel": "{{name}}, last {{span}}",
+      "openWorkout": "{{name}}, {{date}}. Open the workout",
+      "emptyTitle": "No history yet",
+      "emptyBody": "Workouts you finish with this exercise show here.",
+      "loadError": "Couldn't load this exercise's history.",
+      "loadOffline": "You're offline. Connect to load this exercise's history.",
+      "savedOffline": "You're offline. This is the history as last loaded.",
+      "savedError": "Couldn't refresh. This is the history as last loaded.",
+      "moreError": "Couldn't load older workouts.",
+      "openErrorTitle": "Couldn't open the workout",
+      "openErrorBody": "Check your connection and try again."
     }
   },
   "home": {
