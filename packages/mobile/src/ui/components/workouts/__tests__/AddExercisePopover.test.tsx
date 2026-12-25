@@ -124,6 +124,38 @@ describe("AddExercisePopover", () => {
     expect(darkColoursIn(view)).toEqual([]);
   });
 
+  it("takes a second tap as changing your mind, and clears the search", () => {
+    const storage = new InMemoryStorageAdapter();
+    seedCache(storage, [
+      buildExercise({ id: "a", name: "Bench Press" }),
+      buildExercise({ id: "b", name: "Squat" }),
+    ]);
+    const onAddExercises = jest.fn();
+    const view = renderWithTheme(
+      withAdapters(
+        makeAdapters(new InMemoryApiAdapter(), storage),
+        <AddExercisePopover
+          visible
+          onClose={jest.fn()}
+          onAddExercises={onAddExercises}
+          onAddSuperset={jest.fn()}
+        />,
+      ),
+    );
+    fireEvent.changeText(view.getByPlaceholderText(/search/i), "bench");
+    expect(view.queryByText("Squat")).toBeNull();
+    fireEvent.press(view.getByTestId("clear-search-button"));
+    fireEvent.press(view.getByText("Bench Press"));
+    fireEvent.press(view.getByText("Squat"));
+    fireEvent.press(view.getByText("Bench Press"));
+    fireEvent.press(view.getByTestId("exercise-info-button-b"));
+    fireEvent.press(view.getByTestId("details-back-button"));
+    fireEvent.press(view.getByTestId("add-exercises-button"));
+    expect(onAddExercises).toHaveBeenCalledWith([
+      expect.objectContaining({ id: "b" }),
+    ]);
+  });
+
   it("renders the cached exercises with names", () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();

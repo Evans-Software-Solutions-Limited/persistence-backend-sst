@@ -1,5 +1,5 @@
 import { act, fireEvent } from "@testing-library/react-native";
-import { Pressable, Text } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { SwipeToRemove, useSwipeRowAccessibility } from "../SwipeToRemove";
 
@@ -115,6 +115,18 @@ describe("SwipeToRemove", () => {
     fireEvent.press(ui.getByTestId("swipe-remove", hidden));
     expect(onRemove).toHaveBeenCalledTimes(1);
     expect(mockSwipe.close).toHaveBeenCalled();
+  });
+
+  it("dims Remove while it's held", () => {
+    const ui = show();
+    const remove = () => ui.getByTestId("swipe-remove", hidden);
+    expect(StyleSheet.flatten(remove().props.style).opacity).toBe(1);
+    fireEvent(remove(), "responderGrant", {
+      nativeEvent: {},
+      persist: () => {},
+      currentTarget: { measure: () => {} },
+    });
+    expect(StyleSheet.flatten(remove().props.style).opacity).toBe(0.8);
   });
 
   it("removes on a full swipe", () => {
