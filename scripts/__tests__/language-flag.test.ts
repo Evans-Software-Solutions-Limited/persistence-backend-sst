@@ -98,6 +98,7 @@ const ENGLISH_ONLY = [
 ];
 /** They pass on words that were already chosen. */
 const PASSES_ON = [
+  "coaching/scheduler/jobs/clientWorkouts.ts",
   "leads/resendClient.ts",
   "notifications/push/notificationDispatcher.ts",
   "streaks/notifier.ts",

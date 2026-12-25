@@ -30,7 +30,7 @@ export const sectionsApi = {
   coachChanges: async (clientId: string): Promise<CoachChanges> =>
     (
       await coachFetch<{ data: CoachChanges }>(
-        `${client(clientId)}/coach-changes`,
+        withLang(`${client(clientId)}/coach-changes`),
       )
     ).data,
   clientDetail: async (clientId: string): Promise<ClientDetailSlice> =>

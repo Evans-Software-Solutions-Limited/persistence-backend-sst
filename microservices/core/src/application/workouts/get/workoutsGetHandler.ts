@@ -10,6 +10,7 @@ import {
   assertEntitlement,
   EntitlementError,
 } from "../../entitlement/assertEntitlement";
+import { coachChangeFor } from "../../clientWorkouts/coachChange";
 import { withWorkoutTranslations } from "../../translation/coachTextReads";
 
 export const workoutsGetHandler = new Elysia()
@@ -41,7 +42,8 @@ export const workoutsGetHandler = new Elysia()
       }
 
       const [data] = await withWorkoutTranslations(userId, [workout]);
-      return { data };
+      const coachChange = await coachChangeFor(userId, workout);
+      return { data: coachChange ? { ...data!, coachChange } : data };
     },
     {
       params: t.Object({

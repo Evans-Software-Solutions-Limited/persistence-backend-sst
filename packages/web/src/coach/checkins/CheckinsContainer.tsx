@@ -6,7 +6,6 @@ import { isCoachApiError } from "../api/coachApi";
 import type {
   ClientFormEntry,
   ClientSetupInput,
-  FormResponse,
   RosterClient,
 } from "../api/types";
 import {
@@ -19,13 +18,12 @@ import { applyServerErrors, applyValues, firstMessage } from "@/lib/form";
 import { useT } from "@/lib/useT";
 import { clientOverride, clientRule, defaultRule } from "../lib/forms";
 import { clockTime, firstName } from "../lib/people";
-import { replyResolver, type ReplyValues } from "../lib/replyForm";
 import { ruleServerFields, clientRuleResolver } from "../lib/ruleForm";
 import type { EffectiveRule } from "../lib/schedule";
-import { notificationKeys } from "../notifications/queries";
 import { LoadError, Loading } from "../ui/parts";
 import { AddFormDialog, CheckinsTab } from "./CheckinsTab";
 import { ClientFormPanel } from "./ClientFormPanel";
+import { useReviewResponse } from "./useReviewResponse";
 
 /** The words a 422 `invalid_schedule` message names its field by. */
 const RULE_FIELD_WORDS = [
@@ -53,8 +51,8 @@ function defaultForm(entries: ClientFormEntry[]): string | null {
 
 /**
  * Client → Check-ins (C3.3a) and the one-client set-up panel (C10j). Reads
- * the client's forms and response history; review and reply are idempotent
- * writes; set-up has no revision (last write wins).
+ * the client's forms and response history; marking one reviewed is an
+ * idempotent write (the reply is on its own page, C13i); set-up has no revision (last write wins).
  */
 export function CheckinsContainer({ client }: { client: RosterClient }) {
   const t = useT();
@@ -84,17 +82,12 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
   const [shownId, setShownId] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string | null>(null);
   const [panelFor, setPanelFor] = useState<string | null>(null);
-  // The one-client rule (C10j) and the reply are react-hook-forms (PER-147).
+  // The one-client rule (C10j) is a react-hook-form (PER-147).
   const ruleForm = useForm<EffectiveRule>({ resolver: clientRuleResolver });
   const draft = ruleForm.watch();
-  const replyForm = useForm<ReplyValues>({
-    resolver: replyResolver,
-    defaultValues: { reply: "" },
-  });
-  const reply = replyForm.watch("reply");
   const [confirmStop, setConfirmStop] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [replyOpen, setReplyOpen] = useState(false);
+  const review = useReviewResponse(client.id);
   const [busy, setBusy] = useState(false);
   const [panelError, setPanelError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -133,43 +126,13 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
 
   const panelEntry = entries.find((e) => e.form.id === panelFor) ?? null;
 
-  function putResponse(updated: FormResponse) {
-    queryClient.setQueryData<{
-      data: FormResponse[];
-      nextCursor: string | null;
-    }>(
-      coachKeys.responses(client.id),
-      (old) =>
-        old && {
-          ...old,
-          data: old.data.map((r) => (r.id === updated.id ? updated : r)),
-        },
-    );
-  }
-
-  async function review(replyText?: string) {
+  async function markReviewed() {
     if (!shown) return;
     setBusy(true);
     setError(null);
     try {
-      putResponse(await api.reviewResponse(client.id, shown.id, replyText));
-      // The review also clears its Today item (and marks its event read).
-      void queryClient.invalidateQueries({ queryKey: notificationKeys.today });
-      void queryClient.invalidateQueries({ queryKey: notificationKeys.feed });
-      setReplyOpen(false);
-      replyForm.reset({ reply: "" });
+      await review(shown.id);
     } catch (e) {
-      if (
-        replyText !== undefined &&
-        applyServerErrors(e, replyForm.setError, {
-          replyText: {
-            field: "reply",
-            message: t("webCoach:checkins.replyTooLong"),
-          },
-        })
-      ) {
-        return;
-      }
       setError(
         failure(
           e,
@@ -262,12 +225,10 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
         shown={shown}
         compareWith={compareWith}
         earlier={earlier}
-        replyOpen={replyOpen}
-        reply={reply}
         busy={busy}
         offlineAsOf={online ? null : clockTime(entriesQ.dataUpdatedAt)}
         notice={notice}
-        error={error ?? firstMessage(replyForm.formState.errors) ?? null}
+        error={error}
         onOpenForm={(id) => {
           setFormId(id);
           setShownId(null);
@@ -286,19 +247,10 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
           if (r) setFormId(r.formId);
           setShownId(id);
           setCompareId(null);
-          setReplyOpen(false);
         }}
         onCompare={setCompareId}
         onAddForm={() => setAdding(true)}
-        onReplyOpen={(open) => {
-          setReplyOpen(open);
-          replyForm.reset({ reply: open ? (shown?.replyText ?? "") : "" });
-        }}
-        onReply={(v) => replyForm.setValue("reply", v, { shouldDirty: true })}
-        onSendReply={() =>
-          void replyForm.handleSubmit((v) => review(v.reply.trim()))()
-        }
-        onMarkReviewed={() => void review()}
+        onMarkReviewed={() => void markReviewed()}
       />
       {panelEntry && (
         <ClientFormPanel

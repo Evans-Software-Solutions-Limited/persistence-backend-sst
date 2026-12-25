@@ -25,6 +25,7 @@ function selectResult(resolveRows: () => unknown[]) {
     "groupBy",
     "limit",
     "offset",
+    "for",
   ]) {
     builder[m] = vi.fn(passthrough);
   }
@@ -1145,7 +1146,7 @@ describe("ProgramAssignmentRepository", () => {
     });
 
     it("nothing_to_swap, with the count kept on a different version", async () => {
-      const { db } = captureDb([OK, LIVE, [NEXT_ROW], left(2)], []);
+      const { db } = captureDb([OK, LIVE, [NEXT_ROW], [], left(2)], []);
       vi.mocked(getDb).mockReturnValue(db);
       expect(
         await repo.swapProgrammeWorkouts(
@@ -1164,6 +1165,8 @@ describe("ProgramAssignmentRepository", () => {
           OK,
           LIVE,
           [{ workoutId: "w-c2", swappedFromWorkoutId: "w-template" }],
+          // The client has no version of the replacement.
+          [],
           left(1),
         ],
         [{ id: "wa-next" }, { id: "wa-4" }],
@@ -1180,6 +1183,7 @@ describe("ProgramAssignmentRepository", () => {
         result: "swapped",
         assignmentIds: ["wa-next", "wa-4"],
         fromWorkoutId: "w-c2",
+        toWorkoutId: "w-new",
         slotWorkoutId: "w-template",
         nextKept: false,
         keptDifferent: 1,
@@ -1215,7 +1219,7 @@ describe("ProgramAssignmentRepository", () => {
       ]);
       // The count of what's left uses the same slot scope.
       const count = new PgDialect().sqlToQuery(
-        db.select.mock.results[3].value.where.mock.calls[0][0],
+        db.select.mock.results[4].value.where.mock.calls[0][0],
       );
       expect(count.params).toEqual([
         "pa-1",

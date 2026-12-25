@@ -95,6 +95,7 @@ const MIGRATION = "20261125101831_programme_sequence_mode.sql";
 const dialect = new PgDialect();
 
 const BASE_TABLES = [
+  schema.clientWorkouts,
   schema.profiles,
   schema.ptClientRelationships,
   schema.coachDataSharingAreas,

@@ -20,6 +20,8 @@ const LEAN: ClientProgramme = {
       exerciseCount: 6,
       state: "done",
       slot: "pa-1:20",
+      ownVersion: false,
+      doneAt: null,
     },
     {
       key: "pw-2",
@@ -29,6 +31,8 @@ const LEAN: ClientProgramme = {
       exerciseCount: 7,
       state: "done",
       slot: "pa-1:21",
+      ownVersion: false,
+      doneAt: null,
     },
     {
       key: "pw-3",
@@ -38,6 +42,8 @@ const LEAN: ClientProgramme = {
       exerciseCount: 7,
       state: "next",
       slot: "pa-1:22",
+      ownVersion: false,
+      doneAt: null,
     },
     {
       key: "pw-4",
@@ -47,6 +53,8 @@ const LEAN: ClientProgramme = {
       exerciseCount: null,
       state: "later",
       slot: "pa-1:23",
+      ownVersion: false,
+      doneAt: null,
     },
   ],
 };
@@ -66,6 +74,8 @@ const MOBILITY: ClientProgramme = {
       exerciseCount: 5,
       state: "next",
       slot: "pa-2:0",
+      ownVersion: false,
+      doneAt: null,
     },
   ],
 };
@@ -90,12 +100,14 @@ function renderIt(
     onAssignWorkout: jest.fn(),
     onStartSession: jest.fn(),
     onRetry: jest.fn(),
+    onOpenWorkout: jest.fn(),
   };
   const utils = renderWithTheme(
     <ClientProgrammesPresenter
       status="ready"
       programmes={[LEAN, MOBILITY]}
       singles={[CORE]}
+      versionLabel="Sam’s version"
       fallbackLine="Lean bulk · week 6 of 12"
       {...handlers}
       {...over}
@@ -112,10 +124,9 @@ describe("ClientProgrammesPresenter (C3.1b)", () => {
     );
     expect(getByText("Week 6 of 12 · 4 a week · 4 workouts")).toBeTruthy();
     expect(getByTestId("client-programme-workout-pw-1")).toBeTruthy();
-    // PER-191 (C3.1b): exercises and ~minutes, then the status in colour,
-    // with no day or time.
-    expect(getByText("6 exercises · ~50 min · Done")).toBeTruthy();
-    expect(getByText("7 exercises · ~55 min · Next")).toBeTruthy();
+    // PER-262 (C14a): the exercises, then where it is in the round.
+    expect(getByText("6 exercises · Done")).toBeTruthy();
+    expect(getByText("7 exercises · Next")).toBeTruthy();
     expect(
       getByTestId("client-programme-workout-pw-1-status").props.children,
     ).toBe("Done");
@@ -155,6 +166,44 @@ describe("ClientProgrammesPresenter (C3.1b)", () => {
     expect(getByText("Single workout · Any time")).toBeTruthy();
     fireEvent.press(getByTestId("client-single-wa-core-start"));
     expect(onStartSession).toHaveBeenLastCalledWith("w-core");
+  });
+
+  it("PER-262: a workout opens to change it, marked when it's the client's own", () => {
+    const [first, ...rest] = LEAN.workouts;
+    const lean = {
+      ...LEAN,
+      workouts: [{ ...first!, ownVersion: true }, ...rest],
+    };
+    const { getByTestId, queryByTestId, onOpenWorkout } = renderIt({
+      programmes: [lean],
+    });
+    const open = getByTestId("client-programme-workout-pw-1-open");
+    expect(open.props.accessibilityLabel).toBe(
+      `${first!.name}, Sam’s version, 6 exercises · Done`,
+    );
+    fireEvent.press(open);
+    expect(onOpenWorkout.mock.calls[0]![0]).toMatchObject({
+      workoutId: first!.workoutId,
+      name: first!.name,
+    });
+    expect(getByTestId("client-programme-workout-pw-1-version")).toBeTruthy();
+    expect(queryByTestId("client-programme-workout-pw-3-version")).toBeNull();
+    fireEvent.press(getByTestId("client-single-wa-core-open"));
+    expect(onOpenWorkout).toHaveBeenLastCalledWith({
+      workoutId: "w-core",
+      name: "Core finisher",
+    });
+  });
+
+  it("PER-262: the hero starts its own programme's Next; other rows keep Start session", () => {
+    const { queryByTestId, getByTestId } = renderIt({
+      hero: <></>,
+      heroAssignmentId: "pa-1",
+    });
+    expect(queryByTestId("client-programme-workout-pw-3-start")).toBeNull();
+    fireEvent.press(getByTestId("client-programme-pa-2-toggle"));
+    expect(getByTestId("client-programme-workout-pw-9-start")).toBeTruthy();
+    expect(getByTestId("client-single-wa-core-start")).toBeTruthy();
   });
 
   it("PER-190: Swap on a single workout; none without the action", () => {

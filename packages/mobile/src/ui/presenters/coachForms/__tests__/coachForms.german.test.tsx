@@ -317,6 +317,12 @@ describe("coach forms screens in German", () => {
     const page = (over: Partial<FormResponsePresenterProps> = {}) => (
       <FormResponsePresenter
         found
+        clientName="Sam Patel"
+        changeLabel="Training von Sam ändern"
+        replyLabel="Sam antworten"
+        versionLabel="Version von Sam"
+        workouts={[]}
+        onOpenWorkout={noop}
         title="Check-in"
         dateLabel="So, 25. Okt."
         late
@@ -324,7 +330,10 @@ describe("coach forms screens in German", () => {
         rows={[
           { id: "a", prompt: "Schlaf", latest: "6", previous: "7", arrow: "↓" },
         ]}
-        compareOptions={[{ id: "o", label: "So, 18. Okt." }]}
+        compareOptions={[
+          { id: "o", label: "So, 18. Okt." },
+          { id: "p", label: "So, 11. Okt." },
+        ]}
         compareId="o"
         onCompare={noop}
         compareLabel="So, 18. Okt."
@@ -340,11 +349,14 @@ describe("coach forms screens in German", () => {
       />
     );
     const view = german(page());
-    expect(view.getByText("So, 25. Okt. · verspätet")).toBeTruthy();
+    expect(view.getByText("Check-in · So, 25. Okt. · verspätet")).toBeTruthy();
     expect(view.getByText("vs. So, 18. Okt.")).toBeTruthy();
     fireEvent.press(view.getByLabelText("Vergleichen mit So, 18. Okt."));
     view.check();
     expect(view.getByText("Kein Vergleich")).toBeTruthy();
+    view.rerender(page({ reply: "Top" }));
+    view.check();
+    expect(view.getByText("Senden und als geprüft markieren")).toBeTruthy();
     view.rerender(page({ compareLabel: null, existingReply: "Top" }));
     view.check();
     expect(view.getByLabelText("Vergleichen mit nichts")).toBeTruthy();

@@ -20,6 +20,8 @@ export interface TrainerOnBehalfNotificationArgs {
   deepLink: string;
   relatedEntityType: string;
   relatedEntityId: string;
+  /** PER-262: hold the push until then, in case a chat reply says the same. */
+  pushHeldUntil?: Date;
 }
 
 /**
@@ -55,6 +57,7 @@ export async function emitTrainerOnBehalfNotification(
       relatedEntityType: args.relatedEntityType,
       relatedEntityId: args.relatedEntityId,
       data: { deepLink: args.deepLink },
+      ...(args.pushHeldUntil ? { pushHeldUntil: args.pushHeldUntil } : {}),
     });
   } catch (err) {
     console.error(

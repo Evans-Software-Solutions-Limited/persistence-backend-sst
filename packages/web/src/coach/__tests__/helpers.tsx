@@ -3,16 +3,24 @@ import { useEffect, type ReactElement } from "react";
 import { render } from "@testing-library/react";
 import {
   MemoryRouter,
-  parsePath,
   Route,
   Routes,
   useLocation,
+  parsePath,
 } from "react-router";
 import {
   QueryClient,
   QueryClientProvider,
   onlineManager,
 } from "@tanstack/react-query";
+import {
+  ClientWorkoutApiContext,
+  type ClientWorkoutApi,
+} from "../clients/workout/api";
+import {
+  fakeClientWorkoutApi,
+  type FakeClientWorkoutApi,
+} from "./clientWorkoutFixtures";
 import { vi } from "vitest";
 import { CoachApiError, type CoachApi } from "../api/coachApi";
 import type {
@@ -536,9 +544,8 @@ export const CLIENT_RESOURCES: ClientResource[] = [
 ];
 
 let lastPath = "";
-export const currentPath = () => lastPath;
 let lastState: unknown = null;
-/** What the last navigation carried in the router's state. */
+export const currentPath = () => lastPath;
 export const currentState = () => lastState;
 
 function LocationSpy() {
@@ -567,10 +574,13 @@ export function renderCoach(
     }),
     training = fakeTrainingApi(),
     aiSummary = fakeAiSummaryApi(),
+    clientWorkouts = fakeClientWorkoutApi(),
   }: {
     route: string;
-    /** Router state the page is opened with. */
+    /** PER-262: the router state it opens with. */
     state?: unknown;
+    /** PER-262: one client's workouts (none by default). */
+    clientWorkouts?: FakeClientWorkoutApi;
     path: string;
     api: FakeApi;
     /** PER-131: the notifications routes (a quiet fake by default). */
@@ -606,19 +616,23 @@ export function renderCoach(
                   <AiSummaryApiContext.Provider
                     value={aiSummary as unknown as AiSummaryApi}
                   >
-                    <MemoryRouter
-                      initialEntries={[{ ...parsePath(route), state }]}
+                    <ClientWorkoutApiContext.Provider
+                      value={clientWorkouts as unknown as ClientWorkoutApi}
                     >
-                      <TranslationConsentsProvider>
-                        <div className="persistence-coach">
-                          <Routes>
-                            <Route path={path} element={ui} />
-                            <Route path="*" element={<p>elsewhere</p>} />
-                          </Routes>
-                        </div>
-                      </TranslationConsentsProvider>
-                      <LocationSpy />
-                    </MemoryRouter>
+                      <MemoryRouter
+                        initialEntries={[{ ...parsePath(route), state }]}
+                      >
+                        <TranslationConsentsProvider>
+                          <div className="persistence-coach">
+                            <Routes>
+                              <Route path={path} element={ui} />
+                              <Route path="*" element={<p>elsewhere</p>} />
+                            </Routes>
+                          </div>
+                        </TranslationConsentsProvider>
+                        <LocationSpy />
+                      </MemoryRouter>
+                    </ClientWorkoutApiContext.Provider>
                   </AiSummaryApiContext.Provider>
                 </PhotosApiContext.Provider>
               </SectionsApiContext.Provider>

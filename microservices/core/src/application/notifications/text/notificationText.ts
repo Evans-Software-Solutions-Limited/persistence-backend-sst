@@ -11,6 +11,7 @@ export type OnBehalfAction =
   | "workoutAssigned"
   | "programmeChanged"
   | "workoutSwapped"
+  | "workoutChanged"
   | "goalAssigned"
   | "workoutLogged"
   | "programmeAssigned"

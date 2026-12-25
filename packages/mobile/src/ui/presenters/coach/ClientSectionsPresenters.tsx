@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Pill } from "@/ui/components/foundation";
+import { IconChevronR } from "@/ui/components/icons";
 import type { PrHighlight } from "@/domain/models/clientDetail";
 import type {
   CoachClientChanges,
@@ -546,6 +547,8 @@ export function TrainingWeekSection(
     weightUnit?: WeightUnit;
     /** PER-191: the 6-week Training cell, when it has loaded. */
     sixWeek?: SixWeekTraining | null;
+    /** PER-262 (C14a): each finished workout opens. */
+    onOpenSession: (sessionId: string) => void;
   },
 ) {
   const t = useT();
@@ -568,36 +571,75 @@ export function TrainingWeekSection(
           ) : (
             <>
               <WeekStrip week={s.data} weightUnit={p.weightUnit ?? "kg"} />
-              {s.data.sessions.map((w) => (
-                <View
-                  key={w.id}
-                  flexDirection="row"
-                  alignItems="center"
-                  gap={8}
-                  paddingVertical={6}
-                  testID={`session-${w.id}`}
-                >
-                  <View flex={1} gap={2}>
-                    <Text fontFamily="$body" fontSize={14} color="$text">
-                      {dayLabel(w.date)} · {w.name}
-                    </Text>
-                    <Text fontFamily="$body" fontSize={12} color="$text3">
-                      {minutesText(w.durationSeconds)} ·{" "}
-                      {volumeText(w.volumeKg)} ·{" "}
-                      {t("coach:words.sets", { count: w.sets })}
-                    </Text>
-                  </View>
-                  {w.record ? (
-                    <Pill tone="gold" size="xs">
-                      {t("coach:events.record")}
-                    </Pill>
-                  ) : (
-                    <Pill tone="success" size="xs">
-                      {t("coach:adherence.done")}
-                    </Pill>
-                  )}
-                </View>
-              ))}
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={15}
+                lineHeight={20}
+                color="$text"
+                accessibilityRole="header"
+                marginTop={8}
+              >
+                {t("coach:clientWorkout.finishedTitle")}
+              </Text>
+              {s.data.sessions.map((w) => {
+                const line = [
+                  dayLabel(w.date),
+                  minutesText(w.durationSeconds),
+                  volumeText(w.volumeKg),
+                ].join(" · ");
+                return (
+                  <Pressable
+                    key={w.id}
+                    onPress={() => p.onOpenSession(w.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={[
+                      w.name,
+                      line,
+                      w.record ? t("coach:events.record") : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                    testID={`session-${w.id}`}
+                  >
+                    <View
+                      flexDirection="row"
+                      alignItems="center"
+                      gap={10}
+                      minHeight={56}
+                      paddingVertical={8}
+                      borderBottomWidth={1}
+                      borderColor="$border"
+                    >
+                      <View flex={1} minWidth={0} gap={2}>
+                        <Text
+                          fontFamily="$body"
+                          fontWeight="500"
+                          fontSize={15}
+                          lineHeight={20}
+                          color="$text"
+                        >
+                          {w.name}
+                        </Text>
+                        <Text
+                          fontFamily="$body"
+                          fontSize={12}
+                          lineHeight={16}
+                          color="$text3"
+                        >
+                          {line}
+                        </Text>
+                      </View>
+                      {w.record ? (
+                        <Pill tone="gold" size="xs">
+                          {t("coach:events.record")}
+                        </Pill>
+                      ) : null}
+                      <IconChevronR size={16} color="#8A8A98" />
+                    </View>
+                  </Pressable>
+                );
+              })}
             </>
           )}
           <StatStrip week={s.data} withPrs={false} sixWeek={p.sixWeek} />

@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { useT } from "@/lib/useT";
 import type { CoachClientAssignment, ProgramSummary } from "../library/types";
-import { IconChevronDown } from "../ui/icons";
+import { IconChevron, IconChevronDown } from "../ui/icons";
 import { Dialog, Notice } from "../ui/parts";
 import {
   collapsedProgrammeLine,
@@ -9,6 +10,8 @@ import {
   singleWorkoutMeta,
   type ClientProgramme,
 } from "./programmes";
+import type { WorkoutLink } from "./workout/openClientWorkout";
+import "./workout/clientWorkout.css";
 
 /**
  * C3.1a Programmes on the web (PER-140), filling PER-151's `programmes`
@@ -27,11 +30,26 @@ export interface ClientProgrammesViewProps {
   fallbackLine: string;
   /** Each workout's exercise count, by workout id, once the Library is read. */
   exerciseCounts?: ReadonlyMap<string, number>;
+  /** PER-262: how each workout opens, and whether it's the client's own. */
+  clientFirst: string;
+  openFor: OpenFor;
   /** Workout names with a record in the last 7 days (the PR pill). */
   prWorkouts?: ReadonlySet<string>;
   onAssign: () => void;
   onRetry: () => void;
 }
+
+/** One workout of the client's: `assignmentId` null for a single workout. */
+export type OpenFor = (
+  assignmentId: string | null,
+  workout: { workoutId: string; name: string },
+) => {
+  /** Null when this coach can't open the client's workouts. */
+  link: WorkoutLink | null;
+  /** The client has their own version (C13a). */
+  own: boolean;
+  exerciseCount: number | null;
+};
 
 /** "Programmes" as a plain section: loading, failed or none yet. */
 function ProgrammesSection({ children }: { children: ReactNode }) {
@@ -52,9 +70,13 @@ function ProgrammeBlock({
   initiallyOpen,
   exerciseCounts,
   prWorkouts,
+  clientFirst,
+  openFor,
 }: {
   prog: ClientProgramme;
   initiallyOpen: boolean;
+  clientFirst: string;
+  openFor: OpenFor;
   exerciseCounts: ReadonlyMap<string, number>;
   prWorkouts: ReadonlySet<string>;
 }) {
@@ -85,16 +107,19 @@ function ProgrammeBlock({
         </button>
       </h2>
       <ol className="cp-list" id={listId} hidden={!open}>
-        {prog.workouts.map((w) => {
+        {prog.workouts.map((w, i) => {
+          const { link, own, exerciseCount } = openFor(prog.assignmentId, w);
           const line = programmeWorkoutLine(
-            exerciseCounts.get(w.workoutId) ?? null,
+            exerciseCount ?? exerciseCounts.get(w.workoutId) ?? null,
             w.estimatedDurationMinutes,
             w.state,
+            prog.workouts[i - 1]?.state === "next",
           );
           return (
-            <li key={w.key} className="cp-row">
+            <WorkoutRow key={w.key} link={link} next={w.state === "next"}>
               <span className="n">
                 {w.name}
+                {own && <OwnVersion name={clientFirst} />}
                 {prWorkouts.has(w.name) && (
                   <span className="pl gold">
                     {t("webCoach:clientProgrammes.pr")}
@@ -106,11 +131,41 @@ function ProgrammeBlock({
                   {line}
                 </span>
               )}
-            </li>
+            </WorkoutRow>
           );
         })}
       </ol>
     </section>
+  );
+}
+
+/** A workout of the client's; a chevron and the whole row open it (C13a). */
+function WorkoutRow({
+  link,
+  next = false,
+  children,
+}: {
+  link: WorkoutLink | null;
+  next?: boolean;
+  children: ReactNode;
+}) {
+  if (!link) return <li className="cp-row">{children}</li>;
+  return (
+    <li className="cp-row link" data-next={next || undefined}>
+      <Link className="cw-open" {...link}>
+        <span>{children}</span>
+        <IconChevron size={16} />
+      </Link>
+    </li>
+  );
+}
+
+function OwnVersion({ name }: { name: string }) {
+  const t = useT();
+  return (
+    <span className="pl plV">
+      {t("webCoachTools:clientWorkout.version", { name })}
+    </span>
   );
 }
 
@@ -166,14 +221,20 @@ export function ClientProgrammesView(p: ClientProgrammesViewProps) {
           initiallyOpen={i === 0}
           exerciseCounts={p.exerciseCounts ?? NO_COUNTS}
           prWorkouts={p.prWorkouts ?? NO_PRS}
+          clientFirst={p.clientFirst}
+          openFor={p.openFor}
         />
       ))}
-      {p.singles.length > 0 && <SingleWorkouts singles={p.singles} />}
+      {p.singles.length > 0 && <SingleWorkouts {...p} />}
     </div>
   );
 }
 
-function SingleWorkouts({ singles }: { singles: CoachClientAssignment[] }) {
+function SingleWorkouts({
+  singles,
+  clientFirst,
+  openFor,
+}: Pick<ClientProgrammesViewProps, "singles" | "clientFirst" | "openFor">) {
   const t = useT();
   const headingId = useId();
   return (
@@ -182,12 +243,19 @@ function SingleWorkouts({ singles }: { singles: CoachClientAssignment[] }) {
         {t("webCoach:clientProgrammes.singles")}
       </h2>
       <ul className="cp-list">
-        {singles.map((a) => (
-          <li key={a.assignmentId} className="cp-row">
-            <span className="n">{a.name ?? t("webCoach:say.workout")}</span>
-            <span className="s">{singleWorkoutMeta(a)}</span>
-          </li>
-        ))}
+        {singles.map((a) => {
+          const name = a.name ?? t("webCoach:say.workout");
+          const { link, own } = openFor(null, { workoutId: a.workoutId, name });
+          return (
+            <WorkoutRow key={a.assignmentId} link={link}>
+              <span className="n">
+                {name}
+                {own && <OwnVersion name={clientFirst} />}
+              </span>
+              <span className="s">{singleWorkoutMeta(a)}</span>
+            </WorkoutRow>
+          );
+        })}
       </ul>
     </section>
   );
