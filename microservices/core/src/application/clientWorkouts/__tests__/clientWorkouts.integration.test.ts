@@ -7,6 +7,7 @@ import type { PgliteDatabase } from "drizzle-orm/pglite";
 import Elysia from "elysia";
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -51,7 +52,10 @@ import {
   type SharingAreas,
   writeSharingAreas,
 } from "../../relationships/sharingAreas";
-import { ExerciseRepository } from "../../repositories/exerciseRepository";
+import {
+  ExerciseRepository,
+  SYSTEM_USER_ID,
+} from "../../repositories/exerciseRepository";
 import { ProgramAssignmentRepository } from "../../repositories/programAssignmentRepository";
 import { sessionsGetHandler } from "../../sessions/get/sessionsGetHandler";
 import { assignClientWorkoutOnBehalf } from "../../trainers/clients/assignClientWorkout";
@@ -830,6 +834,166 @@ describe("swapping it in other workouts too", () => {
     expect(await copies()).toHaveLength(0);
     expect(await exercisesOf(push)).toEqual([BENCH]);
     expect(await notices()).toHaveLength(0);
+  });
+});
+
+describe("a built-in workout, changed by a coach who uses German", () => {
+  const CHEST = "8-10 reps, focus on controlled movement";
+  const BACK = "8-10 reps, squeeze shoulder blades";
+  const ABOUT =
+    "Machine-based upper body workout targeting chest, shoulders, back, biceps, and triceps.";
+  beforeEach(async () => {
+    vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "1");
+    await insert(schema.profiles, { id: SYSTEM_USER_ID, role: "user" });
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const builtIn = async (name = "Upper Body") => {
+    const id = await makeWorkout(name, [BENCH, ROW], SYSTEM_USER_ID, {
+      visibility: "public",
+      description: ABOUT,
+    });
+    for (const [exerciseId, notes] of [
+      [BENCH, CHEST],
+      [ROW, BACK],
+    ] as const)
+      await db
+        .update(schema.workoutExercises)
+        .set({ notes })
+        .where(
+          and(
+            eq(schema.workoutExercises.workoutId, id),
+            eq(schema.workoutExercises.exerciseId, exerciseId),
+          ),
+        );
+    return id;
+  };
+  const german = async (workout: string) =>
+    (await call("GET", `${at(sam, workout)}?lang=de`, cora)).body.data as Json;
+  /** Saves what the editor loaded, in German, after `edit`. */
+  const saveGerman = async (
+    workout: string,
+    reach: string,
+    edit: (exercises: Json[]) => object[],
+    more: object = {},
+    lang = "?lang=de",
+  ) => {
+    const { revision, workout: shown } = await german(workout);
+    return call("PUT", `${at(sam, workout)}${lang}`, cora, {
+      revision,
+      reach,
+      exercises: edit(asSent(shown)),
+      ...more,
+    });
+  };
+  /** What a client whose app is in English reads. */
+  const read = async (workout: string) => {
+    const { body } = await call("GET", `/workouts/${workout}?lang=en`, sam);
+    const { name, description, exercises } = body.data;
+    return { name, description, notes: exercises.map((e: Json) => e.notes) };
+  };
+  const swapBench = ([bench, ...rest]: Json[]) => [
+    { ...bench, exerciseId: PRESS },
+    ...rest,
+  ];
+
+  it.each(["from_now_on", "next_time"])(
+    "%s keeps the text an English client reads",
+    async (reach) => {
+      const upper = await builtIn();
+      await single(upper);
+      expect((await german(upper)).workout).toMatchObject({
+        name: "Oberkörper",
+        exercises: [
+          {
+            notes: "8–10 Wiederholungen, achte auf eine kontrollierte Bewegung",
+          },
+          { notes: "8–10 Wiederholungen, zieh die Schulterblätter zusammen" },
+        ],
+      });
+      const { status, body } = await saveGerman(upper, reach, swapBench);
+      expect(status).toBe(200);
+      // The coach's answer is in German, and no note counts as changed.
+      expect(body.data.name).toBe("Oberkörper");
+      expect(body.data.changes).toEqual([
+        expect.objectContaining({ kind: "swapped", toExerciseId: PRESS }),
+      ]);
+      expect(await read(body.data.workoutId)).toEqual({
+        name: "Upper Body",
+        description: ABOUT,
+        notes: [CHEST, BACK],
+      });
+      // Opened again in German, only the swap is a difference.
+      expect((await german(upper)).differences).toEqual([
+        expect.objectContaining({ kind: "swapped", toExerciseId: PRESS }),
+      ]);
+    },
+  );
+
+  it("stores a note the coach did change as they wrote it", async () => {
+    const upper = await builtIn();
+    await single(upper);
+    const { body } = await saveGerman(upper, "from_now_on", ([bench, row]) => [
+      { ...bench, notes: "Langsam ablassen" },
+      row!,
+    ]);
+    expect(body.data.changes).toEqual([
+      expect.objectContaining({ exerciseId: BENCH, fields: ["notes"] }),
+    ]);
+    expect((await read(body.data.workoutId)).notes).toEqual([
+      "Langsam ablassen",
+      BACK,
+    ]);
+  });
+
+  it("refuses a save without a change, also one that leaves the language out", async () => {
+    const upper = await builtIn();
+    await single(upper);
+    for (const lang of ["?lang=de", ""]) {
+      const res = await saveGerman(upper, "next_time", (e) => e, {}, lang);
+      expect(res.body.code).toBe("no_changes");
+    }
+  });
+
+  it("swapping in another built-in one too keeps that one's text", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    const upper = await builtIn();
+    await single(push);
+    await single(upper);
+    const { body } = await saveGerman(push, "from_now_on", swapBench, {
+      alsoSwap: [
+        { fromExerciseId: BENCH, toExerciseId: PRESS, workoutIds: [upper] },
+      ],
+    });
+    const [also] = body.data.alsoChanged;
+    expect(also.name).toBe("Oberkörper");
+    expect(await read(also.workoutId)).toEqual({
+      name: "Upper Body",
+      description: ABOUT,
+      notes: [CHEST, BACK],
+    });
+  });
+
+  it("can't change it for everyone, and goes back to it", async () => {
+    const upper = await builtIn();
+    await single(upper);
+    const everyone = await saveGerman(upper, "everyone", swapBench);
+    expect(everyone.body).toMatchObject({
+      code: "reach_unavailable",
+      reason: "not_your_workout",
+    });
+    await saveGerman(upper, "from_now_on", swapBench);
+    const { revision } = await german(upper);
+    const { body } = await call(
+      "DELETE",
+      `${at(sam, upper)}/version?lang=de&revision=${encodeURIComponent(revision)}`,
+      cora,
+    );
+    expect(body.data).toMatchObject({
+      workoutId: upper,
+      name: "Oberkörper",
+      changes: [{ kind: "swapped", toExerciseId: BENCH }],
+    });
   });
 });
 
