@@ -2760,6 +2760,11 @@ export const foods = pgTable(
       .on(t.barcode)
       .where(sql`source <> 'user' AND barcode IS NOT NULL`),
     index("foods_barcode_idx").on(t.barcode),
+    // Food search: `name ILIKE '%text%'`, three letters or more.
+    index("foods_name_trgm_idx").using("gin", t.name.op("gin_trgm_ops")),
+    index("foods_created_by_idx")
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} is not null`),
   ],
 );
 
