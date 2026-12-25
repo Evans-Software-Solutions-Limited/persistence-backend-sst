@@ -1,6 +1,11 @@
 /** File → how many fixed colours it still has. */
 export type Counts = Readonly<Record<string, number>>;
 
+/** File → how many colours are right in both modes, and why. */
+export type SameInBoth = Readonly<
+  Record<string, { count: number; why: string }>
+>;
+
 export type Lists = {
   /** What each list says now, by the list's file name. */
   now: Readonly<Record<string, Counts>>;
@@ -8,10 +13,10 @@ export type Lists = {
   before: Readonly<Record<string, Counts>> | null;
   /** What the source has. */
   found: Counts;
-  /** File → why it looks the same in both modes. */
-  sameInBoth: Readonly<Record<string, string>>;
-  sameInBothBefore: Readonly<Record<string, string>> | null;
-  /** Whether a file was there before this change. */
+  /** Files whose colours are right in both modes. */
+  sameInBoth: SameInBoth;
+  sameInBothBefore: SameInBoth | null;
+  /** Whether a file was there before this change, under this name or another. */
   wasThere: (file: string) => boolean;
 };
 
@@ -34,13 +39,22 @@ export function listProblems(lists: Lists): string[] {
     }
 
   const listed = total(lists.now);
-  const files = new Set([...listed.keys(), ...Object.keys(lists.found)]);
+  const files = new Set([
+    ...listed.keys(),
+    ...Object.keys(lists.found),
+    ...Object.keys(lists.sameInBoth),
+  ]);
   for (const file of [...files].sort()) {
     const allowed = listed.get(file) ?? 0;
     const found = lists.found[file] ?? 0;
-    if (file in lists.sameInBoth) {
+    const same = lists.sameInBoth[file];
+    if (same) {
       if (allowed)
         problems.push(`${file} is in same-in-both.json: take it off the list.`);
+      if (found !== same.count)
+        problems.push(
+          `${file} has ${found}, and ${same.count} in same-in-both.json.`,
+        );
     } else if (found > allowed)
       problems.push(
         `${file} has ${found} fixed ${found === 1 ? "colour" : "colours"}, and ${allowed || "none"} allowed.`,
@@ -60,10 +74,16 @@ export function listProblems(lists: Lists): string[] {
         );
   }
   if (lists.sameInBothBefore)
-    for (const file of Object.keys(lists.sameInBoth))
-      if (!(file in lists.sameInBothBefore) && lists.wasThere(file))
+    for (const [file, { count }] of Object.entries(lists.sameInBoth)) {
+      const before = lists.sameInBothBefore[file];
+      if (before && count > before.count)
+        problems.push(
+          `${file} went from ${before.count} to ${count} in same-in-both.json. It can only go down.`,
+        );
+      if (!before && lists.wasThere(file))
         problems.push(
           `${file} can't join same-in-both.json: only a new file can.`,
         );
+    }
   return problems;
 }

@@ -17,14 +17,18 @@ export function colourChanges(before, after) {
   });
 }
 
-/** Elements drawn in light with a colour only dark has. */
-export function darkLeftovers(colours, darkOnly) {
-  const dark = new Set(darkOnly);
+/** Words, lines and icons, but not what's filled in. */
+const INKED = /^(color|stroke|placeholder|border\w+Color)$/;
+
+/** Elements drawn in light with a colour only dark has, or a fill as words. */
+export function darkLeftovers(colours, wrong) {
+  const dark = new Set(wrong.anywhere);
+  const fills = new Set(wrong.inked);
   return colours.flatMap((el) =>
     Object.entries(el.colours)
       .filter(
         ([p, value]) =>
-          dark.has(value) &&
+          (dark.has(value) || (INKED.test(p) && fills.has(value))) &&
           // An svg's own `color` shows only through currentColor.
           !(p === "color" && el.svg),
       )

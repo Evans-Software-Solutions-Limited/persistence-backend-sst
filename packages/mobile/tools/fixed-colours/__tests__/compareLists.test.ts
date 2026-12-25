@@ -62,17 +62,45 @@ describe("listProblems", () => {
     ).toEqual(["a is listed twice."]);
   });
 
+  const why = (count: number) => ({ count, why: "why" });
+
   it("doesn't count a file that looks the same in both modes", () => {
-    expect(problems({ found: { qr: 2 }, sameInBoth: { qr: "why" } })).toEqual(
+    expect(problems({ found: { qr: 2 }, sameInBoth: { qr: why(2) } })).toEqual(
       [],
     );
     expect(
-      problems({ now: { "x.json": { qr: 2 } }, sameInBoth: { qr: "why" } }),
+      problems({
+        now: { "x.json": { qr: 2 } },
+        found: { qr: 2 },
+        sameInBoth: { qr: why(2) },
+      }),
     ).toEqual(["qr is in same-in-both.json: take it off the list."]);
   });
 
+  it("holds such a file to its count, which only goes down", () => {
+    expect(problems({ found: { qr: 3 }, sameInBoth: { qr: why(2) } })).toEqual([
+      "qr has 3, and 2 in same-in-both.json.",
+    ]);
+    expect(problems({ sameInBoth: { qr: why(2) } })).toEqual([
+      "qr has 0, and 2 in same-in-both.json.",
+    ]);
+    expect(
+      problems({
+        found: { qr: 3 },
+        sameInBoth: { qr: why(3) },
+        sameInBothBefore: { qr: why(2) },
+      }),
+    ).toEqual([
+      "qr went from 2 to 3 in same-in-both.json. It can only go down.",
+    ]);
+  });
+
   it("lets a new file say it looks the same, and not an old one", () => {
-    const lists = { sameInBoth: { a: "why" }, sameInBothBefore: {} };
+    const lists = {
+      found: { a: 1 },
+      sameInBoth: { a: why(1) },
+      sameInBothBefore: {},
+    };
     expect(problems({ ...lists, wasThere: () => false })).toEqual([]);
     expect(problems({ ...lists, wasThere: () => true })).toEqual([
       "a can't join same-in-both.json: only a new file can.",

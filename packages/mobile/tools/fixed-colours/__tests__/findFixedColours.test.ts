@@ -78,6 +78,92 @@ describe("findFixedColours", () => {
     expect(found('<Icon color={pick("$primary", "$text")} />')).toEqual([]);
   });
 
+  it("doesn't allow a fill or a name as `pick`'s light value for words", () => {
+    expect(found('<Icon color={pick("#00D4FF", color.$primary)} />')).toEqual([
+      "color: $primary",
+    ]);
+    expect(found('<Icon color={pick("#00D4FF", "white")} />')).toEqual([
+      "white",
+    ]);
+    expect(
+      found('<View backgroundColor={pick("#00D4FF", color.$primary)} />'),
+    ).toEqual([]);
+  });
+
+  it("follows a fill into a variable, a table, a call or a list", () => {
+    expect(found('const CYAN = "$primary";')).toEqual(["CYAN: $primary"]);
+    expect(found('const A = { ghost: { text: "$primary" } };')).toEqual([
+      "text: $primary",
+    ]);
+    expect(found('<Icon color={color["$primary"]} />')).toEqual([
+      "color: $primary",
+    ]);
+    expect(found('draw("$gold");')).toEqual(["$gold"]);
+    expect(found('<A colors={["white", "black"]} />')).toEqual([
+      "white",
+      "black",
+    ]);
+  });
+
+  it("leaves a fill alone where the name says it is one", () => {
+    expect(
+      found(`
+        const barFill = color.$primary;
+        const A = { bg: "$primary", activeBg: "$gold" };
+        type Tone = "$primary" | "$gold";
+        const on = tone === "$primary";
+      `),
+    ).toEqual([]);
+  });
+
+  it("finds the page colour used for words on a solid fill", () => {
+    expect(found('<Text color="$bg" />')).toEqual(["color: $bg"]);
+    expect(found("<Icon color={on ? color.$bg : color.$text} />")).toEqual([
+      "color: $bg",
+    ]);
+    expect(found('const INK = "$bg";')).toEqual(["INK: $bg"]);
+    expect(found('<View backgroundColor="$bg" borderColor="$bg" />')).toEqual(
+      [],
+    );
+  });
+
+  it("finds a tone's fill used for words or lines", () => {
+    const from =
+      'import { toneTokens } from "./tones"; const t = toneTokens(x);';
+    expect(found(`${from} <Text color={t.base} />`)).toEqual(["color: base"]);
+    expect(
+      found(`${from} <Text color={t.text} backgroundColor={t.base} />`),
+    ).toEqual([]);
+    expect(found("<Text color={t.base} />")).toEqual([]);
+  });
+
+  it.each([
+    ['import { darkTheme } from "@/ui/theme"; darkTheme.text2;', "darkTheme"],
+    [
+      'import { PALETTES } from "@/ui/theme/palette"; PALETTES.dark;',
+      "PALETTES",
+    ],
+    ['import { shadow } from "@/ui/theme/tokens"; shadow.card;', "shadow"],
+    ['import { tokens } from "@/ui/theme"; tokens.color;', "tokens"],
+    ['import * as t from "@/ui/theme/tokens"; t.color.$text2;', "color"],
+    ['import * as t from "@/ui/theme/tokens"; use(t);', "the whole theme"],
+    ['export { color } from "@/ui/theme/tokens";', "color"],
+    ['export * from "@/ui/theme/tokens";', "the whole theme"],
+  ])("finds the dark-only colours in %s", (source, what) => {
+    expect(found(source)).toEqual([what]);
+  });
+
+  it("allows the hooks, and types", () => {
+    expect(
+      found(`
+        import * as theme from "@/ui/theme";
+        import type { tokens } from "@/ui/theme";
+        const a = theme.usePalette();
+        type T = typeof tokens;
+      `),
+    ).toEqual([]);
+  });
+
   it("says which line", () => {
     expect(findFixedColours('\n\nconst a = "#fff";', "a.ts")).toEqual([
       { line: 3, what: "#fff" },

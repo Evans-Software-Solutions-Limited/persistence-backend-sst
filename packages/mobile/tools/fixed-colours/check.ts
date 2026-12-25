@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { type Counts, listProblems } from "./compareLists";
+import { type Counts, type SameInBoth, listProblems } from "./compareLists";
 import { findFixedColours } from "./findFixedColours";
 
 const mobile = path.join(import.meta.dirname, "../..");
@@ -22,10 +22,23 @@ const SAME = "same-in-both.json";
 const args = process.argv.slice(2);
 
 const read = (file: string) => readFileSync(path.join(mobile, file), "utf8");
+/** Where the colours themselves are written down. */
+const THEME = new Set(
+  [
+    "ColourMode.tsx",
+    "ThemeProvider.tsx",
+    "colours.ts",
+    "index.ts",
+    "palette.ts",
+    "themes.ts",
+    "tint.ts",
+    "tokens.ts",
+  ].map((file) => `src/ui/theme/${file}`),
+);
 const isSource = (file: string) =>
   /\.tsx?$/.test(file) &&
   !/(^|\/)__tests__\/|\.test\.|\.d\.ts$/.test(file) &&
-  !file.startsWith("src/ui/theme/");
+  !THEME.has(file);
 const sources = ["src", "app"].flatMap((folder) =>
   readdirSync(path.join(mobile, folder), { recursive: true })
     .map((file) => path.posix.join(folder, String(file)))
@@ -49,10 +62,7 @@ const lists = Object.fromEntries(
     .filter((name) => name.endsWith(".json") && name !== SAME)
     .map((name) => [name, JSON.parse(read(`${LISTS}/${name}`)) as Counts]),
 );
-const sameInBoth = JSON.parse(read(`${LISTS}/${SAME}`)) as Record<
-  string,
-  string
->;
+const sameInBoth = JSON.parse(read(`${LISTS}/${SAME}`)) as SameInBoth;
 
 if (args[0] === "--write") {
   for (const [name, list] of Object.entries(lists)) {
@@ -81,6 +91,19 @@ const mergeBase = git("merge-base", base, "HEAD").trim();
 const baseFiles = new Set(
   git("ls-tree", "-r", "--name-only", mergeBase, ".").split("\n"),
 );
+/** New paths of files that only moved: they aren't new. */
+const moved = new Set(
+  git(
+    "diff",
+    "--relative",
+    "--find-renames=50%",
+    "--name-status",
+    "--diff-filter=R",
+    mergeBase,
+  )
+    .split("\n")
+    .map((line) => line.split("\t")[2]),
+);
 const then = (file: string) =>
   JSON.parse(git("show", `${mergeBase}:./${file}`)) as Counts;
 const listsThen = [...baseFiles].filter(
@@ -99,9 +122,9 @@ const problems = [
     found,
     sameInBoth,
     sameInBothBefore: baseFiles.has(`${LISTS}/${SAME}`)
-      ? (then(`${LISTS}/${SAME}`) as unknown as Record<string, string>)
+      ? (then(`${LISTS}/${SAME}`) as unknown as SameInBoth)
       : null,
-    wasThere: (file) => baseFiles.has(file),
+    wasThere: (file) => baseFiles.has(file) || moved.has(file),
   }),
 ];
 for (const problem of problems) console.error(problem);

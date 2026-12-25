@@ -52,9 +52,12 @@ and let the worklet use the string:
 
 ```tsx
 const { color } = usePalette();
-const on = color.$primary;
-const style = useAnimatedStyle(() => ({ backgroundColor: on }), [on]);
+const fill = color.$primary;
+const style = useAnimatedStyle(() => ({ backgroundColor: fill }), [fill]);
 ```
+
+**Call a variable or key that holds a solid fill something with `fill` or `bg` in
+it, as here. Anywhere else, the check takes a bright fill for a mistake.
 
 **A helper outside a component** takes `color`, or the whole palette, as a
 parameter.
@@ -123,8 +126,8 @@ area so that two people converting different areas don't touch the same file.
 
 - A number can only go down, and has to match what's in the file.
 - A new file can't join a list. If you rename a listed file, convert it.
-- `same-in-both.json` is for a colour that's right in both modes, with the
-  reason. Only a new file can join.
+- `same-in-both.json` is for colours that are right in both modes, with how many
+  and why. Only a new file can join.
 - `unused.json` is for files no route opens. Nobody needs to convert them.
 
 **`bun run screens`** draws every scene in `tools/screens/scenes` before and
@@ -135,7 +138,8 @@ pictures are.
 
 - `--only=steps,country` draws the scenes that start with those.
 - `--base=<ref>` compares with something other than `origin/main`.
-- `--leftovers` lists the dark colours still showing in light.
+- `--leftovers` lists the dark colours still showing in light, and bright fills
+  used for words or lines.
 
 It can't show a sheet at its real height, a gesture, an animation, the keyboard,
 the status bar, an alert or date picker, or larger text. Check those on a phone.

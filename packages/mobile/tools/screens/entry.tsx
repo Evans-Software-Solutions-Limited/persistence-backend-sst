@@ -100,27 +100,41 @@ function colours() {
   });
 }
 
-/** Dark values that light never uses, as the browser writes them. */
-function darkOnly() {
+const FILLS = /^(primary|accentTrainer|gold|ember|success|warning|error|info)$/;
+/** A fill's pressed shade in light is dark's fill, and nothing draws it. */
+const PRESSED = /^(primary7|accentTrainer7|primaryDark)$/;
+
+/**
+ * As the browser writes them: dark values that light never uses, and the fills
+ * of either mode, which are too bright on white for words or lines.
+ */
+function wrongInLight() {
   const both = theme as Partial<typeof theme>;
   const values = (t: object = {}) => {
     const probe = document.createElement("i");
-    return Object.values(t).map((value: string) => {
+    return Object.entries(t).map(([name, value]: [string, string]) => {
       probe.style.color = "";
       probe.style.color = value;
       document.body.append(probe);
       const seen = getComputedStyle(probe).color;
       probe.remove();
-      return seen;
+      return [name, seen] as const;
     });
   };
+  const darks = values(both.darkTheme);
+  const lights = values(both.lightTheme);
   // Nothing at all, and what an unset svg fill reads as, aren't leftovers.
   const light = new Set([
-    ...values(both.lightTheme),
+    ...lights.filter(([name]) => !PRESSED.test(name)).map(([, seen]) => seen),
     "rgba(0, 0, 0, 0)",
     "rgb(0, 0, 0)",
   ]);
-  return values(both.darkTheme).filter((value) => !light.has(value));
+  return {
+    anywhere: darks.map(([, seen]) => seen).filter((seen) => !light.has(seen)),
+    inked: [...darks, ...lights]
+      .filter(([name]) => FILLS.test(name))
+      .map(([, seen]) => seen),
+  };
 }
 
 async function start() {
@@ -138,7 +152,7 @@ async function start() {
   await document.fonts.ready;
   Object.assign(window, {
     __colours: colours,
-    __darkOnly: darkOnly(),
+    __wrongInLight: wrongInLight(),
     __scenes: Object.keys(scenes),
     __ready: scene != null,
   });

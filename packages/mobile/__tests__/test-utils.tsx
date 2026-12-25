@@ -146,9 +146,44 @@ export function renderInLight(ui: ReactElement) {
 
 const written = (value: string) => value.toLowerCase().replace(/\s/g, "");
 
+/** A fill's pressed shade in light is dark's fill, and nothing draws it. */
+const PRESSED = /^(primary7|accentTrainer7|primaryDark)$/;
+/** Where {@link darkColoursIn} finds words, icons and lines. */
+const INKED = /[ .](color|tintColor|stroke|border\w*Color)(\.payload)?$/;
+const FILLS = [
+  "primary",
+  "accentTrainer",
+  "gold",
+  "ember",
+  "success",
+  "warning",
+  "error",
+  "info",
+] as const;
+
+/** Too bright on white to be words, icons or lines, whichever mode it's from. */
+const TOO_BRIGHT: ReadonlyMap<string | number, string> = new Map(
+  FILLS.flatMap((name) =>
+    [darkTheme[name], lightTheme[name]].flatMap((value) => {
+      const what = `$${name} ${value}, a fill`;
+      const number = processColor(value);
+      return [
+        [written(value), what] as [string | number, string],
+        ...(typeof number === "number"
+          ? [[number, what] as [string | number, string]]
+          : []),
+      ];
+    }),
+  ),
+);
+
 /** Every dark value light has no use for, as text and as react-native-svg's number. */
 const DARK_ONLY: ReadonlyMap<string | number, string> = (() => {
-  const light = new Set(Object.values(lightTheme).map(written));
+  const light = new Set(
+    Object.entries(lightTheme)
+      .filter(([name]) => !PRESSED.test(name))
+      .map(([, value]) => written(value)),
+  );
   const dark = new Map<string | number, string>();
   for (const [name, value] of Object.entries(darkTheme)) {
     // No colour, and the shadow black that an unset svg fill also reads as.
@@ -169,9 +204,10 @@ export function darkColoursIn(view: RenderResult): string[] {
   const found: string[] = [];
   const read = (value: unknown, where: string): void => {
     if (typeof value === "string" || typeof value === "number") {
-      const dark = DARK_ONLY.get(
-        typeof value === "string" ? written(value) : value,
-      );
+      const colour = typeof value === "string" ? written(value) : value;
+      const dark =
+        DARK_ONLY.get(colour) ??
+        (INKED.test(where) ? TOO_BRIGHT.get(colour) : undefined);
       if (dark) found.push(`${where}: ${dark}`);
     } else if (Array.isArray(value)) {
       value.forEach((item) => read(item, where));

@@ -109,6 +109,7 @@ try {
   const queue = (await tabs[0].evaluate("window.__scenes")).filter(
     (n) => !only || only.some((o) => n.startsWith(o)),
   );
+  if (!queue.length) throw new Error(`No scene starts with ${args.only}.`);
   const shoot = async (tab, url, scene, mode, file) => {
     await tab.open(`${url}?scene=${scene}&mode=${mode}`);
     const png = await tab.screenshot();
@@ -116,7 +117,7 @@ try {
     return {
       png,
       colours: await tab.evaluate("window.__colours()"),
-      darkOnly: await tab.evaluate("window.__darkOnly"),
+      wrongInLight: await tab.evaluate("window.__wrongInLight"),
     };
   };
   const work = async (tab) => {
@@ -133,7 +134,7 @@ try {
       const ok = same && changed.length === 0;
       if (!ok) failures.push(scene);
       const light = await shoot(tab, after, scene, "light", "light");
-      const left = darkLeftovers(light.colours, light.darkOnly);
+      const left = darkLeftovers(light.colours, light.wrongInLight);
       console.log(
         `${ok ? "same   " : "CHANGED"} ${scene}: ${is.colours.length} elements, pixels ${same ? "identical" : "differ"}, ${left.length} still dark in light`,
       );
