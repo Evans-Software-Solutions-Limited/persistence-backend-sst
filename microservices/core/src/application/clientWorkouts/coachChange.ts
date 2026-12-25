@@ -3,7 +3,7 @@ import { profiles, workoutAssignments } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import type { WorkoutWithExercises } from "../repositories/workoutRepository";
 import { sameWorkoutIds } from "./clientVersions";
-import { lastFinished, planAt } from "./finishedWorkout";
+import { lastFinished, planAt, planDone } from "./finishedWorkout";
 import { changedExerciseIds, diffPlans } from "./planDiff";
 
 export interface CoachChange {
@@ -46,7 +46,7 @@ export async function coachChangeFor(
   const same = await sameWorkoutIds(db, clientId, workout.id);
   const [last] = await lastFinished(db, clientId, same.ids);
   const before = last
-    ? await planAt(db, last.workoutId, last.startedAt)
+    ? await planDone(db, { ...last, id: last.sessionId })
     : same.libraryWorkoutId === workout.id
       ? null
       : await planAt(db, same.libraryWorkoutId, null);

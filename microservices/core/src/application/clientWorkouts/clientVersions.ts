@@ -1,13 +1,17 @@
 import {
   and,
   eq,
+  exists,
+  gt,
   inArray,
   isNotNull,
   isNull,
   ne,
   notInArray,
   or,
+  type SQL,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import {
   clientWorkouts,
   programWorkouts,
@@ -39,7 +43,8 @@ export const notClientCopy = (db: Reader) =>
 /**
  * For the list of workouts a client was given: leaves out the Library copy
  * once they have their own version, and copies already done or replaced. One
- * they still have to do always shows.
+ * they still have to do always shows, and a workout never disappears: a copy
+ * is only left out when the list has the same workout another way.
  */
 export function notReplacedForClient(db: Reader, clientId: string) {
   const open = db
@@ -51,6 +56,24 @@ export function notReplacedForClient(db: Reader, clientId: string) {
         inArray(workoutAssignments.status, [...OPEN]),
       ),
     );
+  const other = alias(clientWorkouts, "other_copy");
+  const listed = (more: SQL | undefined) =>
+    db
+      .select({ id: workoutAssignments.id })
+      .from(workoutAssignments)
+      .leftJoin(other, eq(other.workoutId, workoutAssignments.workoutId))
+      .where(
+        and(
+          eq(workoutAssignments.clientId, clientId),
+          eq(workoutAssignments.showInLibrary, true),
+          more,
+        ),
+      );
+  const sameWorkout = and(
+    eq(other.clientId, clientId),
+    eq(other.libraryWorkoutId, clientWorkouts.libraryWorkoutId),
+    ne(other.workoutId, clientWorkouts.workoutId),
+  );
   return and(
     notInArray(
       workouts.id,
@@ -62,6 +85,29 @@ export function notReplacedForClient(db: Reader, clientId: string) {
             eq(clientWorkouts.clientId, clientId),
             ne(clientWorkouts.scope, "ongoing"),
             notInArray(clientWorkouts.workoutId, open),
+            exists(
+              listed(
+                or(
+                  eq(
+                    workoutAssignments.workoutId,
+                    clientWorkouts.libraryWorkoutId,
+                  ),
+                  and(
+                    sameWorkout,
+                    or(
+                      eq(other.scope, "ongoing"),
+                      inArray(workoutAssignments.status, [...OPEN]),
+                      // Of several done ones, the newest.
+                      gt(other.createdAt, clientWorkouts.createdAt),
+                      and(
+                        eq(other.createdAt, clientWorkouts.createdAt),
+                        gt(other.workoutId, clientWorkouts.workoutId),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
     ),
@@ -76,6 +122,11 @@ export function notReplacedForClient(db: Reader, clientId: string) {
             eq(clientWorkouts.scope, "ongoing"),
             isNotNull(clientWorkouts.libraryWorkoutId),
             notInArray(clientWorkouts.libraryWorkoutId, open),
+            exists(
+              listed(
+                eq(workoutAssignments.workoutId, clientWorkouts.workoutId),
+              ),
+            ),
           ),
         ),
     ),

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, inArray, lte, sql } from "drizzle-orm";
 import {
   exercises,
   exerciseSets,
@@ -57,6 +57,58 @@ export interface FinishedWorkout {
   notes: string | null;
   exercises: FinishedExercise[];
 }
+
+/** How long a phone may have been offline with a plan the coach has changed. */
+const STALE_PLAN_MS = 14 * 86_400_000;
+
+/**
+ * The plan a finished workout was done from. That is the one it had when the
+ * client started, unless they did exercises that aren't in it and a plan from
+ * shortly before has them all: their phone hadn't seen the change yet.
+ */
+export async function planDone(
+  db: DbOrTx,
+  session: { id: string; workoutId: string | null; startedAt: Date | null },
+): Promise<PlannedExercise[] | null> {
+  const { workoutId, startedAt } = session;
+  const plan = await planAt(db, workoutId, startedAt);
+  if (!plan || !workoutId || !startedAt) return plan;
+  const rows = await db
+    .select({
+      exerciseId: sessionExercises.exerciseId,
+      originalExerciseId: sessionExercises.originalExerciseId,
+      isSubstituted: sessionExercises.isSubstituted,
+    })
+    .from(sessionExercises)
+    .where(eq(sessionExercises.sessionId, session.id));
+  const done = rows.map(plannedIdOf);
+  const hasAll = (p: readonly PlannedExercise[]) =>
+    done.every((id) => p.some((e) => e.exerciseId === id));
+  if (hasAll(plan)) return plan;
+  const earlier = await db
+    .select({ exercises: workoutRevisions.exercises })
+    .from(workoutRevisions)
+    .where(
+      and(
+        eq(workoutRevisions.workoutId, workoutId),
+        lte(workoutRevisions.replacedAt, startedAt),
+        gt(
+          workoutRevisions.replacedAt,
+          new Date(startedAt.getTime() - STALE_PLAN_MS),
+        ),
+      ),
+    )
+    .orderBy(desc(workoutRevisions.replacedAt));
+  return earlier.find((r) => hasAll(r.exercises))?.exercises ?? plan;
+}
+
+/** The exercise in the plan: the one replaced, when the client swapped it. */
+const plannedIdOf = (e: {
+  exerciseId: string;
+  originalExerciseId: string | null;
+  isSubstituted: boolean | null;
+}): string =>
+  e.isSubstituted && e.originalExerciseId ? e.originalExerciseId : e.exerciseId;
 
 /**
  * The exercises a workout had at `at`: what the first change after it
@@ -185,7 +237,7 @@ export async function readFinishedWorkout(
         ),
       )
       .orderBy(asc(exerciseSets.setNumber)),
-    planAt(db, session.workoutId, session.startedAt),
+    planDone(db, session),
   ]);
   const names = await exerciseNames(
     db,
@@ -200,10 +252,7 @@ export async function readFinishedWorkout(
   const left = [...(plan ?? [])];
   const rows: { order: number; exercise: FinishedExercise }[] = done.map(
     (e) => {
-      const plannedId =
-        e.isSubstituted && e.originalExerciseId
-          ? e.originalExerciseId
-          : e.exerciseId;
+      const plannedId = plannedIdOf(e);
       const at = left.findIndex((p) => p.exerciseId === plannedId);
       const target = at < 0 ? null : left.splice(at, 1)[0]!;
       const planned = target ? plannedSets(target) : null;

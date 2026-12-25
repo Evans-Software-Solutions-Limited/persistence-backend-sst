@@ -115,7 +115,7 @@ export async function swapClientProgrammeWorkoutOnBehalf({
         fromWorkoutId: swap.fromWorkoutId,
         slotWorkoutId: swap.slotWorkoutId,
         fromAssignmentId: body.fromAssignmentId,
-        toWorkoutId: body.toWorkoutId,
+        toWorkoutId: swap.toWorkoutId,
         assignmentIds: swap.assignmentIds,
         nextKept: swap.nextKept,
         keptDifferent: swap.keptDifferent,
@@ -146,7 +146,7 @@ export async function swapClientProgrammeWorkoutOnBehalf({
     trainerId,
     type: "workout_assigned",
     action: "programmeChanged",
-    deepLink: `/workouts/${body.toWorkoutId}`,
+    deepLink: `/workouts/${outcome.toWorkoutId}`,
     relatedEntityType: "program_assignment",
     relatedEntityId: programAssignmentId,
   });

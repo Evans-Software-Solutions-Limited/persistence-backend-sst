@@ -61,34 +61,45 @@ const OFF = {
 
 const REFUSALS: Record<
   SaveRefusal["code"],
-  { status: 403 | 404 | 409 | 422; message: string }
+  { code: string; status: 403 | 404 | 409 | 422; message: string }
 > = {
   not_your_client: {
+    code: "not_your_client",
     status: 403,
     message: "You can only act for your active clients",
   },
   workout_not_on_plan: {
+    code: "workout_not_on_plan",
     status: 404,
     message: "This workout isn't on this client's plan",
   },
   workout_changed: {
+    code: "workout_changed",
     status: 409,
     message: "This workout has changed since it was opened",
   },
   no_own_version: {
+    code: "no_own_version",
     status: 409,
     message: "This client already uses the Library copy",
   },
   reach_unavailable: {
+    code: "reach_unavailable",
     status: 409,
     message: "This change can't be saved that way",
   },
-  no_changes: { status: 422, message: "Nothing is different" },
-  exercise_not_found: {
+  no_changes: {
+    code: "no_changes",
     status: 422,
-    message: "One or more exercises can't be used",
+    message: "Nothing is different",
+  },
+  exercise_not_found: {
+    code: "exercise_not_found",
+    status: 422,
+    message: "Exercise not found",
   },
   invalid_also_swap: {
+    code: "invalid_also_swap",
     status: 422,
     message: "The exercise can't be swapped in that workout",
   },
@@ -328,7 +339,7 @@ export const clientWorkoutsRoutes = new Elysia()
         ctx.set.status = 404;
         return {
           code: "workout_session_not_found",
-          message: "Finished workout not found",
+          message: "Session not found",
         };
       }
       await auditClientDataRead({
@@ -340,10 +351,13 @@ export const clientWorkoutsRoutes = new Elysia()
       return {
         data: {
           ...session,
-          currentWorkoutId: await repository.currentWorkoutId(
-            { trainerId, clientId, language },
-            session.workoutId,
-          ),
+          // "Change this workout" needs the training plan switched on.
+          currentWorkoutId: found.scope.settings.features.trainingPlan
+            ? await repository.currentWorkoutId(
+                { trainerId, clientId, language },
+                session.workoutId,
+              )
+            : null,
         },
       };
     },

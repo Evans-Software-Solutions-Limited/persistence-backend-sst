@@ -51,8 +51,12 @@ import {
   type SharingAreas,
   writeSharingAreas,
 } from "../../relationships/sharingAreas";
+import { ExerciseRepository } from "../../repositories/exerciseRepository";
 import { ProgramAssignmentRepository } from "../../repositories/programAssignmentRepository";
 import { sessionsGetHandler } from "../../sessions/get/sessionsGetHandler";
+import { assignClientWorkoutOnBehalf } from "../../trainers/clients/assignClientWorkout";
+import { swapClientProgrammeWorkoutOnBehalf } from "../../trainers/clients/swapClientProgrammeWorkout";
+import { swapClientWorkoutOnBehalf } from "../../trainers/clients/swapClientWorkout";
 import { trainersOnBehalfRoutes } from "../../trainersOnBehalfRoutes";
 import {
   CLIENT_TEXT,
@@ -759,6 +763,29 @@ describe("swapping it in other workouts too", () => {
     expect(await notices()).toHaveLength(1);
   });
 
+  it("keeps the other's one-time change to that one time", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    const upper = await makeWorkout("Upper A", [PLANK, BENCH]);
+    await giveProgramme(await makeProgramme([push, upper]));
+    const { workoutId: once } = await saved(upper, "next_time", [ex(BENCH)]);
+    const res = await saved(push, "from_now_on", [ex(PRESS)], {
+      alsoSwap: [
+        { fromExerciseId: BENCH, toExerciseId: PRESS, workoutIds: [once] },
+      ],
+    });
+    expect(res.alsoChanged).toEqual([{ workoutId: once, name: "Upper A" }]);
+    expect(await exercisesOf(once)).toEqual([PRESS]);
+    const own = (await copies()).find(
+      (c) => c.libraryWorkoutId === upper && c.scope === "ongoing",
+    )!.workoutId;
+    expect(await exercisesOf(own)).toEqual([PLANK, PRESS]);
+    const [first, ...rest] = (await openRows())
+      .map((r) => r.workoutId)
+      .filter((id) => id !== res.workoutId);
+    expect(first).toBe(once);
+    expect(new Set(rest)).toEqual(new Set([own]));
+  });
+
   it("refuses one that doesn't have it, isn't theirs, or goes with everyone, and saves nothing", async () => {
     const push = await makeWorkout("Push", [BENCH]);
     const pull = await makeWorkout("Pull", [ROW]);
@@ -916,6 +943,46 @@ describe("the list", () => {
   });
 });
 
+describe("the client's list after a workout is done", () => {
+  const assigned = async () =>
+    (await call("GET", "/workouts?type=assigned", sam)).body.data.map(
+      (w: Json) => w.id,
+    );
+
+  it("still has a single workout that was changed for one time", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    const id = await single(push);
+    const { workoutId: once } = await saved(push, "next_time", [ex(PRESS)]);
+    await programmes.linkCompletedSession(sam, once, randomUUID());
+    expect((await rowOf(id)).status).toBe("completed");
+    expect(await assigned()).toEqual([once]);
+
+    // Given and changed once more: only the newest of the two.
+    await single(push);
+    const { workoutId: second } = await saved(push, "next_time", [ex(ROW)]);
+    expect(await assigned()).toEqual([second]);
+    await programmes.linkCompletedSession(sam, second, randomUUID());
+    expect(await assigned()).toEqual([second]);
+
+    // The Library one takes its place again, then their own version does.
+    await single(push);
+    expect(await assigned()).toEqual([push]);
+    const { workoutId: own } = await saved(push, "from_now_on", [ex(PLANK)]);
+    expect(await assigned()).toEqual([own]);
+  });
+
+  it("still has the Library copy when their version was never given", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    await single(push, sam, cora, { status: "completed" });
+    const id = await single(push);
+    await saved(push, "from_now_on", [ex(PRESS)]);
+    await db
+      .delete(schema.workoutAssignments)
+      .where(eq(schema.workoutAssignments.id, id));
+    expect(await assigned()).toEqual([push]);
+  });
+});
+
 describe("a finished workout", () => {
   it("has every set planned and done, against the plan of that day", async () => {
     const push = await makeWorkout("Push", [BENCH, ROW, PLANK]);
@@ -972,6 +1039,71 @@ describe("a finished workout", () => {
       status: "done",
       session: { sessionId: session, currentWorkoutId: push },
     });
+  });
+
+  it("offers no change when the training plan is switched off", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    await single(push);
+    const session = await finish(push, [{ id: BENCH, sets: [[8, 60]] }]);
+    await switchOff("trainingPlan");
+    const { status, body } = await call("GET", finishedAt(sam, session), cora);
+    expect(status).toBe(200);
+    expect(body.data.currentWorkoutId).toBeNull();
+  });
+
+  it("is held against the plan their phone had, when it missed a swap", async () => {
+    const push = await makeWorkout("Push", [BENCH, ROW]);
+    await single(push);
+    await saved(push, "everyone", [ex(PRESS), ex(ROW)]);
+    const now = { startedAt: new Date(), completedAt: new Date() };
+    const read = async (session: string) =>
+      (
+        await call("GET", finishedAt(sam, session), cora)
+      ).body.data.exercises.map((e: Json) => [e.name, e.planned?.length]);
+    const stale = await finish(push, [{ id: BENCH, sets: [[8, 60]] }], now);
+    expect(await read(stale)).toEqual([
+      ["Bench press", 3],
+      ["Row", 3],
+    ]);
+    // They haven't seen the change, so it is still marked.
+    const seen = await call("GET", `/workouts/${push}`, sam);
+    expect(seen.body.data.coachChange.exerciseIds).toEqual([PRESS]);
+    // One of their own besides the plan doesn't bring an old plan back.
+    const extra = await finish(
+      push,
+      [
+        { id: PRESS, sets: [[8, 40]] },
+        { id: PLANK, sets: [[1, 0]] },
+      ],
+      now,
+    );
+    expect(await read(extra)).toEqual([
+      ["Press", 3],
+      ["Plank", undefined],
+      ["Row", 3],
+    ]);
+  });
+
+  it("keeps a coach's own exercise open to the client who did it, and to nobody else", async () => {
+    const own = randomUUID();
+    await insert(schema.exercises, {
+      id: own,
+      name: "Cora special",
+      createdBy: cora,
+    });
+    const push = await makeWorkout("Push", [own]);
+    await single(push);
+    await single(push, mia);
+    const done = [{ id: own, sets: [[8, 40]] as [number, number][] }];
+    await finish(push, done);
+    await finish(null, [{ id: OTTOS, sets: [[8, 40]] }]);
+    await saved(push, "everyone", [ex(PRESS)]);
+    const hidden = (user: string, id: string) =>
+      new ExerciseRepository().findUnreadableExerciseIds(user, [id]);
+    expect(await hidden(sam, own)).toEqual([]);
+    expect(await hidden(mia, own)).toEqual([own]);
+    // Doing it doesn't show an exercise of someone who never coached them.
+    expect(await hidden(sam, OTTOS)).toEqual([OTTOS]);
   });
 
   it("has no plan for one done without a workout", async () => {
@@ -1525,6 +1657,23 @@ describe("a workout finished after the coach changed it", () => {
     });
   });
 
+  it("is the one that was due, not next week's of the same workout", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    const today = new Date().toISOString().slice(0, 10);
+    const due = await single(push, sam, cora, { dueDate: today });
+    const later = await single(push, sam, cora, { dueDate: "2099-01-01" });
+    await saved(push, "next_time", [ex(PRESS)]);
+    await programmes.linkCompletedSession(sam, push, randomUUID());
+    expect(await rowOf(due)).toMatchObject({
+      status: "completed",
+      workoutId: push,
+    });
+    expect((await rowOf(later)).status).toBe("assigned");
+    // Nothing else due: doing next week's early counts for next week's.
+    await programmes.linkCompletedSession(sam, push, randomUUID());
+    expect((await rowOf(later)).status).toBe("completed");
+  });
+
   it("leaves a change to the next one only for next time, unless it's all there is", async () => {
     const push = await makeWorkout("Push", [BENCH]);
     const first = await single(push);
@@ -1542,6 +1691,65 @@ describe("a workout finished after the coach changed it", () => {
       status: "completed",
       workoutId: push,
     });
+  });
+});
+
+describe("giving or swapping in a workout the client has a version of", () => {
+  const links = async () => (await notices()).map((n) => n.data?.deepLink);
+
+  it("gives the version, and the alert opens it", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    const legs = await makeWorkout("Legs", [ROW]);
+    await single(legs);
+    const { workoutId: own } = await saved(legs, "from_now_on", [ex(PLANK)]);
+    await db.delete(schema.notifications);
+    const body = { workoutId: legs, showInPlan: true, showInLibrary: true };
+    const given = await assignClientWorkoutOnBehalf({
+      trainerId: cora,
+      clientId: sam,
+      body: body as never,
+    });
+    expect(given).toMatchObject({ ok: true, assignment: { workoutId: own } });
+    expect(await links()).toEqual([`/workouts/${own}`]);
+
+    await db.delete(schema.notifications);
+    const assignmentId = await single(push);
+    const swap = (workoutId: string) =>
+      swapClientWorkoutOnBehalf({
+        trainerId: cora,
+        clientId: sam,
+        assignmentId,
+        body: { workoutId } as never,
+      });
+    expect(await swap(legs)).toMatchObject({
+      ok: true,
+      assignment: { workoutId: own },
+    });
+    expect(await links()).toEqual([`/workouts/${own}`]);
+    // Asked for again, it is the Library copy they mean.
+    expect(await swap(legs)).toMatchObject({
+      ok: true,
+      assignment: { workoutId: legs },
+    });
+  });
+
+  it("also for the rest of a programme", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    const legs = await makeWorkout("Legs", [ROW]);
+    await single(legs);
+    const { workoutId: own } = await saved(legs, "from_now_on", [ex(PLANK)]);
+    await giveProgramme(await makeProgramme([push]));
+    const next = (await openRows()).find((r) => r.programAssignmentId)!;
+    await db.delete(schema.notifications);
+    const res = await swapClientProgrammeWorkoutOnBehalf({
+      trainerId: cora,
+      clientId: sam,
+      programAssignmentId: next.programAssignmentId!,
+      body: { fromAssignmentId: next.id, toWorkoutId: legs },
+    });
+    expect(res.ok).toBe(true);
+    expect((await rowOf(next.id)).workoutId).toBe(own);
+    expect(await links()).toEqual([`/workouts/${own}`]);
   });
 });
 
@@ -1626,7 +1834,8 @@ describe("Quick edit from apps before this", () => {
 });
 
 describe("cleaning up (PER-231)", () => {
-  const later = new Date(Date.now() + (KEEP_UNUSED_DAYS + 1) * DAY);
+  const inDays = (days: number) => new Date(Date.now() + days * DAY);
+  const later = inDays(KEEP_UNUSED_DAYS + 8);
   const clean = (now = later) =>
     clientCopiesJob.run({ now, dispatcher: new NotificationDispatcher() });
   const exists = async (id: string) =>
@@ -1673,12 +1882,38 @@ describe("cleaning up (PER-231)", () => {
     });
     expect(await clean()).toEqual({ deleted: 0 });
     await db.delete(schema.workouts).where(eq(schema.workouts.id, child));
-    expect(await clean()).toEqual({ deleted: 1 });
+    expect(await clean(inDays(2 * KEEP_UNUSED_DAYS + 16))).toEqual({
+      deleted: 1,
+    });
     expect(await exists(own)).toBe(false);
     // Their history still has its workout.
     expect(await exists(once)).toBe(true);
     const { body } = await call("GET", finishedAt(sam, session), cora);
     expect(body.data.workoutId).toBe(once);
+  });
+});
+
+describe("cleaning up a copy that was in use for long", () => {
+  it("keeps it for the full time after its last use, however it stopped", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    const id = await single(push);
+    const { workoutId } = await saved(push, "next_time", [ex(PRESS)]);
+    const day = (n: number) =>
+      clientCopiesJob.run({
+        now: new Date(Date.now() + n * DAY),
+        dispatcher: new NotificationDispatcher(),
+      });
+    // In use for 100 days, then its only workout is taken away.
+    for (let n = 1; n <= 100; n++) expect(await day(n)).toEqual({ deleted: 0 });
+    await db
+      .delete(schema.workoutAssignments)
+      .where(eq(schema.workoutAssignments.id, id));
+    let gone = 0;
+    for (let n = 101; !gone; n++)
+      if ((await day(n)).deleted === 1) gone = n - 100;
+    expect(gone).toBeGreaterThanOrEqual(KEEP_UNUSED_DAYS);
+    expect(gone).toBeLessThanOrEqual(KEEP_UNUSED_DAYS + 9);
+    expect(await exercisesOf(workoutId)).toEqual([]);
   });
 });
 

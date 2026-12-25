@@ -1,4 +1,14 @@
-import { and, eq, inArray, isNull, lt, ne, notExists, or } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  not,
+  notExists,
+  or,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   clientWorkouts,
@@ -18,6 +28,9 @@ import { LIVE_ASSIGNMENT_STATUSES } from "../repositories/programRepository";
  * workout done from it.
  */
 export const KEEP_UNUSED_DAYS = 30;
+/** How often a copy in use is marked as such (`updated_at`). */
+const MARK_USED_DAYS = 7;
+const DAY_MS = 86_400_000;
 const BATCH = 200;
 
 /**
@@ -87,10 +100,22 @@ function unused(db: DbOrTx) {
   );
 }
 
-/** Delete the copies nothing has used for a while (PER-231). */
+/**
+ * Delete the copies nothing has used for a while (PER-231). Many things can
+ * take the last workout off a copy, so none of them has to say so: copies in
+ * use are marked here every week, and one that goes unmarked for that week and
+ * `KEEP_UNUSED_DAYS` more is deleted.
+ */
 export async function cleanUpClientCopies(now: Date): Promise<number> {
-  const before = new Date(now.getTime() - KEEP_UNUSED_DAYS * 86_400_000);
+  const before = new Date(
+    now.getTime() - (KEEP_UNUSED_DAYS + MARK_USED_DAYS) * DAY_MS,
+  );
+  const marked = new Date(now.getTime() - MARK_USED_DAYS * DAY_MS);
   return getDb().transaction(async (tx) => {
+    await tx
+      .update(clientWorkouts)
+      .set({ updatedAt: now })
+      .where(and(lt(clientWorkouts.updatedAt, marked), not(unused(tx)!)));
     const found = await tx
       .select({ id: clientWorkouts.workoutId })
       .from(clientWorkouts)

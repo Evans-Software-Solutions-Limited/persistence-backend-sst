@@ -72,7 +72,7 @@ export async function swapClientWorkoutOnBehalf({
       targetRowId: swap.assignment.id,
       payload: {
         fromWorkoutId: swap.fromWorkoutId,
-        toWorkoutId: body.workoutId,
+        toWorkoutId: swap.assignment.workoutId,
       },
       tx,
     });
@@ -119,7 +119,7 @@ export async function swapClientWorkoutOnBehalf({
     trainerId,
     type: "workout_assigned",
     action: "workoutSwapped",
-    deepLink: `/workouts/${body.workoutId}`,
+    deepLink: `/workouts/${outcome.assignment.workoutId}`,
     relatedEntityType: "workout_assignment",
     relatedEntityId: outcome.assignment.id,
   });

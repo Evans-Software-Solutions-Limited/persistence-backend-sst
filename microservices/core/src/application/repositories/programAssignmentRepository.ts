@@ -662,11 +662,13 @@ export class ProgramAssignmentRepository {
     sessionId: string,
     executor: DbOrTx = getDb(),
   ): Promise<void> {
+    const today = new Date().toISOString().slice(0, 10);
     const openWith = (workoutIds: string[]) =>
       executor
         .select({
           id: workoutAssignments.id,
           programAssignmentId: workoutAssignments.programAssignmentId,
+          dueDate: workoutAssignments.dueDate,
         })
         .from(workoutAssignments)
         .where(
@@ -687,7 +689,7 @@ export class ProgramAssignmentRepository {
         // last` order.
         .orderBy(
           sql`case
-          when ${workoutAssignments.dueDate} is not null and ${workoutAssignments.dueDate} <= ${new Date().toISOString().slice(0, 10)} then 0
+          when ${workoutAssignments.dueDate} is not null and ${workoutAssignments.dueDate} <= ${today} then 0
           when ${workoutAssignments.sequenceIndex} is not null then 1
           when ${workoutAssignments.dueDate} is not null then 2
           else 3
@@ -702,6 +704,12 @@ export class ProgramAssignmentRepository {
       const others = ids.filter((id) => !once.has(id));
       [target] = others.length > 0 ? await openWith(others) : [];
       if (!target && once.size > 0) [target] = await openWith([...once]);
+    } else if (target.dueDate && target.dueDate > today) {
+      // Dated for later, while another version of this workout is due: that is
+      // the one they did, from a phone that hadn't seen the change yet.
+      const { ids } = await sameWorkoutIds(executor, clientId, workoutId);
+      const [due] = await openWith(ids);
+      if (due?.dueDate && due.dueDate <= today) target = due;
     }
     if (!target) return;
 
@@ -1075,13 +1083,20 @@ export class ProgramAssignmentRepository {
       return { result: "not_swappable" as const };
     }
     const fromWorkoutId = existing[0].workoutId;
-    if (fromWorkoutId === newWorkoutId)
+    const toWorkoutId = await this.versionToGive(
+      db,
+      trainerId,
+      clientId,
+      newWorkoutId,
+      fromWorkoutId,
+    );
+    if (fromWorkoutId === toWorkoutId)
       return { result: "same_workout" as const };
 
     const updated = await db
       .update(workoutAssignments)
       .set({
-        workoutId: newWorkoutId,
+        workoutId: toWorkoutId,
         // Preserve the TRUE original: only stamp on the first swap.
         swappedFromWorkoutId: existing[0].swappedFromWorkoutId ?? fromWorkoutId,
       })
@@ -1106,7 +1121,7 @@ export class ProgramAssignmentRepository {
       trainerId,
       clientId,
       fromWorkoutId,
-      toWorkoutId: newWorkoutId,
+      toWorkoutId,
       scope: "once",
     });
 
@@ -1150,7 +1165,7 @@ export class ProgramAssignmentRepository {
     clientId: string,
     programAssignmentId: string,
     fromAssignmentId: string,
-    toWorkoutId: string,
+    newWorkoutId: string,
     tx?: DbOrTx,
   ): Promise<
     | {
@@ -1158,6 +1173,8 @@ export class ProgramAssignmentRepository {
         assignmentIds: string[];
         /** The workout Next used before the swap. */
         fromWorkoutId: string;
+        /** What they use now: the client's own version if there is one. */
+        toWorkoutId: string;
         /** The workout Next's slot was created with. */
         slotWorkoutId: string;
         nextKept: boolean;
@@ -1176,7 +1193,7 @@ export class ProgramAssignmentRepository {
       .from(workouts)
       .where(
         and(
-          eq(workouts.id, toWorkoutId),
+          eq(workouts.id, newWorkoutId),
           or(
             eq(workouts.createdBy, trainerId),
             eq(workouts.visibility, "public"),
@@ -1230,6 +1247,13 @@ export class ProgramAssignmentRepository {
     // different version.
     const fromWorkoutId = anchor.workoutId;
     const slotWorkoutId = anchor.swappedFromWorkoutId ?? anchor.workoutId;
+    const toWorkoutId = await this.versionToGive(
+      db,
+      trainerId,
+      clientId,
+      newWorkoutId,
+      fromWorkoutId,
+    );
     if (fromWorkoutId === toWorkoutId)
       return { result: "same_workout" as const };
 
@@ -1272,10 +1296,27 @@ export class ProgramAssignmentRepository {
       result: "swapped",
       assignmentIds: updated.map((r) => r.id),
       fromWorkoutId,
+      toWorkoutId,
       slotWorkoutId,
       // From what the update changed: Next wasn't moved (already started).
       nextKept: !updated.some((r) => r.id === fromAssignmentId),
       keptDifferent,
     };
+  }
+
+  /**
+   * The client's own version of a workout swapped in, if they have one
+   * (PER-262). From that version itself, the Library copy was really meant.
+   */
+  private async versionToGive(
+    db: DbOrTx,
+    trainerId: string,
+    clientId: string,
+    workoutId: string,
+    fromWorkoutId: string,
+  ): Promise<string> {
+    const pick = await clientVersionPicker(db, trainerId, clientId);
+    const version = pick(workoutId).workoutId;
+    return version === fromWorkoutId ? workoutId : version;
   }
 }

@@ -2,6 +2,7 @@ import {
   asc,
   desc,
   eq,
+  exists,
   getTableColumns,
   ilike,
   and,
@@ -456,6 +457,39 @@ export class ExerciseRepository {
   }
 
   /**
+   * An exercise the caller has done, by a coach who gave them workouts. A coach
+   * may change a workout in place (PER-262), so what they trained can be in none
+   * of their workouts any more; their own history still opens it. Only that
+   * coach's: having an id in a workout of one's own shows nobody else's.
+   */
+  private doneFromCoachCondition(userId: string) {
+    return and(
+      inArray(
+        exercises.createdBy,
+        new QueryBuilder()
+          .select({ trainerId: workoutAssignments.trainerId })
+          .from(workoutAssignments)
+          .where(eq(workoutAssignments.clientId, userId)),
+      ),
+      exists(
+        new QueryBuilder()
+          .select({ id: sessionExercises.id })
+          .from(sessionExercises)
+          .innerJoin(
+            workoutSessions,
+            eq(workoutSessions.id, sessionExercises.sessionId),
+          )
+          .where(
+            and(
+              eq(sessionExercises.exerciseId, exercises.id),
+              eq(workoutSessions.userId, userId),
+            ),
+          ),
+      ),
+    );
+  }
+
+  /**
    * Visibility predicate applied to every `list()`, `count()`, `search()`, and
    * `getById()` call.
    *
@@ -468,8 +502,9 @@ export class ExerciseRepository {
    *   • `created_by = caller.sub` (own custom).
    *   • the exercise is in a workout in a LIVE programme assigned to the caller.
    *   • the exercise is in a workout otherwise assigned to the caller.
+   *   • the caller has done it, and a coach who gave them workouts made it.
    *
-   * The last two branches REPLACE the previous blanket "any exercise created by
+   * The two assigned branches REPLACE the previous blanket "any exercise created by
    * any linked active PT" branch: a coach's custom exercise is visible to a
    * client ONLY once it has been assigned (in a programme or a workout), not by
    * browsing/searching the whole catalogue (specs/24-coach-authoring STORY-003).
@@ -498,6 +533,7 @@ export class ExerciseRepository {
       eq(exercises.createdBy, userId),
       inArray(exercises.id, this.programmeAssignedExerciseIdsSubquery(userId)),
       inArray(exercises.id, this.assignedWorkoutExerciseIdsSubquery(userId)),
+      this.doneFromCoachCondition(userId),
     ) as SQL;
   }
 

@@ -578,8 +578,21 @@ export class ClientWorkoutsRepository {
       });
 
     const alsoChanged: SavedChange["alsoChanged"] = [];
-    for (const { other, before, after } of swaps) {
-      const workoutId = await this.apply(tx, input, plan, other, before, after);
+    for (const { other, before, swapped } of swaps) {
+      const after = swapped(before);
+      let workoutId: string;
+      if (reach === "from_now_on" && other.next?.scope === "once") {
+        // The next one has a change of its own, which stays a one-time change:
+        // swap in that copy, and in the version the later ones use.
+        const nextOnly = { ...input, reach: "next_time" as const };
+        workoutId = await this.apply(tx, nextOnly, plan, other, before, after);
+        const usual = plans.get(
+          plan.versions.get(other.libraryWorkoutId) ?? other.libraryWorkoutId,
+        );
+        if (usual && usual.id !== before.id)
+          await this.apply(tx, input, plan, other, usual, swapped(usual), true);
+      } else
+        workoutId = await this.apply(tx, input, plan, other, before, after);
       await this.audit(tx, input, clientId, {
         reach,
         libraryWorkoutId: other.libraryWorkoutId,
@@ -676,17 +689,15 @@ export class ClientWorkoutsRepository {
         const swaps = byWorkout.get(other) ?? new Map<string, string>();
         byWorkout.set(other, swaps.set(swap.fromExerciseId, swap.toExerciseId));
       }
-    return [...byWorkout].map(([other, swaps]) => {
-      const before = plans.get(other.workoutId)!;
-      return {
-        other,
-        before,
-        after: asInput(before).map((e) => ({
+    return [...byWorkout].map(([other, swaps]) => ({
+      other,
+      before: plans.get(other.workoutId)!,
+      swapped: (workout: WorkoutWithExercises) =>
+        asInput(workout).map((e) => ({
           ...e,
           exerciseId: swaps.get(e.exerciseId) ?? e.exerciseId,
         })),
-      };
-    });
+    }));
   }
 
   /** Write one workout's new exercises where `reach` says. Returns its id. */
@@ -701,6 +712,8 @@ export class ClientWorkoutsRepository {
     item: PlanWorkout,
     opened: WorkoutWithExercises,
     exercises: Exercises,
+    /** Leave a change to the next one only as it is. */
+    keepNext = false,
   ): Promise<string> {
     const { libraryWorkoutId, next } = item;
     const change = async (id: string) => {
@@ -751,7 +764,7 @@ export class ClientWorkoutsRepository {
     await this.pointAt(
       tx,
       item.open
-        .filter((r) => r === next || r.scope !== "once")
+        .filter((r) => (r === next && !keepNext) || r.scope !== "once")
         .map((r) => r.assignmentId),
       id,
       libraryWorkoutId,
