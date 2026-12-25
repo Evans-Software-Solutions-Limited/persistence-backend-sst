@@ -125,7 +125,10 @@ the mode, unless its file is on a list in `fixed-colours/`. There's one list per
 area so that two people converting different areas don't touch the same file.
 
 - A number can only go down, and has to match what's in the file.
-- A new file can't join a list. If you rename a listed file, convert it.
+- A new file can't join a list.
+- A renamed file keeps its number. Rename it with `git mv`, then run
+  `bun run colours:check --write` to rename it on its list too. A move that also
+  rewrites most of the file counts as a new file.
 - `same-in-both.json` is for colours that are right in both modes, with how many
   and why. Only a new file can join.
 - `unused.json` is for files no route opens. Nobody needs to convert them.

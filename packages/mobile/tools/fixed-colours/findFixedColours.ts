@@ -51,9 +51,16 @@ const WORDS_PLACE = /^(?:color|tintColor)$|ink|text|label|^fg$|foreground/i;
 const NOT_FILL = /color$|border|stroke|outline|line/i;
 const COLOUR_KEY = /colou?rs?$|^(?:fill|stroke)$/i;
 
+/** `a.b`, and `a?.b`. */
+const isMember = (
+  node: t.Node | null | undefined,
+): node is t.MemberExpression | t.OptionalMemberExpression =>
+  node?.type === "MemberExpression" ||
+  node?.type === "OptionalMemberExpression";
+
 const isPick = (callee: t.Node) =>
   (callee.type === "Identifier" && callee.name === "pick") ||
-  (callee.type === "MemberExpression" &&
+  (isMember(callee) &&
     callee.property.type === "Identifier" &&
     callee.property.name === "pick");
 
@@ -62,9 +69,12 @@ const nameOf = (node: t.Node | null | undefined): string =>
     ? node.name
     : node?.type === "StringLiteral"
       ? node.value
-      : node?.type === "MemberExpression"
+      : isMember(node)
         ? nameOf(node.property)
-        : "";
+        : node?.type === "TSNonNullExpression" ||
+            node?.type === "TSAsExpression"
+          ? nameOf(node.expression)
+          : "";
 
 /**
  * The names of where this value ends up, nearest first: a prop or style key,
@@ -81,13 +91,14 @@ function placesOf(path: NodePath): string[] | null {
       up.isTSType() ||
       (up.isSwitchCase() && at.key === "test") ||
       (up.isConditionalExpression() && at.key === "test") ||
-      (up.isMemberExpression() &&
+      (isMember(up.node) &&
         at.key === "object" &&
         /^(?:includes|indexOf|has)$/.test(nameOf(up.node.property)))
     )
       return null;
     if (up.isJSXAttribute()) {
-      named(String(up.node.name.name));
+      const { name } = up.node.name;
+      named(typeof name === "string" ? name : name.name);
       return places;
     }
     if (up.isObjectProperty() && at.key === "value") named(nameOf(up.node.key));
@@ -120,8 +131,10 @@ function isPickedDark(path: NodePath): boolean {
   return Boolean(
     path.find((up) => {
       const call = up.parentPath;
-      if (!call?.isCallExpression() || up.key !== 0) return false;
-      return isPick(call.node.callee);
+      if (up.key !== 0 || up.listKey !== "arguments") return false;
+      return call?.isCallExpression() || call?.isOptionalCallExpression()
+        ? isPick(call.node.callee)
+        : false;
     }),
   );
 }
@@ -175,14 +188,15 @@ export function findFixedColours(source: string, file: string): FixedColour[] {
     TemplateElement(path) {
       text(path, path.node.value.raw);
     },
-    MemberExpression(path) {
+    "MemberExpression|OptionalMemberExpression"(path: NodePath) {
+      if (!isMember(path.node)) return;
       const { object, property, computed } = path.node;
       if (computed || property.type !== "Identifier") return;
       const { name } = property;
       if (isRole(name) || (readsTones && name === "base")) role(path, name);
-      // Tamagui's own way in: `useTheme().primary.val`.
-      if (name === "val" && object.type === "MemberExpression") {
-        const token = `$${nameOf(object.property)}`;
+      // Tamagui's own ways in: `theme.primary.val` and `theme.primary.get()`.
+      if (name === "val" || (name === "get" && object.type !== "Identifier")) {
+        const token = `$${nameOf(object)}`;
         if (isRole(token)) role(path, token);
       }
     },
@@ -206,7 +220,7 @@ export function findFixedColours(source: string, file: string): FixedColour[] {
           for (const use of uses) {
             const parent = use.parentPath;
             const name =
-              parent?.isMemberExpression() &&
+              isMember(parent?.node) &&
               parent.node.property.type === "Identifier"
                 ? parent.node.property.name
                 : null;

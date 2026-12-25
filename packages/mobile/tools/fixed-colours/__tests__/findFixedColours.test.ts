@@ -140,6 +140,22 @@ describe("findFixedColours", () => {
     ],
     ['const useFill = () => <Text color="$gold" />;', "color: $gold"],
     ["<Refresh tintColor={theme.primary.val} />", "tintColor: $primary"],
+    ["<Icon color={theme.primary?.val} />", "color: $primary"],
+    ["<Icon color={theme?.primary?.val} />", "color: $primary"],
+    ["<Icon color={theme.primary!.val} />", "color: $primary"],
+    ['<Icon color={theme["primary"]?.val} />', "color: $primary"],
+    ["<Icon color={theme.primary?.get()} />", "color: $primary"],
+    [
+      "const { primary } = useTheme(); <Icon color={primary?.val} />;",
+      "color: $primary",
+    ],
+    ["<Icon color={color?.$primary} />", "color: $primary"],
+    ["<Icon color={palette?.color?.$gold} />", "color: $gold"],
+    ['<Icon color={color?.["$gold"]} />', "color: $gold"],
+    [
+      'import * as theme from "@/ui/theme"; const a = theme?.color.$text;',
+      "color",
+    ],
     [
       "const { color: { $primary } } = usePalette(); <Icon color={$primary} />;",
       "color: $primary",
@@ -204,5 +220,16 @@ describe("findFixedColours", () => {
     expect(findFixedColours('\n\nconst a = "#fff";', "a.ts")).toEqual([
       { line: 3, what: "#fff" },
     ]);
+  });
+
+  it.each([
+    "<View backgroundColor={theme.primary?.val} />",
+    "<Icon color={theme.colorMuted?.val} />",
+    "<Icon color={color?.$primaryText} />",
+    'const s = { borderColor: palette?.pick("#00D4FF", x) };',
+    'const on = ["$primary"]?.includes(tone);',
+    'const a = { color: params?.get("x") };',
+  ])("leaves optional access alone when it's right: %s", (source) => {
+    expect(found(source)).toEqual([]);
   });
 });

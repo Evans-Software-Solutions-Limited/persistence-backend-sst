@@ -17,7 +17,7 @@ import { promisify } from "node:util";
 
 import { bundle, page, REPO } from "./bundle.mjs";
 import { openChrome } from "./chrome.mjs";
-import { colourChanges, darkLeftovers } from "./compare.mjs";
+import { colourChanges, darkLeftovers } from "./compare.ts";
 
 const args = Object.fromEntries(
   process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")),

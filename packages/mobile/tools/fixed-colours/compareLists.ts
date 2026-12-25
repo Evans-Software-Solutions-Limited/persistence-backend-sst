@@ -16,9 +16,42 @@ export type Lists = {
   /** Files whose colours are right in both modes. */
   sameInBoth: SameInBoth;
   sameInBothBefore: SameInBoth | null;
-  /** Whether a file was there before this change, under this name or another. */
-  wasThere: (file: string) => boolean;
+  /** What a file was called before this change; undefined when it's new. */
+  nameBefore: (file: string) => string | undefined;
 };
+
+/**
+ * New path to old path, from `git diff --find-renames --name-status`. Git only
+ * calls it a rename when the old file has gone, so no two files share an old one.
+ */
+export function renamesIn(nameStatus: string): ReadonlyMap<string, string> {
+  const renames = new Map<string, string>();
+  for (const line of nameStatus.split("\n")) {
+    const [status, from, to] = line.split("\t");
+    if (status?.startsWith("R") && from && to) renames.set(to, from);
+  }
+  return renames;
+}
+
+/**
+ * A list brought down to what's left. A renamed file stays on its list under
+ * its new name; a file that isn't on one never joins.
+ */
+export function lowered(
+  list: Counts,
+  found: Counts,
+  renames: ReadonlyMap<string, string>,
+): Counts {
+  const nameNow = new Map([...renames].map(([to, from]) => [from, to]));
+  return Object.fromEntries(
+    Object.entries(list)
+      .map(([file, n]) => {
+        const now = nameNow.get(file) ?? file;
+        return [now, Math.min(n, found[now] ?? 0)] as const;
+      })
+      .filter(([, n]) => n > 0),
+  );
+}
 
 const total = (lists: Readonly<Record<string, Counts>>) => {
   const counts = new Map<string, number>();
@@ -67,20 +100,23 @@ export function listProblems(lists: Lists): string[] {
 
   if (lists.before) {
     const before = total(lists.before);
-    for (const [file, n] of listed)
-      if (n > (before.get(file) ?? 0))
+    for (const [file, n] of listed) {
+      const was = before.get(lists.nameBefore(file) ?? file) ?? 0;
+      if (n > was)
         problems.push(
-          `${file} went from ${before.get(file) ?? 0} to ${n} on the list. The lists only get shorter.`,
+          `${file} went from ${was} to ${n} on the list. The lists only get shorter.`,
         );
+    }
   }
   if (lists.sameInBothBefore)
     for (const [file, { count }] of Object.entries(lists.sameInBoth)) {
-      const before = lists.sameInBothBefore[file];
+      const nameBefore = lists.nameBefore(file);
+      const before = lists.sameInBothBefore[nameBefore ?? file];
       if (before && count > before.count)
         problems.push(
           `${file} went from ${before.count} to ${count} in same-in-both.json. It can only go down.`,
         );
-      if (!before && lists.wasThere(file))
+      if (!before && nameBefore !== undefined)
         problems.push(
           `${file} can't join same-in-both.json: only a new file can.`,
         );

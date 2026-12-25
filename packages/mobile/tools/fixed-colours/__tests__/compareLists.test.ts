@@ -1,4 +1,4 @@
-import { type Lists, listProblems } from "../compareLists";
+import { type Lists, listProblems, lowered, renamesIn } from "../compareLists";
 
 const problems = (over: Partial<Lists>) =>
   listProblems({
@@ -7,7 +7,7 @@ const problems = (over: Partial<Lists>) =>
     found: {},
     sameInBoth: {},
     sameInBothBefore: null,
-    wasThere: () => true,
+    nameBefore: (file) => file,
     ...over,
   });
 
@@ -101,9 +101,110 @@ describe("listProblems", () => {
       sameInBoth: { a: why(1) },
       sameInBothBefore: {},
     };
-    expect(problems({ ...lists, wasThere: () => false })).toEqual([]);
-    expect(problems({ ...lists, wasThere: () => true })).toEqual([
+    expect(problems({ ...lists, nameBefore: () => undefined })).toEqual([]);
+    expect(problems({ ...lists, nameBefore: (file) => file })).toEqual([
       "a can't join same-in-both.json: only a new file can.",
     ]);
+  });
+
+  describe("a renamed file", () => {
+    const renames = renamesIn("R100\told\tnew\nM\tother\nA\tadded\n");
+    const moved = (over: Partial<Lists>) =>
+      problems({
+        before: { "train.json": { old: 12, other: 3 } },
+        nameBefore: (file) =>
+          renames.get(file) ?? (file === "added" ? undefined : file),
+        ...over,
+      });
+
+    it("keeps its number under its new name", () => {
+      expect(
+        moved({
+          now: { "train.json": { new: 12, other: 3 } },
+          found: { new: 12, other: 3 },
+        }),
+      ).toEqual([]);
+    });
+
+    it("can't bring a new colour with it", () => {
+      expect(
+        moved({
+          now: { "train.json": { new: 12, other: 3 } },
+          found: { new: 13, other: 3 },
+        }),
+      ).toEqual(["new has 13 fixed colours, and 12 allowed."]);
+      expect(
+        moved({
+          now: { "train.json": { new: 13, other: 3 } },
+          found: { new: 13, other: 3 },
+        }),
+      ).toEqual([
+        "new went from 12 to 13 on the list. The lists only get shorter.",
+      ]);
+    });
+
+    it("can move to another area's list as well", () => {
+      expect(
+        moved({
+          now: { "train.json": { other: 3 }, "you.json": { new: 12 } },
+          found: { new: 12, other: 3 },
+        }),
+      ).toEqual([]);
+      expect(
+        moved({
+          now: { "train.json": { other: 3 }, "you.json": { new: 13 } },
+          found: { new: 13, other: 3 },
+        }),
+      ).toEqual([
+        "new went from 12 to 13 on the list. The lists only get shorter.",
+      ]);
+    });
+
+    it("doesn't leave its number behind for the old name, or lend it to a new file", () => {
+      expect(
+        moved({
+          now: { "train.json": { old: 12, new: 12, other: 3 } },
+          found: { new: 12, other: 3 },
+        }),
+      ).toEqual(["old is down to 0: change its 12 on the list."]);
+      expect(
+        moved({
+          now: { "train.json": { new: 12, other: 3, added: 1 } },
+          found: { new: 12, other: 3, added: 1 },
+        }),
+      ).toEqual([
+        "added went from 0 to 1 on the list. The lists only get shorter.",
+      ]);
+    });
+
+    it("keeps its place, and its count, in same-in-both.json", () => {
+      const lists = { sameInBothBefore: { old: why(2) }, before: null };
+      expect(
+        moved({ ...lists, found: { new: 2 }, sameInBoth: { new: why(2) } }),
+      ).toEqual([]);
+      expect(
+        moved({ ...lists, found: { new: 3 }, sameInBoth: { new: why(3) } }),
+      ).toEqual([
+        "new went from 2 to 3 in same-in-both.json. It can only go down.",
+      ]);
+    });
+
+    it("can't leave a list for same-in-both.json by being renamed", () => {
+      expect(
+        moved({
+          found: { new: 12 },
+          sameInBoth: { new: why(12) },
+          sameInBothBefore: {},
+        }),
+      ).toEqual(["new can't join same-in-both.json: only a new file can."]);
+    });
+
+    it("is renamed on its list by --write, which only lowers", () => {
+      const list = { old: 12, other: 3, done: 4 };
+      expect(lowered(list, { new: 14, other: 1, added: 5 }, renames)).toEqual({
+        new: 12,
+        other: 1,
+      });
+    });
   });
 });
