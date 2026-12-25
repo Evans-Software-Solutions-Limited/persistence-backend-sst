@@ -992,6 +992,31 @@
       "failed": "Noch nicht übersetzt",
       "off": "Nicht übersetzt",
       "notOn": "Übersetzung nicht eingeschaltet"
+    },
+    "workout": {
+      "changeThis": "Dieses Workout ändern",
+      "good": "Gute Frage",
+      "look": "Ich schau’s mir an",
+      "open": "{{workout}} öffnen",
+      "remove": "Workout entfernen",
+      "minutes_one": "{{count}} Min.",
+      "minutes_other": "{{count}} Min.",
+      "sets_one": "{{count}} Satz",
+      "sets_other": "{{count}} Sätze",
+      "about": "Zu {{exercise}}",
+      "placeAbout": "{{place}} · zu {{exercise}}",
+      "change": {
+        "swapped": "{{from}} ist jetzt {{to}}",
+        "added": "{{name}} hinzugefügt",
+        "removed": "{{name}} entfernt",
+        "edited": "{{name}} geändert",
+        "reordered": "Neue Reihenfolge"
+      },
+      "reply": {
+        "swapped": "Ich habe {{from}} in {{workout}} durch {{to}} ersetzt.",
+        "changed": "Ich habe {{workout}} geändert."
+      },
+      "preview": "{{workout}}: {{text}}"
     }
   },
   "join": {

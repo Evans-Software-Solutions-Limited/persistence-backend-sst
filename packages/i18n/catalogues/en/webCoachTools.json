@@ -992,6 +992,31 @@
       "failed": "Couldn’t translate yet",
       "off": "Not translated",
       "notOn": "Translation not turned on"
+    },
+    "workout": {
+      "changeThis": "Change this workout",
+      "good": "Good question",
+      "look": "I’ll take a look",
+      "open": "Open {{workout}}",
+      "remove": "Remove the workout",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "sets_one": "{{count}} set",
+      "sets_other": "{{count}} sets",
+      "about": "About {{exercise}}",
+      "placeAbout": "{{place}} · about {{exercise}}",
+      "change": {
+        "swapped": "{{from}} is now {{to}}",
+        "added": "{{name}} added",
+        "removed": "{{name}} removed",
+        "edited": "{{name}} changed",
+        "reordered": "New order"
+      },
+      "reply": {
+        "swapped": "I’ve swapped {{from}} for {{to}} in {{workout}}.",
+        "changed": "I’ve changed {{workout}}."
+      },
+      "preview": "{{workout}}: {{text}}"
     }
   },
   "join": {

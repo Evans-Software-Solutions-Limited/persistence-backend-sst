@@ -22,9 +22,11 @@ import {
   IconLanguage,
   IconPlus,
   IconSend,
+  IconCheck,
   IconWifiOff,
   IconX,
 } from "@/ui/components/icons";
+import { color } from "@/ui/theme/tokens";
 import {
   NotTranslatedLine,
   TranslationLine,
@@ -34,6 +36,11 @@ import {
   TranslationPrompt,
 } from "@/ui/components/translation/TranslationPrompt";
 import type { ChatLink } from "@/domain/models/chat";
+import {
+  isPrivateLink,
+  workoutLine,
+  type ExerciseNameOf,
+} from "@/domain/services/chatLink.service";
 import {
   clockTime,
   linkKindLabel,
@@ -55,7 +62,8 @@ import { t } from "@persistence/i18n";
  * C6d (PER-192 coach, PER-182 athlete): the other person's bubbles are
  * surface2, the composer's divider is inset 16px, and Send is the canvas's
  * round icon button, its glyph in the viewer's accent (violet for the
- * coach, cyan for the athlete). The coach also gets a row of quick replies
+ * coach, cyan for the athlete), and filled with it once there is something
+ * to send (C15d). The coach also gets a row of quick replies
  * above the composer. The canvas draws no athlete thread, so the athlete's
  * own bubbles stay in the athlete accent (cyan).
  *
@@ -64,6 +72,11 @@ import { t } from "@persistence/i18n";
  * "Couldn’t translate yet · Try again" under the original. Holding a
  * translated bubble opens its options. A message with no translation has no
  * line and looks as it always has.
+ *
+ * PER-262 (C14i, C14j, C15): the athlete has two buttons above the box, "Ask
+ * about a workout" and "Share a workout". A workout from either, and a
+ * coach's changed one, shows a card with what it's about; `linkAction` puts
+ * the one thing to do with it under the message.
  */
 export type ChatThreadPresenterProps = {
   backLabel: string;
@@ -76,6 +89,8 @@ export type ChatThreadPresenterProps = {
   isLoading: boolean;
   /** Offline / unavailable line, or null. */
   connectionNote: string | null;
+  /** C15k: the note is about a message waiting to send (amber). */
+  connectionWaiting?: boolean;
   /** Read-only line (frozen thread); hides the composer. */
   readOnlyNote: string | null;
   composer: {
@@ -94,7 +109,16 @@ export type ChatThreadPresenterProps = {
   };
   onRetry(id: string): void;
   onDiscard(id: string): void;
-  onOpenLink(link: ChatLink): void;
+  onOpenLink(link: ChatLink, messageId: string): void;
+  /** The button on a workout someone sent, or null (PER-262). */
+  linkAction?(
+    link: ChatLink,
+    messageId: string,
+  ): { label: string; onPress(): void } | null;
+  /** Exercise names in the reader's language. */
+  exerciseNameOf?: ExerciseNameOf;
+  /** C15a: the athlete's two workout buttons. Null hides them. */
+  workoutActions?: { onAsk(): void; onShare(): void } | null;
   /** C6d quick-reply chips above the composer (coach). Empty hides the row. */
   quickReplies?: readonly QuickReply[];
   /** PER-246: the lines under translated messages. Absent: there are none. */
@@ -132,7 +156,94 @@ const LINK_ICON = {
   workout: IconDumbbell,
   meal_plan: IconApple,
   form: IconClipboard,
+  finished_workout: IconDumbbell,
 } as const;
+
+const NO_NAMES: ExerciseNameOf = () => null;
+
+/** Icon, name and what it's about (C14i, C15e): on a message or the draft. */
+function WorkoutSummary(p: {
+  link: ChatLink;
+  line: string;
+  tile: string;
+  icon: string;
+  ink: string;
+}) {
+  return (
+    <View flexDirection="row" alignItems="center" gap={10} flexShrink={1}>
+      <View
+        width={38}
+        height={38}
+        borderRadius={11}
+        backgroundColor={p.tile}
+        alignItems="center"
+        justifyContent="center"
+      >
+        <IconDumbbell size={18} color={p.icon} />
+      </View>
+      <View flexShrink={1}>
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={14.5}
+          lineHeight={19}
+          color={p.ink}
+        >
+          {p.link.title}
+        </Text>
+        <Text
+          fontFamily="$body"
+          fontSize={12.5}
+          lineHeight={17}
+          color={p.ink}
+          opacity={0.85}
+        >
+          {p.line}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function WorkoutCard(p: {
+  link: ChatLink;
+  own: boolean;
+  role: "coach" | "athlete";
+  nameOf: ExerciseNameOf;
+  onPress(): void;
+}) {
+  const line =
+    workoutLine(p.link, p.role, p.nameOf) ?? linkKindLabel(p.link.kind);
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="link"
+      accessibilityLabel={`${p.link.title}. ${line}`}
+      hitSlop={4}
+      testID={`chat-link-${p.link.kind}-${p.link.id}`}
+    >
+      <WorkoutSummary
+        link={p.link}
+        line={line}
+        tile={p.own ? "rgba(4,47,57,0.14)" : "rgba(255,255,255,0.07)"}
+        icon={
+          !p.own
+            ? color.$accentTrainerBright
+            : p.role === "coach"
+              ? color.$accentTrainerInk
+              : color.$primaryInk
+        }
+        ink={
+          !p.own
+            ? "$text"
+            : p.role === "coach"
+              ? "$accentTrainerInk"
+              : "$primaryInk"
+        }
+      />
+    </Pressable>
+  );
+}
 
 function LinkCard(p: { link: ChatLink; own: boolean; onPress(): void }) {
   const Icon = LINK_ICON[p.link.kind];
@@ -195,6 +306,8 @@ function Bubble(p: {
   onRetry(): void;
   onDiscard(): void;
   onOpenLink(link: ChatLink): void;
+  linkAction: ChatThreadPresenterProps["linkAction"];
+  nameOf: ExerciseNameOf;
   translation: MessageTranslation | null;
   onToggleOriginal(): void;
   onTryAgain(): void;
@@ -231,6 +344,19 @@ function Bubble(p: {
     p.translation?.kind === "translated" ? p.translation : null;
   const showsOriginal = translated?.showsOriginal === true;
   const text = translated && !showsOriginal ? translated.text : message.text;
+  // What the athlete sent, or the coach changed. A coach's plain "Send a
+  // workout" keeps its own card.
+  const fromAthlete = p.own === (p.role === "athlete");
+  const isWorkoutCard = (link: ChatLink) =>
+    link.kind === "finished_workout" ||
+    (link.kind === "workout" && (fromAthlete || isPrivateLink(link)));
+  const actions = p.own
+    ? []
+    : message.attachments.flatMap((a) => {
+        const action =
+          a.type === "link" ? p.linkAction?.(a.link, message.id) : null;
+        return action ? [action] : [];
+      });
   const bubble = (
     <View
       paddingVertical={10}
@@ -252,6 +378,15 @@ function Bubble(p: {
             contentFit="cover"
             accessibilityLabel={t("together:chat.photo")}
             testID={`chat-image-${message.id}`}
+          />
+        ) : isWorkoutCard(a.link) ? (
+          <WorkoutCard
+            key={`link-${i}`}
+            link={a.link}
+            own={p.own}
+            role={p.role}
+            nameOf={p.nameOf}
+            onPress={() => p.onOpenLink(a.link)}
           />
         ) : (
           <LinkCard
@@ -285,6 +420,34 @@ function Bubble(p: {
           onOptions={p.onOptions}
         />
       ) : null}
+      {actions.map((action) => (
+        <Pressable
+          key={action.label}
+          onPress={action.onPress}
+          accessibilityRole="button"
+          testID={`chat-link-action-${message.id}`}
+        >
+          <View
+            minHeight={46}
+            paddingHorizontal={16}
+            paddingVertical={8}
+            borderRadius={14}
+            backgroundColor={ownBg}
+            alignItems="center"
+            justifyContent="center"
+          >
+            <Text
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={15}
+              color={ownInk}
+              textAlign="center"
+            >
+              {action.label}
+            </Text>
+          </View>
+        </Pressable>
+      ))}
       <Text
         fontFamily="$mono"
         fontSize={10}
@@ -402,12 +565,97 @@ function Attachment(p: { label: string; onRemove(): void; testID: string }) {
   );
 }
 
+/** C15d, C14j: the workout waiting above the box, with its own remove. */
+function DraftWorkout(p: {
+  link: ChatLink;
+  role: "coach" | "athlete";
+  nameOf: ExerciseNameOf;
+  onRemove(): void;
+}) {
+  const t = useT();
+  const coach = p.role === "coach";
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={8}
+      testID="chat-draft-link"
+    >
+      <View flex={1}>
+        <WorkoutSummary
+          link={p.link}
+          line={
+            workoutLine(p.link, p.role, p.nameOf) ?? linkKindLabel(p.link.kind)
+          }
+          tile={coach ? "rgba(167,139,250,0.14)" : "rgba(34,211,238,0.12)"}
+          icon={coach ? color.$accentTrainer : color.$primary}
+          ink="$text"
+        />
+      </View>
+      <Pressable
+        onPress={p.onRemove}
+        accessibilityRole="button"
+        accessibilityLabel={t("together:chat.workout.remove")}
+        testID="chat-draft-link-remove"
+      >
+        <View
+          width={44}
+          height={44}
+          borderRadius={9999}
+          borderWidth={1}
+          borderColor="$border2"
+          backgroundColor="$surface"
+          alignItems="center"
+          justifyContent="center"
+        >
+          <IconX size={16} color="#C2C2CE" />
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
+function WorkoutAction(p: {
+  icon: typeof IconDumbbell;
+  label: string;
+  onPress(): void;
+  testID: string;
+}) {
+  const Icon = p.icon;
+  return (
+    <Pressable onPress={p.onPress} accessibilityRole="button" testID={p.testID}>
+      <View
+        flexDirection="row"
+        minHeight={44}
+        paddingHorizontal={13}
+        gap={6}
+        borderRadius={9999}
+        borderWidth={1}
+        borderColor="$border2"
+        backgroundColor="$surface"
+        alignItems="center"
+        justifyContent="center"
+      >
+        <Icon size={16} color={color.$primary} />
+        <Text fontFamily="$body" fontWeight="600" fontSize={13} color="$text2">
+          {p.label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
   const t = useT();
+  const nameOf = p.exerciseNameOf ?? NO_NAMES;
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollViewInstance>(null);
   const input = useRef<TextInputInstance>(null);
   const c = p.composer;
+  const draftWorkout =
+    c.link && (p.role === "athlete" || isPrivateLink(c.link)) ? c.link : null;
+  const draftLink = draftWorkout ? null : c.link;
+  const waiting = p.connectionWaiting === true;
   const lines = p.translations;
   const offer = p.translationOffer ?? null;
   // A line that opens, swaps or arrives changes the height of an older
@@ -467,15 +715,22 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             flexDirection="row"
             alignItems="center"
             gap={8}
+            marginTop={waiting ? 12 : 0}
             marginHorizontal={20}
-            paddingVertical={8}
+            paddingVertical={waiting ? 11 : 8}
             paddingHorizontal={12}
             borderRadius={12}
-            backgroundColor="$surface"
+            backgroundColor={waiting ? "rgba(251,191,36,0.10)" : "$surface"}
+            accessibilityLiveRegion={waiting ? "polite" : undefined}
             testID="chat-thread-connection"
           >
-            <IconWifiOff size={14} color="#8A8A98" />
-            <Text flex={1} fontFamily="$body" fontSize={12} color="$text2">
+            <IconWifiOff size={14} color={waiting ? "#FDE68A" : "#8A8A98"} />
+            <Text
+              flex={1}
+              fontFamily="$body"
+              fontSize={waiting ? 13.5 : 12}
+              color={waiting ? "#FDE68A" : "$text2"}
+            >
               {p.connectionNote}
             </Text>
           </View>
@@ -542,7 +797,9 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
               role={p.role}
               onRetry={() => p.onRetry(item.message.id)}
               onDiscard={() => p.onDiscard(item.message.id)}
-              onOpenLink={p.onOpenLink}
+              onOpenLink={(link) => p.onOpenLink(link, item.message.id)}
+              linkAction={p.linkAction}
+              nameOf={nameOf}
               translation={lines?.byId.get(item.message.id) ?? null}
               onToggleOriginal={() => lines?.onToggleOriginal(item.message.id)}
               onTryAgain={() => lines?.onTryAgain(item.message.id)}
@@ -573,13 +830,39 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             {offer?.kind === "off" ? (
               <TranslationOffLine onTurnOn={offer.onTurnOn} />
             ) : null}
+            {p.workoutActions ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                  gap: 8,
+                  paddingHorizontal: 16,
+                  paddingBottom: 8,
+                }}
+                testID="chat-workout-actions"
+              >
+                <WorkoutAction
+                  icon={IconDumbbell}
+                  label={t("together:chat.workout.ask")}
+                  onPress={p.workoutActions.onAsk}
+                  testID="chat-ask-workout"
+                />
+                <WorkoutAction
+                  icon={IconCheck}
+                  label={t("together:chat.workout.share")}
+                  onPress={p.workoutActions.onShare}
+                  testID="chat-share-workout"
+                />
+              </ScrollView>
+            ) : null}
             {p.quickReplies && p.quickReplies.length > 0 ? (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{
-                  gap: 6,
+                  gap: 8,
                   paddingHorizontal: 16,
                   paddingBottom: 8,
                 }}
@@ -593,7 +876,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                     testID={r.testID}
                   >
                     <View
-                      height={30}
+                      minHeight={44}
                       paddingHorizontal={13}
                       borderRadius={9999}
                       borderWidth={1}
@@ -623,7 +906,15 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
               borderTopColor="$border2"
               gap={8}
             >
-              {c.link || c.imageUri ? (
+              {draftWorkout ? (
+                <DraftWorkout
+                  link={draftWorkout}
+                  role={p.role}
+                  nameOf={nameOf}
+                  onRemove={c.onRemoveLink}
+                />
+              ) : null}
+              {draftLink || c.imageUri ? (
                 <View flexDirection="row" gap={8} flexWrap="wrap">
                   {c.imageUri ? (
                     <Attachment
@@ -632,9 +923,9 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                       testID="chat-draft-photo"
                     />
                   ) : null}
-                  {c.link ? (
+                  {draftLink ? (
                     <Attachment
-                      label={`${linkKindLabel(c.link.kind)} · ${c.link.title}`}
+                      label={`${linkKindLabel(draftLink.kind)} · ${draftLink.title}`}
                       onRemove={c.onRemoveLink}
                       testID="chat-draft-link"
                     />
@@ -651,7 +942,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                   {c.error}
                 </Text>
               ) : null}
-              <View flexDirection="row" alignItems="center" gap={8}>
+              <View flexDirection="row" alignItems="flex-end" gap={8}>
                 <Pressable
                   onPress={c.onAttach}
                   accessibilityRole="button"
@@ -710,8 +1001,14 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                     width={44}
                     height={44}
                     borderRadius={9999}
-                    backgroundColor="rgba(255,255,255,0.06)"
-                    borderWidth={1}
+                    backgroundColor={
+                      !canSend
+                        ? "rgba(255,255,255,0.06)"
+                        : p.role === "coach"
+                          ? "$accentTrainer"
+                          : "$primary"
+                    }
+                    borderWidth={canSend ? 0 : 1}
                     borderColor="$border2"
                     alignItems="center"
                     justifyContent="center"
@@ -720,7 +1017,15 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                   >
                     <IconSend
                       size={18}
-                      color={p.role === "coach" ? "#C4B5FD" : "#67E8F9"}
+                      color={
+                        p.role === "coach"
+                          ? canSend
+                            ? "#1E1B4B"
+                            : "#C4B5FD"
+                          : canSend
+                            ? "#042F39"
+                            : "#67E8F9"
+                      }
                     />
                   </View>
                 </Pressable>

@@ -130,6 +130,78 @@ describe("message.new push templates", () => {
   });
 });
 
+/** Stream's template with a message in it: only `if`, `else` and values. */
+function render(template: string, data: Record<string, unknown>): string {
+  const read = (path: string): unknown =>
+    path
+      .split(".")
+      .map((k) => k.replace(/[[\]]/g, ""))
+      .reduce<unknown>(
+        (at, k) => (at as Record<string, unknown> | undefined)?.[k],
+        data,
+      );
+  const value = (path: string) => {
+    const v = read(path);
+    return typeof v === "string" ? v : "";
+  };
+  const parts = template.split(/(\{\{.*?\}\})/);
+  const showing: boolean[] = [];
+  let out = "";
+  for (const part of parts) {
+    const tag = /^\{\{\s*(.*?)\s*\}\}$/.exec(part)?.[1];
+    if (tag?.startsWith("#if ")) showing.push(Boolean(read(tag.slice(4))));
+    else if (tag === "else") showing.push(!showing.pop());
+    else if (tag === "/if") showing.pop();
+    else if (showing.every(Boolean))
+      out += tag ? value(tag.replace(/^truncate (\S+) \d+$/, "$1")) : part;
+  }
+  return out;
+}
+
+describe("a message about a workout (PER-262)", () => {
+  const workout = {
+    type: "persistence_link",
+    link_kind: "workout",
+    item_id: "w1",
+    title: "Upper B",
+    exercise_name: "Cable curl",
+    general_push: true,
+  };
+  const body = (message: Record<string, unknown>) =>
+    render(PUSH_BODY, { message });
+
+  it("the client's push names no workout, exercise or comment", () => {
+    expect(
+      body({ text: "Elbow hurt on Cable curl", attachments: [workout] }),
+    ).toBe("Sent you a message");
+    // Everything else reads as it did.
+    expect(body({ text: "See you at 6", attachments: [] })).toBe(
+      "See you at 6",
+    );
+    expect(
+      body({ text: "Try this", attachments: [{ link_kind: "workout" }] }),
+    ).toBe("Try this");
+    expect(body({ text: "", attachments: [{ image_url: "u" }] })).toBe(
+      "Sent a photo",
+    );
+    expect(body({ text: "", attachments: [] })).toBe("Sent you a message");
+  });
+
+  it("nor does the coach's, with or without a photo beside it", () => {
+    const text = "Elbow hurt on Cable curl";
+    expect(messagePreview({ text, attachments: [workout] })).toBeNull();
+    expect(
+      messagePreview({ text, attachments: [{ type: "image" }, workout] }),
+    ).toBeNull();
+    expect(
+      messagePreview({
+        text,
+        attachments: [{ ...workout, link_kind: "form" }],
+      }),
+    ).toBe(text);
+  });
+});
+
 describe("StreamChatClient.upsertPushTemplate", () => {
   it("without a name sets the type's unnamed configuration", async () => {
     const stream = new FakeStream();

@@ -800,6 +800,8 @@ describe("ThreadView", () => {
           onRemovePhoto: noop,
           onSend: noop,
         }}
+        exerciseNameOf={() => null}
+        workoutGoTo={() => null}
         onRetry={noop}
         onDiscard={noop}
       />,
@@ -843,6 +845,8 @@ describe("ThreadView", () => {
           onRemovePhoto: noop,
           onSend: noop,
         }}
+        exerciseNameOf={() => null}
+        workoutGoTo={() => null}
         onRetry={noop}
         onDiscard={noop}
       />,

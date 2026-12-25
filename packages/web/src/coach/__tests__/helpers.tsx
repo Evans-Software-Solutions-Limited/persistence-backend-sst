@@ -562,6 +562,7 @@ export function renderCoach(
   ui: ReactElement,
   {
     route,
+    state,
     path,
     api,
     notifications = fakeNotificationsApi(),
@@ -574,7 +575,6 @@ export function renderCoach(
     training = fakeTrainingApi(),
     aiSummary = fakeAiSummaryApi(),
     clientWorkouts = fakeClientWorkoutApi(),
-    state = null,
   }: {
     route: string;
     /** PER-262: the router state it opens with. */

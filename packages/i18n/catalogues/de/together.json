@@ -107,6 +107,49 @@
       "reportNoteUnnamed": "Sag uns, dass sie nicht stimmt. Die andere Person erfährt nichts davon.",
       "off": "Nicht übersetzt",
       "notOn": "Übersetzung nicht eingeschaltet"
+    },
+    "workout": {
+      "ask": "Zu einem Workout fragen",
+      "share": "Workout teilen",
+      "which": "Welches Workout?",
+      "next_one": "Als Nächstes · {{count}} Übung",
+      "next_other": "Als Nächstes · {{count}} Übungen",
+      "nextOnly": "Als Nächstes",
+      "exercises_one": "{{count}} Übung",
+      "exercises_other": "{{count}} Übungen",
+      "finished": "Abgeschlossen",
+      "aboutTitle": "Worum geht’s?",
+      "whole": "Das ganze Workout",
+      "remove": "Workout entfernen",
+      "open": "{{workout}} öffnen",
+      "changedBy": "Von {{name}} geändert",
+      "changedByCoach": "Von deinem Coach geändert",
+      "askName": "{{name}} dazu fragen",
+      "askCoach": "Deinen Coach dazu fragen",
+      "none": "Noch keine Workouts",
+      "noneBody": "Sobald {{name}} dir ein Workout gibt, kannst du hier danach fragen.",
+      "noneBodyCoach": "Sobald dein Coach dir ein Workout gibt, kannst du hier danach fragen.",
+      "offline": "Du bist offline. Das wird gesendet, sobald du wieder online bist.",
+      "changeThis": "Dieses Workout ändern",
+      "good": "Gute Frage",
+      "look": "Ich schau’s mir an",
+      "minutes_one": "{{count}} Min.",
+      "minutes_other": "{{count}} Min.",
+      "sets_one": "{{count}} Satz",
+      "sets_other": "{{count}} Sätze",
+      "about": "Zu {{exercise}}",
+      "placeAbout": "{{place}} · zu {{exercise}}",
+      "change": {
+        "swapped": "{{from}} ist jetzt {{to}}",
+        "added": "{{name}} hinzugefügt",
+        "removed": "{{name}} entfernt",
+        "edited": "{{name}} geändert",
+        "reordered": "Neue Reihenfolge"
+      },
+      "reply": {
+        "swapped": "Ich habe {{from}} in {{workout}} durch {{to}} ersetzt.",
+        "changed": "Ich habe {{workout}} geändert."
+      }
     }
   },
   "onePhone": {

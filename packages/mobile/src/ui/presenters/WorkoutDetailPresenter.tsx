@@ -1,5 +1,5 @@
 import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
-import { IconEdit } from "@/ui/components/icons";
+import { IconEdit, IconMessage } from "@/ui/components/icons";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
@@ -100,8 +100,14 @@ interface WorkoutDetailPresenterProps {
   readonly loadoutVariations?: readonly WorkoutVariationSummary[];
   readonly onOpenLoadout?: () => void;
   readonly onOpenVariation?: (variationId: string) => void;
+
+  /** PER-262 (C15h): ask the coach who gave them this workout, in chat. */
+  readonly askCoach?: { label: string; onPress: () => void } | null;
+  /** PER-262 (C15g): "Changed by Ellie", by exercise id. */
+  readonly changedBy?: ReadonlyMap<string, string>;
 }
 
+const NOTHING_CHANGED: ReadonlyMap<string, string> = new Map();
 const SUPERSET_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
 /** Hero gradient: faint primary wash → surface, matching the prototype. */
 const HERO_GRADIENT: readonly [string, string] = [
@@ -200,6 +206,8 @@ export function WorkoutDetailPresenter({
   loadoutVariations = [],
   onOpenLoadout,
   onOpenVariation,
+  askCoach = null,
+  changedBy = NOTHING_CHANGED,
 }: WorkoutDetailPresenterProps) {
   // The Start footer's bottom padding, clear of the home indicator (safe-area
   // audit, Brad 15 Dec); the scroll grows by the same amount to clear it.
@@ -248,7 +256,13 @@ export function WorkoutDetailPresenter({
           <ScrollView
             contentContainerStyle={[
               styles.scrollContent,
-              { paddingBottom: SCROLL_BOTTOM + footerPad - FOOTER_BOTTOM },
+              {
+                paddingBottom:
+                  SCROLL_BOTTOM +
+                  footerPad -
+                  FOOTER_BOTTOM +
+                  (askCoach ? ASK_HEIGHT + ASK_GAP : 0),
+              },
               togetherEntry ? styles.scrollContentWithTogether : undefined,
             ]}
             showsVerticalScrollIndicator={false}
@@ -285,6 +299,7 @@ export function WorkoutDetailPresenter({
 
             <PlanSection
               exercises={workout.exercises}
+              changedBy={changedBy}
               onExercisePress={onExercisePress}
             />
 
@@ -324,6 +339,17 @@ export function WorkoutDetailPresenter({
                   {t("train:workout.startWorkout")}
                 </Text>
               </TouchableOpacity>
+              {askCoach ? (
+                <TouchableOpacity
+                  style={styles.askButton}
+                  onPress={askCoach.onPress}
+                  accessibilityRole="button"
+                  testID="workout-detail-ask-coach"
+                >
+                  <IconMessage size={17} color={color.$text} />
+                  <Text style={styles.askButtonText}>{askCoach.label}</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           </View>
         </>
@@ -535,9 +561,11 @@ function HistoryBlock({
 
 function PlanSection({
   exercises,
+  changedBy,
   onExercisePress,
 }: {
   exercises: readonly WorkoutExercise[];
+  changedBy: ReadonlyMap<string, string>;
   onExercisePress: (exerciseId: string) => void;
 }) {
   const t = useT();
@@ -557,6 +585,7 @@ function PlanSection({
               key={block.exercise.id}
               exercise={block.exercise}
               number={block.number}
+              changed={changedBy.get(block.exercise.exerciseId)}
               onPress={() => onExercisePress(block.exercise.exerciseId)}
             />
           ) : (
@@ -565,6 +594,7 @@ function PlanSection({
               letter={block.letter}
               exercises={block.exercises}
               restSeconds={block.restSeconds}
+              changedBy={changedBy}
               onExercisePress={onExercisePress}
             />
           ),
@@ -574,19 +604,52 @@ function PlanSection({
   );
 }
 
+/** An exercise's name and targets, and who changed it (C15g). */
+function ExerciseInfo({
+  exercise,
+  changed,
+}: {
+  exercise: WorkoutExercise;
+  changed: string | undefined;
+}) {
+  const t = useT();
+  const words = (
+    <>
+      <Text style={styles.exerciseName}>
+        {exercise.exercise?.name ?? t("train:workout.exerciseFallback")}
+      </Text>
+      <Text style={styles.exerciseDetails}>{repsLabel(exercise)}</Text>
+    </>
+  );
+  if (!changed) return <View style={styles.exerciseInfo}>{words}</View>;
+  // The tag goes under the name when the two don't fit side by side.
+  return (
+    <View style={[styles.exerciseInfo, styles.changedRow]}>
+      <View style={styles.changedWords}>{words}</View>
+      <View
+        style={styles.changedPill}
+        testID={`workout-detail-changed-${exercise.exerciseId}`}
+      >
+        <Text style={styles.changedPillText}>{changed}</Text>
+      </View>
+    </View>
+  );
+}
+
 function SingleExerciseRow({
   exercise,
   number,
+  changed,
   onPress,
 }: {
   exercise: WorkoutExercise;
   number: number;
+  changed: string | undefined;
   onPress: () => void;
 }) {
-  const t = useT();
   return (
     <TouchableOpacity
-      style={styles.exerciseCard}
+      style={[styles.exerciseCard, changed ? styles.changedCard : undefined]}
       onPress={onPress}
       testID={`workout-detail-exercise-${exercise.exerciseId}`}
       activeOpacity={0.85}
@@ -594,12 +657,7 @@ function SingleExerciseRow({
       <View style={styles.exerciseNumberBadge}>
         <Text style={styles.exerciseNumberText}>{number}</Text>
       </View>
-      <View style={styles.exerciseInfo}>
-        <Text style={styles.exerciseName}>
-          {exercise.exercise?.name ?? t("train:workout.exerciseFallback")}
-        </Text>
-        <Text style={styles.exerciseDetails}>{repsLabel(exercise)}</Text>
-      </View>
+      <ExerciseInfo exercise={exercise} changed={changed} />
       <Ionicons name="chevron-forward" size={20} color={color.$text3} />
     </TouchableOpacity>
   );
@@ -609,11 +667,13 @@ function SupersetBlockRow({
   letter,
   exercises,
   restSeconds,
+  changedBy,
   onExercisePress,
 }: {
   letter: string;
   exercises: readonly WorkoutExercise[];
   restSeconds: number | null;
+  changedBy: ReadonlyMap<string, string>;
   onExercisePress: (exerciseId: string) => void;
 }) {
   const t = useT();
@@ -635,7 +695,10 @@ function SupersetBlockRow({
         {exercises.map((ex, i) => (
           <TouchableOpacity
             key={ex.id}
-            style={styles.supersetMemberCard}
+            style={[
+              styles.supersetMemberCard,
+              changedBy.has(ex.exerciseId) ? styles.changedCard : undefined,
+            ]}
             onPress={() => onExercisePress(ex.exerciseId)}
             testID={`workout-detail-exercise-${ex.exerciseId}`}
             activeOpacity={0.85}
@@ -646,12 +709,10 @@ function SupersetBlockRow({
                 {i + 1}
               </Text>
             </View>
-            <View style={styles.exerciseInfo}>
-              <Text style={styles.exerciseName}>
-                {ex.exercise?.name ?? t("train:workout.exerciseFallback")}
-              </Text>
-              <Text style={styles.exerciseDetails}>{repsLabel(ex)}</Text>
-            </View>
+            <ExerciseInfo
+              exercise={ex}
+              changed={changedBy.get(ex.exerciseId)}
+            />
             <Ionicons name="chevron-forward" size={20} color={color.$text3} />
           </TouchableOpacity>
         ))}
@@ -676,6 +737,9 @@ function SupersetBlockRow({
 const FOOTER_BOTTOM = 18;
 /** The scroll's bottom padding that clears that footer. */
 const SCROLL_BOTTOM = 104;
+/** "Ask Ellie about this", and the space between it and Start (C15h). */
+const ASK_HEIGHT = 46;
+const ASK_GAP = 10;
 
 const styles = StyleSheet.create({
   scrollContent: {
@@ -970,6 +1034,35 @@ const styles = StyleSheet.create({
     color: color.$text3,
     marginTop: 2,
   },
+  // CHANGED BY THE COACH (C15g)
+  changedCard: {
+    backgroundColor: "rgba(167,139,250,0.08)",
+  },
+  changedRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 6,
+  },
+  changedWords: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 120,
+  },
+  changedPill: {
+    minHeight: 22,
+    maxWidth: "100%",
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 11,
+    backgroundColor: "rgba(167,139,250,0.14)",
+  },
+  changedPillText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: color.$accentTrainerBright,
+  },
   // SUPERSET
   supersetConnector: {
     flexDirection: "row",
@@ -1087,6 +1180,27 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
+  },
+  askButton: {
+    marginTop: ASK_GAP,
+    minHeight: ASK_HEIGHT,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.16)",
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  askButtonText: {
+    fontSize: 15,
+    fontWeight: "600",
+    lineHeight: 18,
+    color: color.$text,
+    flexShrink: 1,
+    textAlign: "center",
   },
   startButtonText: {
     fontSize: 16,

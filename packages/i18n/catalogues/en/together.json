@@ -107,6 +107,49 @@
       "reportNoteUnnamed": "Tell us it reads wrong. They aren’t told.",
       "off": "Not translated",
       "notOn": "Translation not turned on"
+    },
+    "workout": {
+      "ask": "Ask about a workout",
+      "share": "Share a workout",
+      "which": "Which workout?",
+      "next_one": "Next · {{count}} exercise",
+      "next_other": "Next · {{count}} exercises",
+      "nextOnly": "Next",
+      "exercises_one": "{{count}} exercise",
+      "exercises_other": "{{count}} exercises",
+      "finished": "Finished",
+      "aboutTitle": "What’s it about?",
+      "whole": "The whole workout",
+      "remove": "Remove the workout",
+      "open": "Open {{workout}}",
+      "changedBy": "Changed by {{name}}",
+      "changedByCoach": "Changed by your coach",
+      "askName": "Ask {{name}} about this",
+      "askCoach": "Ask your coach about this",
+      "none": "No workouts yet",
+      "noneBody": "When {{name}} gives you a workout, you can ask about it here.",
+      "noneBodyCoach": "When your coach gives you a workout, you can ask about it here.",
+      "offline": "You’re offline. This sends when you’re back.",
+      "changeThis": "Change this workout",
+      "good": "Good question",
+      "look": "I’ll take a look",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "sets_one": "{{count}} set",
+      "sets_other": "{{count}} sets",
+      "about": "About {{exercise}}",
+      "placeAbout": "{{place}} · about {{exercise}}",
+      "change": {
+        "swapped": "{{from}} is now {{to}}",
+        "added": "{{name}} added",
+        "removed": "{{name}} removed",
+        "edited": "{{name}} changed",
+        "reordered": "New order"
+      },
+      "reply": {
+        "swapped": "I’ve swapped {{from}} for {{to}} in {{workout}}.",
+        "changed": "I’ve changed {{workout}}."
+      }
     }
   },
   "onePhone": {

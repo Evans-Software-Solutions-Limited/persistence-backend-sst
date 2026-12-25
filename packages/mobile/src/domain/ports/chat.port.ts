@@ -26,7 +26,9 @@ export type ChatSendInput = {
   /** Our client-made id: a resend with it is the same message. */
   id: string;
   text: string;
-  attachments: Record<string, string>[];
+  attachments: Record<string, unknown>[];
+  /** PER-262: the workout change this message tells the client about. */
+  workoutChangeId?: string;
 };
 
 /**

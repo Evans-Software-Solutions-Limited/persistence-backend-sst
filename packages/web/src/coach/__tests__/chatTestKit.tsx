@@ -8,8 +8,13 @@ import {
   translationCheck,
   type TranslationCheck,
 } from "../chat/chatTranslation";
-import type { ChatLiveEvent, ChatTransport } from "../chat/streamTransport";
+import type {
+  ChatLiveEvent,
+  ChatSend,
+  ChatTransport,
+} from "../chat/streamTransport";
 import { ClientPage } from "../clients/ClientPage";
+import { fakeLibraryApi } from "./libraryFixtures";
 import { fakeCalendarApi, withCalendar } from "./calendarFixtures";
 import { CLIENT_ID, ROSTER, fakeApi, renderCoach } from "./helpers";
 
@@ -53,12 +58,7 @@ export class FakeTransport implements ChatTransport {
   summaries: ThreadSummary[] = [];
   server = new Map<string, ChatMessage[]>();
   sendErrors: unknown[] = [];
-  sends: {
-    channelId: string;
-    id: string;
-    text: string;
-    attachments: Record<string, string>[];
-  }[] = [];
+  sends: ({ channelId: string } & ChatSend)[] = [];
   uploads: string[] = [];
   reads: string[] = [];
   tokenFn: (() => Promise<string>) | null = null;
@@ -107,10 +107,7 @@ export class FakeTransport implements ChatTransport {
       },
     };
   }
-  async send(
-    channelId: string,
-    input: { id: string; text: string; attachments: Record<string, string>[] },
-  ) {
+  async send(channelId: string, input: ChatSend) {
     this.sends.push({ channelId, ...input });
     const err = this.sendErrors.shift();
     if (err) throw err;
@@ -134,10 +131,28 @@ export class FakeTransport implements ChatTransport {
   }
 }
 
+/** PER-224: the week panel reads the calendar; a quiet fake by default. */
+export const calendarForChat = () =>
+  fakeCalendarApi({
+    range: vi.fn().mockResolvedValue({
+      from: "",
+      to: "",
+      asOf: "",
+      sessions: [],
+      formsDue: [],
+    }),
+  });
+
 export function setup(
   opts: {
     channels?: ChatChannel[];
     route?: string;
+    /** Router state, as the workout editor leaves it. */
+    state?: unknown;
+    /** The thread, instead of the two plain messages. */
+    messages?: ChatMessage[];
+    /** Names by exercise id, in the coach's language. */
+    exercises?: Record<string, string>;
     path?: string;
     ui?: "page" | "tab" | "client";
     /** Null: translation is switched off, or the languages match. */
@@ -145,10 +160,13 @@ export function setup(
   } = {},
 ) {
   const t = new FakeTransport();
-  t.server.set("coach-rel-1", [
-    msg("m1", CLIENT_ID, 1, { text: "Can we swap Thursday?" }),
-    msg("m2", ME, 2, { text: "Of course." }),
-  ]);
+  t.server.set(
+    "coach-rel-1",
+    opts.messages ?? [
+      msg("m1", CLIENT_ID, 1, { text: "Can we swap Thursday?" }),
+      msg("m2", ME, 2, { text: "Of course." }),
+    ],
+  );
   t.summaries = [
     {
       channelId: "coach-rel-1",
@@ -171,25 +189,22 @@ export function setup(
     ) : (
       <MessagesPage />
     );
-  // PER-224: the week panel reads the calendar; a quiet fake by default.
-  const calendar = fakeCalendarApi({
-    range: vi.fn().mockResolvedValue({
-      from: "",
-      to: "",
-      asOf: "",
-      sessions: [],
-      formsDue: [],
-    }),
-  });
   const view = renderCoach(
     withCalendar(
       <ChatTransportContext.Provider value={() => t}>
         <ChatProvider>{ui}</ChatProvider>
       </ChatTransportContext.Provider>,
-      calendar,
+      calendarForChat(),
     ),
     {
       route: opts.route ?? "/coach/messages/coach-rel-1",
+      state: opts.state,
+      library: fakeLibraryApi({
+        exercise: vi.fn(async (id: string) => ({
+          id,
+          name: opts.exercises?.[id] ?? "",
+        })),
+      }),
       path: opts.path ?? "/coach/messages/:channelId?",
       api,
     },
