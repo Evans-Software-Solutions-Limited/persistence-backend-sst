@@ -9,7 +9,7 @@ import { Easing, View } from "react-native";
 
 import { useUserMode } from "@/state/user-mode";
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
-import { color } from "@/ui/theme";
+import { type Palette, themed } from "@/ui/theme";
 
 /** The change of page between two tabs (PER-242). */
 export const TAB_SHIFT_MS = 200;
@@ -42,7 +42,10 @@ const shift: NonNullable<TabOptions["sceneStyleInterpolator"]> = ({
   },
 });
 
-const tabOptions = (duration: number): TabOptions => ({
+export const tabOptions = (
+  duration: number,
+  { color }: Palette,
+): TabOptions => ({
   headerShown: false,
   sceneStyle: { backgroundColor: color.$bg },
   animation: "shift",
@@ -53,13 +56,15 @@ const tabOptions = (duration: number): TabOptions => ({
   },
 });
 
-export const MOVING_TABS = tabOptions(TAB_SHIFT_MS);
 /**
- * The same shift with no length, not `animation: "none"`: with no animated tab
+ * `still` is the same shift with no length, not `animation: "none"`: with no animated tab
  * the router swaps the native view that holds the pages (iOS), and going from
  * one to the other would mount every tab again.
  */
-export const STILL_TABS = tabOptions(0);
+export const useTabOptions = themed((palette) => ({
+  moving: tabOptions(TAB_SHIFT_MS, palette),
+  still: tabOptions(0, palette),
+}));
 
 /**
  * The tabs' screen options. A page moves only when it follows a tab in the
@@ -74,6 +79,7 @@ export function useTabMotion(
   tabsOf: (mode: "athlete" | "coach") => readonly { id: string }[],
 ): { screenOptions: ScreenOptions; onOpened: (route: string) => void } {
   const { reduced } = useReducedMotionGate();
+  const options = useTabOptions();
   const opened = useRef<string | null>(null);
   const onOpened = useCallback((route: string) => {
     opened.current = route;
@@ -81,9 +87,9 @@ export function useTabMotion(
   const screenOptions = useCallback(() => {
     const tabs = tabsOf(useUserMode.getState().mode);
     return !reduced && tabs.some((tab) => tab.id === opened.current)
-      ? MOVING_TABS
-      : STILL_TABS;
-  }, [reduced, tabsOf]);
+      ? options.moving
+      : options.still;
+  }, [reduced, tabsOf, options]);
   return { screenOptions, onOpened };
 }
 

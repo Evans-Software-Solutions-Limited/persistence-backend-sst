@@ -8,7 +8,7 @@
  * reanimated's animated-component wrapper.
  */
 
-import { color as themeColor } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import React from "react";
 import Animated, {
   type SharedValue,
@@ -32,9 +32,12 @@ export function Cursor({
   pos,
   color,
   radius = 14,
-  strokeColor = themeColor.$bg,
+  strokeColor,
   strokeWidth = 4,
 }: CursorProps) {
+  // The ring takes the colour behind it: the page in dark, a sheet in light.
+  const { color: theme, pick } = usePalette();
+  const behind = strokeColor ?? pick(theme.$bg, theme.$cardRaised);
   const animatedProps = useAnimatedProps(() => {
     const { x, y } = pos.value;
     return {
@@ -47,7 +50,7 @@ export function Cursor({
     <AnimatedCircle
       animatedProps={animatedProps}
       fill={color}
-      stroke={strokeColor}
+      stroke={behind}
       strokeWidth={strokeWidth}
     />
   );

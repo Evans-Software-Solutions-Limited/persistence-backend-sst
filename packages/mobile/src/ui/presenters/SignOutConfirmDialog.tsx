@@ -3,6 +3,7 @@ import { Modal, Pressable } from "react-native";
 
 import { Btn } from "@/ui/components/foundation";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { fitWord } from "@/shared/utils/fitWord";
 
 /**
@@ -32,6 +33,7 @@ export function SignOutConfirmDialog({
   testID = "sign-out-confirm",
 }: SignOutConfirmDialogProps) {
   const t = useT();
+  const { color, pick } = usePalette();
   return (
     <Modal
       visible
@@ -45,7 +47,7 @@ export function SignOutConfirmDialog({
         accessibilityLabel={t("account:signOut.dismiss")}
         style={{
           flex: 1,
-          backgroundColor: "rgba(0,0,0,0.7)",
+          backgroundColor: pick("rgba(0,0,0,0.7)", color.$scrim),
           justifyContent: "center",
           alignItems: "center",
           padding: 24,

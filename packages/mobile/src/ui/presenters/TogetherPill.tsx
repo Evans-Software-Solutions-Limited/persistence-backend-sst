@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, type ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Gives an icon the pill's text colour. `iconDefaults()` sets
@@ -28,6 +28,7 @@ export function TogetherPill(p: {
   testID?: string;
 }) {
   const primary = p.tone === "primary";
+  const { color, pick } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -53,6 +54,16 @@ export function TogetherPill(p: {
         justifyContent="center"
         flexDirection="row"
         gap={6}
+        {...(primary
+          ? pick(
+              {},
+              {
+                outlineWidth: 1,
+                outlineColor: color.$primaryEdge,
+                outlineOffset: -1,
+              },
+            )
+          : {})}
       >
         {tinted(p.icon, primary ? color.$primaryInk : color.$text2)}
         {p.children !== undefined && (

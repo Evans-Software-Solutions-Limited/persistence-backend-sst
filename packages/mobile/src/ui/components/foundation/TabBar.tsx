@@ -17,6 +17,7 @@ import Svg, { Path } from "react-native-svg";
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
 import { TAB_BAR_CONTENT_HEIGHT } from "@/ui/navigation/tabBarGeometry";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <TabBar> — bottom tab bar, accent recolours the active state.
@@ -68,12 +69,14 @@ export type TabBarProps = {
 // Concrete accent colours per mode (active tint). Animated consumers
 // (Animated.View / Animated.Text) can't resolve Tamagui `$tokens`, so the
 // interpolation runs over the resolved hex values.
-const ACCENT_HEX = { athlete: "#22D3EE", coach: "#A78BFA" } as const;
-const ACCENT_GLOW = {
-  athlete: "rgba(34,211,238,0.22)",
-  coach: "rgba(167,139,250,0.22)",
-} as const;
-const INACTIVE = "#8A8A98"; // $text3 — icons take a concrete colour string.
+const useBarColours = themed(({ color }) => ({
+  inactive: color.$text3,
+  text: { athlete: color.$primaryText, coach: color.$accentTrainerText },
+  // Athlete first, as MODE_PROGRESS counts.
+  labels: [color.$primaryText, color.$accentTrainerText],
+  lines: [color.$primaryLine, color.$accentTrainerLine],
+  glows: [color.$primaryGlow, color.$accentTrainerGlow],
+}));
 
 // 0 = athlete, 1 = coach. The shared value animates between them so every
 // active-tab accent interpolation reads a single driver.
@@ -119,31 +122,18 @@ function TabBtn({
   const Icon = tab.icon;
   // Icon glyph colour is a direct mode swap (the spec animates the pill +
   // label; the icon recolours with the mode). Inactive icons stay $text3.
-  const iconColor = active ? ACCENT_HEX[mode] : INACTIVE;
+  const { inactive, text, labels, lines, glows } = useBarColours();
+  const iconColor = active ? text[mode] : inactive;
 
   // Active-tab accent interpolations (athlete cyan → coach violet). Inactive
   // tabs stay $text3 and don't animate.
   const pillStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      progress.value,
-      [0, 1],
-      [ACCENT_HEX.athlete, ACCENT_HEX.coach],
-    ),
-    shadowColor: interpolateColor(
-      progress.value,
-      [0, 1],
-      [ACCENT_GLOW.athlete, ACCENT_GLOW.coach],
-    ),
+    backgroundColor: interpolateColor(progress.value, [0, 1], lines),
+    shadowColor: interpolateColor(progress.value, [0, 1], glows),
   }));
 
   const labelStyle = useAnimatedStyle(() => ({
-    color: active
-      ? interpolateColor(
-          progress.value,
-          [0, 1],
-          [ACCENT_HEX.athlete, ACCENT_HEX.coach],
-        )
-      : INACTIVE,
+    color: active ? interpolateColor(progress.value, [0, 1], labels) : inactive,
   }));
 
   return (
@@ -217,6 +207,9 @@ function TabBtn({
             // Unread counts are red in both modes (Brad, 8 Dec 2026), not the
             // canvas's orange or violet: red reads as "unread" everywhere.
             backgroundColor="$error"
+            outlineWidth={1}
+            outlineOffset={-1}
+            outlineColor="$errorEdge"
             borderRadius={4}
             paddingVertical={1}
             paddingHorizontal={5}
@@ -227,7 +220,7 @@ function TabBtn({
               fontFamily="$display"
               fontWeight="700"
               fontSize={9}
-              color="$bg"
+              color="$ink"
             >
               {tab.badge}
             </Text>
@@ -271,6 +264,7 @@ export function TabBar({
   const width = measured ?? windowWidth - SIDE_MARGIN * 2;
   const cradle = tabs.length === 4;
   const isCoach = mode === "coach";
+  const { color, pick, shadowOpacity } = usePalette();
 
   return (
     <View
@@ -292,8 +286,8 @@ export function TabBar({
         left={-1}
         pointerEvents="none"
         style={{
-          shadowColor: "#000",
-          shadowOpacity: 0.6,
+          shadowColor: pick("#000", color.$shadow),
+          shadowOpacity: shadowOpacity(0.6),
           shadowRadius: 12,
           shadowOffset: { width: 0, height: 8 },
         }}
@@ -306,8 +300,8 @@ export function TabBar({
           <Path
             testID="tabbar-shape"
             d={tabBarPath(width, cradle)}
-            fill="rgba(18,20,29,0.94)"
-            stroke="rgba(255,255,255,0.10)"
+            fill={pick("rgba(18,20,29,0.94)", color.$surface)}
+            stroke={color.$border2}
             strokeWidth={1}
           />
         </Svg>
@@ -345,6 +339,9 @@ export function TabBar({
           <View
             testID="tabbar-mode-pill"
             backgroundColor={isCoach ? "$accentTrainer" : "$primary"}
+            outlineWidth={1}
+            outlineOffset={-1}
+            outlineColor={isCoach ? "$accentTrainerEdge" : "$primaryEdge"}
             borderRadius={6}
             paddingVertical={3}
             paddingHorizontal={8}
@@ -355,7 +352,7 @@ export function TabBar({
               fontSize={9}
               lineHeight={9}
               letterSpacing={1}
-              color={isCoach ? "$bg" : "$primaryInk"}
+              color={isCoach ? "$ink" : "$primaryInk"}
               allowFontScaling={false}
             >
               {isCoach ? t("coachMode") : t("athleteMode")}

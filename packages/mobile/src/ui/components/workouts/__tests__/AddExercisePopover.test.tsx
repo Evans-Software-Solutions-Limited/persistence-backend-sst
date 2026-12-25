@@ -10,7 +10,12 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { AddExercisePopover } from "@/ui/components/workouts/AddExercisePopover";
 import { color } from "@/ui/theme/tokens";
-import { renderWithTheme, settle } from "../../../../../__tests__/test-utils";
+import {
+  darkColoursIn,
+  renderInLight,
+  renderWithTheme,
+  settle,
+} from "../../../../../__tests__/test-utils";
 
 const buildExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   id: overrides.id ?? "ex-1",
@@ -98,6 +103,58 @@ describe("AddExercisePopover", () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it("draws no dark-only colour in light, in the list and the details", () => {
+    const storage = new InMemoryStorageAdapter();
+    seedCache(storage, [buildExercise({ id: "a" })]);
+    const view = renderInLight(
+      withAdapters(
+        makeAdapters(new InMemoryApiAdapter(), storage),
+        <AddExercisePopover
+          visible
+          onClose={jest.fn()}
+          onAddExercises={jest.fn()}
+          onAddSuperset={jest.fn()}
+        />,
+      ),
+    );
+    expect(darkColoursIn(view)).toEqual([]);
+    fireEvent.press(view.getByTestId("exercise-info-button-a"));
+    expect(view.getByTestId("details-back-button")).toBeTruthy();
+    expect(darkColoursIn(view)).toEqual([]);
+  });
+
+  it("takes a second tap as changing your mind, and clears the search", () => {
+    const storage = new InMemoryStorageAdapter();
+    seedCache(storage, [
+      buildExercise({ id: "a", name: "Bench Press" }),
+      buildExercise({ id: "b", name: "Squat" }),
+    ]);
+    const onAddExercises = jest.fn();
+    const view = renderWithTheme(
+      withAdapters(
+        makeAdapters(new InMemoryApiAdapter(), storage),
+        <AddExercisePopover
+          visible
+          onClose={jest.fn()}
+          onAddExercises={onAddExercises}
+          onAddSuperset={jest.fn()}
+        />,
+      ),
+    );
+    fireEvent.changeText(view.getByPlaceholderText(/search/i), "bench");
+    expect(view.queryByText("Squat")).toBeNull();
+    fireEvent.press(view.getByTestId("clear-search-button"));
+    fireEvent.press(view.getByText("Bench Press"));
+    fireEvent.press(view.getByText("Squat"));
+    fireEvent.press(view.getByText("Bench Press"));
+    fireEvent.press(view.getByTestId("exercise-info-button-b"));
+    fireEvent.press(view.getByTestId("details-back-button"));
+    fireEvent.press(view.getByTestId("add-exercises-button"));
+    expect(onAddExercises).toHaveBeenCalledWith([
+      expect.objectContaining({ id: "b" }),
+    ]);
   });
 
   it("renders the cached exercises with names", () => {

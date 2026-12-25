@@ -29,7 +29,7 @@ const HelperText = styled(TamaguiText, {
 
   variants: {
     error: {
-      true: { color: "$error" },
+      true: { color: "$errorText" },
       false: { color: "$colorMuted" },
     },
   } as const,

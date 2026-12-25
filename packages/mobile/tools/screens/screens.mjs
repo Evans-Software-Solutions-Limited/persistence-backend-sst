@@ -71,13 +71,15 @@ async function recordNative(name, root) {
   const out = path.join(OUT, `${name}.native.txt`);
   rmSync(out, { force: true });
   const mobile = path.join(root, "packages/mobile");
-  // The base draws this checkout's scenes, not whatever it had.
+  // The base draws this checkout's scenes, with the same stand-ins for native
+  // parts, not whatever it had.
   if (root !== REPO)
-    cpSync(
-      path.join(REPO, "packages/mobile/tools/screens"),
-      path.join(mobile, "tools/screens"),
-      { recursive: true },
-    );
+    for (const same of ["tools/screens", "__tests__/setup.ts"])
+      cpSync(
+        path.join(REPO, "packages/mobile", same),
+        path.join(mobile, same),
+        { recursive: true },
+      );
   await promisify(execFile)(
     path.join(REPO, "packages/mobile/node_modules/.bin/jest"),
     ["tools/screens/native"],

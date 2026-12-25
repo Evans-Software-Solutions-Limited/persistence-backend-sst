@@ -18,7 +18,7 @@
  *       the surface going forward.
  */
 
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme";
 import { EXERCISE_TABLES } from "@/adapters/storage";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
@@ -44,7 +44,7 @@ import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicato
 import { AddExerciseList } from "../AddExercisePopover/AddExerciseList";
 import { ExerciseDetailsModal } from "../AddExercisePopover/ExerciseDetailsModal";
 import { toPickerExerciseRow } from "../AddExercisePopover/picker-row";
-import { styles } from "../AddExercisePopover/styles";
+import { useStyles } from "../AddExercisePopover/styles";
 import { useT } from "@/ui/hooks/useT";
 
 export type AddExerciseToSupersetPopoverProps = {
@@ -241,6 +241,8 @@ function AddExerciseToSupersetPopoverPresenter({
   existingExerciseIds,
 }: AddExerciseToSupersetPopoverPresenterProps) {
   const t = useT();
+  const { color } = usePalette();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const hasSelection = selectedExerciseId !== null;
   // AddExerciseList accepts an `selectedExerciseIds: string[]` array;

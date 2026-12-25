@@ -28,11 +28,11 @@ export function TogetherBtn(p: {
   const hugs = p.full === false || (sm && p.full === undefined);
   const fit = fitWord(p.children);
   const colors = {
-    primary: { bg: "$primary", text: "$primaryInk", border: "transparent" },
-    soft: { bg: "$primaryDim", text: "$primary", border: "transparent" },
-    ghost: { bg: "transparent", text: "$primary", border: "$primary" },
+    primary: { bg: "$primary", text: "$primaryInk", border: "$primaryEdge" },
+    soft: { bg: "$primaryDim", text: "$primaryText", border: "transparent" },
+    ghost: { bg: "transparent", text: "$primaryText", border: "$primaryLine" },
     quiet: { bg: "$surface2", text: "$text2", border: "$border2" },
-    ember: { bg: "$ember", text: "$bg", border: "transparent" },
+    ember: { bg: "$ember", text: "$ink", border: "$emberEdge" },
   }[variant];
   return (
     <Pressable

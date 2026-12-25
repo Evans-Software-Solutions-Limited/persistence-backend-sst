@@ -1,9 +1,9 @@
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { Image } from "expo-image";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { useT } from "@/ui/hooks/useT";
 import { referenceName } from "@/shared/utils";
 
@@ -23,6 +23,8 @@ export function AddExerciseListItem({
   isDisabled = false,
 }: AddExerciseListItemProps) {
   const t = useT();
+  const { color, pick } = usePalette();
+  const styles = useStyles();
   const primaryMuscles = exercise.primary_muscles
 
     ?.map((muscle: any) => referenceName("muscleGroup", muscle.name))
@@ -91,7 +93,7 @@ export function AddExerciseListItem({
           <Ionicons
             name="information-circle-outline"
             size={24}
-            color={color.$primary}
+            color={color.$primaryText}
           />
         </TouchableOpacity>
         <View
@@ -102,7 +104,11 @@ export function AddExerciseListItem({
           ]}
         >
           {isSelected && (
-            <Ionicons name="checkmark" size={16} color={color.$text} />
+            <Ionicons
+              name="checkmark"
+              size={16}
+              color={pick(color.$text, color.$primaryInk)}
+            />
           )}
         </View>
       </View>

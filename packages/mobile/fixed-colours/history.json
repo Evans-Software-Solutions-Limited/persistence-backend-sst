@@ -13,6 +13,5 @@
   "src/ui/presenters/HistoryPresenter.tsx": 6,
   "src/ui/presenters/PRHistoryPresenter.tsx": 3,
   "src/ui/presenters/RecapPresenter.tsx": 8,
-  "src/ui/presenters/SessionSummaryPresenter.tsx": 12,
-  "src/ui/presenters/WorkoutRatingPresenter.tsx": 28
+  "src/ui/presenters/SessionSummaryPresenter.tsx": 12
 }

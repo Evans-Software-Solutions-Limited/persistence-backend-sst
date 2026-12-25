@@ -31,6 +31,7 @@ const baseProps: ProfileDrawerPresenterProps = {
   },
   healthConnected: true,
   mode: "athlete",
+  appearance: "dark" as const,
   isTrainerEligible: false,
   clientCount: undefined,
   onSwitchMode: jest.fn(),
@@ -362,6 +363,42 @@ describe("the Language row (PER-246, canvas L1 and L5)", () => {
     ])
       expect(view.getByText(text)).toBeTruthy();
   });
+});
+
+describe("the Appearance row (PER-261)", () => {
+  it("is left out where it can't be chosen", () => {
+    const view = renderDrawer({});
+    expect(view.queryByTestId("row-appearance")).toBeNull();
+    expect(view.queryByText("Appearance")).toBeNull();
+  });
+
+  it.each([
+    ["dark", "Dark"],
+    ["light", "Light"],
+    ["system", "Automatic"],
+  ] as const)(
+    "shows %s as %s, between Language and Country",
+    (choice, name) => {
+      const onOpenAppearance = jest.fn();
+      const view = renderDrawer({
+        appearance: choice,
+        onOpenAppearance,
+        onOpenLanguage: jest.fn(),
+        onOpenFoodMarket: jest.fn(),
+      });
+      const order = view
+        .getAllByTestId(/^row-(language|appearance|food-market)$/)
+        .map((row) => row.props.testID);
+      expect([...new Set(order)]).toEqual([
+        "row-language",
+        "row-appearance",
+        "row-food-market",
+      ]);
+      expect(view.getByText(name)).toBeTruthy();
+      fireEvent.press(view.getByTestId("row-appearance"));
+      expect(onOpenAppearance).toHaveBeenCalledTimes(1);
+    },
+  );
 });
 
 describe("the Country row (PER-246)", () => {

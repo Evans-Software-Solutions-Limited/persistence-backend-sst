@@ -26,18 +26,12 @@ import {
   type TogetherAvatarTone,
 } from "./TogetherAthleteAvatar";
 import React, { useState, type ReactNode } from "react";
-import {
-  Keyboard,
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Keyboard, Platform, Text, TouchableOpacity, View } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme/tokens";
+import { darkColours } from "@/ui/theme/colours";
+import { themed, themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { SemiCircleSlider } from "@/ui/components/workouts/SemiCircleSlider";
 
 const MIN_RATING = 1;
@@ -55,13 +49,28 @@ export const getDifficultyMessage = (rating: number): string => {
 // RPE_BAND_TONES): easy → $success, moderate → $info, hard → $warning,
 // veryHard → $ember, maximal → $error. Band boundaries preserved from the
 // legacy port (1-2 / 3-4 / 5-6 / 7-8 / 9-10).
-export const getDifficultyColor = (rating: number): string => {
-  if (rating <= 2) return color.$success;
-  if (rating <= 4) return color.$info;
-  if (rating <= 6) return color.$warning;
-  if (rating <= 8) return color.$ember;
-  return color.$error;
+const difficultyTone = (rating: number) => {
+  if (rating <= 2) return "success";
+  if (rating <= 4) return "info";
+  if (rating <= 6) return "warning";
+  if (rating <= 8) return "ember";
+  return "error";
 };
+
+/** Dark only, for screens not yet converted (PER-261). */
+export const getDifficultyColor = (rating: number): string =>
+  darkColours[`$${difficultyTone(rating)}`];
+
+/** A band's colours in the current mode: fill, words, lines and rim. */
+export const useDifficultyColours = themed(({ color }) => (rating: number) => {
+  const tone = difficultyTone(rating);
+  return {
+    fill: color[`$${tone}`],
+    text: color[`$${tone}Text`],
+    line: color[`$${tone}Line`],
+    edge: color[`$${tone}Edge`],
+  };
+});
 
 export type WorkoutRatingPresenterProps = {
   isLoading?: boolean;
@@ -101,7 +110,9 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
   const [rating, setRating] = useState(props.initialRating ?? MIN_RATING);
   const [notes, setNotes] = useState(props.initialNotes ?? "");
   const one = props.onePhone;
-  const accent = getDifficultyColor(rating);
+  const accent = useDifficultyColours()(rating);
+  const { color, pick } = usePalette();
+  const styles = useStyles();
   const message = getDifficultyMessage(rating);
 
   const handleSubmit = () => {
@@ -152,7 +163,7 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
             testID="workout-rating-discard"
             style={styles.discard}
           >
-            <Text style={{ color: color.$error }}>
+            <Text style={{ color: color.$errorText }}>
               {t("train:sessionRating.discard")}
             </Text>
           </TouchableOpacity>
@@ -220,10 +231,10 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
               Keyboard.dismiss();
               setRating(value);
             }}
-            activeColor={accent}
+            activeColor={accent.line}
             renderLabel={(val) => (
               <View style={styles.ratingDisplay}>
-                <Text style={[styles.ratingValue, { color: accent }]}>
+                <Text style={[styles.ratingValue, { color: accent.text }]}>
                   {val}
                 </Text>
                 <Text style={styles.ratingMax}>/ {MAX_RATING}</Text>
@@ -234,7 +245,7 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
 
         <View style={styles.difficultyContainer}>
           <Text
-            style={[styles.difficultyMessage, { color: accent }]}
+            style={[styles.difficultyMessage, { color: accent.text }]}
             testID="workout-rating-message"
           >
             {message}
@@ -249,7 +260,7 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
             <TextInput
               style={styles.notesInput}
               placeholder={t("train:sessionRating.notesPlaceholder")}
-              placeholderTextColor={color.$text4}
+              placeholderTextColor={color.$placeholder}
               value={notes}
               onChangeText={setNotes}
               multiline
@@ -264,7 +275,12 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
         <TouchableOpacity
           style={[
             styles.submitButton,
-            { backgroundColor: accent },
+            { backgroundColor: accent.fill },
+            pick(null, {
+              outlineWidth: 1,
+              outlineColor: accent.edge,
+              outlineOffset: -1,
+            }),
             props.isLoading && styles.submitButtonDisabled,
           ]}
           onPress={handleSubmit}
@@ -282,7 +298,7 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   flex: { flex: 1 },
   content: {
     width: "100%",
@@ -388,7 +404,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     // Dark ink on the vivid difficulty-accent fill (the new band tokens are
     // lighter than the legacy palette → light text would fail contrast).
-    color: color.$bg,
+    color: color.$ink,
     fontWeight: "700",
   },
-});
+}));

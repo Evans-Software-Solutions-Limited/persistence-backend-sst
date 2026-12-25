@@ -12,7 +12,7 @@ import {
 } from "@/ui/components/icons";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { QuickActionsRow } from "./QuickActionsRow";
 
 export type QuickWorkouts = {
@@ -54,6 +54,7 @@ export function QuickWorkoutsPresenter({
   titleRef,
 }: QuickWorkouts & { mode: TabBarMode; titleRef: Ref<HostInstance> }) {
   const t = useT();
+  const { color } = usePalette();
   const title = t("train:workout.list.mine");
   return (
     <>
@@ -119,7 +120,7 @@ export function QuickWorkoutsPresenter({
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={14}
-                color="$primary"
+                color="$primaryText"
               >
                 {t("tryAgain")}
               </Text>

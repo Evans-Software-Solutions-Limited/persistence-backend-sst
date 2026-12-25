@@ -14,6 +14,21 @@ import type { EffectiveTheme } from "./theme.types";
  */
 const ColourModeContext = createContext<EffectiveTheme>("dark");
 
+/** Sets the mode for {@link usePalette} only, where there's no Tamagui yet. */
+export function PaletteMode({
+  mode,
+  children,
+}: {
+  mode: EffectiveTheme;
+  children: ReactNode;
+}) {
+  return (
+    <ColourModeContext.Provider value={mode}>
+      {children}
+    </ColourModeContext.Provider>
+  );
+}
+
 /**
  * Sets the mode for `$token` props and for {@link usePalette} together. The
  * app has one at the root; anything that stays dark has its own inside.
@@ -26,9 +41,9 @@ export function ColourMode({
   children: ReactNode;
 }) {
   return (
-    <ColourModeContext.Provider value={mode}>
+    <PaletteMode mode={mode}>
       <Theme name={mode}>{children}</Theme>
-    </ColourModeContext.Provider>
+    </PaletteMode>
   );
 }
 

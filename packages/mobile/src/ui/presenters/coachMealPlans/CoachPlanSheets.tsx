@@ -5,6 +5,7 @@ import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCheck } from "@/ui/components/icons";
 import { FieldInput, FieldLabel, Note } from "@/ui/presenters/coachForms/kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-135 sheets for the coach's meal plans (canvas C1b, C5): Send with a
@@ -36,6 +37,7 @@ export type SendPlanSheetProps = {
 /** C5 Send meal plan (a note only, no days) and C1b Change the note. */
 export function SendPlanSheetPresenter(p: SendPlanSheetProps) {
   const t = useT();
+  const { color } = usePalette();
   const send = p.mode === "send";
   const first = p.clientFirst;
   const label = send
@@ -98,8 +100,8 @@ export function SendPlanSheetPresenter(p: SendPlanSheetProps) {
                 minHeight: 44,
                 borderRadius: 12,
                 borderWidth: 1,
-                borderColor: "rgba(255,255,255,0.10)",
-                backgroundColor: "#1A1D29",
+                borderColor: color.$border2,
+                backgroundColor: color.$surface2,
                 paddingHorizontal: 14,
                 justifyContent: "center",
               }}
@@ -130,7 +132,7 @@ export function SendPlanSheetPresenter(p: SendPlanSheetProps) {
           <Text
             fontFamily="$body"
             fontSize={12}
-            color="$error"
+            color="$errorText"
             accessibilityRole="alert"
           >
             {p.noteError}
@@ -213,7 +215,7 @@ export function ActionsSheetPresenter(p: {
                 fontFamily="$body"
                 fontWeight="500"
                 fontSize={15}
-                color={a.danger ? "$error" : "$text"}
+                color={a.danger ? "$errorText" : "$text"}
               >
                 {a.title}
               </Text>
@@ -303,6 +305,7 @@ export function PickerSheetPresenter(p: {
   testID?: string;
 }) {
   const t = useT();
+  const { color } = usePalette();
   return (
     <BottomSheet
       visible={p.visible}
@@ -378,7 +381,7 @@ export function PickerSheetPresenter(p: {
                   </Text>
                 ) : null}
                 {p.selectedId === o.id ? (
-                  <IconCheck size={16} color="#A78BFA" />
+                  <IconCheck size={16} color={color.$accentTrainerText} />
                 ) : null}
               </View>
             </Pressable>

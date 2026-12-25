@@ -3,6 +3,7 @@ import { Text, View } from "@tamagui/core";
 
 import { BottomSheet } from "@/ui/components/foundation";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { QuietButton } from "../ConsentSheet";
 
 /** H8 (PER-246): what turning translation off does, and two buttons. */
@@ -12,6 +13,7 @@ export function TurnOffTranslationSheet(p: {
   onClose(): void;
 }) {
   const t = useT();
+  const { color, pick } = usePalette();
   return (
     <BottomSheet
       visible={p.visible}
@@ -36,13 +38,21 @@ export function TurnOffTranslationSheet(p: {
               backgroundColor="$error"
               alignItems="center"
               justifyContent="center"
+              {...pick(
+                {},
+                {
+                  outlineWidth: 1,
+                  outlineColor: color.$errorEdge,
+                  outlineOffset: -1,
+                },
+              )}
             >
               <Text
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={15}
                 lineHeight={18}
-                color="$bg"
+                color="$ink"
               >
                 {t("account:translationConsent.turnOff.confirm")}
               </Text>

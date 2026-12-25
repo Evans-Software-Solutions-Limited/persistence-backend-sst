@@ -1,16 +1,23 @@
 import Body from "react-native-body-highlighter";
 import { View } from "@tamagui/core";
 import type { MuscleShare } from "@/domain/services/workoutSummary";
-import { color } from "@/ui/theme/tokens";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
+import type { Palette } from "@/ui/theme/palette";
 import { tint } from "@/ui/theme/tint";
 
-/** `n3b_shade` §3: level 1–4 is primary at 25 / 50 / 75 / 100 %. */
-export const MUSCLE_SHADES = [
-  tint(color.$primary, 0.25),
-  tint(color.$primary, 0.5),
-  tint(color.$primary, 0.75),
-  color.$primary,
-] as const;
+/**
+ * `n3b_shade` §3: level 1–4 is primary at 25 / 50 / 75 / 100 %. Light starts
+ * stronger, in the darker line cyan, so level 1 stands off an idle muscle.
+ */
+function shades({ color, pick }: Palette) {
+  return [
+    tint(color.$primaryLine, pick(0.25, 0.34)),
+    tint(color.$primaryLine, pick(0.5, 0.56)),
+    tint(color.$primaryLine, pick(0.75, 0.78)),
+    color.$primaryLine,
+  ] as const;
+}
+const useShades = themed(shades);
 
 const ALL_PARTS = [
   "abs",
@@ -59,6 +66,8 @@ export function MuscleMap(p: {
   colors?: readonly string[];
   testID?: string;
 }) {
+  const { color } = usePalette();
+  const cyan = useShades();
   const scale = (p.height ?? 280) / 400;
   // The library's own parts carry a grey; every region not worked is set to
   // the canvas idle fill, the head a step lighter.
@@ -80,7 +89,7 @@ export function MuscleMap(p: {
       side={side}
       gender={p.gender ?? "male"}
       scale={scale}
-      colors={p.colors ?? MUSCLE_SHADES}
+      colors={p.colors ?? cyan}
       border="none"
       hiddenParts={["hair"]}
       defaultFill={color.$bodyMapIdle}

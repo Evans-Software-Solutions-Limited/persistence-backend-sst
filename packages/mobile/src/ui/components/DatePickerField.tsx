@@ -14,7 +14,7 @@ import {
   IconX,
 } from "@/ui/components/icons";
 import { BottomSheet, Btn, IconBtn } from "@/ui/components/foundation";
-import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { currentLanguage, localeOf, t } from "@persistence/i18n";
 import { useT } from "@/ui/hooks/useT";
 
@@ -173,6 +173,7 @@ export function DateCalendarModal({
     }
   };
 
+  const { color, pick } = usePalette();
   return (
     <Modal
       visible={visible}
@@ -186,7 +187,7 @@ export function DateCalendarModal({
         accessibilityLabel={t("date.dismiss")}
         style={{
           flex: 1,
-          backgroundColor: "rgba(0,0,0,0.7)",
+          backgroundColor: pick("rgba(0,0,0,0.7)", color.$scrim),
           alignItems: "center",
           justifyContent: "center",
           padding: 24,
@@ -263,7 +264,7 @@ export function DateCalendarModal({
                     fontFamily="$display"
                     fontWeight="700"
                     fontSize={15}
-                    color="$primary"
+                    color="$primaryText"
                     testID={`${testID}-month-label`}
                   >
                     {mode === "years"
@@ -337,7 +338,7 @@ export function DateCalendarModal({
                       }}
                     >
                       <Text
-                        color={year === viewYear ? "$primary" : "$text2"}
+                        color={year === viewYear ? "$primaryText" : "$text2"}
                         fontWeight={year === viewYear ? "700" : "500"}
                       >
                         {year}
@@ -377,7 +378,9 @@ export function DateCalendarModal({
                     >
                       <Text
                         color={
-                          index + 1 === viewMonthNumber ? "$primary" : "$text2"
+                          index + 1 === viewMonthNumber
+                            ? "$primaryText"
+                            : "$text2"
                         }
                         fontWeight={
                           index + 1 === viewMonthNumber ? "700" : "500"
@@ -442,17 +445,17 @@ export function DateCalendarModal({
                             alignItems: "center",
                             justifyContent: "center",
                             backgroundColor: selected
-                              ? NEUTRAL_HEX.primary
+                              ? color.$primary
                               : "transparent",
                             borderWidth: isToday && !selected ? 1 : 0,
-                            borderColor: NEUTRAL_HEX.primary,
+                            borderColor: color.$primaryLine,
                             opacity: disabled ? 0.3 : 1,
                           }}
                         >
                           <Text
                             fontSize={13}
                             fontWeight={selected ? "700" : "500"}
-                            color={selected ? toneHex("primary").ink : "$text"}
+                            color={selected ? "$primaryInk" : "$text"}
                           >
                             {Number(iso.slice(8, 10))}
                           </Text>
@@ -480,7 +483,7 @@ export function DateCalendarModal({
                   marginTop: 8,
                 }}
               >
-                <Text color="$primary" fontWeight="600">
+                <Text color="$primaryText" fontWeight="600">
                   {t("date.clear")}
                 </Text>
               </Pressable>
@@ -584,6 +587,7 @@ function NativeDateSheet({
       </View>
     </View>
   );
+  const { color, mode } = usePalette();
 
   return (
     <Modal
@@ -614,8 +618,8 @@ function NativeDateSheet({
               minimumDate={minimum}
               maximumDate={maximum}
               locale={dateLocale(locale)}
-              themeVariant="dark"
-              accentColor={toneHex("primary").base}
+              themeVariant={mode}
+              accentColor={color.$primaryLine}
               style={{
                 width: nativeDatePickerWidth(windowWidth),
                 alignSelf: "center",
@@ -661,6 +665,7 @@ export function DatePickerField({
   testID = "date-picker-field",
 }: DatePickerFieldProps) {
   useT();
+  const { color } = usePalette();
   const [open, setOpen] = useState(false);
   const display = formatDisplayDate(value, locale);
   const fallback =
@@ -726,7 +731,7 @@ export function DatePickerField({
             alignItems="center"
             justifyContent="center"
           >
-            <IconCalendar size={19} color={toneHex("primary").base} />
+            <IconCalendar size={19} color={color.$primaryText} />
           </View>
         ) : (
           <View
@@ -747,7 +752,7 @@ export function DatePickerField({
             >
               {display}
             </Text>
-            <IconChevronD size={18} color={NEUTRAL_HEX.text3} />
+            <IconChevronD size={18} color={color.$text3} />
           </View>
         )}
       </Pressable>
@@ -766,7 +771,7 @@ export function DatePickerField({
           })}
           testID={`${testID}-clear`}
         >
-          <Text color="$primary" fontSize={12} marginTop={6}>
+          <Text color="$primaryText" fontSize={12} marginTop={6}>
             {t("date.clear")}
           </Text>
         </Pressable>

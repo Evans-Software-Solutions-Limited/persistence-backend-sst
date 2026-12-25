@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { toneHex, type Tone } from "@/ui/components/foundation/tones";
+import { toneTokens, type Tone } from "@/ui/components/foundation/tones";
+import type { ColourName } from "@/ui/theme/colours";
+import { PALETTES, type Palette } from "@/ui/theme/palette";
 import {
   IconFlame,
   IconBolt,
@@ -66,9 +68,13 @@ const WORKOUT_TIERS: {
   },
 ];
 
-/** Map unlocked workout-streak achievements to the 5 milestone tier cells. */
+/**
+ * Map unlocked workout-streak achievements to the 5 milestone tier cells.
+ * Pass `usePalette()` so the icons follow the mode; dark without it.
+ */
 export function buildMilestoneTiers(
   achievements: Achievement[],
+  { color }: Palette = PALETTES.dark,
 ): MilestoneTier[] {
   const earned = new Set(
     achievements
@@ -85,9 +91,16 @@ export function buildMilestoneTiers(
       label: t.label,
       earned: isEarned,
       tone: t.tone,
-      // Icon `color` is an exempt concrete-colour position; "#8A8A98" = $text3.
+      // Icons need a concrete colour, not a `$token`.
       icon: (
-        <t.Icon size={20} color={isEarned ? toneHex(t.tone).base : "#8A8A98"} />
+        <t.Icon
+          size={20}
+          color={
+            isEarned
+              ? color[toneTokens(t.tone).text as ColourName]
+              : color.$text3
+          }
+        />
       ) as ReactNode,
     };
   });

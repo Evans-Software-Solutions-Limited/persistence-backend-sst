@@ -8,7 +8,9 @@ import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconChevronR } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { darkColours } from "@/ui/theme/colours";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
+import { tint } from "@/ui/theme/tint";
 import { useT } from "@/ui/hooks/useT";
 
 /** Canvas `.ibtn`: a 44pt round icon button on a faint fill. */
@@ -21,6 +23,7 @@ export function IconButton(p: {
   tint?: "primary";
 }) {
   const size = p.size ?? 44;
+  const { edge } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -35,7 +38,7 @@ export function IconButton(p: {
         borderRadius={999}
         backgroundColor={p.tint ? "$primaryDim" : "$border"}
         borderWidth={1}
-        borderColor={p.tint ? "rgba(34,211,238,0.4)" : "$border2"}
+        borderColor={p.tint ? edge("primary", 0.4) : "$border2"}
         alignItems="center"
         justifyContent="center"
       >
@@ -94,7 +97,7 @@ export function SectionHead(p: {
             fontFamily="$display"
             fontWeight="600"
             fontSize={13}
-            color="$primary"
+            color="$primaryText"
           >
             {p.link.label}
           </Text>
@@ -115,6 +118,7 @@ export function NavRow(p: {
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const { color, line } = usePalette();
   const body = (
     <View
       flexDirection="row"
@@ -123,7 +127,7 @@ export function NavRow(p: {
       paddingVertical={12}
       borderBottomWidth={1}
       borderTopWidth={p.borderTop ? 1 : 0}
-      borderColor="rgba(255,255,255,0.07)"
+      borderColor={line(0.07)}
     >
       {p.leading}
       <View flex={1} gap={2}>
@@ -182,7 +186,7 @@ export function Strip(p: {
           gap={2}
           paddingLeft={i ? 12 : 0}
           borderLeftWidth={i ? 1 : 0}
-          borderColor="rgba(255,255,255,0.08)"
+          borderColor="$hairline"
         >
           <Text
             fontFamily="$mono"
@@ -222,6 +226,7 @@ export type LiftRowData = {
 /** Canvas `.lr`: rank, name over a mono detail, value right (gold for records). */
 export function LiftRow(p: { lift: LiftRowData; testID?: string }) {
   const t = useT();
+  const { line } = usePalette();
   const l = p.lift;
   return (
     <View
@@ -230,7 +235,7 @@ export function LiftRow(p: { lift: LiftRowData; testID?: string }) {
       gap={12}
       paddingVertical={10}
       borderBottomWidth={1}
-      borderColor="rgba(255,255,255,0.07)"
+      borderColor={line(0.07)}
       testID={p.testID}
       accessible
       accessibilityLabel={`${l.rank}. ${l.name}, ${l.detail}, ${l.value}${l.gold ? `, ${t("train:you.record")}` : ""}`}
@@ -259,7 +264,7 @@ export function LiftRow(p: { lift: LiftRowData; testID?: string }) {
         fontSize={16}
         lineHeight={20}
         textAlign="right"
-        color={l.gold ? "$gold" : "$text"}
+        color={l.gold ? "$goldText" : "$text"}
       >
         {l.value}
       </Text>
@@ -291,7 +296,7 @@ export function KeyValueRow(p: {
         fontFamily="$mono"
         fontWeight="600"
         fontSize={14}
-        color={p.good ? "$success" : "$text"}
+        color={p.good ? "$successText" : "$text"}
       >
         {p.value}
       </Text>
@@ -299,10 +304,16 @@ export function KeyValueRow(p: {
   );
 }
 
+const shades = (primary: string) =>
+  [
+    tint(primary, 0.25),
+    tint(primary, 0.5),
+    tint(primary, 0.75),
+    primary,
+  ] as const;
+
 /** Canvas legend swatches: Train → Rest across the four shades. */
-export const SHADE_SWATCHES = [
-  "rgba(34,211,238,0.25)",
-  "rgba(34,211,238,0.5)",
-  "rgba(34,211,238,0.75)",
-  color.$primary,
-] as const;
+export const useShadeFills = themed(({ color }) => shades(color.$primary));
+
+/** Dark only, for screens not yet converted (PER-261). */
+export const SHADE_SWATCHES = shades(darkColours.$primary);

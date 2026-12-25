@@ -34,7 +34,7 @@ import { useNotificationBadge } from "../../src/ui/hooks/useNotificationBadge";
 import { useNotificationDeepLink } from "../../src/ui/hooks/useNotificationDeepLink";
 import { useOfflineDataBootstrap } from "../../src/ui/hooks/useOfflineDataBootstrap";
 import { useSyncWorker } from "../../src/ui/hooks/useSyncWorker";
-import { color } from "../../src/ui/theme";
+import { usePalette } from "../../src/ui/theme";
 import { stackHeader } from "@/ui/navigation/StackHeader";
 import { screenBackgroundLayout } from "../../src/ui/components/ScreenBackground";
 import { useProgressPhotoUploadWorker } from "@/ui/hooks/useProgressPhotoUploadWorker";
@@ -70,6 +70,7 @@ import { useT } from "@/ui/hooks/useT";
 const SCREEN_LAYOUT = screenBackgroundLayout();
 
 export default function AppLayout() {
+  const { color } = usePalette();
   const t = useT();
   // Drain the sync queue on launch + on every foreground transition.
   // Mounted at the authenticated layout root so it runs for the entire
@@ -140,6 +141,10 @@ export default function AppLayout() {
         <Stack.Screen name="profile/edit" options={{ headerShown: false }} />
         <Stack.Screen
           name="profile/language"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="profile/appearance"
           options={{ headerShown: false }}
         />
         <Stack.Screen

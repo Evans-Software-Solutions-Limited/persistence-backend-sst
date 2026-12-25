@@ -2,7 +2,6 @@ import React from "react";
 import {
   ScrollView,
   Platform,
-  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -249,7 +248,6 @@ function PersonaChooser({
 
   return (
     <SafeAreaView style={styles.safeArea} testID="subscription-persona-chooser">
-      <StatusBar barStyle="light-content" />
       <Header title={t("account:plan.persona.welcome")} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.personaContent}>
         <Text style={styles.eyebrow}>{t("account:plan.persona.eyebrow")}</Text>
@@ -731,7 +729,6 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
         : "monthly";
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" />
       <Header
         title={
           trainer
@@ -963,7 +960,6 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
 
   return (
     <SafeAreaView style={styles.safeArea} testID="subscription-manage-screen">
-      <StatusBar barStyle="light-content" />
       <Header title={t("account:menu.subscription")} onBack={props.onBack} />
       <ScrollView contentContainerStyle={styles.manageContent}>
         <View style={styles.manageHero}>

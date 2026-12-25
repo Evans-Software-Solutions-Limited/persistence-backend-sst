@@ -1,11 +1,10 @@
 import { Text, View } from "@tamagui/core";
 import { useWindowDimensions } from "react-native";
 
-import { FLAT_HAIRLINE } from "@/ui/components/composite/Flat";
 import { Btn } from "@/ui/components/foundation";
 import { IconSwap, IconUsers, iconDefaults } from "@/ui/components/icons";
-import { toneHex } from "@/ui/components/foundation/tones";
-import { color } from "@/ui/theme";
+import { useToneColours } from "@/ui/components/foundation/tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
 
@@ -48,6 +47,8 @@ export function ModeSwitchCardPresenter({
 }: ModeSwitchCardProps) {
   const t = useT();
   const isCoach = mode === "coach";
+  const { color, line } = usePalette();
+  const trainer = useToneColours().trainer;
   const stacked = useWindowDimensions().fontScale >= STACK_FROM_FONT_SCALE;
 
   // Coach title: "Coaching {N} clients" when count known, else the
@@ -73,10 +74,7 @@ export function ModeSwitchCardPresenter({
       size="sm"
       icon={
         isCoach ? (
-          <IconSwap
-            {...iconDefaults({ size: 14 })}
-            color={toneHex("trainer").base}
-          />
+          <IconSwap {...iconDefaults({ size: 14 })} color={trainer.text} />
         ) : undefined
       }
       onPress={() => onSwitch(next)}
@@ -96,7 +94,7 @@ export function ModeSwitchCardPresenter({
       paddingVertical={14}
       borderTopWidth={1}
       borderBottomWidth={1}
-      style={{ borderColor: FLAT_HAIRLINE }}
+      style={{ borderColor: line(0.07) }}
     >
       <View flexDirection="row" alignItems="center" gap={12}>
         <View
@@ -109,7 +107,7 @@ export function ModeSwitchCardPresenter({
         >
           <IconUsers
             {...iconDefaults({ size: 20 })}
-            color={isCoach ? color.$text2 : color.$primary}
+            color={isCoach ? color.$text2 : color.$primaryText}
           />
         </View>
 

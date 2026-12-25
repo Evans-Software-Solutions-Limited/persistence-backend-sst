@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Redirect, type Href } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type AdaptiveSuiteRouteGuardProps = {
   readonly allowed: boolean;
@@ -22,6 +22,7 @@ export function AdaptiveSuiteRouteGuard({
   fallback,
   children,
 }: AdaptiveSuiteRouteGuardProps) {
+  const { color } = usePalette();
   if (!isResolved) {
     return (
       <View style={styles.pending} testID="adaptive-suite-route-pending">

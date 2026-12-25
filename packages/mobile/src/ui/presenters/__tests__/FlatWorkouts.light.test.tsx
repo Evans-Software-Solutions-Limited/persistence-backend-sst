@@ -12,33 +12,7 @@ import { darkColoursIn, renderInLight } from "../../../../__tests__/test-utils";
 
 /**
  * The flat workout screens in light (PER-261, canvas FW1 to FW4).
- *
- * The shared parts below follow light in the app frame's pull request (#798).
- * They're left out here so that this checks these screens' own colours. Take
- * the mocks away once that's in main.
  */
-jest.mock("@/ui/components/foundation/RepRange", () => ({
-  RepRange: () => null,
-}));
-jest.mock("@/ui/components/foundation/IconBtn", () => ({
-  IconBtn: () => null,
-}));
-jest.mock("@/ui/components/foundation/Pill", () => ({ Pill: () => null }));
-jest.mock("@/ui/components/foundation/Field", () => ({
-  Field: (p: { children: unknown }) => p.children,
-}));
-jest.mock("@/ui/components/DatePickerField", () => ({
-  DatePickerField: () => null,
-}));
-jest.mock("@/ui/components/workouts/ReorderControls", () => {
-  const { Text } = jest.requireActual("react-native");
-  const { createElement } = jest.requireActual("react");
-  return {
-    ReorderModeBar: () => null,
-    ReorderButton: (p: { onPress(): void }) =>
-      createElement(Text, { onPress: p.onPress, testID: "reorder-exercises" }),
-  };
-});
 jest.mock("expo-router", () => ({
   __esModule: true,
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),

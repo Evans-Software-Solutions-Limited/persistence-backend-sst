@@ -11,8 +11,10 @@ import {
   Pressable,
 } from "react-native";
 
-import { type Tone, NEUTRAL_HEX, toneHex, toneTokens } from "./tones";
+import { type Tone, toneTokens } from "./tones";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { type ColourName, type Colours, darkColours } from "@/ui/theme/colours";
 
 /**
  * <IconBtn> — circular icon button for header / floating / row actions.
@@ -47,35 +49,22 @@ export type IconBtnProps = {
   testID?: string;
 };
 
-function resolveTone(tone: IconBtnTone): {
-  fg: string;
-  bg: string;
-  border: string;
-  fgHex: string;
-} {
-  if (tone === "neutral") {
-    return {
-      fg: "$text2",
-      bg: "$surface2",
-      border: "$border",
-      fgHex: NEUTRAL_HEX.text2,
-    };
-  }
-  if (tone === "ghost") {
-    return {
-      fg: "$text2",
-      bg: "transparent",
-      border: "transparent",
-      fgHex: NEUTRAL_HEX.text2,
-    };
-  }
-  const t = toneTokens(tone as Tone);
-  return {
-    fg: t.base,
-    bg: t.dim,
-    border: t.dim,
-    fgHex: toneHex(tone as Tone).base,
-  };
+function resolveTone(tone: IconBtnTone): { bg: string; border: string } {
+  if (tone === "neutral") return { bg: "$surface2", border: "$border" };
+  if (tone === "ghost") return { bg: "transparent", border: "transparent" };
+  const t = toneTokens(tone);
+  return { bg: t.dim, border: t.dim };
+}
+
+/** A concrete colour: SVG can't resolve a `$token`. */
+function foreground(
+  tone: IconBtnTone,
+  active: boolean,
+  color: Colours,
+): string {
+  if (active) return color.$primaryText;
+  if (tone === "neutral" || tone === "ghost") return color.$text2;
+  return color[toneTokens(tone).text as ColourName];
 }
 
 export function IconBtn({
@@ -91,12 +80,13 @@ export function IconBtn({
   testID,
 }: IconBtnProps) {
   const t = useT();
+  const { color, pick } = usePalette();
   const resolved = resolveTone(tone);
   const bg = active ? "$primaryDim" : resolved.bg;
   const border = active ? "$primaryDim" : resolved.border;
   // Concrete hex for the icon glyph — lucide/react-native-svg can't resolve a
   // Tamagui `$token` string, so the tint must be a real colour value.
-  const fgHex = active ? NEUTRAL_HEX.primary : resolved.fgHex;
+  const fgHex = foreground(tone, active, color);
 
   // Inject the resolved foreground onto the icon. `iconDefaults()` sets
   // `color: "currentColor"` (a placeholder SVG can't inherit from at the Svg
@@ -155,7 +145,7 @@ export function IconBtn({
           accessibilityLabel={t("unread", { number: badgeCount })}
         >
           <Text
-            color="#fff"
+            color={pick("#fff", color.$ink)}
             fontSize={10}
             fontWeight="700"
             lineHeight={12}
@@ -207,8 +197,8 @@ export function IconBtn({
 }
 
 /** The resolved foreground colour (concrete hex) for a tone — primitives use
- * this to colour an icon glyph passed to a non-Tamagui (SVG) consumer. */
+ * this to colour an icon glyph passed to a non-Tamagui (SVG) consumer. Dark
+ * only, for files not converted to light yet. */
 export function iconBtnForeground(tone: IconBtnTone, active = false): string {
-  if (active) return NEUTRAL_HEX.primary;
-  return resolveTone(tone).fgHex;
+  return foreground(tone, active, darkColours);
 }

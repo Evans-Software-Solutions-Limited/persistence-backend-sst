@@ -113,10 +113,30 @@ second must be a name from the table.
 
 ## What stays dark
 
-Cameras, the barcode scanner, the photo viewer and photo compare, the exercise
-video player and the splash. Wrap one in `<ColourMode mode="dark">` and
-everything inside it is dark. The controls and words around them follow the mode
-unless they sit on the picture.
+Cameras, the barcode scanner, the photo viewer and photo compare, and the
+splash.
+
+- **A whole screen**: wrap it in `<StayDark>` in its route file. It brings
+  its own dark page and glow, and takes the status bar while it's on top. See `app/(app)/progress-photo-viewer.tsx`.
+- **A dark window in an ordinary page**, such as a camera preview: wrap only the
+  window in `<ColourMode mode="dark">`. The words and buttons around it follow
+  the mode. See `TogetherScannerPresenter`.
+
+Never put a `<StatusBar>` in a screen: `<AppMode>` at the root keeps it right.
+
+## The setting
+
+Appearance (Automatic, Light, Dark) is in the side menu. The choice is kept on
+the phone, in [appearance.ts](./appearance.ts), and everyone starts on dark.
+
+**It's hidden in production until every screen has been checked in light.**
+`isAppearanceOffered()` decides, and a build that doesn't say what it is counts
+as production. While it's hidden the app is dark, whatever is saved or set on
+the phone. To release it, change that one function.
+
+`<AppMode>` in `app/_layout.tsx` also tells the phone which mode to use, so
+keyboards, alerts, action sheets and date pickers match without any code of
+their own.
 
 ## The checks
 
