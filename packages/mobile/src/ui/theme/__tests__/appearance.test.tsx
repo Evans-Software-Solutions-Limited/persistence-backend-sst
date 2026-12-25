@@ -10,7 +10,8 @@ import {
   View,
 } from "react-native";
 
-import { AppMode, StayDark } from "../AppMode";
+import { StayDark } from "../../components/StayDark";
+import { AppMode } from "../AppMode";
 import {
   APPEARANCE_WAIT_MS,
   chooseAppearance,
@@ -30,6 +31,8 @@ jest.mock("expo-constants", () => ({
     },
   },
 }));
+const mockFocus = { isOnTop: true };
+jest.mock("expo-router", () => ({ useIsFocused: () => mockFocus.isOnTop }));
 jest.mock("../useAppFonts", () => ({ useAppFonts: () => [true, null] }));
 jest.mock("@react-native-async-storage/async-storage", () => ({
   getItem: jest.fn(),
@@ -234,6 +237,24 @@ describe("StayDark", () => {
     view.rerender(app());
     expect(shown(view)).toBe("light");
     expect(statusBar(view)).toBe("dark-content");
+  });
+
+  it("gives the clock back to a page that opens over it", async () => {
+    getItem.mockResolvedValue("light");
+    const viewer = (
+      <StayDark>
+        <Page />
+      </StayDark>
+    );
+    const view = await open(viewer);
+    expect(statusBar(view)).toBe("light-content");
+    mockFocus.isOnTop = false;
+    view.rerender(app(<StayDark>{<Page />}</StayDark>));
+    expect(statusBar(view)).toBe("dark-content");
+    expect(shown(view)).toBe("dark");
+    mockFocus.isOnTop = true;
+    view.rerender(app(viewer));
+    expect(statusBar(view)).toBe("light-content");
   });
 
   it("reaches into a modal", async () => {

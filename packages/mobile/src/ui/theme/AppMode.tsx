@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { StatusBar } from "react-native";
 
-import { ColourMode, PaletteMode } from "./ColourMode";
+import { PaletteMode } from "./ColourMode";
 import { loadAppearance, useAppMode, usePhoneFollowsApp } from "./appearance";
 import type { EffectiveTheme } from "./theme.types";
 
@@ -28,20 +28,5 @@ export function AppMode({ children }: { children: ReactNode }) {
       <ModeStatusBar mode={mode} />
       {children}
     </PaletteMode>
-  );
-}
-
-/**
- * A whole screen that's dark in both modes: a full-screen camera, the photo
- * viewer, photo compare. It takes the status bar with it, and gives it back
- * when it closes. For a dark window inside an ordinary page use
- * `<ColourMode mode="dark">`, which leaves the status bar alone.
- */
-export function StayDark({ children }: { children: ReactNode }) {
-  return (
-    <ColourMode mode="dark">
-      <ModeStatusBar mode="dark" />
-      {children}
-    </ColourMode>
   );
 }

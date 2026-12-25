@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
 
 import { useUserMode } from "@/state/user-mode";
-import { StayDark } from "@/ui/theme/AppMode";
+import { StayDark } from "@/ui/components/StayDark";
 import { ClientPhotoCompareContainer } from "@/ui/containers/coachPhotos/ClientPhotoCompareContainer";
 
 /**

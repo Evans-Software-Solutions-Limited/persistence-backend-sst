@@ -1,4 +1,9 @@
-import { act, fireEvent, render } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  type RenderResult,
+} from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
 import ProgressPhotoViewerRoute from "../app/(app)/progress-photo-viewer";
@@ -16,7 +21,13 @@ import { BottomSheet, TabBar } from "@/ui/components/foundation";
 import { IconBell } from "@/ui/components/icons";
 import { Input } from "@/ui/components/Input";
 import { Skeleton } from "@/ui/components/Skeleton";
+import { StayDark } from "@/ui/components/StayDark";
+import { ScreenBackground } from "@/ui/components/ScreenBackground";
 import { Text } from "@/ui/components/Text";
+import {
+  PhotoComparePresenter,
+  type PhotoCompareProps,
+} from "@/ui/presenters/coachPhotos/PhotoComparePresenter";
 import { ScanBarcodeSheetPresenter } from "@/ui/presenters/ScanBarcodeSheetPresenter";
 import { SignOutConfirmDialog } from "@/ui/presenters/SignOutConfirmDialog";
 import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresenter";
@@ -46,6 +57,7 @@ jest.mock("@/ui/containers/coachPhotos/ClientPhotoCompareContainer", () => ({
 jest.mock("expo-router", () => ({
   ...jest.requireActual("expo-router"),
   useLocalSearchParams: () => ({ id: "client-1" }),
+  useIsFocused: () => true,
 }));
 
 const noop = () => undefined;
@@ -180,6 +192,41 @@ describe("the iPhone's date wheels", () => {
   });
 });
 
+/** The nearest solid colour behind something. */
+function pageBehind(node: ReturnType<RenderResult["getByTestId"]>): unknown {
+  for (let up = node.parent; up; up = up.parent) {
+    const colour = typeof up.type === "string" && styleOf(up)?.backgroundColor;
+    if (colour && colour !== "transparent") return colour;
+  }
+  return undefined;
+}
+const side = (id: string, dateLabel: string) => ({
+  id,
+  dateLabel,
+  photo: null,
+});
+const compareProps: PhotoCompareProps = {
+  state: "ready",
+  clientName: "Marcus Reid",
+  clientFirst: "Marcus",
+  pose: "Front",
+  mode: "overview",
+  left: side("a", "15 Sep"),
+  right: side("b", "26 Oct"),
+  dates: [{ id: "b", dateLabel: "26 Oct" }],
+  strip: null,
+  thumbs: [],
+  wipe: 0.5,
+  offline: false,
+  onBack: noop,
+  onPose: noop,
+  onMode: noop,
+  onWipe: noop,
+  onPick: noop,
+  onSwap: noop,
+  onRetry: noop,
+};
+
 describe("what stays dark in light", () => {
   it.each([
     ["the photo viewer", ProgressPhotoViewerRoute],
@@ -193,7 +240,28 @@ describe("what stays dark in light", () => {
       (node) => node.props.barStyle !== undefined,
     );
     expect(bars[0]!.props.barStyle).toBe("light-content");
+    expect(pageBehind(view.getByTestId("photos"))).toBe(darkColours.$bg);
   });
+
+  it.each(["overview", "wipe"] as const)(
+    "photo compare's %s, on a dark page with one glow",
+    (mode) => {
+      const compare = (
+        <ScreenBackground>
+          <StayDark>
+            <PhotoComparePresenter {...compareProps} mode={mode} />
+          </StayDark>
+        </ScreenBackground>
+      );
+      const light = renderInLight(compare);
+      const title = light.getAllByText(/Compare/)[0]!;
+      expect(styleOf(title).color).toBe(darkColours.$text);
+      expect(pageBehind(title)).toBe(darkColours.$bg);
+      expect(
+        light.getAllByTestId("screen-glow", { includeHiddenElements: true }),
+      ).toHaveLength(1);
+    },
+  );
 
   it("the QR scanner's window, but not the words around it", () => {
     const view = renderInLight(

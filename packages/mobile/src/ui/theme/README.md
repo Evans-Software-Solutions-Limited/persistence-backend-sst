@@ -116,8 +116,8 @@ second must be a name from the table.
 Cameras, the barcode scanner, the photo viewer and photo compare, and the
 splash.
 
-- **A whole screen**: wrap it in `<StayDark>` in its route file. It takes the
-  status bar with it. See `app/(app)/progress-photo-viewer.tsx`.
+- **A whole screen**: wrap it in `<StayDark>` in its route file. It brings
+  its own dark page and glow, and takes the status bar while it's on top. See `app/(app)/progress-photo-viewer.tsx`.
 - **A dark window in an ordinary page**, such as a camera preview: wrap only the
   window in `<ColourMode mode="dark">`. The words and buttons around it follow
   the mode. See `TogetherScannerPresenter`.
