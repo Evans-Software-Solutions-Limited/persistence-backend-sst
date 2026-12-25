@@ -466,11 +466,15 @@ export type ChartTooltip = {
  * The tooltip for a selected target: the value with its unit (steps whole,
  * weight and body fat to one decimal, as in the list) and its date.
  */
-export function chartTooltip(target: ChartTarget, unit: string): ChartTooltip {
+export function chartTooltip(
+  target: ChartTarget,
+  unit: string,
+  digits = 1,
+): ChartTooltip {
   const value =
     unit === "steps"
       ? withUnit(Math.round(target.value), unit)
-      : withUnit(target.value, unit, 1);
+      : withUnit(target.value, unit, digits);
   const weekly =
     target.from != null &&
     target.to != null &&

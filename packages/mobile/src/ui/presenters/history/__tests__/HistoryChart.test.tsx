@@ -50,6 +50,25 @@ describe("HistoryChart", () => {
     expect(s.getByText("Goal 76 kg", hidden)).toBeTruthy();
   });
 
+  it("can mark a reading alone between two breaks, which has no line", () => {
+    const s = renderWithTheme(
+      <HistoryChart
+        {...props}
+        dotLone
+        maxGapMs={5 * DAY}
+        points={[
+          { t: 2 * DAY, value: 80 },
+          { t: 15 * DAY, value: 79 },
+          { t: 27 * DAY, value: 78 },
+          { t: 28 * DAY, value: 78 },
+        ]}
+      />,
+    );
+    const hidden = { includeHiddenElements: true };
+    expect(s.getAllByTestId("history-chart-dot", hidden)).toHaveLength(2);
+    expect(s.getAllByTestId("history-chart-line", hidden)).toHaveLength(1);
+  });
+
   it("leaves a goal outside the axis off the chart", () => {
     const s = renderWithTheme(<HistoryChart {...props} goal={100} />);
     expect(

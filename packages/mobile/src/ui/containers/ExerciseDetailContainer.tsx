@@ -1,6 +1,6 @@
 import { t } from "@persistence/i18n";
-import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Alert, Linking } from "react-native";
 
 import { ExerciseDetailPresenter } from "@/ui/presenters/ExerciseDetailPresenter";
@@ -10,6 +10,8 @@ import { useExercisePerformanceSummary } from "@/ui/hooks/useExercisePerformance
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useGetPRHistory } from "@/ui/hooks/useGetPRHistory";
+import { exerciseRecordCards } from "@/ui/presenters/exerciseRecordCards";
+import { useLanguage } from "@/ui/hooks/useT";
 import { exerciseMedia } from "@/domain/services/exerciseMedia.service";
 
 /**
@@ -35,6 +37,17 @@ export function ExerciseDetailContainer() {
   // produced enough newer PRs.
   const prHistory = useGetPRHistory(50, exerciseId);
   const { session } = useAuth();
+  const isFocused = useIsFocused();
+  // Never say "no records yet" before the server has answered once.
+  const recordsAsked = useRef(false);
+  if (!prHistory.isStale || prHistory.error) recordsAsked.current = true;
+  const language = useLanguage();
+  const weightUnit = profile.payload?.profile.weightUnit ?? "kg";
+  const estimate = performance.data?.estimatedOneRepMax ?? null;
+  const records = useMemo(() => {
+    void language; // The labels follow the language.
+    return exerciseRecordCards(prHistory.data ?? [], estimate, weightUnit);
+  }, [prHistory.data, estimate, weightUnit, language]);
   const trackedEstimateRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -56,6 +69,9 @@ export function ExerciseDetailContainer() {
   // exercise, which requires a non-null id), so `exerciseId` is always set here.
   const onEdit = useCallback(() => {
     router.push(`/(app)/exercises/${exerciseId}/edit` as never);
+  }, [exerciseId]);
+  const onViewHistory = useCallback(() => {
+    router.push(`/(app)/exercises/${exerciseId}/history` as never);
   }, [exerciseId]);
   const onRetry = useCallback(() => {
     void refresh();
@@ -84,9 +100,16 @@ export function ExerciseDetailContainer() {
       onEdit={onEdit}
       onOpenVideo={onOpenVideo}
       onRetry={onRetry}
-      performanceSummary={performance.data}
-      weightUnit={profile.payload?.profile.weightUnit ?? "kg"}
-      personalRecords={prHistory.data ?? []}
+      records={records}
+      recordsStatus={
+        !recordsAsked.current || prHistory.isRefreshing || performance.isLoading
+          ? "loading"
+          : prHistory.error || performance.error
+            ? "error"
+            : "ready"
+      }
+      isFocused={isFocused}
+      onViewHistory={onViewHistory}
     />
   );
 }

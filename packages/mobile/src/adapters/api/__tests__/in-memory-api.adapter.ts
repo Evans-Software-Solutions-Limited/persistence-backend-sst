@@ -925,6 +925,20 @@ export class InMemoryApiAdapter implements ApiPort {
     );
   }
 
+  /** Pages of an exercise's history by `exerciseId`, or `exerciseId:cursor`. */
+  exerciseHistoryPages: Record<
+    string,
+    import("@/domain/models/exerciseHistory").ExerciseHistoryPage
+  > = {};
+
+  async getExerciseHistory(exerciseId: string, cursor?: string) {
+    return this.mayFail(
+      this.exerciseHistoryPages[
+        cursor ? `${exerciseId}:${cursor}` : exerciseId
+      ] ?? { overview: null, workouts: [], nextCursor: null },
+    );
+  }
+
   async createExercise(data: CreateExerciseInput) {
     const exercise: Exercise = {
       id: `exercise-${this.exercises.length + 1}`,
