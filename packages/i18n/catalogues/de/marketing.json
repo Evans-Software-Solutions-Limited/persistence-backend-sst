@@ -380,7 +380,7 @@
     "home": "← Zur Startseite",
     "seo": {
       "title": "Anmelden: Persistence",
-      "description": "Melde dich bei Persistence in der App auf iPhone oder Android an. Coaches können sich auch am Computer anmelden."
+      "description": "Melde dich bei Persistence in der App an. Coaches können sich auch am Computer anmelden."
     },
     "app": "In der App anmelden",
     "inApp": "Deine Workouts, dein Essen und deine Trainingspartner findest du in der App.",
@@ -954,8 +954,9 @@
       "coach": "Der Coach-Modus am Handy: Sieben Punkte sind heute offen, darunter zwei Einheiten und drei Check-ins.",
       "join": "Eine Session finden: einen Code eingeben oder eine aus der Liste wählen.",
       "invite": "Personen einladen: ein QR-Code, ein Session-Code zum Vorlesen und ein Knopf zum Teilen.",
-      "start": "Eine Session starten: wählen, wie ihr euch verbindet und wer beitreten kann.",
+      "start": "Eine Session starten: wählen, wie ihr euch verbindet.",
       "website": "Die Coach-Website: die Übersicht für eine Person mit Wochenübersicht, Training, trainierten Muskeln, Programmen, Körpergewicht und Ernährung."
-    }
+    },
+    "onlineLine": "Online. Trainingspartner treten direkt bei, alle anderen mit deinem Code."
   }
 }

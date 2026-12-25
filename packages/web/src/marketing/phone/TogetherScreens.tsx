@@ -117,14 +117,21 @@ export function StartScreen() {
               </span>
             ))}
           </span>
-          <span className="ds-eyebrow">{t("marketing:screen.whoCanJoin")}</span>
-          <span className="ds-choice">
-            <span>{t("marketing:screen.private")}</span>
-            <span className="on">{t("marketing:screen.partners")}</span>
-            {trainTogether.nearby && (
-              <span className="off">{t("marketing:screen.openNearby")}</span>
-            )}
-          </span>
+          {/* As in the app: without Nearby there is no choice of who can join. */}
+          {trainTogether.nearby ? (
+            <>
+              <span className="ds-eyebrow">
+                {t("marketing:screen.whoCanJoin")}
+              </span>
+              <span className="ds-choice">
+                <span>{t("marketing:screen.private")}</span>
+                <span className="on">{t("marketing:screen.partners")}</span>
+                <span className="off">{t("marketing:screen.openNearby")}</span>
+              </span>
+            </>
+          ) : (
+            <span className="ds-note">{t("marketing:screen.onlineLine")}</span>
+          )}
           <span className="ds-btn">{t("marketing:screen.startSession")}</span>
         </>
       }

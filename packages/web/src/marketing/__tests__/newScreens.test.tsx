@@ -12,7 +12,7 @@ import { renderPage } from "@/test-utils";
 import Login from "@/pages/Login";
 import Pricing from "@/pages/Pricing";
 import Support from "@/pages/Support";
-import { trainTogether } from "../config";
+import { appStore, playStore, trainTogether } from "../config";
 import { Disciplines } from "../home/Disciplines";
 import { CoachWindow } from "../home/CoachWindow";
 import { HeroPhone } from "../home/HeroPhone";
@@ -202,6 +202,7 @@ describe("Train Together", () => {
     const { container } = inRouter(<TrainTogether />);
     expect(screen.getByText("Two ways")).toBeTruthy();
     await screen.findByText("How you connect");
+    expect(screen.queryByText("Who can join")).toBeNull();
     expect(container.textContent).not.toMatch(
       /nearby|no internet|without a signal/i,
     );
@@ -340,6 +341,24 @@ describe("the other pages", () => {
     expect(
       main.getByRole("link", { name: "Get the app" }).getAttribute("href"),
     ).toContain("#download");
+  });
+
+  it.each([
+    [true, true, /on iPhone and Android/],
+    [true, false, /live in the app\.$/],
+    [false, false, /once it's live/],
+  ])("sign in stays true with iPhone %s and Android %s", (ios, play, text) => {
+    const before = [appStore.available, playStore.available] as const;
+    appStore.available = ios;
+    playStore.available = play;
+    try {
+      renderPage(<Login />);
+      expect(
+        document.querySelector(".signin-ways p")!.textContent!.trim(),
+      ).toMatch(text);
+    } finally {
+      [appStore.available, playStore.available] = before;
+    }
   });
 
   it("answers what partners can see, including your last numbers", () => {

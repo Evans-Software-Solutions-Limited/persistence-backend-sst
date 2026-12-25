@@ -380,7 +380,7 @@
     "home": "← Back to home",
     "seo": {
       "title": "Sign in — Persistence",
-      "description": "Sign in to Persistence from the app on iPhone or Android. Coaches can also sign in from a computer."
+      "description": "Sign in to Persistence from the app. Coaches can also sign in from a computer."
     },
     "app": "Sign in from the app",
     "inApp": "Your workouts, food and training partners live in the app.",
@@ -954,8 +954,9 @@
       "coach": "Coach mode on a phone: seven things that need the coach today, with two sessions and three check-ins to review.",
       "join": "Finding a session to join, by entering a code or choosing one from the list.",
       "invite": "The invite screen: a QR code, a session code to read out, and a button to share it.",
-      "start": "Starting a session: choosing how to connect and who can join.",
+      "start": "Starting a session: choosing how everyone connects.",
       "website": "The coach website: one client’s overview with a weekly summary, training, muscles worked, programmes, body weight and nutrition."
-    }
+    },
+    "onlineLine": "Online. Training partners join straight in; anyone else joins with your code."
   }
 }

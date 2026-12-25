@@ -33,7 +33,9 @@ const Login = () => {
               <p>
                 {appStoreLive() && playStoreLive()
                   ? t("marketing:login.live")
-                  : t("marketing:login.inApp")}
+                  : appStoreLive() || playStoreLive()
+                    ? t("marketing:login.inApp")
+                    : t("marketing:login.soon")}
               </p>
               <Link to={downloadSectionPath("/login")} className="btn btn-fill">
                 {t("marketing:store.getApp")}
