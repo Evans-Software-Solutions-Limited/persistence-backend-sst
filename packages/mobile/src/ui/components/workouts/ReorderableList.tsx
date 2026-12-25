@@ -75,6 +75,9 @@ export type ReorderableListProps<TItem extends ReorderableItem> = {
   testID?: string;
 };
 
+/** How long the library slides a dropped row into its place. */
+export const SETTLE_MS = 300;
+
 const itemId = (item: ReorderableItem) => item.id;
 
 /**
@@ -224,14 +227,19 @@ function ReorderableRow<TItem extends ReorderableItem>({
   renderRow: (item: TItem, props: ReorderableRowProps) => ReactNode;
 }) {
   const [lifted, setLifted] = useState(false);
+  const settling = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(settling.current), []);
   const handleDragStart = useCallback(() => {
+    clearTimeout(settling.current);
     setLifted(true);
     onDragStart();
   }, [onDragStart]);
-  // The library calls this for a cancelled drag too, so a row always lands.
+  // Called as the finger lifts, for a cancelled drag too. The row still has to
+  // slide home, so it keeps its box until it is there.
   const handleDrop = useCallback<typeof onDrop>(
     (...args) => {
-      setLifted(false);
+      clearTimeout(settling.current);
+      settling.current = setTimeout(() => setLifted(false), SETTLE_MS);
       onDrop(...args);
     },
     [onDrop],

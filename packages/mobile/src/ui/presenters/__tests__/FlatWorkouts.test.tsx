@@ -6,9 +6,13 @@ import type { ExerciseSet, SessionExercise } from "@/domain/models/session";
 import type { Workout, WorkoutExercise } from "@/domain/models/workout";
 import { buildWorkoutSummary } from "@/domain/services/workoutSummary";
 import { ExerciseConfigCard } from "@/ui/components/workouts/ExerciseConfigCard";
+import { SETTLE_MS } from "@/ui/components/workouts/ReorderableList";
 import { color } from "@/ui/theme/tokens";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
-import { reorderableTestApi } from "../../../../__tests__/reorderable-test-api";
+import {
+  mockRowHeight,
+  reorderableTestApi,
+} from "../../../../__tests__/reorderable-test-api";
 import { ActiveSessionPresenter } from "../ActiveSessionPresenter";
 import { LoadoutEntryCard } from "../loadout/LoadoutEntryCard";
 import { SavedSetupsSection } from "../loadout/SavedSetupsSection";
@@ -40,6 +44,8 @@ const styleOf = (q: Q, testID: string): ViewStyle =>
 const expectNoBox = (style: ViewStyle) => {
   expect(style.backgroundColor ?? "transparent").toBe("transparent");
   expect(style.borderRadius ?? 0).toBe(0);
+  // Tamagui writes each corner out.
+  expect(style.borderTopLeftRadius ?? 0).toBe(0);
   expect(style.borderWidth ?? 0).toBe(0);
   expect(style.borderRightWidth ?? 0).toBe(0);
 };
@@ -49,6 +55,7 @@ const textSize = (fontScale: number) =>
   act(() => Dimensions.set({ window: { ...before, fontScale } }));
 // Jest's own phone has text at double size.
 beforeEach(() => textSize(1));
+afterEach(() => jest.useRealTimers());
 afterEach(() => act(() => Dimensions.set({ window: before })));
 
 const planned = (
@@ -336,7 +343,7 @@ describe("an exercise in the editor", () => {
     });
   });
 
-  it("gives every control a 44pt box", () => {
+  it("gives every button a 44pt box", () => {
     const q = card();
     const least = (testID: string) => {
       const node = q.getByTestId(testID);
@@ -423,6 +430,20 @@ const editor = (
     />,
   );
 
+/** Let a dropped row finish sliding into place. */
+const settle = () => act(() => jest.advanceTimersByTime(SETTLE_MS));
+
+/** The list places rows by the height each row really draws. */
+const expectRowsToFit = (q: Q, id: string) => {
+  for (const scale of [1, 2, 3]) {
+    textSize(scale);
+    const drawn = StyleSheet.flatten(
+      q.getAllByTestId("compact-reorder-row")[0]!.props.style,
+    ).height;
+    expect(mockRowHeight(id)).toBe(drawn);
+  }
+};
+
 const lifted = (q: Q) =>
   q
     .getAllByTestId("compact-reorder-row")
@@ -453,13 +474,22 @@ describe("the editor", () => {
     expect(q.getAllByTestId("exercise-card")).toHaveLength(2);
   });
 
-  it("lifts the dragged row, and only while it is dragged", () => {
+  it("tells the reorder list how tall its rows are at every text size", () => {
+    const q = editor();
+    fireEvent.press(q.getByTestId("reorder-exercises"));
+    expectRowsToFit(q, "f-0");
+  });
+
+  it("lifts the dragged row, and only until it has landed", () => {
+    jest.useFakeTimers();
     const q = editor();
     fireEvent.press(q.getByTestId("reorder-exercises"));
     expect(lifted(q)).toEqual([0, 0]);
     reorderableTestApi.dragStart("f-1");
     expect(lifted(q)).toEqual([0, 0.6]);
     reorderableTestApi.drop("f-1", 1);
+    expect(lifted(q)).toEqual([0, 0.6]);
+    settle();
     expect(lifted(q)).toEqual([0, 0]);
   });
 });
@@ -578,13 +608,21 @@ describe("logging", () => {
       expect(styleOf(q, id)).toMatchObject({ minHeight: 44, borderWidth: 1 });
   });
 
+  it("tells the reorder list how tall its rows are at every text size", () => {
+    const q = logging();
+    fireEvent.press(q.getByTestId("reorder-exercises"));
+    expectRowsToFit(q, reorderableTestApi.rows()[0]!);
+  });
+
   it("lifts the dragged row while reordering", () => {
+    jest.useFakeTimers();
     const q = logging();
     fireEvent.press(q.getByTestId("reorder-exercises"));
     const id = reorderableTestApi.rows()[0]!;
     reorderableTestApi.dragStart(id);
     expect(lifted(q)).toEqual([0.6, 0]);
     reorderableTestApi.drop(id, 0);
+    settle();
     expect(lifted(q)).toEqual([0, 0]);
   });
 });

@@ -929,6 +929,7 @@ const styles = StyleSheet.create({
   exerciseInfo: {
     flex: 1,
     minWidth: 0,
+    paddingRight: 12,
   },
   exerciseName: {
     fontSize: 16,

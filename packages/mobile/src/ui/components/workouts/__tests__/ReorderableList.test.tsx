@@ -1,10 +1,11 @@
+import { act } from "@testing-library/react-native";
 import { Text, View } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
   mockRowHeight,
   reorderableTestApi,
 } from "../../../../../__tests__/reorderable-test-api";
-import { ReorderableList } from "../ReorderableList";
+import { ReorderableList, SETTLE_MS } from "../ReorderableList";
 
 /**
  * What can honestly be tested here, and what cannot.
@@ -88,22 +89,40 @@ describe("ReorderableList", () => {
     expect(onReorder).not.toHaveBeenCalled();
   });
 
-  it("lifts only the row being dragged, and only until it lands", () => {
-    const q = renderList();
-    expect(q.queryByText(/is lifted/)).toBeNull();
+  it("lifts only the row being dragged, and only until it has landed", () => {
+    jest.useFakeTimers();
+    try {
+      const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+      const q = renderList();
+      const up = () => q.queryAllByText(/is lifted/).length;
+      expect(up()).toBe(0);
 
-    reorderableTestApi.dragStart("b");
-    expect(q.getAllByText(/is lifted/)).toHaveLength(1);
-    expect(q.getByText("B is lifted")).toBeTruthy();
+      reorderableTestApi.dragStart("b");
+      expect(up()).toBe(1);
+      expect(q.getByText("B is lifted")).toBeTruthy();
 
-    reorderableTestApi.drop("b", 0, { a: 1, b: 0, c: 2 });
-    expect(q.queryByText(/is lifted/)).toBeNull();
-    expect(q.onReorder).toHaveBeenCalledWith("b", 0, ["b", "a", "c"]);
+      // The order commits at once; the box stays while the row slides home.
+      reorderableTestApi.drop("b", 0, { a: 1, b: 0, c: 2 });
+      expect(q.onReorder).toHaveBeenCalledWith("b", 0, ["b", "a", "c"]);
+      wait(SETTLE_MS - 1);
+      expect(up()).toBe(1);
+      wait(1);
+      expect(up()).toBe(0);
 
-    // A cancelled drag finalizes with no positions, and still lands.
-    reorderableTestApi.dragStart("c");
-    reorderableTestApi.drop("c", 2);
-    expect(q.queryByText(/is lifted/)).toBeNull();
+      // A cancelled drag finalizes with no positions, and still lands. Picked
+      // up again on its way, the row isn't put down by the first drop.
+      reorderableTestApi.dragStart("c");
+      reorderableTestApi.drop("c", 2);
+      wait(100);
+      reorderableTestApi.dragStart("c");
+      wait(SETTLE_MS * 2);
+      expect(up()).toBe(1);
+      reorderableTestApi.drop("c", 2);
+      wait(SETTLE_MS);
+      expect(up()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("commits nothing for a pan that never activated", () => {
