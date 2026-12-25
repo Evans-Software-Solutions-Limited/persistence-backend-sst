@@ -4,13 +4,13 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Ionicons } from "@expo/vector-icons";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { useAppliedReferral } from "@/ui/hooks/useAppliedReferral";
 import { useClaimReferral } from "@/ui/hooks/useClaimReferral";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 export interface ReferralCodeEntryHandle {
@@ -22,6 +22,8 @@ export const ReferralCodeEntry = forwardRef<
   { onboarding?: boolean }
 >(function ReferralCodeEntry({ onboarding = false }, ref) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const appliedQuery = useAppliedReferral();
   const claim = useClaimReferral();
   const [expanded, setExpanded] = useState(false);
@@ -48,7 +50,11 @@ export const ReferralCodeEntry = forwardRef<
     return (
       <View style={styles.card} testID="referral-applied">
         <View style={styles.appliedRow}>
-          <Ionicons name="checkmark-circle" size={18} color={color.$success} />
+          <Ionicons
+            name="checkmark-circle"
+            size={18}
+            color={color.$successText}
+          />
           <Text style={styles.appliedText}>
             {t(
               onboarding
@@ -105,7 +111,7 @@ export const ReferralCodeEntry = forwardRef<
           autoCorrect={false}
           maxLength={24}
           placeholder={t("account:plan.code.enter")}
-          placeholderTextColor={color.$text4}
+          placeholderTextColor={color.$placeholder}
           style={styles.input}
           testID="referral-code-input"
           accessibilityLabel={t("account:plan.code.label")}
@@ -121,7 +127,7 @@ export const ReferralCodeEntry = forwardRef<
           testID="referral-code-apply"
         >
           {claim.isPending ? (
-            <LoadingSpinner size="sm" color={color.$bg} />
+            <LoadingSpinner size="sm" color={color.$ink} />
           ) : (
             <Text style={styles.applyText}>{t("account:plan.code.apply")}</Text>
           )}
@@ -136,7 +142,7 @@ export const ReferralCodeEntry = forwardRef<
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick }) => ({
   collapsed: {
     minHeight: 48,
     marginTop: 16,
@@ -161,18 +167,18 @@ const styles = StyleSheet.create({
   },
   appliedRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   appliedText: { flex: 1, color: color.$text, fontSize: 14, fontWeight: "600" },
-  changeText: { color: color.$primary, fontSize: 14, fontWeight: "700" },
+  changeText: { color: color.$primaryText, fontSize: 14, fontWeight: "700" },
   label: { color: color.$text, fontSize: 14, fontWeight: "600" },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   input: {
     flex: 1,
     minHeight: 44,
     borderWidth: 1,
-    borderColor: color.$surface3,
+    borderColor: pick(color.$surface3, color.$border2),
     borderRadius: 10,
     paddingHorizontal: 12,
     color: color.$text,
-    backgroundColor: color.$bg,
+    backgroundColor: pick(color.$bg, color.$surface2),
   },
   applyButton: {
     minWidth: 72,
@@ -181,8 +187,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 10,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
   },
-  applyText: { color: color.$bg, fontSize: 14, fontWeight: "700" },
+  applyText: { color: color.$ink, fontSize: 14, fontWeight: "700" },
   disabled: { opacity: 0.45 },
-  error: { color: color.$error, fontSize: 13, lineHeight: 18 },
-});
+  error: { color: color.$errorText, fontSize: 13, lineHeight: 18 },
+}));

@@ -1,8 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { SubscriptionTier } from "@/domain/models/subscription";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { pricePerMonth, pricePerYear } from "./planText";
 import { useT } from "@/ui/hooks/useT";
 
@@ -44,6 +44,8 @@ export function SubscriptionCard({
   isRecommended = false,
 }: SubscriptionCardProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   // A tier without a configured yearly Stripe price can't be sold on the
   // yearly cycle. Compute an explicit unavailability flag so we don't
   // fall back to £0 — that path painted a fake-free card with a red
@@ -121,7 +123,11 @@ export function SubscriptionCard({
           <View style={styles.features}>
             {features.map((feature, idx) => (
               <View key={idx} style={styles.feature}>
-                <Ionicons name="checkmark" size={18} color={color.$primary} />
+                <Ionicons
+                  name="checkmark"
+                  size={18}
+                  color={color.$primaryText}
+                />
                 <Text style={styles.featureText}>{feature}</Text>
               </View>
             ))}
@@ -156,16 +162,16 @@ export function SubscriptionCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick, shadowOpacity, wash }) => ({
   card: {
     backgroundColor: color.$surface,
     borderRadius: 16,
     padding: 24,
     borderWidth: 2,
     borderColor: "transparent",
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOpacity: shadowOpacity(0.15),
     shadowRadius: 8,
     elevation: 4,
     overflow: "hidden",
@@ -174,12 +180,14 @@ const styles = StyleSheet.create({
     minHeight: 200,
   },
   cardSelected: {
-    borderColor: color.$primary,
-    backgroundColor: color.$primary + "10",
+    borderColor: color.$primaryLine,
+    backgroundColor: pick(color.$primary + "10", wash("primary", 0.063)),
+    // Android draws the shadow behind a see-through card, where light shows it.
+    elevation: pick(4, 0),
   },
-  cardRecommended: { borderColor: color.$primary },
+  cardRecommended: { borderColor: color.$primaryLine },
   recommendedBadge: {
-    color: color.$primary,
+    color: color.$primaryText,
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 1,
@@ -191,6 +199,9 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     paddingVertical: 4,
     paddingHorizontal: 16,
     alignItems: "center",
@@ -199,7 +210,7 @@ const styles = StyleSheet.create({
   trialBannerText: {
     fontSize: 12,
     fontWeight: "700",
-    color: color.$bg,
+    color: color.$ink,
     textTransform: "uppercase",
   },
   header: {
@@ -234,7 +245,7 @@ const styles = StyleSheet.create({
   priceStrikethrough: {
     fontSize: 16,
     fontWeight: "600",
-    color: color.$error,
+    color: color.$errorText,
     textDecorationLine: "line-through",
     marginBottom: 4 / 2,
   },
@@ -244,6 +255,9 @@ const styles = StyleSheet.create({
   },
   subscribeButton: {
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 12,
@@ -252,6 +266,7 @@ const styles = StyleSheet.create({
   },
   subscribeButtonDisabled: {
     backgroundColor: color.$surface2,
+    outlineColor: "transparent",
     opacity: 0.6,
   },
   priceUnavailable: {
@@ -261,13 +276,13 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
   subscribeButtonCurrent: {
-    backgroundColor: color.$primary + "CC",
+    backgroundColor: pick(color.$primary + "CC", wash("primary", 0.8)),
     opacity: 0.8,
   },
   subscribeButtonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: color.$bg,
+    color: color.$ink,
   },
   content: {
     marginTop: 8,
@@ -295,8 +310,8 @@ const styles = StyleSheet.create({
   currentBadge: {
     fontSize: 12,
     fontWeight: "600",
-    color: color.$primary,
+    color: color.$primaryText,
     marginTop: 16,
     textAlign: "center",
   },
-});
+}));

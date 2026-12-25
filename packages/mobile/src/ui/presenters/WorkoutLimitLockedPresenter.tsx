@@ -1,7 +1,7 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -38,12 +38,14 @@ export function WorkoutLimitLockedPresenter({
   onUpgrade,
 }: WorkoutLimitLockedPresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const overBy = Math.max(used - limit, 0);
 
   return (
     <View style={styles.container} testID="workout-limit-locked">
       <View style={styles.iconWrap}>
-        <Ionicons name="lock-closed" size={40} color={color.$warning} />
+        <Ionicons name="lock-closed" size={40} color={color.$warningText} />
       </View>
 
       <Text style={styles.title}>
@@ -79,7 +81,7 @@ export function WorkoutLimitLockedPresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   container: {
     flex: 1,
     alignItems: "center",
@@ -112,6 +114,9 @@ const styles = StyleSheet.create({
   primaryButton: {
     alignSelf: "stretch",
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",
@@ -120,7 +125,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     fontSize: 16,
     fontWeight: "600",
-    color: color.$bg,
+    color: color.$ink,
   },
   secondaryButton: {
     alignSelf: "stretch",
@@ -134,4 +139,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: color.$text3,
   },
-});
+}));
