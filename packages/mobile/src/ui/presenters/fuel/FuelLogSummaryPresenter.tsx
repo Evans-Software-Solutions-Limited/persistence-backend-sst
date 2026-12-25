@@ -26,7 +26,7 @@ export const MACRO_HEX = {
   fat: darkColours.$ember,
 } as const;
 
-type MacroColours = Record<keyof typeof MACRO_HEX, string>;
+export type MacroColours = Record<keyof typeof MACRO_HEX, string>;
 
 /** The macro colours in the current mode: `text` for words, `line` for arcs and bars. */
 export const useMacroColours = themed(({ color }) => ({

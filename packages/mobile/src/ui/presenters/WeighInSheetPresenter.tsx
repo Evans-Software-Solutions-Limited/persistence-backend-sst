@@ -9,7 +9,6 @@ import Svg, {
 } from "react-native-svg";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Card, Btn } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { IconMinus, IconPlus, IconCheck } from "@/ui/components/icons";
 import {
   displayLocale,
@@ -24,6 +23,7 @@ import { parseTypedNumber } from "@/shared/utils/typed-number";
 import { useNumberText } from "@/ui/hooks/useNumberText";
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <WeighInSheetPresenter> — body-weight log sheet (06-progress-goals,
@@ -38,8 +38,6 @@ import { useT } from "@/ui/hooks/useT";
 
 const W = 320;
 const H = 64;
-const PRIMARY = toneHex("primary").base;
-
 // Match logMeasurementCommand's canonical kg bounds. Typed invalid values stay
 // editable but cannot be submitted; steppers clamp at the same upper limit.
 const MIN_KG = 1;
@@ -124,6 +122,7 @@ export function WeighInSheetPresenter({
   testID = "weigh-in-sheet",
   context = "weight",
 }: WeighInSheetProps) {
+  const { color } = usePalette();
   const t = useT();
   const fmt = (v: number) => fixedNumber(v, 1);
   const toDisplay = (kgValue: number, u: WeighInUnit) =>
@@ -320,7 +319,7 @@ export function WeighInSheetPresenter({
               fontSize={10.5}
               fontWeight="600"
               letterSpacing={1.5}
-              color="$primary"
+              color="$primaryText"
               textAlign="center"
               marginBottom={12}
             >
@@ -342,7 +341,7 @@ export function WeighInSheetPresenter({
                 onPress={() => adjust(-1)}
                 accessibilityLabel={t("train:body.weighIn.decrease")}
               >
-                <IconMinus size={18} color={toneHex("primary").base} />
+                <IconMinus size={18} color={color.$primaryText} />
               </View>
               <View
                 flexDirection="row"
@@ -365,7 +364,7 @@ export function WeighInSheetPresenter({
                     flex: 1,
                     minWidth: 0,
                     textAlign: "center",
-                    color: "#F4F4F8",
+                    color: color.$text,
                     fontFamily: "Geist",
                     fontWeight: "600",
                     fontSize: composite ? 28 : 40,
@@ -393,7 +392,7 @@ export function WeighInSheetPresenter({
                         flex: 1,
                         minWidth: 0,
                         textAlign: "center",
-                        color: "#F4F4F8",
+                        color: color.$text,
                         fontFamily: "Geist",
                         fontWeight: "600",
                         fontSize: 28,
@@ -416,7 +415,7 @@ export function WeighInSheetPresenter({
                 onPress={() => adjust(1)}
                 accessibilityLabel={t("train:body.weighIn.increase")}
               >
-                <IconPlus size={18} color={toneHex("primary").base} />
+                <IconPlus size={18} color={color.$primaryText} />
               </View>
             </View>
 
@@ -440,6 +439,10 @@ export function WeighInSheetPresenter({
                     borderRadius={999}
                     alignItems="center"
                     backgroundColor={on ? "$primary" : "transparent"}
+                    outlineWidth={on ? 1 : 0}
+                    outlineStyle="solid"
+                    outlineOffset={-1}
+                    outlineColor="$primaryEdge"
                     onPress={() => onChangeUnit(u)}
                     accessibilityLabel={t("train:body.weighIn.useUnit", {
                       unit: u,
@@ -460,7 +463,7 @@ export function WeighInSheetPresenter({
             {!validWeight && (
               <Text
                 fontFamily="$body"
-                color="$ember"
+                color="$emberText"
                 fontSize={12}
                 marginTop={12}
                 accessibilityRole="alert"
@@ -496,14 +499,14 @@ export function WeighInSheetPresenter({
                 onChangeText={bodyFatField.onChangeText}
                 inputMode="decimal"
                 placeholder="—"
-                placeholderTextColor="#8A8A98"
+                placeholderTextColor={color.$text3}
                 accessibilityLabel={t("train:body.weighIn.bodyFatLabel")}
                 testID="weigh-in-bodyfat-input"
                 style={{
                   minWidth: 56,
                   width: 56,
                   textAlign: "right",
-                  color: "#F4F4F8",
+                  color: color.$text,
                   fontFamily: "Geist",
                   fontWeight: "600",
                   fontSize: 22,
@@ -572,7 +575,7 @@ export function WeighInSheetPresenter({
                     borderRadius={10}
                     borderWidth={1}
                     backgroundColor={on ? "$primaryDim" : "$surface2"}
-                    borderColor={on ? toneHex("primary").base : "$border"}
+                    borderColor={on ? "$primaryLine" : "$border"}
                     onPress={() => {
                       setSelectedDay(null);
                       setDayOffset(off);
@@ -584,7 +587,7 @@ export function WeighInSheetPresenter({
                       fontWeight="600"
                       fontSize={12}
                       numberOfLines={1}
-                      color={on ? "$primary" : "$text2"}
+                      color={on ? "$primaryText" : "$text2"}
                     >
                       {lbl}
                     </Text>
@@ -626,7 +629,7 @@ export function WeighInSheetPresenter({
                 fontFamily="$body"
                 fontSize={13}
                 fontWeight="600"
-                color={down ? "$success" : "$ember"}
+                color={down ? "$successText" : "$emberText"}
               >
                 {down ? "▼" : "▲"} {fixedNumber(Math.abs(deltaDisplay), 1)}{" "}
                 {payloadUnit}
@@ -640,17 +643,30 @@ export function WeighInSheetPresenter({
             >
               <Defs>
                 <LinearGradient id="wi-fill" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0%" stopColor={PRIMARY} stopOpacity={0.28} />
-                  <Stop offset="100%" stopColor={PRIMARY} stopOpacity={0} />
+                  <Stop
+                    offset="0%"
+                    stopColor={color.$primary}
+                    stopOpacity={0.28}
+                  />
+                  <Stop
+                    offset="100%"
+                    stopColor={color.$primary}
+                    stopOpacity={0}
+                  />
                 </LinearGradient>
               </Defs>
               <Path d={area} fill="url(#wi-fill)" />
-              <Path d={line} fill="none" stroke={PRIMARY} strokeWidth={2} />
+              <Path
+                d={line}
+                fill="none"
+                stroke={color.$primaryLine}
+                strokeWidth={2}
+              />
               <Circle
                 cx={lastPoint[0]}
                 cy={lastPoint[1]}
                 r={3.5}
-                fill={PRIMARY}
+                fill={color.$primary}
               />
             </Svg>
           </Card>
@@ -665,7 +681,7 @@ export function WeighInSheetPresenter({
           disabled={
             saving || (context === "bodyFat" ? bodyFat == null : !canSaveWeight)
           }
-          icon={<IconCheck size={16} color={toneHex("primary").ink} />}
+          icon={<IconCheck size={16} color={color.$primaryInk} />}
           onPress={() => {
             if (saving || (context === "weight" && !canSaveWeight)) return;
             if (context === "weight") setParts(kg, unit);

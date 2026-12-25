@@ -29,7 +29,7 @@ import type { FuelProfileField } from "@/ui/hooks/useFuelProfileEditor";
  *       specs/13-nutrition-tracking/requirements.md STORY-004
  */
 
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
@@ -41,11 +41,7 @@ import { Text, View } from "@tamagui/core";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { Btn, Card, IconBtn, Pill } from "@/ui/components/foundation";
-import {
-  NEUTRAL_HEX,
-  toneHex,
-  type Tone,
-} from "@/ui/components/foundation/tones";
+import { type Tone, useToneColours } from "@/ui/components/foundation/tones";
 import { LinearSlider } from "@/ui/components/foundation/LinearSlider";
 import {
   IconChevronR,
@@ -56,7 +52,6 @@ import {
 } from "@/ui/components/icons";
 import { CoachAttribution } from "@/ui/components/composite";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
-import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import {
   ACTIVITY_LEVELS,
@@ -83,6 +78,7 @@ import {
   type WeightUnit,
 } from "@/shared/utils";
 import { fitWord } from "@/shared/utils/fitWord";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 
 export type FuelTargetsPresenterProps = {
   isLoadingInitial: boolean;
@@ -259,13 +255,13 @@ export function FuelTargetsPresenter({
               borderRadius={12}
               backgroundColor="$errorDim"
               borderWidth={1}
-              borderColor="$error"
+              borderColor="$errorLine"
               testID="fuel-targets-error"
             >
               <Text
                 fontFamily="$body"
                 fontSize={13}
-                color="$error"
+                color="$errorText"
                 textAlign="center"
               >
                 {errorMessage}
@@ -389,6 +385,8 @@ function StickyPreview({
   macroGrams: { proteinG: number; carbsG: number; fatG: number } | null;
   manual: boolean;
 }) {
+  const { color, pick } = usePalette();
+  const styles = useStyles();
   const t = useT();
   const incomplete = kcal === null || macroGrams === null;
   const deltaKcal = incomplete ? null : Math.round(kcal! - (tdee ?? kcal!));
@@ -402,7 +400,7 @@ function StickyPreview({
 
   return (
     <LinearGradient
-      colors={[color.$goldGlow, color.$surface]}
+      colors={[pick(color.$goldGlow, color.$goldDim), color.$surface]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 0 }}
       style={styles.previewContainer}
@@ -477,33 +475,33 @@ function StickyPreview({
           >
             <MacroBarSegment
               pct={macroSplit.proteinPct}
-              color={color.$primary}
+              backgroundColor={color.$primary}
               label={t("fuel:macro.proteinLetter")}
             />
             <MacroBarSegment
               pct={macroSplit.carbsPct}
-              color={color.$gold}
+              backgroundColor={color.$gold}
               label={t("fuel:macro.carbsLetter")}
             />
             <MacroBarSegment
               pct={macroSplit.fatPct}
-              color={color.$ember}
+              backgroundColor={color.$ember}
               label={t("fuel:macro.fatLetter")}
             />
           </View>
           <View flexDirection="row" justifyContent="space-between">
             <MacroBarLabel
-              color={color.$primary}
+              color={color.$primaryLine}
               label={t("fuel:macro.protein")}
               grams={macroGrams!.proteinG}
             />
             <MacroBarLabel
-              color={color.$gold}
+              color={color.$goldLine}
               label={t("fuel:diary.summary.carbs")}
               grams={macroGrams!.carbsG}
             />
             <MacroBarLabel
-              color={color.$ember}
+              color={color.$emberLine}
               label={t("fuel:macro.fat")}
               grams={macroGrams!.fatG}
             />
@@ -516,21 +514,21 @@ function StickyPreview({
 
 function MacroBarSegment({
   pct,
-  color: segColor,
+  backgroundColor,
   label,
 }: {
   pct: number;
-  color: string;
+  backgroundColor: string;
   label: string;
 }) {
   return (
     <View
       flex={Math.max(pct, 0.001)}
-      backgroundColor={segColor}
+      backgroundColor={backgroundColor}
       alignItems="center"
       justifyContent="center"
     >
-      <Text fontFamily="$display" fontSize={10.5} fontWeight="700" color="$bg">
+      <Text fontFamily="$display" fontSize={10.5} fontWeight="700" color="$ink">
         {label}
       </Text>
     </View>
@@ -806,9 +804,9 @@ function ActivityChips({
                 paddingVertical={10}
                 paddingHorizontal={4}
                 borderRadius={10}
-                backgroundColor={selected ? "$primaryDim" : "$surface2"}
+                backgroundColor={selected ? "$primaryDim" : "$cardRaised"}
                 borderWidth={1}
-                borderColor={selected ? "$primary" : "$border"}
+                borderColor={selected ? "$primaryLine" : "$border"}
                 alignItems="center"
                 gap={3}
               >
@@ -816,14 +814,14 @@ function ActivityChips({
                   fontFamily="$display"
                   fontWeight="600"
                   fontSize={11.5}
-                  color={selected ? "$primary" : "$text2"}
+                  color={selected ? "$primaryText" : "$text2"}
                 >
                   {a.label}
                 </Text>
                 <Text
                   fontFamily="$body"
                   fontSize={9}
-                  color={selected ? "$primary" : "$text3"}
+                  color={selected ? "$primaryText" : "$text3"}
                 >
                   ×{plainNumber(a.mult)}
                 </Text>
@@ -860,6 +858,8 @@ function GoalSliderSection({
   kcal: number | null;
   tdee: number | null;
 }) {
+  const tones = useToneColours();
+  const { color } = usePalette();
   const t = useT();
   return (
     <View>
@@ -903,7 +903,7 @@ function GoalSliderSection({
         height={24}
         thumbSize={22}
         thumbBorderWidth={3}
-        thumbBorderColor={toneHex(label.tone as Tone).base}
+        thumbBorderColor={tones[label.tone as Tone].line}
         glow
         testID="fuel-targets-goal-slider"
         accessibilityLabel={t("fuel:targets.slider.label")}
@@ -937,7 +937,7 @@ function GoalSliderSection({
           fontSize={9}
           fontWeight="600"
           letterSpacing={0.5}
-          color="$ember"
+          color="$emberText"
         >
           {t("fuel:targets.slider.cut")}
         </Text>
@@ -946,7 +946,7 @@ function GoalSliderSection({
           fontSize={9}
           fontWeight="600"
           letterSpacing={0.5}
-          color="$success"
+          color="$successText"
         >
           {t("fuel:targets.slider.maintain")}
         </Text>
@@ -955,7 +955,7 @@ function GoalSliderSection({
           fontSize={9}
           fontWeight="600"
           letterSpacing={0.5}
-          color="$gold"
+          color="$goldText"
         >
           {t("fuel:targets.slider.bulk")}
         </Text>
@@ -993,6 +993,7 @@ function MacroEditorSection({
   onCarbsPctChange: (pct: number) => void;
   onFatPctChange: (pct: number) => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const disabled = mode !== "custom";
   return (
@@ -1030,9 +1031,9 @@ function MacroEditorSection({
                 borderRadius={999}
                 alignItems="center"
                 justifyContent="center"
-                backgroundColor={selected ? "$primary" : "$surface2"}
+                backgroundColor={selected ? "$primary" : "$cardRaised"}
                 borderWidth={1}
-                borderColor={selected ? "$primary" : "$border"}
+                borderColor={selected ? "$primaryLine" : "$border"}
               >
                 <Text
                   fontFamily="$display"
@@ -1051,7 +1052,7 @@ function MacroEditorSection({
       <Card pad={14} radius={12} testID="fuel-targets-macro-sliders">
         <MacroSliderRow
           label={t("fuel:macro.protein")}
-          color={color.$primary}
+          color={color.$primaryLine}
           value={split.proteinPct}
           grams={grams?.proteinG ?? 0}
           kcalPerG={4}
@@ -1062,7 +1063,7 @@ function MacroEditorSection({
         <View borderTopWidth={1} borderTopColor="$border" marginVertical={10} />
         <MacroSliderRow
           label={t("fuel:macro.carbs")}
-          color={color.$gold}
+          color={color.$goldLine}
           value={split.carbsPct}
           grams={grams?.carbsG ?? 0}
           kcalPerG={4}
@@ -1073,7 +1074,7 @@ function MacroEditorSection({
         <View borderTopWidth={1} borderTopColor="$border" marginVertical={10} />
         <MacroSliderRow
           label={t("fuel:macro.fat")}
-          color={color.$ember}
+          color={color.$emberLine}
           value={split.fatPct}
           grams={grams?.fatG ?? 0}
           kcalPerG={9}
@@ -1188,6 +1189,7 @@ function WaterGoalSection({
   onChange: (cups: number) => void;
   volumeUnit?: VolumeUnit;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const isCups = volumeUnit === "cups";
   const displayText = isCups
@@ -1212,7 +1214,7 @@ function WaterGoalSection({
           justifyContent="space-between"
         >
           <View flexDirection="row" alignItems="center" gap={8}>
-            <IconDroplet size={18} color={color.$primary} />
+            <IconDroplet size={18} color={color.$primaryText} />
             <Text
               fontFamily="$display"
               fontWeight="700"
@@ -1289,9 +1291,9 @@ function CalorieModeToggle({
               paddingVertical={10}
               paddingHorizontal={4}
               borderRadius={10}
-              backgroundColor={selected ? "$primaryDim" : "$surface2"}
+              backgroundColor={selected ? "$primaryDim" : "$cardRaised"}
               borderWidth={1}
-              borderColor={selected ? "$primary" : "$border"}
+              borderColor={selected ? "$primaryLine" : "$border"}
               alignItems="center"
               gap={3}
             >
@@ -1299,14 +1301,14 @@ function CalorieModeToggle({
                 fontFamily="$display"
                 fontWeight="600"
                 fontSize={11.5}
-                color={selected ? "$primary" : "$text2"}
+                color={selected ? "$primaryText" : "$text2"}
               >
                 {t(m.labelKey)}
               </Text>
               <Text
                 fontFamily="$body"
                 fontSize={9}
-                color={selected ? "$primary" : "$text3"}
+                color={selected ? "$primaryText" : "$text3"}
               >
                 {t(m.subKey)}
               </Text>
@@ -1328,6 +1330,7 @@ function ManualKcalSection({
   kcal: number | null;
   onChange: (text: string) => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const outOfRange = text.trim() !== "" && kcal === null;
   return (
@@ -1348,13 +1351,13 @@ function ManualKcalSection({
             onChangeText={onChange}
             inputMode="numeric"
             placeholder="—"
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             accessibilityLabel={t("fuel:targets.manual.input")}
             testID="fuel-targets-manual-kcal-input"
             style={{
               minWidth: 120,
               textAlign: "right",
-              color: "#F4F4F8",
+              color: color.$text,
               fontFamily: "Geist Mono",
               fontWeight: "600",
               fontSize: 40,
@@ -1371,7 +1374,7 @@ function ManualKcalSection({
         <Text
           fontFamily="$body"
           fontSize={11.5}
-          color="$error"
+          color="$errorText"
           marginTop={6}
           paddingHorizontal={4}
           testID="fuel-targets-manual-kcal-warning"
@@ -1405,6 +1408,7 @@ function FoodPreferencesRow({
   summary: string | null;
   onPress: () => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View>
@@ -1432,7 +1436,7 @@ function FoodPreferencesRow({
               justifyContent="center"
               flexShrink={0}
             >
-              <IconSparkles size={17} color={toneHex("gold").base} />
+              <IconSparkles size={17} color={color.$goldText} />
             </View>
             <View flex={1} gap={3}>
               <Text
@@ -1453,7 +1457,7 @@ function FoodPreferencesRow({
                 {summary ?? t("fuel:targets.preferences.notSet")}
               </Text>
             </View>
-            <IconChevronR size={16} color={NEUTRAL_HEX.text3} />
+            <IconChevronR size={16} color={color.$text3} />
           </View>
         </Card>
       </Pressable>
@@ -1476,11 +1480,11 @@ function SectionHead({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   previewContainer: {
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: color.$border,
   },
-});
+}));

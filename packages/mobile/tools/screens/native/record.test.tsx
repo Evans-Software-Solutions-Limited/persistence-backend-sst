@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { processColor, StyleSheet, type ViewStyle } from "react-native";
 
 import { renderWithTheme } from "../../../__tests__/test-utils";
 import { scenes } from "../scenes";
@@ -33,6 +33,10 @@ const settled = (value: unknown): unknown => {
   );
 };
 
+/** `#fff` and `#FFFFFF`, or `0.10` and `0.1`, are drawn as one colour. */
+const asDrawn = (_name: string, value: unknown): unknown =>
+  typeof value === "string" ? (processColor(value) ?? value) : value;
+
 const walk = (node: Node | string, path: string): void => {
   if (typeof node === "string") return void lines.push(`${path} "${node}"`);
   const drawn = Object.entries(node.props)
@@ -46,7 +50,7 @@ const walk = (node: Node | string, path: string): void => {
       /style/i.test(prop) ? settled(value) : value,
     ]);
   lines.push(
-    `${path} ${node.type} ${JSON.stringify(Object.fromEntries(drawn))}`,
+    `${path} ${node.type} ${JSON.stringify(Object.fromEntries(drawn), asDrawn)}`,
   );
   node.children?.forEach((child, i) => walk(child, `${path}/${i}`));
 };

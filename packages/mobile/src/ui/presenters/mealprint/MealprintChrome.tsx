@@ -9,27 +9,21 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "@persistence/i18n";
 import { partialEnforcementCopy } from "@/domain/models/mealprint";
 import { displayLocale } from "@/shared/utils";
-import { toneHex } from "@/ui/components/foundation/tones";
+import {
+  type MacroColours,
+  useMacroColours,
+} from "../fuel/FuelLogSummaryPresenter";
 import { IconWarning } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Shared pieces of the Mealprint screens (PER-134, canvas N4 · N15–N27):
  * full screens with the shared header and one pinned footer; hero mono
  * numbers and hairline stat rows; the amber safety caveat. Pure.
  */
-
-export const MACRO_COLOURS = {
-  protein: toneHex("success").base,
-  carbs: toneHex("primary").base,
-  fat: toneHex("ember").base,
-} as const;
-
-/** Safety copy is amber (with an icon, never colour alone). */
-export const AMBER = color.$warning;
 
 export const fmtKcal = (n: number) =>
   Math.round(n).toLocaleString(displayLocale("en-GB"));
@@ -267,26 +261,25 @@ export function StatStrip({
 }
 
 /** Protein / Carbs / Fat cells in their macro colours. */
-export function macroCells(m: {
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
-}): StripCell[] {
+export function macroCells(
+  m: { proteinG: number; carbsG: number; fatG: number },
+  colours: MacroColours,
+): StripCell[] {
   return [
     {
       value: t("fuel:unit.grams", { number: Math.round(m.proteinG) }),
       label: t("fuel:macro.protein"),
-      colour: MACRO_COLOURS.protein,
+      colour: colours.protein,
     },
     {
       value: t("fuel:unit.grams", { number: Math.round(m.carbsG) }),
       label: t("fuel:macro.carbs"),
-      colour: MACRO_COLOURS.carbs,
+      colour: colours.carbs,
     },
     {
       value: t("fuel:unit.grams", { number: Math.round(m.fatG) }),
       label: t("fuel:macro.fat"),
-      colour: MACRO_COLOURS.fat,
+      colour: colours.fat,
     },
   ];
 }
@@ -302,6 +295,8 @@ export function MacroChips({
   fatG: number;
 }) {
   const t = useT();
+  const { wash } = usePalette();
+  const { text } = useMacroColours();
   const chip = (label: string, colour: string, dim: string) => (
     <View
       height={22}
@@ -319,18 +314,18 @@ export function MacroChips({
     <View flexDirection="row" gap={6}>
       {chip(
         t("fuel:mealprint.chip.protein", { number: Math.round(proteinG) }),
-        MACRO_COLOURS.protein,
-        "rgba(52,211,153,0.12)",
+        text.protein,
+        wash("success", 0.12),
       )}
       {chip(
         t("fuel:mealprint.chip.carbs", { number: Math.round(carbsG) }),
-        MACRO_COLOURS.carbs,
-        "rgba(34,211,238,0.12)",
+        text.carbs,
+        wash("primary", 0.12),
       )}
       {chip(
         t("fuel:mealprint.chip.fat", { number: Math.round(fatG) }),
-        MACRO_COLOURS.fat,
-        "rgba(251,146,60,0.12)",
+        text.fat,
+        wash("ember", 0.12),
       )}
     </View>
   );
@@ -346,20 +341,21 @@ export function Caveat({
   marginTop?: number;
   testID?: string;
 }) {
+  const { color, edge, wash } = usePalette();
   return (
     <View
       marginTop={marginTop}
       flexDirection="row"
       gap={10}
       borderWidth={1}
-      borderColor="rgba(251,191,36,0.35)"
-      backgroundColor="rgba(251,191,36,0.06)"
+      borderColor={edge("warning", 0.35)}
+      backgroundColor={wash("warning", 0.06)}
       borderRadius={14}
       paddingVertical={12}
       paddingHorizontal={14}
       testID={testID}
     >
-      <IconWarning size={16} color={AMBER} />
+      <IconWarning size={16} color={color.$warningText} />
       <View flex={1} gap={8}>
         {children}
       </View>
@@ -376,12 +372,13 @@ export function CaveatText({
   muted?: boolean;
   testID?: string;
 }) {
+  const { pick } = usePalette();
   return (
     <Text
       fontFamily="$body"
       fontSize={12.5}
       lineHeight={18}
-      color={muted ? "$text2" : "#E9E3D0"}
+      color={muted ? "$text2" : pick("#E9E3D0", "$text")}
       testID={testID}
     >
       {children}
@@ -431,14 +428,15 @@ export function BigIcon({
   tone?: "primary" | "success" | "amber" | "neutral";
   marginTop?: number;
 }) {
+  const { color, wash } = usePalette();
   const bg =
     tone === "success"
-      ? "rgba(52,211,153,0.10)"
+      ? wash("success", 0.1)
       : tone === "amber"
-        ? "rgba(251,191,36,0.10)"
+        ? wash("warning", 0.1)
         : tone === "neutral"
-          ? "rgba(255,255,255,0.06)"
-          : "rgba(34,211,238,0.10)";
+          ? color.$border
+          : wash("primary", 0.1);
   return (
     <View
       marginTop={marginTop}

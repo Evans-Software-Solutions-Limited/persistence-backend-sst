@@ -3,6 +3,8 @@ import type { ReactElement } from "react";
 import { coachPartsScenes } from "./coachParts";
 import { componentsScenes } from "./components";
 import { frameScenes } from "./frame";
+import { fuelScenes } from "./fuel";
+import { fuelPlansScenes } from "./fuelPlans";
 import { historyScenes } from "./history";
 import { partsScenes } from "./parts";
 import { settingsScenes } from "./settings";
@@ -20,6 +22,8 @@ export const scenes: Readonly<Record<string, Scene>> = {
   ...coachPartsScenes,
   ...componentsScenes,
   ...frameScenes,
+  ...fuelScenes,
+  ...fuelPlansScenes,
   ...historyScenes,
   ...partsScenes,
   ...settingsScenes,

@@ -2,11 +2,12 @@ import { Text, View } from "@tamagui/core";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Utensils } from "lucide-react-native";
-import { color } from "@/ui/theme/tokens";
 import { displayLocale } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
-import { MACRO_HEX } from "./FuelLogSummaryPresenter";
+import { useMacroColours } from "./FuelLogSummaryPresenter";
 import { MealDetailActionsPresenter } from "./MealDetailActionsPresenter";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { tint } from "@/ui/theme/tint";
 
 /**
  * Pieces of the N13 detail page (PER-177), shared by the saved-meal and
@@ -22,9 +23,6 @@ export const HERO_HEIGHT = 300;
 /** Space the pinned bar covers, so the last row scrolls clear of it. */
 export const PINNED_BAR_SPACE = 110;
 
-/** The page colour, for the hero and bottom-bar fades (gradient stops). */
-const BG = color.$bg;
-
 export function DetailHero({
   photoUrl,
   eyebrow,
@@ -36,6 +34,7 @@ export function DetailHero({
   title: string;
   testID: string;
 }) {
+  const { color, isDark } = usePalette();
   return (
     <View height={HERO_HEIGHT} position="relative" testID={`${testID}-hero`}>
       {photoUrl ? (
@@ -48,7 +47,7 @@ export function DetailHero({
         />
       ) : (
         <LinearGradient
-          colors={["#3A4055", "#1A1D29", BG]}
+          colors={[color.$surface5, color.$surface2, color.$bg]}
           locations={[0, 0.55, 1]}
           start={{ x: 0.33, y: 0 }}
           end={{ x: 0.67, y: 1 }}
@@ -63,18 +62,24 @@ export function DetailHero({
           }}
         >
           <View testID={`${testID}-hero-icon`}>
-            <Utensils size={40} color="#5C5C68" strokeWidth={1.75} />
+            <Utensils size={40} color={color.$text4} strokeWidth={1.75} />
           </View>
         </LinearGradient>
       )}
       <LinearGradient
-        colors={["rgba(10,11,18,0)", BG]}
+        {...(isDark
+          ? { colors: [tint(color.$bg, 0), color.$bg] }
+          : {
+              // Dark words need more of the photo faded behind them.
+              colors: [tint(color.$bg, 0), tint(color.$bg, 0.92), color.$bg],
+              locations: [0, 0.4, 1],
+            })}
         style={{
           position: "absolute",
           left: 0,
           right: 0,
           bottom: 0,
-          height: 120,
+          height: isDark ? 120 : 200,
         }}
         pointerEvents="none"
       />
@@ -172,20 +177,21 @@ export function MacroStrip({
   testID: string;
 }) {
   const t = useT();
+  const { text } = useMacroColours();
   const shares = macroShares(carbsG, fatG, proteinG);
   const cols = [
     {
       key: "carbs",
       label: t("fuel:food.carbsShort"),
       grams: carbsG,
-      hex: MACRO_HEX.carbs,
+      hex: text.carbs,
     },
-    { key: "fat", label: t("fuel:macro.fat"), grams: fatG, hex: MACRO_HEX.fat },
+    { key: "fat", label: t("fuel:macro.fat"), grams: fatG, hex: text.fat },
     {
       key: "protein",
       label: t("fuel:macro.protein"),
       grams: proteinG,
-      hex: MACRO_HEX.protein,
+      hex: text.protein,
     },
   ] as const;
   return (
@@ -195,7 +201,7 @@ export function MacroStrip({
       paddingVertical={10}
       borderTopWidth={1}
       borderBottomWidth={1}
-      borderColor="rgba(255,255,255,0.10)"
+      borderColor="$border2"
       testID={`${testID}-macros`}
     >
       {cols.map((col, i) => (
@@ -205,7 +211,7 @@ export function MacroStrip({
           gap={2}
           paddingLeft={i === 0 ? 0 : 12}
           borderLeftWidth={i === 0 ? 0 : 1}
-          borderLeftColor="rgba(255,255,255,0.08)"
+          borderLeftColor="$hairline"
         >
           <Text
             fontFamily="$mono"
@@ -282,7 +288,7 @@ export function IngredientRow({
       gap={12}
       paddingVertical={12}
       borderBottomWidth={1}
-      borderBottomColor="rgba(255,255,255,0.06)"
+      borderBottomColor="$border"
       testID={testID}
     >
       <View flex={1} gap={3}>
@@ -299,7 +305,7 @@ export function IngredientRow({
               fontFamily="$mono"
               fontWeight="500"
               fontSize={13}
-              color={MACRO_HEX.carbs}
+              color="$primaryText"
             >
               {` ${t("fuel:unit.kcal", {
                 number: kcal.toLocaleString(displayLocale("en-GB")),
@@ -337,9 +343,10 @@ export function PinnedActionBar({
   bottomInset: number;
   testID: string;
 }) {
+  const { color } = usePalette();
   return (
     <LinearGradient
-      colors={["rgba(10,11,18,0)", BG, BG]}
+      colors={[tint(color.$bg, 0), color.$bg, color.$bg]}
       locations={[0, 0.3, 1]}
       style={{
         position: "absolute",

@@ -1,13 +1,13 @@
 import { Pressable } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { Image } from "expo-image";
 import { Utensils } from "lucide-react-native";
 import { IconPlus, IconSearch } from "@/ui/components/icons";
-import { MACRO_HEX } from "./FuelLogSummaryPresenter";
+import { useMacroColours } from "./FuelLogSummaryPresenter";
 import { displayLocale } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <MealsTabPresenter> — canvas N11 / N12 "Meals" (PER-133): what sits under
@@ -68,29 +68,38 @@ const EMPTY = {
   foods: "fuel:meals.tab.emptyFoods",
 } as const;
 
-const CYAN = "$primary";
-const CYAN_HEX = toneHex("primary").base;
 const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
+
+const MACRO_FILLS = {
+  carbs: "primary",
+  fat: "ember",
+  protein: "success",
+} as const;
 
 function MacroChip({
   grams,
   macro,
-  hex,
 }: {
   grams: number;
   macro: "carbs" | "fat" | "protein";
-  hex: string;
 }) {
   const t = useT();
+  const { wash } = usePalette();
+  const { text } = useMacroColours();
   return (
     <View
       height={22}
       paddingHorizontal={8}
       borderRadius={9999}
       justifyContent="center"
-      backgroundColor={`${hex}1F`}
+      backgroundColor={wash(MACRO_FILLS[macro], 0.12)}
     >
-      <Text fontFamily="$mono" fontSize={11} fontWeight="600" color={hex}>
+      <Text
+        fontFamily="$mono"
+        fontSize={11}
+        fontWeight="600"
+        color={text[macro]}
+      >
         {t(`fuel:meals.tab.${macro}`, { number: fmt(grams) })}
       </Text>
     </View>
@@ -98,6 +107,7 @@ function MacroChip({
 }
 
 function PhotoTile({ uri, testID }: { uri: string | null; testID: string }) {
+  const { color } = usePalette();
   return (
     <View
       width={56}
@@ -119,7 +129,7 @@ function PhotoTile({ uri, testID }: { uri: string | null; testID: string }) {
         />
       ) : (
         <View testID={`${testID}-icon`}>
-          <Utensils size={20} color="#5C5C68" strokeWidth={1.75} />
+          <Utensils size={20} color={color.$text4} strokeWidth={1.75} />
         </View>
       )}
     </View>
@@ -137,6 +147,7 @@ function Row({
   onLog: (key: string) => void;
   logging: boolean;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const hasMacros =
     row.carbsG !== null && row.fatG !== null && row.proteinG !== null;
@@ -181,21 +192,9 @@ function Row({
           ) : null}
           {hasMacros ? (
             <View flexDirection="row" gap={6}>
-              <MacroChip
-                grams={row.carbsG ?? 0}
-                macro="carbs"
-                hex={MACRO_HEX.carbs}
-              />
-              <MacroChip
-                grams={row.fatG ?? 0}
-                macro="fat"
-                hex={MACRO_HEX.fat}
-              />
-              <MacroChip
-                grams={row.proteinG ?? 0}
-                macro="protein"
-                hex={MACRO_HEX.protein}
-              />
+              <MacroChip grams={row.carbsG ?? 0} macro="carbs" />
+              <MacroChip grams={row.fatG ?? 0} macro="fat" />
+              <MacroChip grams={row.proteinG ?? 0} macro="protein" />
             </View>
           ) : null}
         </View>
@@ -224,7 +223,7 @@ function Row({
             borderColor="$border"
             opacity={logging ? 0.5 : 1}
           >
-            <IconPlus size={16} color={CYAN_HEX} />
+            <IconPlus size={16} color={color.$primaryText} />
           </View>
         </Pressable>
       </View>
@@ -243,6 +242,7 @@ export function MealsTabPresenter({
   loggingKey,
   testID = "meals-tab",
 }: MealsTabPresenterProps) {
+  const { color, edge, wash } = usePalette();
   const t = useT();
   return (
     <View testID={testID}>
@@ -258,12 +258,12 @@ export function MealsTabPresenter({
         borderWidth={1}
         borderColor="$border"
       >
-        <IconSearch size={16} color="#8A8A98" />
+        <IconSearch size={16} color={color.$text3} />
         <TextInput
           value={query}
           onChangeText={onQuery}
           placeholder={t("fuel:meals.tab.search")}
-          placeholderTextColor="#8A8A98"
+          placeholderTextColor={color.$text3}
           returnKeyType="search"
           autoCorrect={false}
           accessibilityLabel={t("fuel:meals.tab.search")}
@@ -271,7 +271,7 @@ export function MealsTabPresenter({
           style={{
             flex: 1,
             height: 46,
-            color: "#F4F4F8",
+            color: color.$text,
             fontSize: 15,
             fontFamily: "Geist",
           }}
@@ -301,14 +301,14 @@ export function MealsTabPresenter({
                 borderRadius={9999}
                 justifyContent="center"
                 borderWidth={1}
-                borderColor={on ? "rgba(34,211,238,0.4)" : "$border"}
-                backgroundColor={on ? "rgba(34,211,238,0.12)" : "$surface"}
+                borderColor={on ? edge("primary", 0.4) : "$border"}
+                backgroundColor={on ? wash("primary", 0.12) : "$surface"}
               >
                 <Text
                   fontFamily="$body"
                   fontSize={12}
                   fontWeight="600"
-                  color={on ? CYAN : "$text2"}
+                  color={on ? "$primaryText" : "$text2"}
                 >
                   {t(c.labelKey)}
                 </Text>

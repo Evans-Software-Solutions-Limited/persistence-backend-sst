@@ -5,13 +5,13 @@ import { IconBasket, IconCalendar, IconCheck } from "@/ui/components/icons";
 import { PLAN_NAME_MAX } from "@/domain/models/nutritionPlans";
 import {
   BigIcon,
-  MACRO_COLOURS,
   MealprintPage,
   MealprintTitle,
   StatStrip,
   fmtKcal,
 } from "./MealprintChrome";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * The two ways out of a Mealprint day (PER-134), both pure:
@@ -43,6 +43,7 @@ export type MealprintSavedProps = {
 };
 
 export function MealprintSavedPresenter(p: MealprintSavedProps) {
+  const { color } = usePalette();
   const t = useT();
   const testID = p.testID ?? "mealprint-saved";
   return (
@@ -68,7 +69,7 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
             tone="primary"
             size="lg"
             full
-            icon={<IconBasket size={16} color="#F4F4F8" />}
+            icon={<IconBasket size={16} color={color.$text} />}
             disabled={p.shoppingBusy}
             onPress={p.onShoppingList}
             testID={`${testID}-shopping`}
@@ -81,7 +82,7 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
       }
     >
       <BigIcon>
-        <IconCalendar size={38} color="#22D3EE" />
+        <IconCalendar size={38} color={color.$primaryText} />
       </BigIcon>
       <MealprintTitle center marginTop={24}>
         {t("fuel:mealprintDone.savedTitle")}
@@ -122,10 +123,10 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
             minWidth: 200,
             paddingHorizontal: 14,
             borderRadius: 12,
-            backgroundColor: "#1A1D29",
+            backgroundColor: color.$surface2,
             borderWidth: 1,
-            borderColor: p.nameError ? "#F87171" : "rgba(255,255,255,0.08)",
-            color: "#F4F4F8",
+            borderColor: p.nameError ? color.$errorLine : color.$hairline,
+            color: color.$text,
             fontSize: 15,
             fontWeight: "600",
             textAlign: "right",
@@ -137,7 +138,7 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
           marginTop={6}
           fontFamily="$body"
           fontSize={12}
-          color="$error"
+          color="$errorText"
           textAlign="right"
           testID={`${testID}-name-error`}
         >
@@ -152,7 +153,7 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
           {
             value: t("fuel:unit.grams", { number: Math.round(p.proteinG) }),
             label: t("fuel:macro.protein"),
-            colour: MACRO_COLOURS.protein,
+            colour: "$successText",
           },
         ]}
       />
@@ -188,6 +189,7 @@ export type MealprintLoggedProps = {
 };
 
 export function MealprintLoggedPresenter(p: MealprintLoggedProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   const testID = p.testID ?? "mealprint-logged";
   const title = p.undone
@@ -241,7 +243,7 @@ export function MealprintLoggedPresenter(p: MealprintLoggedProps) {
       }
     >
       <BigIcon tone="success">
-        <IconCheck size={38} color="#34D399" />
+        <IconCheck size={38} color={color.$successText} />
       </BigIcon>
       <MealprintTitle center marginTop={24}>
         {title}
@@ -275,7 +277,11 @@ export function MealprintLoggedPresenter(p: MealprintLoggedProps) {
               fontFamily="$body"
               fontSize={15}
               fontWeight="700"
-              color={r.skipped || p.undone ? "$text4" : "$success"}
+              color={
+                r.skipped || p.undone
+                  ? pick(color.$text4, color.$text3)
+                  : "$successText"
+              }
             >
               {r.skipped ? "–" : "✓"}
             </Text>
@@ -318,7 +324,8 @@ export function MealprintLoggedPresenter(p: MealprintLoggedProps) {
               left !== null && left < 0
                 ? t("fuel:mealprintDone.over")
                 : t("fuel:mealprintDone.left"),
-            colour: left !== null && left < 0 ? "$error" : "$primary",
+            colour:
+              left !== null && left < 0 ? color.$errorText : color.$primaryText,
           },
         ]}
       />

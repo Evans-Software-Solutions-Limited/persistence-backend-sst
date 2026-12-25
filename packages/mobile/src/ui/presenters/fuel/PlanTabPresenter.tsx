@@ -10,11 +10,12 @@ import {
   IconPlus,
   IconSparkles,
 } from "@/ui/components/icons";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
 import type { TargetComparison } from "@/domain/services/nutritionPlans.service";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { displayLocale } from "@/shared/utils/locale";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlanTabPresenter> — Fuel → Plan (canvas N6 coach plan, N8 my plan, N10 no
@@ -26,14 +27,14 @@ import { useT } from "@/ui/hooks/useT";
  * Pure: <PlanTabContainer> builds the view model.
  */
 
-export const PLAN_CYAN = toneHex("primary").base;
-export const COACH_VIOLET = toneHex("trainer").base;
-const GOLD = toneHex("gold").base;
-const MACRO = {
-  C: { bg: "rgba(34,211,238,0.12)", fg: "#22D3EE" },
-  F: { bg: "rgba(251,146,60,0.12)", fg: "#FB923C" },
-  P: { bg: "rgba(52,211,153,0.12)", fg: "#34D399" },
-} as const;
+const useMacro = themed(
+  ({ color, wash }) =>
+    ({
+      C: { bg: wash("primary", 0.12), fg: color.$primaryText },
+      F: { bg: wash("ember", 0.12), fg: color.$emberText },
+      P: { bg: wash("success", 0.12), fg: color.$successText },
+    }) as const,
+);
 
 export type PlanMealVM = {
   id: string;
@@ -106,7 +107,7 @@ function Chip({
   onPress,
   testID,
   color = "$text2",
-  borderColor = "rgba(255,255,255,0.10)",
+  borderColor = "$border2",
   disabled = false,
   flex,
 }: {
@@ -157,6 +158,7 @@ function MacroChip({
   letter: "P" | "C" | "F";
   text: string;
 }) {
+  const MACRO = useMacro();
   return (
     <View
       height={22}
@@ -196,7 +198,7 @@ function StripCell({
       gap={2}
       paddingLeft={first ? 0 : 12}
       borderLeftWidth={first ? 0 : 1}
-      borderLeftColor="rgba(255,255,255,0.08)"
+      borderLeftColor="$hairline"
       testID={testID}
     >
       <Text fontFamily="$mono" fontSize={16} fontWeight="700" color={color}>
@@ -229,6 +231,7 @@ function EmptyRow({
   testID: string;
   gold?: boolean;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <Pressable
@@ -243,7 +246,7 @@ function EmptyRow({
         gap={12}
         paddingVertical={10}
         borderBottomWidth={1}
-        borderBottomColor="rgba(255,255,255,0.06)"
+        borderBottomColor="$border"
       >
         <View flex={1} gap={2}>
           <Text fontFamily="$body" fontSize={15} fontWeight="500" color="$text">
@@ -251,14 +254,14 @@ function EmptyRow({
           </Text>
           <Text fontFamily="$body" fontSize={12} color="$text3">
             {gold ? (
-              <Text color={GOLD} fontWeight="600">
+              <Text color="$goldText" fontWeight="600">
                 {t("fuel:planUnit.premiumPlus")}
               </Text>
             ) : null}
             {sub}
           </Text>
         </View>
-        <IconChevronR size={16} color="#8A8A98" />
+        <IconChevronR size={16} color={color.$text3} />
       </View>
     </Pressable>
   );
@@ -363,6 +366,8 @@ function stripValues(
 }
 
 export function PlanTabPresenter(props: PlanTabProps) {
+  const tones = useToneColours();
+  const { color, edge, pick, wash } = usePalette();
   const t = useT();
   const { state, plan, testID = "plan-tab" } = props;
   if (state === "loading") {
@@ -377,7 +382,8 @@ export function PlanTabPresenter(props: PlanTabProps) {
   if (state === "empty" || plan === null) return <NoPlan {...props} />;
 
   const coach = plan.kind === "coach";
-  const accent = coach ? COACH_VIOLET : PLAN_CYAN;
+  const accent = coach ? tones.trainer : tones.primary;
+  const mealprintEdge = coach ? color.$border2 : edge("gold", 0.35);
   const strip = stripValues(plan.comparison, t);
   const gapKcal =
     plan.comparison.toPlanKcal !== null && plan.comparison.toPlanKcal > 0
@@ -410,21 +416,21 @@ export function PlanTabPresenter(props: PlanTabProps) {
           >
             {plan.name}
           </Text>
-          <IconChevronD size={20} color="#8A8A98" />
+          <IconChevronD size={20} color={color.$text3} />
           {plan.updated ? (
             <View
               height={22}
               paddingHorizontal={8}
               borderRadius={9999}
               justifyContent="center"
-              backgroundColor="rgba(167,139,250,0.14)"
+              backgroundColor={wash("accentTrainer", 0.14)}
               testID="plan-tab-updated"
             >
               <Text
                 fontFamily="$body"
                 fontSize={11}
                 fontWeight="600"
-                color={COACH_VIOLET}
+                color="$accentTrainerText"
               >
                 {t("fuel:planTab.updated")}
               </Text>
@@ -445,7 +451,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
             fontFamily="$body"
             fontSize={12.5}
             lineHeight={17}
-            color="$warning"
+            color="$warningText"
           >
             {t("fuel:planTab.conflict")}
           </Text>
@@ -461,10 +467,10 @@ export function PlanTabPresenter(props: PlanTabProps) {
         borderRadius={14}
         marginTop={12}
         backgroundColor={
-          coach ? "rgba(167,139,250,0.10)" : "rgba(34,211,238,0.06)"
+          coach ? wash("accentTrainer", 0.1) : wash("primary", 0.06)
         }
         borderWidth={1}
-        borderColor={coach ? "rgba(167,139,250,0.30)" : "rgba(34,211,238,0.20)"}
+        borderColor={coach ? edge("accentTrainer", 0.3) : edge("primary", 0.2)}
         testID="plan-tab-owner"
       >
         <View
@@ -473,7 +479,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
           borderRadius={9999}
           backgroundColor="$bg"
           borderWidth={1.5}
-          borderColor={accent}
+          borderColor={accent.line}
           alignItems="center"
           justifyContent="center"
         >
@@ -481,7 +487,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
             fontFamily="$body"
             fontSize={12}
             fontWeight="600"
-            color={accent}
+            color={accent.text}
           >
             {plan.ownerInitial}
           </Text>
@@ -509,7 +515,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
             borderRadius={9999}
             borderWidth={1}
             borderColor={
-              coach ? "rgba(167,139,250,0.4)" : "rgba(34,211,238,0.4)"
+              coach ? edge("accentTrainer", 0.4) : edge("primary", 0.4)
             }
             backgroundColor="$surface"
             justifyContent="center"
@@ -518,7 +524,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
               fontFamily="$body"
               fontSize={12}
               fontWeight="600"
-              color={accent}
+              color={accent.text}
             >
               {coach ? t("fuel:planTab.duplicate") : t("fuel:planTab.edit")}
             </Text>
@@ -532,26 +538,26 @@ export function PlanTabPresenter(props: PlanTabProps) {
         paddingVertical={10}
         borderTopWidth={1}
         borderBottomWidth={1}
-        borderColor="rgba(255,255,255,0.10)"
+        borderColor="$border2"
         testID="plan-tab-strip"
       >
         <StripCell
           first
           value={strip.target}
           label={t("fuel:planSummary.target")}
-          color="#C2C2CE"
+          color={color.$text2}
           testID="plan-strip-target"
         />
         <StripCell
           value={fmt(plan.comparison.plannedKcal)}
           label={t("fuel:planSummary.planned")}
-          color="#F4F4F8"
+          color={color.$text}
           testID="plan-strip-planned"
         />
         <StripCell
           value={strip.toPlan}
           label={strip.toPlanLabel}
-          color={PLAN_CYAN}
+          color={color.$primaryText}
           testID="plan-strip-to-plan"
         />
       </View>
@@ -582,9 +588,9 @@ export function PlanTabPresenter(props: PlanTabProps) {
             padding={12}
             marginTop={10}
             borderRadius={16}
-            backgroundColor="rgba(18,20,29,0.85)"
+            backgroundColor={pick("rgba(18,20,29,0.85)", color.$cardRaised)}
             borderWidth={1}
-            borderColor="rgba(255,255,255,0.06)"
+            borderColor="$border"
             testID={`plan-meal-${m.id}`}
           >
             <View
@@ -595,7 +601,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
               alignItems="center"
               justifyContent="center"
             >
-              <Utensils size={22} color="#5C5C68" />
+              <Utensils size={22} color={color.$text4} />
             </View>
             <View flex={1} gap={6}>
               <Text
@@ -658,11 +664,11 @@ export function PlanTabPresenter(props: PlanTabProps) {
                 borderRadius={10}
                 backgroundColor="$surface2"
                 borderWidth={1}
-                borderColor="rgba(255,255,255,0.08)"
+                borderColor="$hairline"
                 alignItems="center"
                 justifyContent="center"
               >
-                <IconPlus size={16} color={PLAN_CYAN} />
+                <IconPlus size={16} color={color.$primaryText} />
               </View>
             </Pressable>
           </View>
@@ -677,7 +683,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
           borderRadius={16}
           borderWidth={1}
           borderStyle="dashed"
-          borderColor="rgba(255,255,255,0.16)"
+          borderColor="$border3"
           testID="plan-tab-gap"
         >
           <Text
@@ -697,7 +703,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
             <Chip
               flex={1}
               label={t("fuel:planTab.addFood")}
-              icon={<IconPlus size={14} color="#C2C2CE" />}
+              icon={<IconPlus size={14} color={color.$text2} />}
               onPress={props.onAddFood}
               testID="plan-gap-add-food"
               disabled={coach}
@@ -705,13 +711,16 @@ export function PlanTabPresenter(props: PlanTabProps) {
             <Chip
               flex={1}
               label={t("fuel:planTab.fill")}
-              icon={<IconSparkles size={14} color={coach ? "#5C5C68" : GOLD} />}
+              icon={
+                <IconSparkles
+                  size={14}
+                  color={coach ? color.$text4 : color.$goldText}
+                />
+              }
               onPress={props.onFillWithMealprint}
               testID="plan-gap-mealprint"
-              color={coach ? "#5C5C68" : GOLD}
-              borderColor={
-                coach ? "rgba(255,255,255,0.10)" : "rgba(245,197,24,0.35)"
-              }
+              color={coach ? color.$text4 : color.$goldText}
+              borderColor={mealprintEdge}
               disabled={coach}
             />
           </View>
@@ -727,9 +736,9 @@ export function PlanTabPresenter(props: PlanTabProps) {
           }
           icon={
             plan.inShoppingList ? (
-              <IconCheck size={14} color="#34D399" />
+              <IconCheck size={14} color={color.$successText} />
             ) : (
-              <IconBasket size={14} color="#C2C2CE" />
+              <IconBasket size={14} color={color.$text2} />
             )
           }
           onPress={props.onShoppingList}
@@ -740,14 +749,14 @@ export function PlanTabPresenter(props: PlanTabProps) {
         {!plan.inShoppingList ? (
           <Chip
             label={t("fuel:planTab.shoppingList")}
-            icon={<IconBasket size={14} color="#C2C2CE" />}
+            icon={<IconBasket size={14} color={color.$text2} />}
             onPress={props.onOpenShoppingList}
             testID="plan-tab-open-shopping"
           />
         ) : null}
         <Chip
           label={t("fuel:planTab.addAll")}
-          icon={<IconEdit size={14} color="#C2C2CE" />}
+          icon={<IconEdit size={14} color={color.$text2} />}
           onPress={props.onLogAll}
           testID="plan-tab-log-all"
           disabled={plan.meals.every((m) => m.kcal === "0")}
@@ -758,7 +767,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
           marginTop={10}
           fontFamily="$body"
           fontSize={12.5}
-          color="$success"
+          color="$successText"
           testID="plan-tab-notice"
           accessibilityLiveRegion="polite"
         >

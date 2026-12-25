@@ -10,12 +10,13 @@ import {
 } from "@/ui/components/icons";
 import {
   AiCaveats,
-  MACRO_COLOURS,
   MacroChips,
   MealprintPage,
   fmtKcal,
 } from "./MealprintChrome";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { useMacroColours } from "../fuel/FuelLogSummaryPresenter";
 
 /**
  * <MealprintIdeasPresenter> — canvas N17 "Ideas" (PER-134): a list, not
@@ -67,6 +68,8 @@ export function MealprintIdeasPresenter({
   notice,
   testID = "mealprint-ideas",
 }: MealprintIdeasProps) {
+  const { text: macroText } = useMacroColours();
+  const { color } = usePalette();
   const t = useT();
   return (
     <MealprintPage
@@ -88,7 +91,7 @@ export function MealprintIdeasPresenter({
             <Text
               fontFamily="$body"
               fontSize={13}
-              color="$warning"
+              color="$warningText"
               textAlign="center"
               testID={`${testID}-notice`}
             >
@@ -100,7 +103,7 @@ export function MealprintIdeasPresenter({
             tone="primary"
             size="lg"
             full
-            icon={<RefreshCw size={16} color="#F4F4F8" />}
+            icon={<RefreshCw size={16} color={color.$text} />}
             disabled={moreDisabled}
             onPress={onMore}
             testID={`${testID}-more`}
@@ -130,19 +133,19 @@ export function MealprintIdeasPresenter({
             {leftLabel}
           </Text>
           <Text fontFamily="$mono" fontSize={12} marginLeft="auto">
-            <Text color={MACRO_COLOURS.protein}>
+            <Text color={macroText.protein}>
               {t("fuel:mealprint.chip.protein", {
                 number: Math.round(left.proteinG),
               })}
             </Text>
             <Text color="$text3"> · </Text>
-            <Text color={MACRO_COLOURS.carbs}>
+            <Text color={macroText.carbs}>
               {t("fuel:mealprint.chip.carbs", {
                 number: Math.round(left.carbsG),
               })}
             </Text>
             <Text color="$text3"> · </Text>
-            <Text color={MACRO_COLOURS.fat}>
+            <Text color={macroText.fat}>
               {t("fuel:mealprint.chip.fat", { number: Math.round(left.fatG) })}
             </Text>
           </Text>
@@ -175,7 +178,7 @@ export function MealprintIdeasPresenter({
                   alignItems="center"
                   justifyContent="center"
                 >
-                  <Utensils size={22} color="#5C5C68" />
+                  <Utensils size={22} color={color.$text4} />
                 </View>
                 <View flex={1} gap={4}>
                   <Text
@@ -188,7 +191,7 @@ export function MealprintIdeasPresenter({
                     {idea.name}
                   </Text>
                   <View flexDirection="row" gap={6}>
-                    <IconSparkles size={13} color="#8A8A98" />
+                    <IconSparkles size={13} color={color.$text3} />
                     <Text
                       flex={1}
                       fontFamily="$body"
@@ -237,11 +240,11 @@ export function MealprintIdeasPresenter({
                     fontFamily="$body"
                     fontSize={13}
                     fontWeight="600"
-                    color="$primary"
+                    color="$primaryText"
                   >
                     {t("fuel:mealprintReview.title")}
                   </Text>
-                  <IconChevronR size={14} color="#22D3EE" />
+                  <IconChevronR size={14} color={color.$primaryText} />
                 </View>
               </View>
             </View>

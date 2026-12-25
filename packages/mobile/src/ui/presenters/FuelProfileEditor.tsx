@@ -4,10 +4,10 @@ import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { DatePickerField } from "@/ui/components/DatePickerField";
 import { useT } from "@/ui/hooks/useT";
 import { localDayISO } from "@/shared/utils";
-import { color } from "@/ui/theme/tokens";
 import type { FuelProfileEditorState } from "@/ui/hooks/useFuelProfileEditor";
 import type { HeightInputFormat } from "@/shared/utils/height-input";
 import type { HeightUnit, WeightUnit } from "@/shared/utils";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type FuelProfileEditorProps = {
   state: FuelProfileEditorState;
@@ -29,6 +29,7 @@ export function FuelProfileEditor({
   onSave,
   onCancel,
 }: FuelProfileEditorProps) {
+  const { color } = usePalette();
   const t = useT();
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);

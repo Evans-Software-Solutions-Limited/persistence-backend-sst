@@ -11,6 +11,7 @@ import { IconChevronR } from "@/ui/components/icons";
 import { PLAN_NAME_MAX } from "@/domain/models/nutritionPlans";
 import { Eyebrow, SheetTitle } from "./PlanChrome";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <NewPlanPresenter> — canvas N28 "New plan" (PER-133): Name, Target (the
@@ -134,6 +135,7 @@ export function NewPlanPresenter({
   onClosePlanPicker,
   testID = "new-plan",
 }: NewPlanProps) {
+  const { color, edge } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   return (
@@ -178,7 +180,7 @@ export function NewPlanPresenter({
               onChangeText={onName}
               maxLength={PLAN_NAME_MAX}
               placeholder={t("fuel:planNew.namePlaceholder")}
-              placeholderTextColor="#8A8A98"
+              placeholderTextColor={color.$text3}
               returnKeyType="done"
               accessibilityLabel={t("fuel:planNew.name")}
               testID={`${testID}-name`}
@@ -187,10 +189,10 @@ export function NewPlanPresenter({
                 minWidth: 200,
                 paddingHorizontal: 14,
                 borderRadius: 12,
-                backgroundColor: "#1A1D29",
+                backgroundColor: color.$surface2,
                 borderWidth: 1,
-                borderColor: "rgba(34,211,238,0.55)",
-                color: "#F4F4F8",
+                borderColor: edge("primary", 0.55),
+                color: color.$text,
                 fontSize: 15,
                 fontWeight: "600",
               }}
@@ -214,7 +216,7 @@ export function NewPlanPresenter({
                 >
                   {targetValue}
                 </Text>
-                <IconChevronR size={16} color="#5C5C68" />
+                <IconChevronR size={16} color={color.$text4} />
               </View>
             }
           />
@@ -231,7 +233,7 @@ export function NewPlanPresenter({
                 fontFamily="$body"
                 fontSize={14}
                 fontWeight="600"
-                color="$primary"
+                color="$primaryText"
               >
                 {t("fuel:planNew.edit")}
               </Text>
@@ -265,7 +267,7 @@ export function NewPlanPresenter({
                   height={22}
                   borderRadius={9999}
                   borderWidth={2}
-                  borderColor={o.selected ? "$primary" : "$text4"}
+                  borderColor={o.selected ? "$primaryLine" : "$controlLine"}
                   alignItems="center"
                   justifyContent="center"
                 >
@@ -274,7 +276,7 @@ export function NewPlanPresenter({
                       width={10}
                       height={10}
                       borderRadius={9999}
-                      backgroundColor="$primary"
+                      backgroundColor="$primaryLine"
                     />
                   ) : null}
                 </View>
@@ -308,7 +310,7 @@ export function NewPlanPresenter({
                       fontFamily="$body"
                       fontSize={11}
                       fontWeight="600"
-                      color="$gold"
+                      color="$goldText"
                     >
                       {t("fuel:planUnit.premiumPlus")}
                     </Text>
@@ -365,7 +367,7 @@ export function NewPlanPresenter({
               onPress={() => onPickPlan(p.id)}
               accessibilityLabel={p.name}
               testID={`${testID}-plan-${p.id}`}
-              right={<IconChevronR size={16} color="#5C5C68" />}
+              right={<IconChevronR size={16} color={color.$text4} />}
             />
           ))}
         </View>

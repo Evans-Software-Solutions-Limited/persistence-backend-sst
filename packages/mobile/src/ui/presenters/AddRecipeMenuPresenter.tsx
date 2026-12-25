@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Pill } from "@/ui/components/foundation";
-import { toneHex, type Tone } from "@/ui/components/foundation/tones";
+import { type Tone } from "@/ui/components/foundation/tones";
 import {
   IconBook,
   IconCamera,
@@ -11,6 +11,7 @@ import {
   IconLink,
 } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <AddRecipeMenuPresenter> — the Recipes library "+" bottom sheet
@@ -56,6 +57,7 @@ function AddMenuRow({
   onPress: () => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -105,7 +107,7 @@ function AddMenuRow({
             {pill}
           </Pill>
         ) : null}
-        <IconChevronR size={14} color="#8A8A98" />
+        <IconChevronR size={14} color={color.$text3} />
       </View>
     </Pressable>
   );
@@ -121,6 +123,7 @@ export function AddRecipeMenuPresenter({
   onImportUrl,
   testID = "add-recipe-menu",
 }: AddRecipeMenuPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <BottomSheet
@@ -134,7 +137,7 @@ export function AddRecipeMenuPresenter({
     >
       <View gap={0}>
         <AddMenuRow
-          icon={<IconClipboard size={20} color={toneHex("primary").base} />}
+          icon={<IconClipboard size={20} color={color.$primaryText} />}
           tone="primary"
           title={t("fuel:recipe.menu.saveMeal")}
           sub={t("fuel:recipe.menu.saveMealSub")}
@@ -142,7 +145,7 @@ export function AddRecipeMenuPresenter({
           testID="add-recipe-menu-save-meal"
         />
         <AddMenuRow
-          icon={<IconBook size={20} color={toneHex("gold").base} />}
+          icon={<IconBook size={20} color={color.$goldText} />}
           tone="gold"
           title={t("fuel:recipe.menu.create")}
           sub={t("fuel:recipe.menu.createSub")}
@@ -164,7 +167,7 @@ export function AddRecipeMenuPresenter({
         </View>
 
         <AddMenuRow
-          icon={<IconCamera size={20} color={toneHex("gold").base} />}
+          icon={<IconCamera size={20} color={color.$goldText} />}
           tone="gold"
           title={t("fuel:recipe.menu.snap")}
           sub={t("fuel:recipe.menu.snapSub")}
@@ -174,7 +177,7 @@ export function AddRecipeMenuPresenter({
           testID="add-recipe-menu-snap"
         />
         <AddMenuRow
-          icon={<IconLink size={20} color={toneHex("primary").base} />}
+          icon={<IconLink size={20} color={color.$primaryText} />}
           tone="primary"
           title={t("fuel:recipe.menu.importUrl")}
           sub={t("fuel:recipe.menu.importUrlSub")}

@@ -8,9 +8,9 @@ import {
 } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconCheck, IconChevronD } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <MealPickerPresenter> — the "Meal" field shared by the Snap, Scan and
@@ -32,8 +32,6 @@ export type MealPickerProps = {
   onChange: (key: string) => void;
   testID?: string;
 };
-
-const HAIRLINE = "rgba(255,255,255,0.06)";
 
 /** Where the trigger sits on screen (window coordinates). */
 type Anchor = { x: number; y: number; width: number; height: number };
@@ -86,6 +84,7 @@ export function MealPickerPresenter({
   onChange,
   testID = "meal-picker",
 }: MealPickerProps) {
+  const { color, shadowOpacity } = usePalette();
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const triggerRef = useRef<ViewInstance>(null);
@@ -140,7 +139,7 @@ export function MealPickerPresenter({
             paddingHorizontal={14}
             borderRadius={12}
             borderWidth={1}
-            borderColor="rgba(255,255,255,0.08)"
+            borderColor="$hairline"
             backgroundColor="$surface2"
           >
             <Text
@@ -184,8 +183,8 @@ export function MealPickerPresenter({
             paddingVertical={4}
             overflow="hidden"
             style={{
-              shadowColor: "#000",
-              shadowOpacity: 0.4,
+              shadowColor: color.$shadow,
+              shadowOpacity: shadowOpacity(0.4),
               shadowRadius: 16,
               shadowOffset: { width: 0, height: 8 },
               elevation: 12,
@@ -223,6 +222,7 @@ export function MealOptions({
   onPick: (key: string) => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   // Re-renders the names when the language changes.
   useT();
   return (
@@ -241,7 +241,7 @@ export function MealOptions({
             justifyContent="space-between"
             height={44}
             borderBottomWidth={1}
-            borderColor={HAIRLINE}
+            borderColor="$border"
           >
             <Text
               fontFamily="$body"

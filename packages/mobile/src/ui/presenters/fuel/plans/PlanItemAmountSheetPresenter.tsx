@@ -5,12 +5,12 @@ import Svg, { Circle, G } from "react-native-svg";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconChevronD, IconPlus } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
-import { MACRO_HEX, ringSegments } from "../FuelLogSummaryPresenter";
+import { ringSegments, useMacroColours } from "../FuelLogSummaryPresenter";
 import { Chip } from "./PlanChrome";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { displayLocale } from "@/shared/utils/locale";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlanItemAmountSheetPresenter> — canvas N31 "Pick an amount" (PER-133),
@@ -59,11 +59,11 @@ const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 const SIZE = 96;
 const R = 40;
 const C = 2 * Math.PI * R;
-const HEX: Record<MacroShareVM["label"], string> = {
-  Protein: MACRO_HEX.protein,
-  Carbs: MACRO_HEX.carbs,
-  Fat: MACRO_HEX.fat,
-};
+const MACRO_KEYS = {
+  Protein: "protein",
+  Carbs: "carbs",
+  Fat: "fat",
+} as const;
 const LABEL_KEYS = {
   Protein: "fuel:macro.protein",
   Carbs: "fuel:planSummary.carbs",
@@ -108,6 +108,7 @@ function ValueBox({
   children: ReactNode;
   chevron?: boolean;
 }) {
+  const { color } = usePalette();
   return (
     <View
       height={40}
@@ -116,7 +117,7 @@ function ValueBox({
       borderRadius={12}
       backgroundColor="$surface2"
       borderWidth={1}
-      borderColor="rgba(255,255,255,0.08)"
+      borderColor="$hairline"
       flexDirection="row"
       alignItems="center"
       justifyContent="flex-end"
@@ -125,7 +126,7 @@ function ValueBox({
       <Text fontFamily="$body" fontSize={15} fontWeight="600" color="$text">
         {children}
       </Text>
-      {chevron ? <IconChevronD size={14} color="#F4F4F8" /> : null}
+      {chevron ? <IconChevronD size={14} color={color.$text} /> : null}
     </View>
   );
 }
@@ -151,6 +152,8 @@ export function PlanItemAmountSheetPresenter({
   onRemove,
   testID = "plan-amount",
 }: PlanItemAmountSheetProps) {
+  const { color, edge } = usePalette();
+  const macroColours = useMacroColours();
   const t = useT();
   const [pickingMeal, setPickingMeal] = useState(false);
   useEffect(() => {
@@ -160,7 +163,9 @@ export function PlanItemAmountSheetPresenter({
   const g = (l: MacroShareVM["label"]) =>
     macros.find((m) => m.label === l)?.grams ?? 0;
   const segments =
-    kcal > 0 ? ringSegments(g("Carbs"), g("Fat"), g("Protein"), 1) : [];
+    kcal > 0
+      ? ringSegments(g("Carbs"), g("Fat"), g("Protein"), 1, macroColours.line)
+      : [];
 
   return (
     <BottomSheet
@@ -176,7 +181,7 @@ export function PlanItemAmountSheetPresenter({
               tone="primary"
               size="lg"
               full
-              icon={<IconPlus size={16} color="#042F39" />}
+              icon={<IconPlus size={16} color={color.$primaryInk} />}
               disabled={!canSave}
               onPress={onSave}
               testID={`${testID}-save`}
@@ -245,10 +250,10 @@ export function PlanItemAmountSheetPresenter({
                 minWidth: 90,
                 paddingHorizontal: 14,
                 borderRadius: 12,
-                backgroundColor: "#1A1D29",
+                backgroundColor: color.$surface2,
                 borderWidth: 1,
-                borderColor: "rgba(34,211,238,0.55)",
-                color: "#F4F4F8",
+                borderColor: edge("primary", 0.55),
+                color: color.$text,
                 fontSize: 15,
                 fontWeight: "600",
                 textAlign: "right",
@@ -375,7 +380,7 @@ export function PlanItemAmountSheetPresenter({
                   fontWeight="600"
                   letterSpacing={1.6}
                   textTransform="uppercase"
-                  color={HEX[m.label]}
+                  color={macroColours.text[MACRO_KEYS[m.label]]}
                 >
                   {t(LABEL_KEYS[m.label])}
                 </Text>
