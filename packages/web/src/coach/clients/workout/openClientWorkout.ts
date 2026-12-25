@@ -78,14 +78,21 @@ export interface SavedWorkoutChange {
 const OPEN_KEY = "clientWorkout";
 const SAVED_KEY = "savedWorkoutChange";
 
-const training = (clientId: string) =>
-  `/coach/clients/${encodeURIComponent(clientId)}/training`;
+const clientPath = (clientId: string) =>
+  `/coach/clients/${encodeURIComponent(clientId)}`;
+
+export const trainingPath = (clientId: string) =>
+  `${clientPath(clientId)}/training`;
+
+/** One check-in's review page (C13i). */
+export const checkInPath = (clientId: string, responseId: string) =>
+  `${clientPath(clientId)}/check-ins/${encodeURIComponent(responseId)}`;
 
 export const clientWorkoutPath = (clientId: string, workoutId: string) =>
-  `${training(clientId)}/workouts/${encodeURIComponent(workoutId)}`;
+  `${trainingPath(clientId)}/workouts/${encodeURIComponent(workoutId)}`;
 
 export const finishedWorkoutPath = (clientId: string, sessionId: string) =>
-  `${training(clientId)}/sessions/${encodeURIComponent(sessionId)}`;
+  `${trainingPath(clientId)}/sessions/${encodeURIComponent(sessionId)}`;
 
 export interface WorkoutLink {
   to: string;

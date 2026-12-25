@@ -1,6 +1,7 @@
 import { t } from "@persistence/i18n";
 import { displayLocale } from "@/lib/locale";
-import { firstName } from "../../lib/people";
+import { shortDate } from "../../lib/forms";
+import { clockTime, firstName } from "../../lib/people";
 import type { LibraryExercise } from "../../library/types";
 import {
   rangeText,
@@ -8,8 +9,8 @@ import {
   toWorkoutInput,
   type BuilderExercise,
 } from "../../library/workoutBuilder";
+import { changeLine } from "./changeLine";
 import { dayMonth, num } from "../sections/lib";
-import { clockTime } from "../../lib/people";
 import type {
   ClientWorkoutDetail,
   ClientWorkoutRow,
@@ -19,7 +20,6 @@ import type {
   PlannedSet,
   WorkoutChange,
 } from "./types";
-import type { ExerciseChange } from "./openClientWorkout";
 
 /** PER-262: what the C13 screens work out and how they word it. Pure. */
 
@@ -90,22 +90,6 @@ export function wasName(
   return null;
 }
 
-/** "Cable curl → Incline DB curl", for the lists of changes. */
-export function changeLine(c: WorkoutChange): string {
-  switch (c.kind) {
-    case "swapped":
-      return `${c.fromName} → ${c.toName}`;
-    case "added":
-      return t("webCoach:trainingSection.added", { name: c.name });
-    case "removed":
-      return t("webCoach:trainingSection.removed", { name: c.name });
-    case "edited":
-      return t("webCoachTools:clientWorkout.edited", { name: c.name });
-    case "reordered":
-      return t("webCoachTools:clientWorkout.reordered");
-  }
-}
-
 /** "Upper B · Cable curl becomes Incline DB curl", under the save question. */
 export function changeSummary(
   workoutName: string,
@@ -122,18 +106,6 @@ export function changeSummary(
         : changeLine(c),
     ),
   ].join(" · ");
-}
-
-/** A server change as the opener gets it back. */
-export function handedBack(c: WorkoutChange): ExerciseChange {
-  switch (c.kind) {
-    case "swapped":
-      return { kind: "swapped", from: c.fromName, to: c.toName };
-    case "reordered":
-      return { kind: "reordered" };
-    default:
-      return { kind: c.kind, name: c.name };
-  }
 }
 
 /** "Sam, Jade, Dan and Bo", as the language joins a list. */
@@ -289,13 +261,36 @@ export function longDay(iso: string): string {
     .replace(/^(\w+), (?=\d)/, displayLocale("en") === "en" ? "$1 " : "$1, ");
 }
 
-/** "Sunday 18:40". */
-export function dayAndTime(iso: string): string {
+const DAY_MS = 86_400_000;
+
+/** "Sunday 18:40" in the last week, "Sun 26 Oct, 18:40" before that. */
+export function dayAndTime(iso: string, now = new Date()): string {
   const at = new Date(iso);
+  const time = clockTime(at.getTime());
+  if (now.getTime() - at.getTime() >= 6 * DAY_MS)
+    return `${shortDate(iso)}, ${time}`;
   const day = at.toLocaleDateString(displayLocale("en-GB"), {
     weekday: "long",
   });
-  return `${day} ${clockTime(at.getTime())}`;
+  return `${day} ${time}`;
+}
+
+/**
+ * Whether a check-in and the one before it read as "This week" and "Last
+ * week" (C13i): a weekly one from the last 7 days, and about a week apart.
+ */
+export function weekHeads(
+  r: { trigger: string; submittedAt: string },
+  before: { submittedAt: string } | null,
+  now = new Date(),
+): { now: boolean; before: boolean } {
+  const at = new Date(r.submittedAt).getTime();
+  const isNow = r.trigger === "weekly" && now.getTime() - at < 7 * DAY_MS;
+  const gap = before ? at - new Date(before.submittedAt).getTime() : 0;
+  return {
+    now: isNow,
+    before: isNow && gap >= 3 * DAY_MS && gap <= 11 * DAY_MS,
+  };
 }
 
 /**
@@ -322,4 +317,20 @@ export function fromNextOn(
     }),
     ...singles,
   ];
+}
+
+/**
+ * A programme's or a single workout's row in the client's list. The
+ * programme names the Library copy; the row knows the version they do.
+ */
+export function clientWorkoutRow(
+  rows: readonly ClientWorkoutRow[] | undefined,
+  programmeAssignmentId: string | null,
+  { workoutId }: { workoutId: string },
+): ClientWorkoutRow | undefined {
+  return rows?.find(
+    (r) =>
+      (r.programme?.programmeAssignmentId ?? null) === programmeAssignmentId &&
+      (r.workoutId === workoutId || r.libraryWorkoutId === workoutId),
+  );
 }

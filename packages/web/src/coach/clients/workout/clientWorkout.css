@@ -1,0 +1,481 @@
+/*
+ * One client's workout, a finished workout and a check-in's review
+ * (PER-262, canvas C13b–i, S1–S6). Builds on coach.css and library.css.
+ */
+.persistence-coach .cw-head .h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 30px;
+  line-height: 36px;
+}
+.persistence-coach .cw-count {
+  font: 400 12px var(--font);
+  color: var(--violet-soft);
+  align-self: center;
+}
+
+/* What the client said, in view while the coach edits. */
+.persistence-coach .cw-ask {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 0;
+  border-top: 1px solid rgba(167, 139, 250, 0.35);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.35);
+  background: var(--bg);
+}
+.persistence-coach .cw-ask .av {
+  align-self: flex-start;
+}
+.persistence-coach .cw-ask-tx {
+  flex: 1;
+  min-width: 0;
+}
+.persistence-coach .cw-ask-tx .hint {
+  margin: 0;
+}
+.persistence-coach .cw-ask-q {
+  margin: 0;
+  font: 500 15px/21px var(--font);
+  max-height: 30vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.persistence-coach .cw-ask-list {
+  margin: 4px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 20px;
+  max-height: 30vh;
+  overflow: auto;
+}
+.persistence-coach .cw-ask-list dt {
+  font: 400 12px/16px var(--font);
+  color: var(--muted);
+}
+.persistence-coach .cw-ask-list dd {
+  margin: 0;
+  font: 500 14px/20px var(--font);
+  overflow-wrap: anywhere;
+}
+
+/* S1, S2, S5. */
+.persistence-coach .cw-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  background: rgba(167, 139, 250, 0.12);
+  color: #ddd6fe;
+  font: 500 13.5px/18px var(--font);
+}
+.persistence-coach .cw-banner.error {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fecaca;
+}
+.persistence-coach .cw-banner > span {
+  flex: 1;
+}
+
+/* S3. */
+.persistence-coach .cw-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.persistence-coach .cw-skel > span[aria-hidden] {
+  height: 14px;
+  border-radius: 6px;
+  background: var(--field);
+}
+
+/* The exercise cards, for one client. */
+.persistence-coach .cw-split {
+  gap: 40px;
+}
+.persistence-coach .cw-split .lib-list {
+  gap: 6px;
+}
+.persistence-coach .cw-split .lib-xcard {
+  padding: 9px 16px;
+}
+.persistence-coach .cw-split .lib-card-head > button.tx > span:first-child {
+  flex-wrap: wrap;
+}
+.persistence-coach .chip.cw-swap {
+  height: 36px;
+  background: rgba(167, 139, 250, 0.14);
+  border-color: rgba(167, 139, 250, 0.45);
+  color: var(--violet-soft);
+}
+.persistence-coach .lib-setrow.exact {
+  grid-template-columns: 56px 1fr 36px 64px 36px 36px;
+}
+.persistence-coach .cw-note {
+  margin-top: 10px;
+}
+.persistence-coach .cw-note .fld {
+  height: auto;
+  padding: 12px;
+}
+
+/* Beside them. */
+.persistence-coach .cw-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.persistence-coach .cw-side .st {
+  margin: 0;
+}
+.persistence-coach .cw-side > section + section {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.persistence-coach .cw-side .hint {
+  margin: 4px 0 0;
+  line-height: 17px;
+}
+.persistence-coach .cw-side-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.persistence-coach .cw-side-head > .st {
+  flex: 1;
+}
+.persistence-coach .cw-side-head > .lk {
+  min-height: 28px;
+}
+.persistence-coach .cw-last,
+.persistence-coach .cw-diff,
+.persistence-coach .cw-done,
+.persistence-coach .cw-sets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.persistence-coach .cw-last li {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-3);
+  font: 500 13.5px/18px var(--font);
+  color: var(--ink-2);
+}
+.persistence-coach .cw-last li > span:first-child {
+  flex: 1;
+}
+.persistence-coach .cw-last .mono {
+  font-size: 12.5px;
+  text-align: right;
+  color: var(--ink);
+}
+.persistence-coach .cw-last .mono[data-short],
+.persistence-coach .cw-short {
+  color: #fdba74;
+}
+.persistence-coach .cw-said {
+  margin: 10px 0 0;
+  font: 400 12.5px/18px var(--font);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.persistence-coach .cw-diff li {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-3);
+  font: 500 13.5px/18px var(--font);
+  color: var(--ink-2);
+}
+
+/* Dialogs. */
+.persistence-coach .cw-modal .dlg {
+  position: relative;
+  max-width: 560px;
+  padding: 26px 28px;
+}
+.persistence-coach .cw-modal .dlg > .h2 {
+  padding-right: 48px;
+}
+.persistence-coach .cw-dlg-sub {
+  margin: -12px 0 0;
+}
+.persistence-coach .cw-x {
+  position: absolute;
+  top: 26px;
+  right: 28px;
+}
+.persistence-coach .cw-eb {
+  margin: 0 0 4px;
+  font-size: 10.5px;
+  letter-spacing: 1.7px;
+}
+.persistence-coach .cw-foot {
+  justify-content: flex-end;
+}
+.persistence-coach .cw-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.persistence-coach .cw-tx .n {
+  font: 600 15px/21px var(--font);
+}
+.persistence-coach .cw-tx .s {
+  font: 400 13px/19px var(--font);
+  color: #a3a3b0;
+}
+.persistence-coach .cw-pick {
+  border-bottom: 1px solid var(--line);
+}
+.persistence-coach .cw-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.persistence-coach .cw-pick-row .lib-pick {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+}
+.persistence-coach .cw-about {
+  padding: 0 0 12px 34px;
+}
+.persistence-coach .cw-about p {
+  margin: 0 0 6px;
+  font: 400 13px/19px var(--font);
+  color: var(--ink-2);
+}
+.persistence-coach .cw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.persistence-coach .cw-reach {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.persistence-coach .cw-reach label {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.persistence-coach .cw-also {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.persistence-coach .cw-tell {
+  margin: 0;
+  line-height: 17px;
+}
+
+/* C13h: planned against done. */
+.persistence-coach .cw-done > li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.persistence-coach .cw-done-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 0;
+}
+.persistence-coach .cw-done-n {
+  width: 280px;
+}
+.persistence-coach .cw-done-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.persistence-coach .cw-done-name b {
+  font: 600 15px/20px var(--font);
+}
+.persistence-coach .cw-done-n .hint {
+  margin: 2px 0 0;
+}
+.persistence-coach .cw-sets {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.persistence-coach .cw-sets li {
+  min-width: 80px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.persistence-coach .cw-done .cw-said {
+  margin-top: 6px;
+}
+
+/* C13i: a check-in's review. */
+.persistence-coach .cw-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+  gap: 36px;
+  align-items: start;
+}
+.persistence-coach .cw-review .cmp {
+  grid-template-columns: 200px minmax(0, 1fr) 110px;
+  gap: 16px;
+  min-height: 54px;
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.persistence-coach .cw-review .cmp.head {
+  min-height: 0;
+  padding: 24px 0 8px;
+}
+.persistence-coach .cw-review .cmp.head .eb {
+  font-size: 10px;
+  letter-spacing: 1.6px;
+}
+.persistence-coach .cw-review .cmp:not(.head) > :nth-child(2) {
+  font-weight: 600;
+}
+.persistence-coach .cw-review .cmp:not(.head) > :nth-child(3) {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.persistence-coach .cw-review-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-left: 1px solid var(--line);
+  padding: 32px 0 0 28px;
+}
+.persistence-coach .cw-review-side .st {
+  margin: 0;
+}
+.persistence-coach .cw-review-side .hint {
+  margin: 0;
+}
+.persistence-coach .cw-review-side .cw-reply {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.persistence-coach .cw-reply .fld {
+  height: 120px;
+  padding: 12px 14px;
+}
+.persistence-coach .cw-pickw {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.persistence-coach .cw-pickw a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.persistence-coach .cw-pickw a > .n {
+  flex: 1;
+  min-width: 0;
+  font: 600 14.5px/20px var(--font);
+}
+.persistence-coach .cw-pickw a > .hint {
+  color: var(--violet-soft);
+}
+.persistence-coach .cw-pickw .ic {
+  color: var(--faint);
+}
+@media (max-width: 1000px) {
+  .persistence-coach .cw-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .persistence-coach .cw-review-side {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 20px 0 0;
+  }
+}
+@media (max-width: 620px) {
+  .persistence-coach .cw-review .cmp {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .persistence-coach .cw-review .cmp > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* C13a: workouts and finished workouts open. */
+.persistence-coach a.cw-open {
+  color: inherit;
+  text-decoration: none;
+}
+.persistence-coach .cp-row.link {
+  padding: 0;
+}
+.persistence-coach .cp-row.link > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+}
+.persistence-coach .cp-row.link > a > span:first-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.persistence-coach .cp-row .n {
+  flex-wrap: wrap;
+}
+.persistence-coach .cp-row.link .ic,
+.persistence-coach .t7-row .ic {
+  color: var(--faint);
+}
+.persistence-coach .cp-row.link[data-next] {
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-top-color: transparent;
+  border-radius: 12px;
+  background: rgba(167, 139, 250, 0.1);
+}
+.persistence-coach .cp-row.link[data-next] + .cp-row.link {
+  border-top-color: transparent;
+}
+.persistence-coach .t7-row.link {
+  padding: 0;
+}
+.persistence-coach .t7-row.link > a {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  min-height: 44px;
+  box-sizing: border-box;
+}
