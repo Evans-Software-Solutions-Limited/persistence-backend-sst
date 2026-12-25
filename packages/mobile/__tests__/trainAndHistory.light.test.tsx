@@ -8,6 +8,17 @@ import { loggingScenes } from "../tools/screens/scenes/logging";
 import { workoutScenes } from "../tools/screens/scenes/workouts";
 import { darkColoursIn, renderInLight, renderWithTheme } from "./test-utils";
 
+/** The shared stand-in for icons drops their colour, which is what's checked. */
+jest.mock("@expo/vector-icons", () => {
+  const { createElement } = jest.requireActual<typeof import("react")>("react");
+  const { View } =
+    jest.requireActual<typeof import("react-native")>("react-native");
+  return {
+    Ionicons: ({ testID, color }: { testID?: string; color?: string }) =>
+      createElement(View, { testID, style: { borderColor: color } }),
+  };
+});
+
 const scenes = {
   ...loggingScenes,
   ...finishScenes,

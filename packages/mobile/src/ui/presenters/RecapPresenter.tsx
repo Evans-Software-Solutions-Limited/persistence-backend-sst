@@ -7,7 +7,7 @@ import Carousel, {
 } from "react-native-reanimated-carousel";
 import { Text, View } from "@tamagui/core";
 import { IconShareUp } from "@/ui/components/icons";
-import { MuscleMap } from "@/ui/components/summary/MuscleMap";
+import { MuscleMap, useMuscleShades } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading, RecapPeriod } from "@/domain/services/youPage";
 import { usePalette } from "@/ui/theme/ColourMode";
 import { LiftRow, type LiftRowData } from "./you/youKit";
@@ -387,16 +387,16 @@ function BigPage({ page }: { page: RecapBigPage }) {
 
 /** Canvas `.mr`: name, bar shaded by share, percentage. */
 function MuscleRow(p: { label: string; share: number; max: number }) {
-  const { color, edge } = usePalette();
+  const [faintest, faint, strong, strongest] = useMuscleShades();
   const t = useT();
   const fill =
     p.share >= 14
-      ? color.$primaryLine
+      ? strongest
       : p.share >= 9
-        ? edge("primary", 0.75)
+        ? strong
         : p.share >= 5
-          ? edge("primary", 0.5)
-          : edge("primary", 0.25);
+          ? faint
+          : faintest;
   return (
     <View flexDirection="row" alignItems="center" gap={10} paddingVertical={5}>
       <Text

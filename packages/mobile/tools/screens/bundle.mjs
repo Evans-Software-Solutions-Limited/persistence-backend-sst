@@ -56,6 +56,7 @@ export async function bundle(root, out, { minify = false } = {}) {
       });
       on(/async-storage/, () => stub("async-storage.js"));
       on(/^react-native-reanimated$/, () => stub("reanimated.jsx"));
+      on(/^@expo\/vector-icons/, () => stub("icons.jsx"));
       on(/^react-native-reanimated-carousel$/, () => stub("carousel.jsx"));
       on(
         /^@gorhom|^moti|^react-native-(reanimated|gesture|worklets|keyboard)/,

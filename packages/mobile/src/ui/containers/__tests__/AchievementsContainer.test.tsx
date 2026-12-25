@@ -5,6 +5,8 @@ import type { CachedResourceState } from "@/ui/hooks/useCachedResource";
 import type { Achievement } from "@/domain/models/achievement";
 import type { PersonalRecord } from "@/domain/models/record";
 import type { AchievementsPresenterProps } from "@/ui/presenters/AchievementsPresenter";
+import { TamaguiProvider } from "@tamagui/core";
+import config from "@/../tamagui.config";
 import { ColourMode } from "@/ui/theme/ColourMode";
 import { darkColours, lightColours } from "@/ui/theme/colours";
 import { AchievementsContainer } from "../AchievementsContainer";
@@ -100,13 +102,16 @@ describe("AchievementsContainer", () => {
           color: string;
         }>
       ).props.color;
-    render(<AchievementsContainer />);
-    expect(iconColour()).toBe(darkColours.$text3);
-    render(
-      <ColourMode mode="light">
-        <AchievementsContainer />
-      </ColourMode>,
+    const inMode = (mode: "dark" | "light") => (
+      <TamaguiProvider config={config} defaultTheme="dark">
+        <ColourMode mode={mode}>
+          <AchievementsContainer />
+        </ColourMode>
+      </TamaguiProvider>
     );
+    const view = render(inMode("dark"));
+    expect(iconColour()).toBe(darkColours.$text3);
+    view.rerender(inMode("light"));
     expect(iconColour()).toBe(lightColours.$text3);
   });
 

@@ -5,6 +5,17 @@ import { StyleSheet, type ViewStyle } from "react-native";
 import { renderWithTheme } from "../../../__tests__/test-utils";
 import { scenes } from "../scenes";
 
+/** The shared stand-in for icons drops their colour, which is what's checked. */
+jest.mock("@expo/vector-icons", () => {
+  const { createElement } = jest.requireActual<typeof import("react")>("react");
+  const { View } =
+    jest.requireActual<typeof import("react-native")>("react-native");
+  return {
+    Ionicons: ({ testID, color }: { testID?: string; color?: string }) =>
+      createElement(View, { testID, style: { borderColor: color } }),
+  };
+});
+
 /**
  * Writes down every style React Native would draw a scene with, in dark. The
  * browser can't stand in for this: Tamagui has its own way with some styles

@@ -665,7 +665,7 @@ function CandidateGroup({
   readonly testIDPrefix: string;
 }) {
   const styles = useStyles();
-  const { color } = usePalette();
+  const { color, pick } = usePalette();
   const t = useT();
   return (
     <View style={styles.group}>
@@ -702,7 +702,9 @@ function CandidateGroup({
               <Ionicons
                 name={incompatible ? "lock-closed-outline" : "barbell-outline"}
                 size={16}
-                color={incompatible ? color.$text4 : color.$text2}
+                color={
+                  incompatible ? pick(color.$text4, color.$text3) : color.$text2
+                }
               />
             </View>
             <View style={styles.rowBody}>
@@ -719,7 +721,11 @@ function CandidateGroup({
               <Ionicons
                 name="swap-horizontal"
                 size={16}
-                color={incompatible ? color.$text4 : color.$primaryText}
+                color={
+                  incompatible
+                    ? pick(color.$text4, color.$text3)
+                    : color.$primaryText
+                }
               />
             )}
           </TouchableOpacity>
