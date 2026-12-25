@@ -962,6 +962,32 @@ describe("the states", () => {
     }
   });
 
+  it("S4: a link out of the site is left to the browser's own question", async () => {
+    open();
+    const out = document.createElement("a");
+    out.href = "https://example.com/";
+    out.addEventListener("click", (e) => e.preventDefault());
+    document.body.append(out);
+    try {
+      await swapCurl();
+      fireEvent.click(out);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      // Nor does a click that isn't on a link ask.
+      fireEvent.click(document);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(currentPath()).toBe(UPPER_B);
+    } finally {
+      out.remove();
+    }
+  });
+
+  it("nothing changed: the last workout opens at once", async () => {
+    open();
+    await ready();
+    fireEvent.click(screen.getByRole("link", { name: "Open it" }));
+    expect(currentPath()).toBe(`${TRAINING}/sessions/s-1`);
+  });
+
   it("S4: nothing changed, Cancel just goes", async () => {
     open();
     await ready();
