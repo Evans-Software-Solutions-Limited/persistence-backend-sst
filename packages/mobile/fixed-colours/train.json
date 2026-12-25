@@ -28,7 +28,7 @@
   "src/ui/presenters/TrainerBannerPresenter.tsx": 7,
   "src/ui/presenters/WorkoutDetailPresenter.tsx": 82,
   "src/ui/presenters/WorkoutEditorPresenter.tsx": 1,
-  "src/ui/presenters/WorkoutFormBody.tsx": 24,
+  "src/ui/presenters/WorkoutFormBody.tsx": 23,
   "src/ui/presenters/WorkoutsListPresenter.tsx": 1,
   "src/ui/presenters/loadout/EquipmentChipGrid.tsx": 11,
   "src/ui/presenters/loadout/EquipmentScanSheetPresenter.tsx": 45,

@@ -61,7 +61,7 @@
   "src/ui/presenters/coachMealPlans/ClientNutritionTabPresenter.tsx": 3,
   "src/ui/presenters/coachMealPlans/CoachMealPlansLibraryPresenter.tsx": 11,
   "src/ui/presenters/coachMealPlans/CoachPlanEditorPresenter.tsx": 4,
-  "src/ui/presenters/coachNotifications/CoachNotificationSettingsPresenter.tsx": 16,
+  "src/ui/presenters/coachNotifications/CoachNotificationSettingsPresenter.tsx": 15,
   "src/ui/presenters/coachNotifications/CoachNotificationsPresenter.tsx": 12,
   "src/ui/presenters/coachNotifications/CoachTodayPresenter.tsx": 3,
   "src/ui/presenters/coachNotifications/kit.tsx": 3,

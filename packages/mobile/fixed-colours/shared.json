@@ -26,7 +26,7 @@
   "src/ui/components/foundation/IconBtn.tsx": 8,
   "src/ui/components/foundation/KeyboardToolbar.tsx": 4,
   "src/ui/components/foundation/LinearSlider/LinearSlider.tsx": 2,
-  "src/ui/components/foundation/Pill.tsx": 2,
+  "src/ui/components/foundation/Pill.tsx": 3,
   "src/ui/components/foundation/Ring.tsx": 3,
   "src/ui/components/foundation/SideMenu.tsx": 4,
   "src/ui/components/foundation/Stat.tsx": 6,

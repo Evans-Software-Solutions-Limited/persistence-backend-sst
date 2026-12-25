@@ -24,11 +24,17 @@ const INKED = /^(color|stroke|placeholder|border\w+Color)$/;
 export function darkLeftovers(colours, wrong) {
   const dark = new Set(wrong.anywhere);
   const fills = new Set(wrong.inked);
+  const isPage = (el, p) =>
+    /^(backgroundColor|stopColor|border\w+Color)$/.test(p) ||
+    // A ring around a filled point; an icon is a stroke with no fill.
+    (p === "stroke" && el.colours.fill !== "none");
   return colours.flatMap((el) =>
     Object.entries(el.colours)
       .filter(
         ([p, value]) =>
-          (dark.has(value) || (INKED.test(p) && fills.has(value))) &&
+          (dark.has(value) ||
+            (INKED.test(p) && fills.has(value)) ||
+            (value === wrong.page && isPage(el, p))) &&
           // An svg's own `color` shows only through currentColor.
           !(p === "color" && el.svg),
       )

@@ -106,7 +106,8 @@ const PRESSED = /^(primary7|accentTrainer7|primaryDark)$/;
 
 /**
  * As the browser writes them: dark values that light never uses, and the fills
- * of either mode, which are too bright on white for words or lines.
+ * of either mode, which are too bright on white for words or lines. Dark's
+ * page is also light's ink, so it's wrong only behind or around something.
  */
 function wrongInLight() {
   const both = theme as Partial<typeof theme>;
@@ -130,6 +131,7 @@ function wrongInLight() {
     "rgb(0, 0, 0)",
   ]);
   return {
+    page: darks.find(([name]) => name === "bg")?.[1],
     anywhere: darks.map(([, seen]) => seen).filter((seen) => !light.has(seen)),
     inked: [...darks, ...lights]
       .filter(([name]) => FILLS.test(name))

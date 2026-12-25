@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import Svg, { Circle } from "react-native-svg";
 
 import {
   Btn,
@@ -52,6 +53,41 @@ describe("darkColoursIn", () => {
       expect.stringMatching(/box, style\.borderColor: \$\w+ #1A1D29/),
       expect.stringMatching(/box, style\.color: \$\w+ #C2C2CE/),
     ]);
+  });
+
+  it("sees a bright fill used for words or lines, and not as a fill", () => {
+    const view = renderInLight(
+      <View testID="box" style={{ backgroundColor: lightColours.$gold }}>
+        <Text style={{ color: lightColours.$gold }}>x</Text>
+        <IconBell color={darkColours.$primary} />
+      </View>,
+    );
+    const found = darkColoursIn(view);
+    expect(found[0]).toMatch(/style\.color: \$gold/);
+    expect(found.slice(1).join()).toMatch(/stroke: \$\w+ #22D3EE/);
+    expect(found.join()).not.toMatch(/backgroundColor/);
+  });
+
+  it("sees dark's page behind or around something, and not as ink", () => {
+    const { $bg } = darkColours;
+    const wrong = renderInLight(
+      <View testID="box" style={{ backgroundColor: $bg }}>
+        <Svg>
+          <Circle r={4} fill={lightColours.$primaryLine} stroke={$bg} />
+        </Svg>
+      </View>,
+    );
+    expect(darkColoursIn(wrong)).toEqual([
+      "View in box, style.backgroundColor: $bg #0A0B12",
+      "View in box, stroke: $bg #0A0B12",
+    ]);
+    const right = renderInLight(
+      <View style={{ backgroundColor: lightColours.$gold }}>
+        <Text style={{ color: lightColours.$ink }}>x</Text>
+        <IconBell color={lightColours.$ink} />
+      </View>,
+    );
+    expect(darkColoursIn(right)).toEqual([]);
   });
 
   it("sees svg colours", () => {

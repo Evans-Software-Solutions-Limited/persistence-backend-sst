@@ -1,6 +1,6 @@
 {
   "src/domain/services/chat.service.ts": 10,
-  "src/ui/components/notifications/NotificationPreferenceRow/NotificationPreferenceRow.tsx": 7,
+  "src/ui/components/notifications/NotificationPreferenceRow/NotificationPreferenceRow.tsx": 6,
   "src/ui/components/notifications/NotificationRow/NotificationRow.tsx": 12,
   "src/ui/presenters/NotificationPreferencesPresenter.tsx": 3,
   "src/ui/presenters/NotificationsListPresenter.tsx": 2,

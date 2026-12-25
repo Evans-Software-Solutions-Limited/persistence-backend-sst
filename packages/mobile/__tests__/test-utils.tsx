@@ -148,6 +148,9 @@ const written = (value: string) => value.toLowerCase().replace(/\s/g, "");
 
 /** A fill's pressed shade in light is dark's fill, and nothing draws it. */
 const PRESSED = /^(primary7|accentTrainer7|primaryDark)$/;
+/** Dark's page. Light has the same colour, for words on a solid fill only. */
+const DARK_PAGE = written(darkTheme.bg);
+const PAGE_OR_EDGE = /[ .](backgroundColor|stopColor|border\w*Color)$/;
 /** Where {@link darkColoursIn} finds words, icons and lines. */
 const INKED = /[ .](color|tintColor|stroke|border\w*Color)(\.payload)?$/;
 const FILLS = [
@@ -207,7 +210,10 @@ export function darkColoursIn(view: RenderResult): string[] {
       const colour = typeof value === "string" ? written(value) : value;
       const dark =
         DARK_ONLY.get(colour) ??
-        (INKED.test(where) ? TOO_BRIGHT.get(colour) : undefined);
+        (INKED.test(where) ? TOO_BRIGHT.get(colour) : undefined) ??
+        (colour === DARK_PAGE && PAGE_OR_EDGE.test(where)
+          ? `$bg ${darkTheme.bg}`
+          : undefined);
       if (dark) found.push(`${where}: ${dark}`);
     } else if (Array.isArray(value)) {
       value.forEach((item) => read(item, where));
@@ -215,6 +221,18 @@ export function darkColoursIn(view: RenderResult): string[] {
       for (const [key, item] of Object.entries(value))
         read(item, `${where}.${key}`);
     }
+  };
+  /** A ring around a filled point; an icon is a stroke with no fill. */
+  const isRing = ({ fill, stroke }: Record<string, unknown>) => {
+    const colour =
+      typeof stroke === "string"
+        ? written(stroke)
+        : (stroke as { payload?: unknown } | undefined)?.payload;
+    return (
+      fill != null &&
+      fill !== "none" &&
+      (colour === DARK_PAGE || colour === processColor(darkTheme.bg))
+    );
   };
   type Drawn = ReturnType<RenderResult["toJSON"]> | string;
   const walk = (node: Drawn, inside: string): void => {
@@ -224,6 +242,8 @@ export function darkColoursIn(view: RenderResult): string[] {
     for (const [prop, value] of Object.entries(node.props))
       if (/style|color|fill|stroke|gradient/i.test(prop))
         read(value, `${node.type} in ${id}, ${prop}`);
+    if (isRing(node.props))
+      found.push(`${node.type} in ${id}, stroke: $bg ${darkTheme.bg}`);
     node.children?.forEach((child) => walk(child as Drawn, id));
   };
   walk(view.toJSON(), "the screen");

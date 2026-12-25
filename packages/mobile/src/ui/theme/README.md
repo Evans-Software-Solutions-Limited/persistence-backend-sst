@@ -56,8 +56,8 @@ const fill = color.$primary;
 const style = useAnimatedStyle(() => ({ backgroundColor: fill }), [fill]);
 ```
 
-\*\*Call a variable or key that holds a solid fill something with `fill` or `bg` in
-it, as here. Anywhere else, the check takes a bright fill for a mistake.
+Give a variable, key or function that holds a solid fill a name with `fill` or
+`bg` in it, as here. Anywhere else, the check takes a bright fill for a mistake.
 
 **A helper outside a component** takes `color`, or the whole palette, as a
 parameter.

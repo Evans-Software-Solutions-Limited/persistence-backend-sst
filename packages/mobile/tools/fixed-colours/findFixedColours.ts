@@ -42,11 +42,13 @@ const FROM_THEME =
 /** Fills: too bright on white to be words, icons or lines. */
 const FILL =
   /^\$(?:primary|accentTrainer|gold|ember|success|warning|error|info)$/;
-/** Where a fill may go: a prop, key or variable that says it's one. */
+/** Where a fill may go: a prop, key, variable or function that says it's one. */
 const FILL_PLACE =
-  /fill|background|(?:^|_)bg|Bg(?![a-z])|^(?:colors|stopColor|base|bright|depth)$/i;
+  /fill|background|(?:^|_)bg|Bg(?![a-z])|^(?:colors|stopColor|trackColor|base|bright|depth)$/i;
 /** Where words and icons get their colour, so `$bg` should be `$ink`. */
 const WORDS_PLACE = /^(?:color|tintColor)$|ink|text|label|^fg$|foreground/i;
+/** Names that rule a fill out, whatever they're inside. */
+const NOT_FILL = /color$|border|stroke|outline|line/i;
 const COLOUR_KEY = /colou?rs?$|^(?:fill|stroke)$/i;
 
 const isPick = (callee: t.Node) =>
@@ -55,53 +57,63 @@ const isPick = (callee: t.Node) =>
     callee.property.type === "Identifier" &&
     callee.property.name === "pick");
 
+const nameOf = (node: t.Node | null | undefined): string =>
+  node?.type === "Identifier"
+    ? node.name
+    : node?.type === "StringLiteral"
+      ? node.value
+      : node?.type === "MemberExpression"
+        ? nameOf(node.property)
+        : "";
+
 /**
- * The prop, style key or variable this value ends up in, through `a ? b : c`,
- * `??`, a list and `pick`. Null when it isn't drawn: a comparison, a type.
- * Empty when it goes somewhere without a name, such as a function call.
+ * The names of where this value ends up, nearest first: a prop or style key,
+ * then the table, variable or function around it. Null when it isn't drawn: a
+ * comparison, a type. Empty when nothing around it has a name.
  */
-function placeOf(path: NodePath): string | null {
+function placesOf(path: NodePath): string[] | null {
+  const places: string[] = [];
+  const named = (name: string) => void (name && places.push(name));
   let at: NodePath = path;
   for (let up = path.parentPath; up; at = up, up = up.parentPath) {
     if (
       up.isBinaryExpression() ||
       up.isTSType() ||
-      up.isSwitchCase() ||
-      (up.isConditionalExpression() && at.key === "test")
+      (up.isSwitchCase() && at.key === "test") ||
+      (up.isConditionalExpression() && at.key === "test") ||
+      (up.isMemberExpression() &&
+        at.key === "object" &&
+        /^(?:includes|indexOf|has)$/.test(nameOf(up.node.property)))
     )
       return null;
-    if (up.isMemberExpression() && at.key === "property" && up.node.computed)
-      continue;
-    if (up.isCallExpression() && at.key !== "callee" && isPick(up.node.callee))
-      continue;
-    if (
-      up.isConditionalExpression() ||
-      up.isLogicalExpression() ||
-      up.isTSAsExpression() ||
-      up.isTSSatisfiesExpression() ||
-      up.isTSNonNullExpression() ||
-      up.isArrayExpression() ||
-      up.isJSXExpressionContainer()
-    )
-      continue;
-    if (up.isJSXAttribute()) return String(up.node.name.name);
-    if (up.isVariableDeclarator())
-      return up.node.id.type === "Identifier" ? up.node.id.name : "";
-    if (
-      (up.isObjectProperty() || up.isAssignmentPattern()) &&
-      (at.key === "value" || at.key === "right")
-    ) {
-      const key = up.isObjectProperty() ? up.node.key : up.node.left;
-      return key.type === "Identifier"
-        ? key.name
-        : key.type === "StringLiteral"
-          ? key.value
-          : "";
+    if (up.isJSXAttribute()) {
+      named(String(up.node.name.name));
+      return places;
     }
-    return "";
+    if (up.isObjectProperty() && at.key === "value") named(nameOf(up.node.key));
+    else if (up.isVariableDeclarator()) {
+      named(nameOf(up.node.id));
+      return places;
+    } else if (
+      (up.isAssignmentExpression() || up.isAssignmentPattern()) &&
+      at.key === "right"
+    ) {
+      named(nameOf(up.node.left));
+      return places;
+    } else if (up.isFunctionDeclaration()) {
+      named(nameOf(up.node.id));
+      return places;
+    } else if (up.isExpressionStatement() || up.isJSXElement()) return places;
   }
-  return "";
+  return places;
 }
+
+const isFill = (places: readonly string[]) => {
+  const [nearest = ""] = places;
+  if (FILL_PLACE.test(nearest)) return true;
+  if (WORDS_PLACE.test(nearest) || NOT_FILL.test(nearest)) return false;
+  return places.some((place) => FILL_PLACE.test(place));
+};
 
 /** `pick(today's dark value, …)` is how a converted screen keeps an odd one. */
 function isPickedDark(path: NodePath): boolean {
@@ -130,22 +142,25 @@ export function findFixedColours(source: string, file: string): FixedColour[] {
   const add = (node: t.Node, what: string) =>
     found.push({ line: node.loc?.start.line ?? 0, what });
 
+  /** A fill, or `$bg`, put to a use that light can't show. */
   const role = (path: NodePath, name: string) => {
-    const place = placeOf(path);
-    if (place === null || isPickedDark(path)) return;
-    const misused = FILL.test(name)
-      ? !FILL_PLACE.test(place)
-      : name === "$bg" && WORDS_PLACE.test(place) && !FILL_PLACE.test(place);
-    if (misused) add(path.node, place ? `${place}: ${name}` : name);
+    const places = placesOf(path);
+    if (places === null || isPickedDark(path)) return;
+    const [nearest = ""] = places;
+    const misused =
+      name === "$bg"
+        ? WORDS_PLACE.test(nearest) && !FILL_PLACE.test(nearest)
+        : !isFill(places);
+    if (misused) add(path.node, nearest ? `${nearest}: ${name}` : name);
   };
+  const isRole = (name: string) => FILL.test(name) || name === "$bg";
   const text = (path: NodePath, value: string) => {
     if (isPickedDark(path)) return;
     if (WRITTEN.test(value) || OLD_TOKEN.test(value))
       return void add(path.node, value);
-    const place = placeOf(path);
-    if (place && COLOUR_KEY.test(place) && NAMED.test(value))
+    if (isRole(value)) role(path, value);
+    else if (NAMED.test(value) && COLOUR_KEY.test(placesOf(path)?.[0] ?? ""))
       add(path.node, value);
-    else role(path, value);
   };
   const table = (name: string, uses: readonly NodePath[]) => {
     for (const use of uses) if (!isPickedDark(use)) add(use.node, name);
@@ -161,12 +176,25 @@ export function findFixedColours(source: string, file: string): FixedColour[] {
       text(path, path.node.value.raw);
     },
     MemberExpression(path) {
-      const { property, computed } = path.node;
+      const { object, property, computed } = path.node;
       if (computed || property.type !== "Identifier") return;
-      role(path, property.name);
-      const place = readsTones && property.name === "base" && placeOf(path);
-      if (typeof place === "string" && !FILL_PLACE.test(place))
-        add(path.node, place ? `${place}: base` : "base");
+      const { name } = property;
+      if (isRole(name) || (readsTones && name === "base")) role(path, name);
+      // Tamagui's own way in: `useTheme().primary.val`.
+      if (name === "val" && object.type === "MemberExpression") {
+        const token = `$${nameOf(object.property)}`;
+        if (isRole(token)) role(path, token);
+      }
+    },
+    ObjectPattern(path) {
+      for (const property of path.node.properties) {
+        if (property.type !== "ObjectProperty") continue;
+        const name = nameOf(property.key);
+        if (!isRole(name) && !(readsTones && name === "base")) continue;
+        const uses =
+          path.scope.getBinding(nameOf(property.value))?.referencePaths ?? [];
+        for (const use of uses) role(use, name);
+      }
     },
     ImportDeclaration(path) {
       const { source, specifiers, importKind } = path.node;

@@ -116,6 +116,42 @@ describe("findFixedColours", () => {
     ).toEqual([]);
   });
 
+  it.each([
+    'let bg; bg = "$primary";',
+    "style.backgroundColor = color.$primary;",
+    "<Switch trackColor={{ false: color.$surface3, true: color.$primary }} />",
+    "const s = { backgroundColor: interpolateColor(v, [0, 1], [color.$surface3, color.$primary]) };",
+    'function pillBg(on) { return on ? "$primary" : "$surface2"; }',
+    'const trackFill = (on) => (on ? "$primary" : "$surface2");',
+    "const fill = useMemo(() => color.$primary, [color]);",
+    "const barFills = { a: color.$primary };",
+    'if (["$primary", "$gold"].includes(x)) go();',
+  ])("allows the fill in %s", (source) => {
+    expect(found(source)).toEqual([]);
+  });
+
+  it.each([
+    ['let fg; fg = "$bg";', "fg: $bg"],
+    ['let words; words = "$primary";', "words: $primary"],
+    ['function tone() { return "$gold"; }', "tone: $gold"],
+    [
+      "const fills = { a: { borderColor: color.$gold } };",
+      "borderColor: $gold",
+    ],
+    ['const useFill = () => <Text color="$gold" />;', "color: $gold"],
+    ["<Refresh tintColor={theme.primary.val} />", "tintColor: $primary"],
+    [
+      "const { color: { $primary } } = usePalette(); <Icon color={$primary} />;",
+      "color: $primary",
+    ],
+    [
+      'import { toneTokens } from "./tones"; const { base: c } = toneTokens(x); <Icon color={c} />;',
+      "color: base",
+    ],
+  ])("finds the mistake in %s", (source, what) => {
+    expect(found(source)).toEqual([what]);
+  });
+
   it("finds the page colour used for words on a solid fill", () => {
     expect(found('<Text color="$bg" />')).toEqual(["color: $bg"]);
     expect(found("<Icon color={on ? color.$bg : color.$text} />")).toEqual([

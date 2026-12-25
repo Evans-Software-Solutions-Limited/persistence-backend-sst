@@ -17,10 +17,10 @@
   "src/ui/presenters/TodayHeroPresenter.tsx": 3,
   "src/ui/presenters/YouPresenter.tsx": 21,
   "src/ui/presenters/coaching/SharingAreaRows.tsx": 1,
-  "src/ui/presenters/habits/HabitCardPresenter.tsx": 8,
+  "src/ui/presenters/habits/HabitCardPresenter.tsx": 9,
   "src/ui/presenters/habits/HabitControls.tsx": 7,
   "src/ui/presenters/habits/HabitSetupPresenter.tsx": 4,
-  "src/ui/presenters/habits/StreakSectionPresenter.tsx": 14,
+  "src/ui/presenters/habits/StreakSectionPresenter.tsx": 15,
   "src/ui/presenters/plan/PlanHabits.tsx": 1,
   "src/ui/presenters/progressPhotos/AddProgressPhotosPresenter.tsx": 6,
   "src/ui/presenters/progressPhotos/ProgressPhotosGalleryPresenter.tsx": 4
