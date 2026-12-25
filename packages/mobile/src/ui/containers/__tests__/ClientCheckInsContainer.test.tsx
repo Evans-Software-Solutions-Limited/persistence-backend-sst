@@ -568,6 +568,30 @@ describe("FormResponseContainer (review)", () => {
     await settle();
   });
 
+  it("the answers read fine when the client's workouts can't be read, or there's no name", async () => {
+    const h = setupCoachForms();
+    seed(h);
+    h.api.clientWorkoutFailures = [
+      { kind: "api", code: "server", message: "", status: 500 } as never,
+    ];
+    mockParams = { id: "c1", responseId: "r2" };
+    const view = h.render(<FormResponseContainer />);
+    await settle();
+    expect(view.getByText("“Work deadline”")).toBeTruthy();
+    expect(view.queryByText(/^Change .* training$/)).toBeNull();
+    expect(view.getByLabelText("Reply to this client")).toBeTruthy();
+  });
+
+  it("a link without the client asks the server for nothing", async () => {
+    const h = setupCoachForms();
+    seed(h);
+    mockParams = { responseId: "r2" };
+    const view = h.render(<FormResponseContainer />);
+    await settle();
+    expect(h.api.clientWorkoutCalls).toEqual([]);
+    expect(view.queryByText("“Work deadline”")).toBeNull();
+  });
+
   it("a typed reply is sent and marks it reviewed in one press", async () => {
     const h = setupCoachForms({ online: false });
     seed(h);

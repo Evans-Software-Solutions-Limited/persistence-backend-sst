@@ -39,6 +39,7 @@ jest.mock("expo-router", () => {
 function setup(
   workout: FinishedWorkout | null = finishedWorkout(),
   before?: (api: InMemoryApiAdapter) => void,
+  name: string | null = "Sam Patel",
 ) {
   const api = new InMemoryApiAdapter();
   if (workout) api.clientFinishedWorkouts.set("s-1", workout);
@@ -46,7 +47,12 @@ function setup(
   const editKey = useClientWorkoutEdit
     .getState()
     .begin({ clientId: "c-sam", ask: null, origin: "training" });
-  mockParams = { id: "c-sam", sessionId: "s-1", name: "Sam Patel", editKey };
+  mockParams = {
+    id: "c-sam",
+    sessionId: "s-1",
+    editKey,
+    ...(name ? { name } : {}),
+  };
   const view = renderWithTheme(
     <AdapterProvider
       adapters={{
@@ -131,6 +137,30 @@ describe("a finished workout (PER-262, C14g)", () => {
     expect(mockRouter.back).not.toHaveBeenCalled();
     fireEvent.press(view.getByTestId("finished-workout-back"));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("without a name, says 'Client' and still opens the workout it ran", async () => {
+    const { view, editKey } = setup(
+      finishedWorkout({ currentWorkoutId: null }),
+      undefined,
+      null,
+    );
+    await view.findByText("Upper B");
+    expect(view.getByText("Client · Thu 22 Oct")).toBeTruthy();
+    fireEvent.press(view.getByTestId("finished-workout-change"));
+    expect(mockRouter.push.mock.calls[0]![0].params).toEqual({
+      id: "c-sam",
+      editKey,
+      workoutName: "Upper B",
+      workoutId: "w-ub",
+    });
+  });
+
+  it("an answer that lands after leaving is ignored", async () => {
+    const { view } = setup();
+    view.unmount();
+    await act(async () => {});
+    expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
   it("an empty workout off any plan has nothing to change", async () => {

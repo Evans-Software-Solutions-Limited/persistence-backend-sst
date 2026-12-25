@@ -57,6 +57,8 @@ const WIRE_CHANGES = [
     toName: "B",
   },
   { kind: "edited", exerciseId: "c", name: "C", fields: ["reps"] },
+  { kind: "added", exerciseId: "d", name: "D" },
+  { kind: "removed", exerciseId: "e", name: "E" },
   { kind: "reordered" },
   { kind: "from-a-newer-server" },
 ];
@@ -67,6 +69,8 @@ const CHANGES = [
     to: { exerciseId: "b", name: "B" },
   },
   { kind: "edited", exerciseId: "c", name: "C" },
+  { kind: "added", exerciseId: "d", name: "D" },
+  { kind: "removed", exerciseId: "e", name: "E" },
   { kind: "reordered" },
 ];
 
@@ -90,6 +94,14 @@ describe("SSTApiAdapter: a client's workouts", () => {
     const one = await api().getClientWorkout("c 1", "w 1");
     expect(sent(mock).path).toBe(`${BASE}/workouts/w%201`);
     expect(one.ok && one.value.differences).toEqual(CHANGES);
+    // Left out by a server without it: nothing is tagged.
+    expect(one.ok && one.value.doneExerciseIds).toEqual([]);
+
+    mock = jsonOnce({
+      data: { revision: "r", differences: [], doneExerciseIds: ["e"] },
+    });
+    const done = await api().getClientWorkout("c 1", "w 1");
+    expect(done.ok && done.value.doneExerciseIds).toEqual(["e"]);
   });
 
   it.each([
