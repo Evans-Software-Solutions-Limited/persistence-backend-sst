@@ -173,6 +173,18 @@ describe("findFixedColours", () => {
     ['<Icon color={theme.primary["val"]} />', "color: $primary"],
     ["<Icon color={(theme.primary satisfies X).val} />", "color: $primary"],
     ["<Icon color={(theme.primary ?? theme.text).val} />", "color: $primary"],
+    [
+      "const { primary } = useTamaguiTheme(); <Icon color={primary.val} />;",
+      "color: $primary",
+    ],
+    [
+      "const t = useTamaguiTheme(); <Icon color={t.primary?.val} />;",
+      "color: $primary",
+    ],
+    [
+      "const { primary } = theme ?? {}; <Icon color={primary.val} />;",
+      "color: $primary",
+    ],
     ["<Icon color={props.theme.primary.val} />", "color: $primary"],
     ["<Icon color={color?.$primary} />", "color: $primary"],
     ["<Icon color={palette?.color?.$gold} />", "color: $gold"],
@@ -254,6 +266,9 @@ describe("findFixedColours", () => {
     'const s = { borderColor: palette?.pick("#00D4FF", x) };',
     'const on = ["$primary"]?.includes(tone);',
     'const a = { color: params?.get("x") };',
+    "const bg = useMemo(() => ({ backgroundColor: theme.primary.val }), [theme.primary]);",
+    "function A() { if (!theme.primary) return null; }",
+    "const { primary } = theme; if (primary) go();",
     'const said = params.error?.get("message");',
     'const c = response.info.get("x"); check(error.val);',
     "const { error, info } = useQuery(); show(error.val, info.get());",

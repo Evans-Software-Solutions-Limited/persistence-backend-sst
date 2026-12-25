@@ -90,8 +90,11 @@ const tokenOf = (name: string) => (name.startsWith("$") ? name : `$${name}`);
 /** Tamagui's theme: `useTheme()`, a variable set to it, or one called `theme`. */
 function isTheme(node: t.Node | null | undefined, path: NodePath): boolean {
   if (isTyped(node)) return isTheme(node.expression, path);
+  if (node?.type === "LogicalExpression")
+    return isTheme(node.left, path) || isTheme(node.right, path);
+  // Some files import it as `useTamaguiTheme`.
   if (node?.type === "CallExpression")
-    return nameOf(node.callee) === "useTheme";
+    return /^use\w*Theme$/.test(nameOf(node.callee));
   const name = nameOf(node);
   if (/theme$/i.test(name)) return !DARK_TABLES.has(name);
   if (node?.type !== "Identifier") return false;
@@ -103,6 +106,14 @@ function isTheme(node: t.Node | null | undefined, path: NodePath): boolean {
     isTheme(set.node.init, set),
   );
 }
+
+/** The list at the end of `useMemo(…, [a, b])`. */
+const isHookDeps = (path: NodePath) =>
+  path.isArrayExpression() &&
+  path.listKey === "arguments" &&
+  Number(path.key) > 0 &&
+  path.parent.type === "CallExpression" &&
+  /^use[A-Z]/.test(nameOf(path.parent.callee));
 
 /**
  * The names of where this value ends up, nearest first: a prop or style key,
@@ -118,7 +129,10 @@ function placesOf(path: NodePath): string[] | null {
       up.isBinaryExpression() ||
       up.isTSType() ||
       (up.isSwitchCase() && at.key === "test") ||
-      (up.isConditionalExpression() && at.key === "test") ||
+      ((up.isConditionalExpression() || up.isIfStatement()) &&
+        at.key === "test") ||
+      up.isUnaryExpression() ||
+      isHookDeps(up) ||
       (isMember(up.node) &&
         at.key === "object" &&
         /^(?:includes|indexOf|has)$/.test(nameOf(up.node.property)))
