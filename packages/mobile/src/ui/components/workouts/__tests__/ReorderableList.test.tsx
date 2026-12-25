@@ -37,11 +37,12 @@ function renderList(data: Row[] = ROWS) {
       data={data}
       rowHeight={84}
       onReorder={onReorder}
-      renderRow={(row, { index, wrapHandle, lifted }) => (
+      renderRow={(row, { index, wrapHandle, lifted, covering }) => (
         <View testID={`row-${row.id}`}>
           {wrapHandle(<Text testID={`grip-${row.id}`}>⠿</Text>)}
           <Text>{`${index + 1}. ${row.label}`}</Text>
           {lifted ? <Text>{`${row.label} is lifted`}</Text> : null}
+          {covering ? <Text>{`${row.label} is covering`}</Text> : null}
         </View>
       )}
     />,
@@ -100,6 +101,7 @@ describe("ReorderableList", () => {
       reorderableTestApi.dragStart("b");
       expect(up()).toBe(1);
       expect(q.getByText("B is lifted")).toBeTruthy();
+      expect(q.queryByText(/is covering/)).toBeNull();
 
       // The order commits at once; the box stays while the row slides home.
       reorderableTestApi.drop("b", 0, { a: 1, b: 0, c: 2 });
@@ -108,6 +110,14 @@ describe("ReorderableList", () => {
       expect(up()).toBe(1);
       wait(1);
       expect(up()).toBe(0);
+
+      // Only the row after the landing one hides what slides under it.
+      reorderableTestApi.dragStart("a");
+      reorderableTestApi.drop("a", 0);
+      expect(q.getAllByText(/is covering/)).toHaveLength(1);
+      expect(q.getByText("B is covering")).toBeTruthy();
+      wait(SETTLE_MS);
+      expect(q.queryByText(/is covering/)).toBeNull();
 
       // A cancelled drag finalizes with no positions, and still lands. Picked
       // up again on its way, the row isn't put down by the first drop.
@@ -156,11 +166,10 @@ describe("ReorderableList", () => {
         data={[ROWS[1]!, ROWS[0]!, ROWS[2]!]}
         rowHeight={84}
         onReorder={jest.fn()}
-        renderRow={(row, { index, wrapHandle, lifted }) => (
+        renderRow={(row, { index, wrapHandle }) => (
           <View testID={`row-${row.id}`}>
             {wrapHandle(<Text>⠿</Text>)}
             <Text>{`${index + 1}. ${row.label}`}</Text>
-            {lifted ? <Text>{`${row.label} is lifted`}</Text> : null}
           </View>
         )}
       />,

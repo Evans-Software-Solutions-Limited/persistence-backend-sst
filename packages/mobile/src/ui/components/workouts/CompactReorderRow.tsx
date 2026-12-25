@@ -14,6 +14,8 @@ type CompactReorderRowProps = {
   wrapHandle?: (handle: ReactNode) => ReactNode;
   /** From `ReorderableList`: this row is being dragged, so it floats. */
   lifted?: boolean;
+  /** Another row is sliding out from under this one. */
+  covering?: boolean;
 };
 
 /** 72, or taller when larger text needs it for a superset's three lines. */
@@ -38,6 +40,7 @@ export function CompactReorderRow({
   onMove,
   wrapHandle = (handle) => handle,
   lifted = false,
+  covering = false,
 }: CompactReorderRowProps) {
   const t = useT();
   const height = compactReorderRowHeight(useWindowDimensions().fontScale);
@@ -50,7 +53,12 @@ export function CompactReorderRow({
 
   return (
     <View
-      style={[styles.row, { height }, lifted && styles.lifted]}
+      style={[
+        styles.row,
+        { height },
+        covering && styles.covering,
+        lifted && styles.lifted,
+      ]}
       testID="compact-reorder-row"
     >
       {isSuperset ? (
@@ -105,6 +113,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: color.$border2,
   },
+  /** Not at rest: it would hide the glow behind every screen. */
+  covering: { backgroundColor: color.$bg },
   lifted: {
     marginHorizontal: -6,
     paddingRight: 12,

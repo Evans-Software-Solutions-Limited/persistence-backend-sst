@@ -55,8 +55,14 @@ export type ReorderableRowProps = {
    * handle, then move) to that grip and nothing else in the row.
    */
   wrapHandle: (handle: ReactNode) => ReactNode;
-  /** True only while this row is being dragged. */
+  /** True while this row is dragged, until it has slid into its place. */
   lifted: boolean;
+  /**
+   * True while the row above slides home from over this one. The library
+   * draws this row on top by then, so one with no fill needs one until it's
+   * clear, or its words print over the other's.
+   */
+  covering: boolean;
 };
 
 export type ReorderableListProps<TItem extends ReorderableItem> = {
@@ -139,6 +145,13 @@ function ReorderableListInner<TItem extends ReorderableItem>({
     positions.value = seeded;
   }, [orderKey, positions]);
 
+  const [landingId, setLandingId] = useState<string | null>(null);
+  const landed = useCallback(
+    (id: string) =>
+      setLandingId((current) => (current === id ? null : current)),
+    [],
+  );
+
   const containerHeight = Math.min(
     windowHeight,
     Math.max(data.length * rowHeight, 1),
@@ -154,6 +167,7 @@ function ReorderableListInner<TItem extends ReorderableItem>({
       // library forwards them here: only a pan that started commits.
       const wasDragging = isDraggingRef.current;
       isDraggingRef.current = false;
+      if (wasDragging) setLandingId(id);
       if (!wasDragging || !allPositions) return;
       const from = dataRef.current.findIndex((item) => item.id === id);
       if (from === position) return;
@@ -190,6 +204,8 @@ function ReorderableListInner<TItem extends ReorderableItem>({
               containerHeight={containerHeight}
               onDragStart={handleDragStart}
               onDrop={handleDrop}
+              onLanded={landed}
+              covering={index > 0 && data[index - 1]!.id === landingId}
               renderRow={renderRow}
             />
           ))}
@@ -211,6 +227,8 @@ function ReorderableRow<TItem extends ReorderableItem>({
   containerHeight,
   onDragStart,
   onDrop,
+  onLanded,
+  covering,
   renderRow,
 }: {
   item: TItem;
@@ -224,6 +242,8 @@ function ReorderableRow<TItem extends ReorderableItem>({
     position: number,
     allPositions?: Record<string, number>,
   ) => void;
+  onLanded: (id: string) => void;
+  covering: boolean;
   renderRow: (item: TItem, props: ReorderableRowProps) => ReactNode;
 }) {
   const [lifted, setLifted] = useState(false);
@@ -239,10 +259,13 @@ function ReorderableRow<TItem extends ReorderableItem>({
   const handleDrop = useCallback<typeof onDrop>(
     (...args) => {
       clearTimeout(settling.current);
-      settling.current = setTimeout(() => setLifted(false), SETTLE_MS);
+      settling.current = setTimeout(() => {
+        setLifted(false);
+        onLanded(item.id);
+      }, SETTLE_MS);
       onDrop(...args);
     },
-    [onDrop],
+    [onDrop, onLanded, item.id],
   );
 
   const { animatedStyle, handlePanGestureHandler, registerHandle } =
@@ -273,7 +296,7 @@ function ReorderableRow<TItem extends ReorderableItem>({
       style={[animatedStyle, { height: rowHeight }]}
       testID={`sortable-item-${item.id}`}
     >
-      {renderRow(item, { index, wrapHandle, lifted })}
+      {renderRow(item, { index, wrapHandle, lifted, covering })}
     </Animated.View>
   );
 }

@@ -506,7 +506,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
               rowHeight={reorderRowHeight}
               data={rows}
               onReorder={handleReorder}
-              renderRow={(row, { index, wrapHandle, lifted }) => (
+              renderRow={(row, { index, wrapHandle, lifted, covering }) => (
                 <CompactReorderRow
                   exerciseNames={row.exercises.map(
                     (exercise) => exercise.exerciseName,
@@ -521,6 +521,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   }
                   wrapHandle={wrapHandle}
                   lifted={lifted}
+                  covering={covering}
                 />
               )}
             />

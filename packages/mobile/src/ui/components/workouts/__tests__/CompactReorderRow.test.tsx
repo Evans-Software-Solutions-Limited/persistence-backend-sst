@@ -113,6 +113,21 @@ describe("CompactReorderRow", () => {
     expect(lifted.grip).toBe(color.$primary);
   });
 
+  it("has a fill only while another row slides out from under it", () => {
+    const q = renderWithTheme(
+      <CompactReorderRow
+        exerciseNames={["Squat"]}
+        position={2}
+        total={2}
+        covering
+      />,
+    );
+    expect(
+      StyleSheet.flatten(q.getByTestId("compact-reorder-row").props.style)
+        .backgroundColor,
+    ).toBe(color.$bg);
+  });
+
   it("marks a superset with a line down the side, a lone exercise without", () => {
     const line = "compact-reorder-row-superset-line";
     const pair = renderWithTheme(

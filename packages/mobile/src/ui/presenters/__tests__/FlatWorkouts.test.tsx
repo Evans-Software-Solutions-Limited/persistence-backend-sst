@@ -492,6 +492,21 @@ describe("the editor", () => {
     settle();
     expect(lifted(q)).toEqual([0, 0]);
   });
+
+  it("hides a landing row's words under the row after it", () => {
+    jest.useFakeTimers();
+    const q = editor();
+    fireEvent.press(q.getByTestId("reorder-exercises"));
+    const next = () =>
+      StyleSheet.flatten(
+        q.getAllByTestId("compact-reorder-row")[1]!.props.style,
+      ).backgroundColor;
+    reorderableTestApi.dragStart("f-0");
+    reorderableTestApi.drop("f-0", 0);
+    expect(next()).toBe(color.$bg);
+    settle();
+    expect(next()).toBeUndefined();
+  });
 });
 
 const done = (id: string, weightKg: number): ExerciseSet => ({
@@ -622,6 +637,12 @@ describe("logging", () => {
     reorderableTestApi.dragStart(id);
     expect(lifted(q)).toEqual([0.6, 0]);
     reorderableTestApi.drop(id, 0);
+    // The next row hides the dropped one's words while it slides home.
+    const fills = () =>
+      q
+        .getAllByTestId("compact-reorder-row")
+        .map((r) => StyleSheet.flatten(r.props.style).backgroundColor);
+    expect(fills()).toEqual([color.$surface, color.$bg]);
     settle();
     expect(lifted(q)).toEqual([0, 0]);
   });
