@@ -969,7 +969,22 @@ export const togetherScenes: Record<string, Scene> = {
   "together-partner-private": partner({
     tone: "success",
     editable: false,
-    snapshot: { ...SHARED, grants: [], athletes: [], previous: {} },
+    snapshot: {
+      ...SHARED,
+      grants: [],
+      athletes: [],
+      previous: {},
+      progress: [
+        {
+          userId: "mia",
+          revision: 5,
+          exercises: [
+            { planExerciseId: "squat", completedSets: 3, skipped: false },
+            { planExerciseId: "rdl", completedSets: 0, skipped: true },
+          ],
+        },
+      ],
+    },
   }),
   "together-partner-one-phone": partner({
     tone: "gold",

@@ -14,11 +14,13 @@ export type TogetherAvatarTone =
   | "success"
   | "gold"
   | "neutral";
-export const TOGETHER_PARTNER_TONES: readonly TogetherAvatarTone[] = [
+export const TOGETHER_PARTNER_TONES = [
   "info",
   "success",
   "gold",
-];
+] as const satisfies readonly TogetherAvatarTone[];
+/** A partner always has a seat, so always a colour. */
+export type TogetherPartnerTone = (typeof TOGETHER_PARTNER_TONES)[number];
 /** Dark only, for screens not yet converted (PER-261). */
 const DARK_RING: Record<TogetherAvatarTone, string> = {
   primary: darkColours.$primary,

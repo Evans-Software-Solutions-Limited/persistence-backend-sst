@@ -5,7 +5,7 @@ import { usePalette } from "@/ui/theme/ColourMode";
 import {
   TogetherAthleteAvatar,
   useTogetherToneColours,
-  type TogetherAvatarTone,
+  type TogetherPartnerTone,
 } from "../TogetherAthleteAvatar";
 import { TogetherEyebrow } from "../TogetherEyebrow";
 import { Footer, GhostBtn, SolidBtn } from "./onePhoneKit";
@@ -16,7 +16,7 @@ export function HandOverPresenter(p: {
   name: string;
   first: string;
   avatarUrl: string | null;
-  tone: TogetherAvatarTone;
+  tone: TogetherPartnerTone;
   index: number;
   total: number;
   busy?: boolean;
@@ -101,12 +101,10 @@ export function RatingBadge(p: {
   name: string;
   first: string;
   avatarUrl: string | null;
-  tone: TogetherAvatarTone;
+  tone: TogetherPartnerTone;
 }) {
   const t = useT();
   const { edge, wash } = usePalette();
-  // Only partners get this badge, and a partner always has a colour.
-  const accent = p.tone === "neutral" ? "primary" : p.tone;
   return (
     <View
       flexDirection="row"
@@ -120,8 +118,8 @@ export function RatingBadge(p: {
       borderRadius={999}
       borderWidth={1}
       style={{
-        borderColor: edge(accent, 0.35),
-        backgroundColor: wash(accent, 0.08),
+        borderColor: edge(p.tone, 0.35),
+        backgroundColor: wash(p.tone, 0.08),
       }}
     >
       <TogetherAthleteAvatar

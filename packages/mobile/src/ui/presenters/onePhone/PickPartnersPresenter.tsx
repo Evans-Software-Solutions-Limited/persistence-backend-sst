@@ -45,7 +45,7 @@ import { useT } from "@/ui/hooks/useT";
 
 /** Canvas `.cb`: 24pt r8. */
 function Tick({ on }: { on: boolean }) {
-  const { color, edge, wash } = usePalette();
+  const { color } = usePalette();
   return (
     <View
       width={24}
@@ -62,7 +62,7 @@ function Tick({ on }: { on: boolean }) {
   );
 }
 function CyanTile({ children }: { children: ReactNode }) {
-  const { color, edge, wash } = usePalette();
+  const { wash } = usePalette();
   return (
     <View
       width={36}
@@ -112,7 +112,7 @@ export function PickPartnersPresenter(p: {
   notice?: string;
   toast: { kind: "sent" | "accepted"; message: string } | null;
 }) {
-  const { color, edge, wash } = usePalette();
+  const { color, edge } = usePalette();
   const t = useT();
   const { chevron, cyan } = useRowIcons();
   const full = p.selected.length >= MAX_ONE_PHONE_PARTNERS;

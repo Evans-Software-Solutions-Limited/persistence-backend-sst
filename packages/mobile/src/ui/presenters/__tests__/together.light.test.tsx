@@ -136,6 +136,16 @@ describe("partners' colours", () => {
   );
 });
 
+it("fills a private partner's progress in the seat's colour", () => {
+  const fill = (view: View) =>
+    hosts(view)
+      .map(styleOf)
+      .find((s) => s.width === "75%")?.backgroundColor;
+  const name = "together-partner-private";
+  expect(fill(renderInLight(scene(name)))).toBe(lightColours.$successLine);
+  expect(fill(renderWithTheme(scene(name)))).toBe(darkColours.$success);
+});
+
 it("outlines a set being changed in cyan and a wrong one in red", () => {
   const view = renderInLight(scene("sent-review"));
   const cells = hosts(view).filter((n) => styleOf(n).width === 64);

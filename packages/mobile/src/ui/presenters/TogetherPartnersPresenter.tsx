@@ -559,7 +559,7 @@ function Field(p: {
   /** A code: no capitals, no corrections. */
   verbatim?: boolean;
 }) {
-  const { color, pick } = usePalette();
+  const { color } = usePalette();
   return (
     <TextInput
       accessibilityLabel={p.label}
