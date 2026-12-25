@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   finishedWorkoutLink,
@@ -536,14 +537,56 @@ describe("C13i a check-in, with the client's training beside it", () => {
     expect(await screen.findByRole("link", { name: /^Lower A/ })).toBeTruthy();
   });
 
-  it("a check-in that isn't there, or won't load", async () => {
-    const responses = vi.fn().mockResolvedValue({ data: [], nextCursor: null });
+  it("a check-in that isn't in the list: says so, with only the way back", async () => {
+    const responses = vi.fn().mockResolvedValue({ data: [], nextCursor: "c" });
     visit(CHECK_IN, { api: fakeApi({ responses }) });
-    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(responses).toHaveBeenCalledTimes(2));
+    expect(
+      await screen.findByText("This check-in isn’t available."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(
       screen.getByRole("link", { name: /Check-ins/ }).getAttribute("href"),
     ).toBe(`/coach/clients/${SAM}/check-ins`);
+  });
+
+  it("a list that won't load can be tried again", async () => {
+    const responses = vi
+      .fn()
+      .mockRejectedValueOnce(apiError(400, null))
+      .mockResolvedValue({ data: RESPONSES, nextCursor: null });
+    visit(CHECK_IN, { api: fakeApi({ responses }) });
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Sam’s weekly check-in",
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByText("This check-in isn’t available.")).toBeNull();
+  });
+
+  it("a list from before it was sent is checked again before saying so", async () => {
+    let read!: (r: unknown) => void;
+    const responses = vi
+      .fn()
+      .mockResolvedValueOnce({ data: [], nextCursor: null })
+      .mockReturnValue(new Promise((resolve) => (read = resolve)));
+    visit(CHECK_IN, { api: fakeApi({ responses }) });
+    await screen.findByText("This check-in isn’t available.");
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    focusManager.setFocused(undefined);
+    await waitFor(() => expect(responses).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("This check-in isn’t available.")).toBeNull();
+    await act(async () => read({ data: RESPONSES, nextCursor: null }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Sam’s weekly check-in",
+      }),
+    ).toBeTruthy();
   });
 
   it("the first one has nothing to compare with", async () => {

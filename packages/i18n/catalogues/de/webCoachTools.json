@@ -1568,7 +1568,8 @@
     "lastWeek": "Letzte Woche",
     "changeTraining": "Training von {{name}} ändern",
     "staysInView": "Dieser Check-in bleibt beim Bearbeiten sichtbar.",
-    "sendReviewed": "Senden und als geprüft markieren"
+    "sendReviewed": "Senden und als geprüft markieren",
+    "checkInUnavailable": "Dieser Check-in ist nicht verfügbar."
   },
   "say": {
     "saving": "Wird gespeichert …",

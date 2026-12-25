@@ -1568,7 +1568,8 @@
     "lastWeek": "Last week",
     "changeTraining": "Change {{name}}’s training",
     "staysInView": "This check-in stays in view while you edit.",
-    "sendReviewed": "Send and mark reviewed"
+    "sendReviewed": "Send and mark reviewed",
+    "checkInUnavailable": "This check-in isn’t available."
   },
   "say": {
     "saving": "Saving…",

@@ -840,6 +840,30 @@ describe("C13g the client's own version, later", () => {
     await waitFor(() => expect(api.dropVersion).toHaveBeenCalledTimes(2));
   });
 
+  it("leaving while it goes back doesn't warn about changes already given up", async () => {
+    const api = open(
+      own({
+        dropVersion: vi
+          .fn()
+          .mockRejectedValueOnce(apiError(500, null))
+          .mockReturnValue(new Promise(() => {})),
+      }),
+    );
+    await ready();
+    press("Remove Lateral raise");
+    press("Go back to the Library copy");
+    inDialog("Leave");
+    await screen.findByText("Couldn’t save. Your changes are still here.");
+    // Nothing is out now, so the changes are still theirs to lose.
+    fireEvent.click(screen.getByRole("link", { name: "Sam’s training" }));
+    inDialog("Keep editing");
+    press("Try again");
+    await waitFor(() => expect(api.dropVersion).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("link", { name: "Sam’s training" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(currentPath()).toBe(TRAINING));
+  });
+
   it("a one-time copy isn't called their version", async () => {
     open(
       own({ open: vi.fn().mockResolvedValue(ownVersion({ version: "once" })) }),
@@ -899,6 +923,88 @@ describe("the states", () => {
     await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
     // The same choice goes again.
     expect(api.save.mock.calls[1]![2].reach).toBe("next_time");
+  });
+
+  it("S2: trying again waits behind the save dialog, not a warning about losing changes", async () => {
+    let fail!: (e: unknown) => void;
+    let land!: (s: unknown) => void;
+    const api = open(
+      fakeClientWorkoutApi({
+        save: vi
+          .fn()
+          .mockRejectedValueOnce(apiError(500, null))
+          .mockReturnValueOnce(new Promise((_, reject) => (fail = reject)))
+          .mockReturnValue(new Promise((resolve) => (land = resolve))),
+      }),
+      { ask: ASK, returnTo: BACK },
+    );
+    const menu = document.createElement("a");
+    menu.href = "/coach/library";
+    document.body.append(menu);
+    const tryLeaving = () => {
+      fireEvent.click(screen.getByRole("link", { name: "Sam’s training" }));
+      fireEvent.click(screen.getByRole("link", { name: "Back to chat" }));
+      fireEvent.click(menu);
+    };
+    try {
+      await toSave();
+      fireEvent.click(
+        within(dialog()).getByRole("radio", { name: /just the next time/ }),
+      );
+      inDialog("Save for Sam");
+      await screen.findByRole("alert");
+
+      press("Try again");
+      await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+      const waiting = screen.getByRole("dialog", {
+        name: "Who gets this change?",
+      });
+      expect(within(waiting).getByText("Saving…")).toBeTruthy();
+      expect(
+        within(waiting).getByRole<HTMLInputElement>("radio", {
+          name: /just the next time/,
+        }).checked,
+      ).toBe(true);
+      tryLeaving();
+      expect(screen.getAllByRole("dialog")).toEqual([waiting]);
+      expect(currentPath()).toBe(UPPER_B);
+
+      // It fails: the changes are here, and leaving asks again.
+      await act(async () => fail(apiError(500, null)));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(menu);
+      inDialog("Keep editing");
+
+      // It lands: the coach is told.
+      press("Try again");
+      await waitFor(() => expect(api.save).toHaveBeenCalledTimes(3));
+      tryLeaving();
+      await act(async () => land(saved()));
+      expect(currentPath()).toBe(BACK);
+      expect(readSavedChange(currentState())).not.toBeNull();
+    } finally {
+      menu.remove();
+    }
+  });
+
+  it("S5: leaving while the latest loads still asks", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockResolvedValueOnce(opened())
+          .mockReturnValue(new Promise(() => {})),
+        save: vi
+          .fn()
+          .mockRejectedValue(apiError(409, { code: "workout_changed" })),
+      }),
+    );
+    await toSave();
+    inDialog("Save for Sam");
+    fireEvent.click(await screen.findByRole("button", { name: "Load latest" }));
+    fireEvent.click(screen.getByRole("link", { name: "Sam’s training" }));
+    inDialog("Leave");
+    expect(currentPath()).toBe(TRAINING);
   });
 
   it("S3: opening shows the name it was opened with; Save waits", async () => {

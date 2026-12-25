@@ -24,7 +24,7 @@ import {
 } from "../hooks/coachQueries";
 import { firstName } from "../lib/people";
 import { replyResolver, type ReplyValues } from "../lib/replyForm";
-import { BackLink, LoadError, Loading } from "../ui/parts";
+import { BackLink, LoadError, Loading, Notice } from "../ui/parts";
 import { CheckinReview, type CheckinReviewProps } from "./CheckinReview";
 import { useReviewResponse } from "./useReviewResponse";
 
@@ -65,6 +65,8 @@ function Check({
   });
   const history = responses.data?.data ?? [];
   const response = history.find((r) => r.id === responseId);
+  // Only the newest come back, so an older one loads the list without it.
+  // A list from before it was sent is checked again first.
   if (!response)
     return (
       <>
@@ -72,8 +74,12 @@ function Check({
           to={checkInsPath(client.id)}
           label={t("webCoach:say.checkIns")}
         />
-        {responses.isPending ? (
+        {responses.isPending || (responses.isFetching && !responses.isError) ? (
           <Loading />
+        ) : !responses.isError ? (
+          <Notice tone="info">
+            {t("webCoachTools:clientWorkout.checkInUnavailable")}
+          </Notice>
         ) : (
           <LoadError
             message={

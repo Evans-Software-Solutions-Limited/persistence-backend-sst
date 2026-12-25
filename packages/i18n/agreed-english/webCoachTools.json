@@ -356,6 +356,7 @@
   "The training plan is switched off for {}.": "PER-262: A case the C13 design has no line for; worded to match it.",
   "Workout logging is switched off for {}.": "PER-262: A case the C13 design has no line for; worded to match it.",
   "This exercise can’t be used any more. Swap or remove it.": "PER-262: A case the C13 design has no line for; worded to match it.",
+  "This check-in isn’t available.": "PER-262: A case the C13 design has no line for; worded to match it.",
   "This finished workout can’t be found.": "PER-262: A case the C13 design has no line for; worded to match it.",
   "Couldn’t load this finished workout. Check your connection and try again.": "PER-262: A case the C13 design has no line for; worded to match it.",
   "Done {} · logged by {}": "PER-262: In the C13 design signed off on 25 Dec 2026.",

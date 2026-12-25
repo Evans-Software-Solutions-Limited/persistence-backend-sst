@@ -219,6 +219,7 @@ function Editor({
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const [problem, setProblem] = useState<EditorProblem | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [dropping, setDropping] = useState(false);
   const saveForm = useForm<SaveValues>({
     resolver: saveResolver,
     defaultValues: { reach: "from_now_on", also: [] },
@@ -247,7 +248,10 @@ function Editor({
 
   /** S4: with changes, ask first. True when it's fine to go now. */
   function ask(then: () => void): boolean {
-    if (!dirty) return true;
+    // While a save is out nothing is being lost, and its dialog says "Saving…".
+    if (asking && busy) return false;
+    // Going back to the Library copy, the coach has already let them go.
+    if (!dirty || dropping) return true;
     setLeaving(() => then);
     return false;
   }
@@ -356,6 +360,9 @@ function Editor({
     setBusy(true);
     setProblem(null);
     setAttempt(next);
+    // "Try again" waits behind the same dialog as the first try.
+    setAsking(next.kind === "save");
+    setDropping(next.kind === "drop");
     const replyFollows = context.ask?.from === "message";
     const { revision } = opened.detail;
     try {
@@ -381,6 +388,7 @@ function Editor({
       refused(e);
     } finally {
       setBusy(false);
+      setDropping(false);
     }
   }
 
@@ -455,7 +463,11 @@ function Editor({
       onTryAgain={() => {
         if (!attempt) return;
         if (attempt.kind === "drop") void run(attempt);
-        else void form.handleSubmit(() => run(attempt))();
+        else
+          void form.handleSubmit(() => {
+            saveForm.reset(attempt.values);
+            return run(attempt);
+          })();
       }}
       onLoadLatest={() => void loadLatest()}
       onGoBack={() => {
