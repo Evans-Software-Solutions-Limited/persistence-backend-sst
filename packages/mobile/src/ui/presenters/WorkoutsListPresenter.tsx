@@ -19,7 +19,6 @@ import {
   ShowAllRow,
   type FlatTone,
 } from "@/ui/components/composite/Flat";
-import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
 import {
   IconBook,
   IconClock,
@@ -29,6 +28,7 @@ import {
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { WorkoutLimitIndicator } from "@/ui/components/workouts/WorkoutLimitIndicator";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Pure presenter for Train › Library › Workouts (PER-247, canvas T4), under
@@ -94,6 +94,7 @@ export function WorkoutsListPresenter({
   onRefresh,
   scrollRef,
 }: WorkoutsListPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   // Blocking error ONLY when the cache is empty + refresh failed. A cached
   // user offline must always see their list (matches V2 behaviour).
@@ -136,7 +137,7 @@ export function WorkoutsListPresenter({
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={onRefresh}
-            tintColor={NEUTRAL_HEX.text3}
+            tintColor={color.$text3}
           />
         }
       >

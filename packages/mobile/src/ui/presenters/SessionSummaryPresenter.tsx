@@ -37,7 +37,7 @@ import {
 import { IconMedal, IconShareUp, IconUser } from "@/ui/components/icons";
 import { PLogoMark } from "@/ui/components/brand/PLogoMark";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { tint } from "@/ui/theme/tint";
 import {
   RECORD_LABEL,
@@ -52,13 +52,13 @@ import {
   type SummaryConnection,
 } from "./summaryFormat";
 import {
-  togetherToneColor,
+  useTogetherToneColours,
   TOGETHER_PARTNER_TONES,
 } from "./TogetherAthleteAvatar";
 import { TogetherBtn } from "./TogetherBtn";
 import {
-  getDifficultyColor,
   getDifficultyMessage,
+  useDifficultyColours,
 } from "./WorkoutRatingPresenter";
 import { useT } from "@/ui/hooks/useT";
 import { carouselPan } from "@/ui/components/carouselPan";
@@ -378,7 +378,7 @@ function Track(p: {
       letterSpacing={3.2}
       textTransform="uppercase"
       textAlign={p.left ? "left" : "center"}
-      color={p.gold ? "$gold" : "$text2"}
+      color={p.gold ? "$goldText" : "$text2"}
     >
       {p.children}
     </Text>
@@ -392,6 +392,7 @@ function Big(p: {
   gold?: boolean;
   marginTop: number;
 }) {
+  const { color, pick } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -406,11 +407,11 @@ function Big(p: {
         fontSize={84}
         lineHeight={88}
         letterSpacing={-4}
-        color={p.gold ? "$gold" : "$text"}
+        color={p.gold ? "$goldText" : "$text"}
         style={
           p.gold
             ? {
-                textShadowColor: tint(color.$gold, 0.3),
+                textShadowColor: pick(tint(color.$gold, 0.3), "transparent"),
                 textShadowRadius: 28,
               }
             : undefined
@@ -424,7 +425,7 @@ function Big(p: {
           fontWeight="500"
           fontSize={22}
           lineHeight={26}
-          color={p.gold ? "$gold" : "$text3"}
+          color={p.gold ? "$goldText" : "$text3"}
         >
           {p.unit}
         </Text>
@@ -481,7 +482,7 @@ function More(p: { count: number; onPress(): void }) {
         fontWeight="500"
         fontSize={13}
         lineHeight={18}
-        color="$primary"
+        color="$primaryText"
       >
         {t("train:sessionSummary.more", { number: p.count })}
       </Text>
@@ -490,6 +491,8 @@ function More(p: { count: number; onPress(): void }) {
 }
 
 function Totals(p: SessionSummaryPresenterProps & { unit: WeightUnit }) {
+  const { pick } = usePalette();
+  const difficulty = useDifficultyColours();
   const t = useT();
   const m = p.model;
   const units = p.unit === "lb" ? "imperial" : "metric";
@@ -503,7 +506,7 @@ function Totals(p: SessionSummaryPresenterProps & { unit: WeightUnit }) {
         unit: activityDistanceUnit(units),
       }
     : { value: volumeText(m.volumeKg, p.unit), unit: p.unit };
-  const effort = p.rating != null ? getDifficultyColor(p.rating) : null;
+  const effort = p.rating != null ? difficulty(p.rating) : null;
   return (
     <>
       <Brand />
@@ -542,8 +545,8 @@ function Totals(p: SessionSummaryPresenterProps & { unit: WeightUnit }) {
           borderRadius={999}
           borderWidth={1}
           style={{
-            borderColor: tint(effort, 0.45),
-            backgroundColor: tint(effort, 0.08),
+            borderColor: tint(effort.line, 0.45),
+            backgroundColor: tint(effort.fill, pick(0.08, 0.14)),
           }}
           testID="summary-effort"
         >
@@ -552,7 +555,7 @@ function Totals(p: SessionSummaryPresenterProps & { unit: WeightUnit }) {
             fontWeight="600"
             fontSize={13}
             lineHeight={18}
-            style={{ color: effort }}
+            style={{ color: effort.text }}
           >
             {t("train:sessionSummary.effort", {
               rating: p.rating,
@@ -749,6 +752,7 @@ function Records(p: {
   unit: WeightUnit;
   onDetails(): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const recordLine = (r: SummaryRecord) =>
     r.previousValue != null
@@ -810,7 +814,7 @@ function Records(p: {
             borderBottomWidth={1}
             borderColor="$border2"
           >
-            <IconMedal size={22} color={color.$gold} />
+            <IconMedal size={22} color={color.$goldText} />
             <View flex={1} gap={2}>
               <Text
                 fontFamily="$display"
@@ -836,7 +840,7 @@ function Records(p: {
               fontWeight="700"
               fontSize={24}
               lineHeight={28}
-              color="$gold"
+              color="$goldText"
             >
               {recordText(r, r.newValue, p.unit)}
             </Text>
@@ -853,19 +857,29 @@ function Together(p: {
   together: SummaryTogether;
   ownAvatarUrl?: string | null;
 }) {
+  const { color } = usePalette();
+  const tones = useTogetherToneColours();
   const t = useT();
   const [failed, setFailed] = useState<string | null>(null);
   // Partners stay as initials: the page says only names are shared.
   const photo =
     p.ownAvatarUrl && p.ownAvatarUrl !== failed ? p.ownAvatarUrl : null;
-  const faces: { name: string; tone: string; photo?: string | null }[] = [
-    { name: p.together.self, tone: color.$primary, photo },
-    ...p.together.names.map((name, i) => ({
-      name,
-      tone: togetherToneColor(
-        TOGETHER_PARTNER_TONES[i % TOGETHER_PARTNER_TONES.length]!,
-      ),
-    })),
+  const faces: {
+    name: string;
+    line: string;
+    text: string;
+    photo?: string | null;
+  }[] = [
+    {
+      name: p.together.self,
+      line: color.$primaryLine,
+      text: color.$primaryText,
+      photo,
+    },
+    ...p.together.names.map((name, i) => {
+      const tone = TOGETHER_PARTNER_TONES[i % TOGETHER_PARTNER_TONES.length]!;
+      return { name, line: tones.line[tone], text: tones.text[tone] };
+    }),
   ];
   return (
     <>
@@ -888,7 +902,7 @@ function Together(p: {
               backgroundColor="$bg"
               alignItems="center"
               justifyContent="center"
-              style={{ borderColor: f.tone }}
+              style={{ borderColor: f.line }}
               overflow={f.photo ? "hidden" : undefined}
             >
               {f.photo ? (
@@ -904,7 +918,7 @@ function Together(p: {
                   fontFamily="$display"
                   fontWeight="600"
                   fontSize={22}
-                  style={{ color: f.tone }}
+                  style={{ color: f.text }}
                 >
                   {f.name.trim().charAt(0).toUpperCase()}
                 </Text>
