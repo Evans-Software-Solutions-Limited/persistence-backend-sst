@@ -7,6 +7,7 @@ import type { TodaysTrainingItem } from "@/domain/models/progress";
 import type { WorkoutSession } from "@/domain/models/session";
 import type { Workout } from "@/domain/models/workout";
 import { useClientWorkoutEdit } from "@/state/client-workout-edit";
+import { fail } from "@/shared/errors";
 import { useUserMode } from "@/state/user-mode";
 import { ChatThreadContainer } from "@/ui/containers/ChatThreadContainer";
 import { useChatStatus } from "@/ui/hooks/useChatSession";
@@ -109,6 +110,8 @@ type Setup = {
   coached?: boolean;
   frozen?: boolean;
   plan?: boolean;
+  /** The workout they have as Upper B. */
+  upperB?: string;
   online?: boolean;
   finished?: WorkoutSession[];
   messages?: ReturnType<typeof message>[];
@@ -177,9 +180,9 @@ async function athlete(o: Setup = {}) {
           o.plan === false
             ? []
             : [
-                row(0, "w1", "Upper B"),
+                row(0, o.upperB ?? "w1", "Upper B"),
                 row(1, "w2", "Lower A"),
-                row(2, "w1", "Upper B"),
+                row(2, o.upperB ?? "w1", "Upper B"),
               ],
         habits: [],
         nutritionTarget: null,
@@ -421,6 +424,7 @@ describe("an athlete asks about a workout", () => {
 describe("what an athlete's workout cards open", () => {
   it("the changed workout opens the workout they have now", async () => {
     const { v } = await athlete({
+      upperB: "w1-sam",
       messages: [
         message("r1", COACH, 5, {
           text: "Swapped it.",
@@ -434,6 +438,73 @@ describe("what an athlete's workout cards open", () => {
       pathname: "/(app)/workouts/[id]",
       params: { id: "w1-sam", from: "chat" },
     });
+  });
+
+  const mine = (minute = 4) =>
+    message("q1", ME, minute, {
+      text: "Different curl?",
+      attachments: [{ type: "link", link: question }],
+    });
+  const opens = async (v: View, id: string) => {
+    await act(async () => {
+      fireEvent.press(v.getAllByLabelText(/Upper B/)[0]!);
+    });
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/workouts/[id]",
+      params: { id, from: "chat" },
+    });
+  };
+
+  it("their own question opens that workout, then the changed one once it's changed", async () => {
+    const before = await athlete({ messages: [mine()] });
+    await opens(before.v, "w1");
+    before.v.unmount();
+    // The coach replied; the plan on this phone is from before.
+    const replied = await athlete({
+      messages: [
+        mine(),
+        message("r1", COACH, 5, {
+          createdAt: new Date(Date.now() + 60_000).toISOString(),
+          attachments: [{ type: "link", link: changedLink }],
+        }),
+      ],
+    });
+    await opens(replied.v, "w1-sam");
+    replied.v.unmount();
+    // Changed without a reply: the plan has it.
+    const noReply = await athlete({ messages: [mine()], upperB: "w1-new" });
+    await opens(noReply.v, "w1-new");
+  });
+
+  it("a finished workout still being read opens once, and not after they've left", async () => {
+    const done = session("s1");
+    const link = finishedCard(done.completedAt!);
+    const { h, v } = await athlete({
+      messages: [
+        message("f1", ME, 5, { attachments: [{ type: "link", link }] }),
+      ],
+    });
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    let answer: () => void = () => {};
+    const day = jest.spyOn(h.api, "getHistoryDay").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = () =>
+            resolve(fail({ kind: "api", code: "server" } as never));
+        }),
+    );
+    const tap = () =>
+      act(async () => {
+        fireEvent.press(v.getByLabelText(/Upper B/));
+      });
+    await tap();
+    await tap();
+    expect(day).toHaveBeenCalledTimes(1);
+    const leave = mockFocus.run!() as unknown as () => void;
+    leave();
+    for (let i = 0; i < 2; i++) await act(async () => answer());
+    expect(alert).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it("their finished workout opens from the phone, or is read first; else it says so", async () => {

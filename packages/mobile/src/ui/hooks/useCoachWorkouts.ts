@@ -29,6 +29,8 @@ const RECENT_DAYS = 14;
 export function useCoachWorkouts(coaches: readonly MyCoach[]): {
   byCoach: ReadonlyMap<string, CoachWorkout[]>;
   isLoading: boolean;
+  /** When the workouts were read from the server; null when not known. */
+  readAt: string | null;
 } {
   const { storage } = useAdapters();
   const { session } = useAuth();
@@ -80,5 +82,11 @@ export function useCoachWorkouts(coaches: readonly MyCoach[]): {
     return all;
   }, [storage, userId, coaches, relationships.data, homeRevision, logRevision]);
 
-  return { byCoach, isLoading: relationships.isLoading };
+  const readAt =
+    relationships.data.length > 0
+      ? readSentAt(relationships.data)
+      : userId
+        ? homeReadSentAt(userId)
+        : null;
+  return { byCoach, isLoading: relationships.isLoading, readAt };
 }

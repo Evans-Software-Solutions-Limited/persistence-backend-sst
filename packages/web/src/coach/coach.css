@@ -1569,6 +1569,9 @@ input.pick {
   gap: 6px;
   font: 400 14px/20px var(--font);
 }
+.persistence-coach .chat-text {
+  white-space: pre-wrap;
+}
 .persistence-coach .chat-bubble.own {
   align-self: flex-end;
   background: var(--violet);

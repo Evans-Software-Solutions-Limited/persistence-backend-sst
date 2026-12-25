@@ -2,7 +2,7 @@
  * What an athlete can ask their coach about (PER-262, C15b–C15i). No I/O.
  */
 import { t } from "@persistence/i18n";
-import type { ChatExercise, ChatLink } from "@/domain/models/chat";
+import type { ChatExercise, ChatLink, ChatMessage } from "@/domain/models/chat";
 import type { WorkoutSession } from "@/domain/models/session";
 import type { Workout } from "@/domain/models/workout";
 import type { ProgrammeOrder } from "@/domain/services/programmeOrder.service";
@@ -44,6 +44,39 @@ export function coachWorkouts(
       },
     ];
   });
+}
+
+/**
+ * The version of a chat workout the athlete has now. A coach's change can give
+ * them their own copy, and the workout they asked about no longer opens. The
+ * newest of the plan and the coach's last reply about it says which one it is;
+ * a plan with neither id is matched by name, because a copy keeps it.
+ */
+export function currentWorkoutId(
+  link: ChatLink,
+  coachId: string,
+  messages: readonly ChatMessage[],
+  plan: { workouts: readonly CoachWorkout[]; readAt: string | null },
+): string {
+  let reply: { id: string; at: string } | null = null;
+  for (const m of messages) {
+    if (m.userId !== coachId || (reply && m.createdAt < reply.at)) continue;
+    for (const a of m.attachments) {
+      if (
+        a.type === "link" &&
+        a.link.kind === "workout" &&
+        a.link.changes &&
+        a.link.title === link.title
+      )
+        reply = { id: a.link.id, at: m.createdAt };
+    }
+  }
+  const id = reply?.id ?? link.id;
+  const planIsNewer =
+    !reply ||
+    (plan.readAt !== null && Date.parse(plan.readAt) > Date.parse(reply.at));
+  if (!planIsNewer || plan.workouts.some((w) => w.id === id)) return id;
+  return plan.workouts.find((w) => w.name === link.title)?.id ?? id;
 }
 
 /** A finished workout ready to share. */

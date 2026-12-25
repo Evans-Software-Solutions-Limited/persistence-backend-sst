@@ -23,6 +23,7 @@ import {
   workoutQuestion,
 } from "@/domain/services/chatLink.service";
 import {
+  currentWorkoutId,
   workoutLink,
   type CoachWorkout,
 } from "@/domain/services/askAboutWorkout.service";
@@ -281,15 +282,21 @@ export function ChatThreadContainer() {
   // C14j: back from changing the client's workout, with a reply started.
   const { openWorkout, openFinished } = useOpenClientWorkout();
   const visit = useRef<{ key: string; answers: boolean } | null>(null);
+  /** False once another screen is in front of the chat. */
+  const inFront = useRef(true);
   useFocusEffect(
     useCallback(() => {
-      if (!visit.current) return;
+      inFront.current = true;
+      const leave = () => {
+        inFront.current = false;
+      };
+      if (!visit.current) return leave;
       const { key, answers } = visit.current;
       visit.current = null;
       const saved = useClientWorkoutEdit.getState().takeResult(key);
       // Opened from the coach's own message, the save has already told the
       // client: a reply would tell them twice.
-      if (!saved || !answers) return;
+      if (!saved || !answers) return leave;
       const link = changedWorkoutLink(saved);
       // A second save before sending replaces the reply the first one started.
       const now = form.getValues();
@@ -302,6 +309,7 @@ export function ChatThreadContainer() {
         ),
       );
       form.clearErrors("text");
+      return leave;
     }, [form]),
   );
 
@@ -343,7 +351,10 @@ export function ChatThreadContainer() {
   // C15i: a finished workout this phone no longer has is read first; its page
   // has nothing to show without it.
   const remote = useYouRemote();
+  const reading = useRef(false);
   const openFinishedOfMine = async (link: ChatLink) => {
+    if (reading.current) return;
+    reading.current = true;
     const has = () =>
       (chat.userId && storage.getTrainingLogEntry(chat.userId, link.id)) ||
       remoteWorkout(link.id);
@@ -358,6 +369,9 @@ export function ChatThreadContainer() {
       ]);
       for (const day of days) if (!has()) await remote.historyDay?.(day);
     }
+    reading.current = false;
+    // They went elsewhere while it was read.
+    if (!inFront.current) return;
     if (has()) router.push(linkRoute(link, "athlete") as never);
     else Alert.alert(t("somethingWentWrong"));
   };
@@ -368,7 +382,19 @@ export function ChatThreadContainer() {
       chat.userId;
     if (role === "athlete") {
       if (link.kind === "finished_workout") void openFinishedOfMine(link);
-      else router.push(linkRoute(link, role, mine) as never);
+      else {
+        const current =
+          coach && link.kind === "workout" && (mine || link.changes)
+            ? {
+                ...link,
+                id: currentWorkoutId(link, coach.trainerId, chat.messages, {
+                  workouts: coachPlan,
+                  readAt: plan.readAt,
+                }),
+              }
+            : link;
+        router.push(linkRoute(current, role, mine) as never);
+      }
       return;
     }
     const isClients =
