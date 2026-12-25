@@ -15,8 +15,8 @@ import { PageButton } from "@/ui/components/composite/Flat";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { ExerciseCard } from "@/ui/components/exercises/ExerciseCard";
 import { IconPlus } from "@/ui/components/icons";
-import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Pure presenter for the Train > Exercises segment — the headerless body
@@ -100,6 +100,7 @@ export function ExerciseListPresenter({
   onLongPressExercise,
   now = Date.now,
 }: ExerciseListPresenterProps) {
+  const { color } = usePalette();
   const translate = useT();
   const insets = useSafeAreaInsets();
 
@@ -218,7 +219,7 @@ export function ExerciseListPresenter({
               width={6}
               height={6}
               borderRadius={9999}
-              backgroundColor={toneHex("gold").base}
+              backgroundColor={color.$goldLine}
             />
             <Text
               fontFamily="$body"
@@ -255,7 +256,7 @@ export function ExerciseListPresenter({
               <RefreshControl
                 refreshing={isRefreshing}
                 onRefresh={onRefresh}
-                tintColor={NEUTRAL_HEX.text3}
+                tintColor={color.$text3}
                 testID="exercise-list-refresh-control"
               />
             }
@@ -273,7 +274,7 @@ export function ExerciseListPresenter({
               <RefreshControl
                 refreshing={isRefreshing}
                 onRefresh={onRefresh}
-                tintColor={NEUTRAL_HEX.text3}
+                tintColor={color.$text3}
                 testID="exercise-list-refresh-control"
               />
             }

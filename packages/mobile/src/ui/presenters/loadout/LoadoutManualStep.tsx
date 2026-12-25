@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import type { EquipmentPickerGroup } from "@/domain/services/loadout.service";
@@ -7,7 +7,8 @@ import { itemLabel } from "@/shared/utils";
 import { Pill } from "@/ui/components/foundation";
 import { EquipmentChipGrid } from "./EquipmentChipGrid";
 import { LoadoutScaffold } from "./LoadoutScaffold";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { buttonHeight } from "@/shared/utils/fitWord";
 
@@ -53,6 +54,8 @@ export function LoadoutManualStep({
   onBack,
   onAdapt,
 }: LoadoutManualStepProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const count = selectedIds.size;
   const canAdapt = count > 0;
@@ -75,7 +78,7 @@ export function LoadoutManualStep({
               value={name}
               onChangeText={onNameChange}
               placeholder={t("account:loadout.manual.namePlaceholder")}
-              placeholderTextColor={color.$text4}
+              placeholderTextColor={color.$placeholder}
               testID="loadout-manual-name"
               accessibilityLabel={t("account:gym.nameThis")}
               returnKeyType="done"
@@ -91,7 +94,7 @@ export function LoadoutManualStep({
               <Ionicons
                 name={saveAsGym ? "bookmark" : "bookmark-outline"}
                 size={15}
-                color={saveAsGym ? color.$primary : color.$text3}
+                color={saveAsGym ? color.$primaryText : color.$text3}
               />
               <Text style={[styles.saveText, saveAsGym && styles.saveTextOn]}>
                 {t("account:loadout.manual.save")}
@@ -144,7 +147,7 @@ export function LoadoutManualStep({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   loader: { paddingVertical: space.$2xl, alignItems: "center" },
   loading: { fontSize: 13, color: color.$text3, lineHeight: 19 },
   footer: { flex: 1, gap: space.$sm },
@@ -172,19 +175,25 @@ const styles = StyleSheet.create({
     backgroundColor: color.$surface2,
   },
   saveToggleOn: {
-    borderColor: color.$primary,
+    borderColor: color.$primaryLine,
     backgroundColor: color.$primaryDim,
   },
   saveText: { fontSize: 12, fontWeight: "700", color: color.$text3 },
-  saveTextOn: { color: color.$primary },
+  saveTextOn: { color: color.$primaryText },
   cta: {
     height: 52,
     borderRadius: radius.$lg,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     alignItems: "center",
     justifyContent: "center",
   },
-  ctaDisabled: { backgroundColor: color.$surface3 },
+  ctaDisabled: {
+    backgroundColor: color.$surface3,
+    outlineColor: "transparent",
+  },
   ctaText: { fontSize: 15, fontWeight: "700", color: color.$primaryInk },
   ctaTextDisabled: { color: color.$text4 },
-});
+}));

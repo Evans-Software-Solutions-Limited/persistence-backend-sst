@@ -9,7 +9,7 @@ import { Text, View } from "@tamagui/core";
 import { IconShareUp } from "@/ui/components/icons";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading, RecapPeriod } from "@/domain/services/youPage";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { LiftRow, type LiftRowData } from "./you/youKit";
 import { useT } from "@/ui/hooks/useT";
 import { carouselPan } from "@/ui/components/carouselPan";
@@ -101,7 +101,7 @@ export function RecapPresenter(p: RecapPresenterProps) {
           borderRadius={999}
           backgroundColor="$surface"
           borderWidth={1}
-          borderColor="rgba(255,255,255,0.08)"
+          borderColor="$hairline"
           accessibilityRole="tablist"
           accessibilityLabel={t("train:sessionRecap.period")}
         >
@@ -309,6 +309,7 @@ function Page({
 }
 
 function BigPage({ page }: { page: RecapBigPage }) {
+  const { edge, pick } = usePalette();
   return (
     <>
       <View
@@ -323,11 +324,11 @@ function BigPage({ page }: { page: RecapBigPage }) {
           fontSize={84}
           lineHeight={88}
           letterSpacing={-4}
-          color={page.gold ? "$gold" : "$text"}
+          color={page.gold ? "$goldText" : "$text"}
           style={
             page.gold
               ? {
-                  textShadowColor: "rgba(245,197,24,0.4)",
+                  textShadowColor: pick(edge("gold", 0.4), "transparent"),
                   textShadowRadius: 40,
                 }
               : undefined
@@ -365,7 +366,7 @@ function BigPage({ page }: { page: RecapBigPage }) {
               fontWeight="700"
               fontSize={24}
               lineHeight={28}
-              color={page.gold ? "$gold" : "$text"}
+              color={page.gold ? "$goldText" : "$text"}
             >
               {item.value}
             </Text>
@@ -386,15 +387,16 @@ function BigPage({ page }: { page: RecapBigPage }) {
 
 /** Canvas `.mr`: name, bar shaded by share, percentage. */
 function MuscleRow(p: { label: string; share: number; max: number }) {
+  const { color, edge } = usePalette();
   const t = useT();
   const fill =
     p.share >= 14
-      ? color.$primary
+      ? color.$primaryLine
       : p.share >= 9
-        ? "rgba(34,211,238,0.75)"
+        ? edge("primary", 0.75)
         : p.share >= 5
-          ? "rgba(34,211,238,0.5)"
-          : "rgba(34,211,238,0.25)";
+          ? edge("primary", 0.5)
+          : edge("primary", 0.25);
   return (
     <View flexDirection="row" alignItems="center" gap={10} paddingVertical={5}>
       <Text

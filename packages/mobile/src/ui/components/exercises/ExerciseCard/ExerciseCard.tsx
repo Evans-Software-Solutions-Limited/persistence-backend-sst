@@ -6,9 +6,9 @@ import { Pressable } from "react-native";
 
 import { exerciseMedia } from "@/domain/services/exerciseMedia.service";
 import type { Exercise, ExerciseDifficulty } from "@/domain/models/exercise";
-import { FLAT_HAIRLINE, RowChevron } from "@/ui/components/composite/Flat";
+import { RowChevron, useFlatHairline } from "@/ui/components/composite/Flat";
 import { IconPlay } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 import { referenceName } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
 
@@ -26,12 +26,17 @@ import { useT } from "@/ui/hooks/useT";
  * ExerciseCard` still used by the active-session surfaces.
  */
 
-const DIFFICULTY: Record<ExerciseDifficulty, { ink: string; fill: string }> = {
-  beginner: { ink: color.$success, fill: "rgba(52,211,153,0.12)" },
-  intermediate: { ink: color.$primary, fill: "rgba(34,211,238,0.10)" },
-  advanced: { ink: color.$ember, fill: "rgba(251,146,60,0.12)" },
-  expert: { ink: "#F87171", fill: "rgba(248,113,113,0.10)" },
-};
+const useDifficulty = themed(
+  ({
+    color,
+    wash,
+  }): Record<ExerciseDifficulty, { ink: string; fill: string }> => ({
+    beginner: { ink: color.$successText, fill: wash("success", 0.12) },
+    intermediate: { ink: color.$primaryText, fill: wash("primary", 0.1) },
+    advanced: { ink: color.$emberText, fill: wash("ember", 0.12) },
+    expert: { ink: color.$errorText, fill: wash("error", 0.1) },
+  }),
+);
 
 /** "Quads, glutes": lower case after the first, but "EZ bar" keeps its EZ. */
 function listed(labels: readonly string[]): string {
@@ -82,6 +87,8 @@ function ExerciseCardBase({
   first = false,
   testID,
 }: ExerciseCardProps) {
+  const { color, edge } = usePalette();
+  const hairline = useFlatHairline();
   const t = useT();
   // `*Labels` are parallel-indexed with the UUID arrays; the adapter emits
   // "" for ids it couldn't resolve (partial reference-cache hydration).
@@ -103,7 +110,7 @@ function ExerciseCardBase({
       ? exercise.difficulty
       : t(`reference:difficulty.${exercise.difficulty}`);
   const media = exerciseMedia(exercise);
-  const tone = DIFFICULTY[exercise.difficulty];
+  const tone = useDifficulty()[exercise.difficulty];
 
   return (
     <Pressable
@@ -129,7 +136,7 @@ function ExerciseCardBase({
         paddingVertical={12}
         minHeight={52}
         borderTopWidth={first ? 0 : 1}
-        style={{ borderTopColor: FLAT_HAIRLINE }}
+        style={{ borderTopColor: hairline }}
       >
         {media.imageUrl ? (
           <Image
@@ -175,7 +182,7 @@ function ExerciseCardBase({
                 borderRadius={5}
                 paddingHorizontal={5}
                 paddingVertical={2}
-                style={{ borderColor: "rgba(34,211,238,0.4)" }}
+                style={{ borderColor: edge("primary", 0.4) }}
               >
                 <Text
                   fontFamily="$display"
@@ -183,7 +190,7 @@ function ExerciseCardBase({
                   fontSize={9.5}
                   lineHeight={11}
                   letterSpacing={0.6}
-                  color="$primary"
+                  color="$primaryText"
                 >
                   {t("train:exercise.row.mine")}
                 </Text>
