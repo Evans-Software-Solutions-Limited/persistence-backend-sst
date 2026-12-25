@@ -847,7 +847,7 @@ const useStyles = themedStyles(({ color, pick }) => ({
     borderBottomWidth: 1,
     borderBottomColor: color.$border,
   },
-  rowDim: { opacity: pick(0.55, 0.85) },
+  rowDim: { opacity: pick(0.55, 0.95) },
   rowDisabled: { opacity: 0.35 },
   rowIcon: {
     width: 34,

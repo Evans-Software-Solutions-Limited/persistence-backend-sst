@@ -1,4 +1,5 @@
 import { writeFileSync } from "node:fs";
+import { act, fireEvent } from "@testing-library/react-native";
 import { StyleSheet, type ViewStyle } from "react-native";
 
 import { renderWithTheme } from "../../../__tests__/test-utils";
@@ -45,8 +46,10 @@ const walk = (node: Node | string, path: string): void => {
       prop,
       /style/i.test(prop) ? settled(value) : value,
     ]);
+  // `rgba(…,0.10)` and `rgba(…,0.1)` are one colour.
+  const text = JSON.stringify(Object.fromEntries(drawn));
   lines.push(
-    `${path} ${node.type} ${JSON.stringify(Object.fromEntries(drawn))}`,
+    `${path} ${node.type} ${text.replace(/(0\.\d*[1-9])0+\)/g, "$1)")}`,
   );
   node.children?.forEach((child, i) => walk(child, `${path}/${i}`));
 };
@@ -55,8 +58,16 @@ beforeAll(() => {
   jest.useFakeTimers({ now: new Date(2026, 11, 16, 9) });
 });
 
-it.each(Object.keys(scenes))("records %s", (name) => {
-  const drawn = renderWithTheme(scenes[name]!.render()).toJSON();
+it.each(Object.keys(scenes))("records %s", async (name) => {
+  const view = renderWithTheme(scenes[name]!.render());
+  // A swipe pager draws nothing until it knows its size.
+  for (const pager of view.queryAllByTestId(/^(summary|recap)-pages$/))
+    fireEvent(pager, "layout", {
+      nativeEvent: { layout: { width: 402, height: 700 } },
+    });
+  // What a scene loads from its in-memory adapters.
+  await act(async () => {});
+  const drawn = view.toJSON();
   const nodes = (Array.isArray(drawn) ? drawn : [drawn]) as Node[];
   const before = lines.length;
   nodes.forEach((node, i) => walk(node, `${name}:${i}`));

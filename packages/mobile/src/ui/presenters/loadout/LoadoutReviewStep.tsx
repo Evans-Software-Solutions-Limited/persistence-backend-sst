@@ -537,7 +537,7 @@ const useStyles = themedStyles(({ color, pick }) => ({
   },
   rowSuperset: { borderLeftWidth: 3, borderLeftColor: color.$primaryLine },
   rowAttention: { borderColor: color.$emberLine },
-  rowDropped: { opacity: pick(0.5, 0.85) },
+  rowDropped: { opacity: pick(0.5, 0.9) },
   rowHead: { flexDirection: "row", alignItems: "center", gap: space.$sm },
   tag: {
     minWidth: 26,

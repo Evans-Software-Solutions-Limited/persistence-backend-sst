@@ -546,7 +546,7 @@ function Totals(p: SessionSummaryPresenterProps & { unit: WeightUnit }) {
           borderWidth={1}
           style={{
             borderColor: tint(effort.line, 0.45),
-            backgroundColor: tint(effort.fill, pick(0.08, 0.12)),
+            backgroundColor: tint(effort.fill, pick(0.08, 0.14)),
           }}
           testID="summary-effort"
         >
