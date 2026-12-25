@@ -5,7 +5,7 @@ import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
 import { useEditNutritionTargetsSheet } from "@/state/edit-nutrition-targets-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
@@ -33,6 +33,7 @@ import { plainNumber } from "@/shared/utils/locale";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useT } from "@/ui/hooks/useT";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <EditNutritionTargetsSheet> — the coach sets a client's daily kcal + macros
@@ -209,16 +210,18 @@ const MACRO_MODE_OPTIONS: {
   })),
 ];
 
-const INPUT_STYLE = {
-  height: 44,
-  borderRadius: 12,
-  borderWidth: 1,
-  borderColor: "#232735",
-  backgroundColor: "#1A1D29",
-  paddingHorizontal: 14,
-  color: "#F4F4F8",
-  fontSize: 14,
-} as const;
+const useStyles = themedStyles(({ color }) => ({
+  input: {
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: color.$surface3,
+    backgroundColor: color.$surface2,
+    paddingHorizontal: 14,
+    color: color.$text,
+    fontSize: 14,
+  },
+}));
 
 /** Uppercase section label, matching the sheet's other field labels. */
 function SectionLabel({ children }: { children: string }) {
@@ -250,6 +253,8 @@ function Chip({
   onPress: () => void;
   testID?: string;
 }) {
+  const tones = useToneColours();
+  const { color } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -259,8 +264,8 @@ function Chip({
       style={{
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: selected ? toneHex("trainer").base : "#232735",
-        backgroundColor: selected ? toneHex("trainer").dim : "#1A1D29",
+        borderColor: selected ? tones.trainer.line : color.$surface3,
+        backgroundColor: selected ? tones.trainer.dim : color.$surface2,
         paddingHorizontal: 14,
         paddingVertical: 10,
       }}
@@ -269,7 +274,7 @@ function Chip({
         fontFamily="$display"
         fontWeight="600"
         fontSize={13}
-        color={selected ? "$accentTrainer" : "$text"}
+        color={selected ? "$accentTrainerText" : "$text"}
       >
         {label}
       </Text>
@@ -283,6 +288,8 @@ function Chip({
 }
 
 export function EditNutritionTargetsSheet() {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const open = useEditNutritionTargetsSheet((s) => s.open);
   const clientId = useEditNutritionTargetsSheet((s) => s.clientId);
@@ -502,11 +509,11 @@ export function EditNutritionTargetsSheet() {
                   value={values[f.key]}
                   onChangeText={setters[f.key]}
                   placeholder="0"
-                  placeholderTextColor="#8A8A98"
+                  placeholderTextColor={color.$text3}
                   keyboardType="number-pad"
                   autoCorrect={false}
                   testID={`edit-target-${f.key}`}
-                  style={INPUT_STYLE}
+                  style={styles.input}
                 />
               </View>
             ))}
@@ -522,11 +529,11 @@ export function EditNutritionTargetsSheet() {
                 value={waterText}
                 onChangeText={setWaterText}
                 placeholder="0"
-                placeholderTextColor="#8A8A98"
+                placeholderTextColor={color.$text3}
                 keyboardType={isCups ? "number-pad" : "decimal-pad"}
                 autoCorrect={false}
                 testID="edit-target-waterCups"
-                style={INPUT_STYLE}
+                style={styles.input}
               />
             </View>
           </>
@@ -557,11 +564,11 @@ export function EditNutritionTargetsSheet() {
                   value={ageText}
                   onChangeText={setAgeText}
                   placeholder="—"
-                  placeholderTextColor="#8A8A98"
+                  placeholderTextColor={color.$text3}
                   keyboardType="number-pad"
                   autoCorrect={false}
                   testID="edit-calc-age"
-                  style={INPUT_STYLE}
+                  style={styles.input}
                 />
               </View>
               <View flex={1} gap={8}>
@@ -570,11 +577,11 @@ export function EditNutritionTargetsSheet() {
                   value={heightText}
                   onChangeText={setHeightText}
                   placeholder="—"
-                  placeholderTextColor="#8A8A98"
+                  placeholderTextColor={color.$text3}
                   keyboardType="numeric"
                   autoCorrect={false}
                   testID="edit-calc-height"
-                  style={INPUT_STYLE}
+                  style={styles.input}
                 />
               </View>
               <View flex={1} gap={8}>
@@ -585,11 +592,11 @@ export function EditNutritionTargetsSheet() {
                   value={weightText}
                   onChangeText={setWeightText}
                   placeholder="—"
-                  placeholderTextColor="#8A8A98"
+                  placeholderTextColor={color.$text3}
                   keyboardType="numeric"
                   autoCorrect={false}
                   testID="edit-calc-weight"
-                  style={INPUT_STYLE}
+                  style={styles.input}
                 />
               </View>
             </View>
@@ -704,11 +711,11 @@ export function EditNutritionTargetsSheet() {
                 value={waterText}
                 onChangeText={setWaterText}
                 placeholder="0"
-                placeholderTextColor="#8A8A98"
+                placeholderTextColor={color.$text3}
                 keyboardType={isCups ? "number-pad" : "decimal-pad"}
                 autoCorrect={false}
                 testID="edit-calc-water"
-                style={INPUT_STYLE}
+                style={styles.input}
               />
             </View>
           </View>
@@ -718,7 +725,7 @@ export function EditNutritionTargetsSheet() {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$error"
+            color="$errorText"
             testID="edit-nutrition-targets-error"
           >
             {t("coach:targets.failed")}

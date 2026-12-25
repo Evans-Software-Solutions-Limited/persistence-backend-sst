@@ -3,7 +3,6 @@ import { AccessibilityInfo, StyleSheet } from "react-native";
 import { WorkoutFormBody } from "../WorkoutFormBody";
 import {
   KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
-  KEYBOARD_TOOLBAR_THEME,
   KeyboardToolbar,
 } from "@/ui/components/foundation/KeyboardToolbar";
 import { KEYBOARD_AWARE_BOTTOM_OFFSET } from "@/ui/components/foundation/KeyboardAwareScroll";
@@ -232,7 +231,7 @@ describe("WorkoutFormBody drag reorder", () => {
 const drawnToolbars = (root: ReturnType<typeof renderBody>["UNSAFE_root"]) =>
   root.findAll(
     (n) =>
-      typeof n.type === "string" && n.props.theme === KEYBOARD_TOOLBAR_THEME,
+      typeof n.type === "string" && n.props.theme?.dark?.primary === "#22D3EE",
   );
 
 describe("WorkoutFormBody keyboard (Brad, 11 Dec)", () => {

@@ -9,11 +9,12 @@ import { IconPlay, IconPlus, IconSwap } from "@/ui/components/icons";
 import type { WorkoutRow } from "@/domain/services/clientWorkoutView.service";
 import { useT } from "@/ui/hooks/useT";
 import {
-  LINE_COLOR,
+  useLineColours,
   RoundButton,
   TextLink,
   VersionPill,
 } from "./clientWorkoutParts";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-262 (canvas C14b, C14f, C14k, C14l): a client's workout as their coach
@@ -79,6 +80,7 @@ export type CoachQuickEditPresenterProps = {
 };
 
 export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   return (
@@ -115,7 +117,7 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
           lineHeight={14}
           letterSpacing={2.6}
           textTransform="uppercase"
-          color="$accentTrainer"
+          color="$accentTrainerText"
           testID="coach-quick-edit-eyebrow"
         >
           {p.eyebrow}
@@ -204,14 +206,14 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
               marginTop={6}
             >
               <IconLink
-                icon={<IconPlus size={14} color="#A78BFA" />}
+                icon={<IconPlus size={14} color={color.$accentTrainerText} />}
                 label={t("coach:quickEdit.addExercise")}
                 onPress={p.onAddExercise}
                 testID="coach-quick-edit-add"
               />
               {p.onStartSession ? (
                 <IconLink
-                  icon={<IconPlay size={14} color="#A78BFA" />}
+                  icon={<IconPlay size={14} color={color.$accentTrainerText} />}
                   label={t("coachTools:programme.startSession")}
                   onPress={p.onStartSession}
                   testID="coach-quick-edit-start"
@@ -242,7 +244,7 @@ function IconLink(p: {
           fontWeight="600"
           fontSize={13}
           lineHeight={18}
-          color="$accentTrainer"
+          color="$accentTrainerText"
         >
           {p.label}
         </Text>
@@ -277,7 +279,11 @@ function Problem(p: NonNullable<CoachQuickEditPresenterProps["problem"]>) {
 }
 
 function Banner(p: NonNullable<CoachQuickEditPresenterProps["banner"]>) {
-  const color = p.tone === "info" ? "#DDD6FE" : "#FDE68A";
+  const { color, pick, wash } = usePalette();
+  const textColor =
+    p.tone === "info"
+      ? pick("#DDD6FE", color.$accentTrainerText)
+      : pick("#FDE68A", color.$warningText);
   return (
     <View
       marginTop={12}
@@ -285,7 +291,7 @@ function Banner(p: NonNullable<CoachQuickEditPresenterProps["banner"]>) {
       paddingHorizontal={14}
       borderRadius={12}
       backgroundColor={
-        p.tone === "info" ? "rgba(167,139,250,0.12)" : "rgba(251,191,36,0.10)"
+        p.tone === "info" ? wash("accentTrainer", 0.12) : wash("warning", 0.1)
       }
       testID="coach-quick-edit-banner"
     >
@@ -294,7 +300,7 @@ function Banner(p: NonNullable<CoachQuickEditPresenterProps["banner"]>) {
         fontWeight="600"
         fontSize={13}
         lineHeight={19}
-        color={color}
+        color={textColor}
         accessibilityRole="alert"
       >
         {p.text}
@@ -307,6 +313,7 @@ function Banner(p: NonNullable<CoachQuickEditPresenterProps["banner"]>) {
 }
 
 function Asked(p: AskedVM) {
+  const { edge } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -316,7 +323,7 @@ function Asked(p: AskedVM) {
       paddingVertical={12}
       borderTopWidth={1}
       borderBottomWidth={1}
-      borderColor="rgba(167,139,250,0.35)"
+      borderColor={edge("accentTrainer", 0.35)}
       testID="coach-quick-edit-asked"
     >
       <View accessibilityElementsHidden importantForAccessibility="no">
@@ -414,6 +421,8 @@ function ExerciseRow({
   onOpen: () => void;
   onSwap: () => void;
 }) {
+  const { color, wash } = usePalette();
+  const lineColours = useLineColours();
   const t = useT();
   const id = `coach-quick-edit-row-${index}`;
   return (
@@ -425,7 +434,9 @@ function ExerciseRow({
       borderColor="$border"
       marginHorizontal={row.changed ? -20 : 0}
       paddingHorizontal={row.changed ? 20 : 0}
-      backgroundColor={row.changed ? "rgba(167,139,250,0.08)" : "transparent"}
+      backgroundColor={
+        row.changed ? wash("accentTrainer", 0.08) : "transparent"
+      }
       testID={id}
     >
       <Pressable
@@ -463,7 +474,7 @@ function ExerciseRow({
             fontFamily="$mono"
             fontSize={12}
             lineHeight={17}
-            color={LINE_COLOR[row.detail.tone]}
+            color={lineColours[row.detail.tone]}
             testID={`${id}-detail`}
           >
             {row.detail.text}
@@ -474,7 +485,7 @@ function ExerciseRow({
             fontFamily="$body"
             fontSize={12}
             lineHeight={17}
-            color="$error"
+            color="$errorText"
             testID={`${id}-error`}
           >
             {row.error}
@@ -486,7 +497,7 @@ function ExerciseRow({
         onPress={onSwap}
         testID={`${id}-swap`}
       >
-        <IconSwap size={16} color="#F4F4F8" />
+        <IconSwap size={16} color={color.$text} />
       </RoundButton>
     </View>
   );

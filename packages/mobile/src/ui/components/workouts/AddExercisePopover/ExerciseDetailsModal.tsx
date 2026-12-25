@@ -1,18 +1,16 @@
 import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
-import { darkColours, type Colours } from "@/ui/theme/colours";
+import type { Colours } from "@/ui/theme/colours";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Alert, Linking, Text, TouchableOpacity, View } from "react-native";
 import { Image } from "expo-image";
 import { useT } from "@/ui/hooks/useT";
 import { referenceName } from "@/shared/utils";
+import { videoTextColor, videoPlateColor } from "./videoColours";
 
 interface ExerciseDetailsModalProps {
   readonly exercise: any; // Using any to match the original
 }
-
-/** Words over the video's black plates, in either mode. */
-const ON_VIDEO = darkColours.$text;
 
 const getDifficultyColor = (
   difficulty: string | null | undefined,
@@ -76,7 +74,7 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
                     </View>
                   )}
                   <View style={styles.playButton}>
-                    <Ionicons name="play" size={24} color={ON_VIDEO} />
+                    <Ionicons name="play" size={24} color={videoTextColor} />
                   </View>
                   <View style={styles.fullVideoButton}>
                     <Text style={styles.fullVideoText}>
@@ -309,7 +307,7 @@ const useStyles = themedStyles(({ color }) => ({
     top: "50%",
     left: "50%",
     transform: [{ translateX: -24 }, { translateY: -24 }],
-    backgroundColor: "rgba(0,0,0,0.7)",
+    backgroundColor: videoPlateColor,
     borderRadius: 24,
     width: 48,
     height: 48,
@@ -320,7 +318,7 @@ const useStyles = themedStyles(({ color }) => ({
     position: "absolute",
     top: 16,
     right: 16,
-    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    backgroundColor: videoPlateColor,
     borderRadius: 4,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -328,7 +326,7 @@ const useStyles = themedStyles(({ color }) => ({
   fullVideoText: {
     fontSize: 12,
     lineHeight: 16,
-    color: ON_VIDEO,
+    color: videoTextColor,
     fontWeight: "600",
   },
   titleSection: {

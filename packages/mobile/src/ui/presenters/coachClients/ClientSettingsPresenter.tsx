@@ -16,6 +16,7 @@ import { ListRow, SegRow, ToggleRow } from "@/ui/presenters/coachForms/kit";
 import { Eyebrow } from "@/ui/presenters/coaching/coachingKit";
 import { UpdatedElsewhere } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C3.9b (iPhone) — client settings, as the board: the feature switches,
@@ -132,6 +133,7 @@ function Section(p: {
 }
 
 export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [sharesOpen, setSharesOpen] = useState(false);
@@ -183,7 +185,7 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
                 total: COACH_SHARE_ROWS.length,
                 name: p.clientFirst,
               })}
-              leading={<IconUser size={18} color="#22D3EE" />}
+              leading={<IconUser size={18} color={color.$primaryText} />}
               onPress={() => setSharesOpen(!sharesOpen)}
               testID="settings-shares"
             />
@@ -195,7 +197,7 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
         <ListRow
           title={t("coach:clientSettings.alerts", { name: p.clientFirst })}
           subtitle={ALERT_SHORT[v.alertMode]}
-          leading={<IconBell size={18} color="#A78BFA" />}
+          leading={<IconBell size={18} color={color.$accentTrainerText} />}
           onPress={() => setAlertsOpen(!alertsOpen)}
           testID="settings-alerts"
         />
@@ -218,7 +220,12 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
         testID="settings-end"
         style={{ minHeight: 44, justifyContent: "center", marginTop: 12 }}
       >
-        <Text fontFamily="$body" fontWeight="600" fontSize={14} color="#FCA5A5">
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={14}
+          color={pick("#FCA5A5", color.$errorText)}
+        >
           {p.ending
             ? t("coach:clientSettings.ending")
             : t("coach:clientSettings.end", { name: p.clientFirst })}
@@ -253,7 +260,7 @@ function SharesList(p: { clientFirst: string; sharing: SharingAreas }) {
               fontFamily="$mono"
               fontWeight="600"
               fontSize={13}
-              color={on ? "#34D399" : "$text3"}
+              color={on ? "$successText" : "$text3"}
             >
               {on
                 ? t("coach:clientSettings.isShared")

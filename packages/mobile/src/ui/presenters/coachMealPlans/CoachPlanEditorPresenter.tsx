@@ -23,6 +23,7 @@ import {
 import { PlanTargetSummaryPresenter } from "@/ui/presenters/fuel/plans/PlanTargetSummaryPresenter";
 import { useT } from "@/ui/hooks/useT";
 import { wrapRow } from "@/shared/utils/fitWord";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type EditorItemView = {
   id: string;
@@ -82,6 +83,7 @@ function Stepper(p: {
   onMore: () => void;
   testID: string;
 }) {
+  const { line } = usePalette();
   const t = useT();
   const btn = (text: string, onPress: () => void, a11y: string, id: string) => (
     <Pressable
@@ -96,7 +98,7 @@ function Stepper(p: {
         borderRadius: 9,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "rgba(255,255,255,0.06)",
+        backgroundColor: line(0.06),
       }}
     >
       <Text fontFamily="$body" fontSize={16} color="$text">
@@ -191,7 +193,12 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
             testID="coach-plan-name"
           />
           {p.nameError ? (
-            <Text fontFamily="$body" fontSize={12} color="$error" marginTop={4}>
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              color="$errorText"
+              marginTop={4}
+            >
               {p.nameError}
             </Text>
           ) : null}
@@ -261,7 +268,7 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
                       testID={`coach-plan-meal-name-${m.id}`}
                     />
                     {m.error ? (
-                      <Text fontFamily="$body" fontSize={12} color="$error">
+                      <Text fontFamily="$body" fontSize={12} color="$errorText">
                         {m.error}
                       </Text>
                     ) : null}
@@ -353,7 +360,7 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
               <Text
                 fontFamily="$body"
                 fontSize={12}
-                color="$error"
+                color="$errorText"
                 accessibilityRole="alert"
                 testID="coach-plan-meals-error"
               >

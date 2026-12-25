@@ -34,6 +34,7 @@ import {
   SegRow,
 } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C10h / C10j rule fields: day (weekly), time (weekly/daily), due and
@@ -51,6 +52,7 @@ export type RuleFieldsPresenterProps = {
 type Editing = { kind: "due" } | { kind: "reminder"; index: number } | null;
 
 export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const id = p.testID ?? "rule";
   const timing: RuleTiming = {
@@ -131,7 +133,7 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
             accessibilityLabel={t("coachTools:rule.dueValue", {
               due: dueLabel,
             })}
-            trailing={<IconChevronD size={16} color="#8A8A98" />}
+            trailing={<IconChevronD size={16} color={color.$text3} />}
             testID={`${id}-due`}
           >
             {dueLabel}
@@ -167,7 +169,7 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
               borderBottomWidth={1}
               borderBottomColor="$border"
             >
-              <IconBell size={16} color="#8A8A98" />
+              <IconBell size={16} color={color.$text3} />
               <Pressable
                 style={{ flex: 1 }}
                 onPress={() =>
@@ -213,7 +215,7 @@ export function RuleFieldsPresenter(p: RuleFieldsPresenterProps) {
                   justifyContent: "center",
                 }}
               >
-                <IconX size={16} color="#8A8A98" />
+                <IconX size={16} color={color.$text3} />
               </Pressable>
             </View>
             {open ? (
@@ -392,6 +394,7 @@ function Stepper(p: {
   onPlus: () => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const btn = (
     icon: ReactNode,
@@ -422,7 +425,7 @@ function Stepper(p: {
   return (
     <View flexDirection="row" alignItems="center" gap={12} testID={p.testID}>
       {btn(
-        <IconMinus size={16} color="#C2C2CE" />,
+        <IconMinus size={16} color={color.$text2} />,
         p.onMinus,
         t("coachTools:rule.earlier"),
         "minus",
@@ -439,7 +442,7 @@ function Stepper(p: {
         {p.label}
       </Text>
       {btn(
-        <IconPlus size={16} color="#C2C2CE" />,
+        <IconPlus size={16} color={color.$text2} />,
         p.onPlus,
         t("coachTools:rule.later"),
         "plus",

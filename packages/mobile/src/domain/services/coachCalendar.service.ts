@@ -54,14 +54,8 @@ const KIND_INLINE: Record<SessionKind, string> = {
   },
 };
 
-/** The five-colour key from the canvas (C4a/C4b). */
-export const KIND_TONE: Record<SessionKind | "forms", string> = {
-  in_person: "#A78BFA",
-  video: "#60A5FA",
-  check_in_call: "#FB923C",
-  own_training: "#22D3EE",
-  forms: "#8A8A98",
-};
+/** What the canvas's five-colour key (C4a/C4b) tells apart; screens colour it. */
+export type CalendarTone = SessionKind | "forms";
 
 export const STATUS_LABEL: Record<AttendeeStatus, string> = {
   get invited() {
@@ -401,7 +395,7 @@ export type AgendaSessionItem = {
   key: string;
   session: CoachSession;
   time: string;
-  tone: string;
+  tone: CalendarTone;
   title: string;
   subtitle: string;
   pill: AgendaPill;
@@ -486,7 +480,7 @@ export function agendaForDay(
       key: s.id,
       session: s,
       time: clock(new Date(s.startsAt)),
-      tone: KIND_TONE[s.kind],
+      tone: s.kind,
       title: sessionTitle(s),
       subtitle: agendaSubtitle(s),
       pill,
@@ -499,18 +493,17 @@ export function agendaForDay(
 export function dayDots(
   range: Pick<CoachCalendarRange, "sessions" | "formsDue"> | null,
   day: Date,
-): string[] {
+): CalendarTone[] {
   if (!range) return [];
-  const tones: string[] = [];
+  const tones: CalendarTone[] = [];
   const sorted = range.sessions
     .filter((s) => !s.cancelledAt && sameDay(new Date(s.startsAt), day))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   for (const s of sorted) {
-    const tone = KIND_TONE[s.kind];
-    if (!tones.includes(tone)) tones.push(tone);
+    if (!tones.includes(s.kind)) tones.push(s.kind);
   }
   if (range.formsDue.some((f) => sameDay(new Date(f.dueAt), day))) {
-    tones.push(KIND_TONE.forms);
+    tones.push("forms");
   }
   return tones.slice(0, 3);
 }

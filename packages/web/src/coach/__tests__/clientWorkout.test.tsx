@@ -1454,6 +1454,71 @@ describe("the ways out of the editor", () => {
     window.dispatchEvent(e);
     expect(e.defaultPrevented ? "warns" : "closes").toBe(tab);
   });
+
+  /**
+   * Runs `then` as soon as `shown` finds something: after React has drawn it,
+   * but before the page's passive effects (`useEffect`) have run.
+   */
+  function theMoment(shown: () => unknown, then: () => void) {
+    return new Promise<void>((resolve) => {
+      const seen = new MutationObserver(() => {
+        if (!shown()) return;
+        seen.disconnect();
+        then();
+        resolve();
+      });
+      seen.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    });
+  }
+  const clickMenu = () =>
+    screen.getByRole("link", { name: "Library menu" }).click();
+
+  it("the menu waits from the moment a retried save shows “Saving…”", async () => {
+    const save = vi.fn(never).mockRejectedValueOnce(apiError(500, null));
+    open(fakeClientWorkoutApi({ save }));
+    await toSave();
+    inDialog("Save for Sam");
+    const again = await screen.findByRole("button", { name: "Try again" });
+    const clicked = theMoment(
+      () => screen.queryAllByText("Saving…").length > 0,
+      clickMenu,
+    );
+    fireEvent.click(again);
+    await waitFor(() => clicked);
+    await act(async () => {});
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(outcome(MENU)).toBe("waits");
+  });
+
+  it("the menu and the tab ask from the moment going back has failed", async () => {
+    let fail!: (e: unknown) => void;
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockResolvedValue(ownVersion()),
+        dropVersion: vi.fn(() => new Promise<never>((_, no) => (fail = no))),
+      }),
+    );
+    await ready();
+    press("Remove Lateral raise");
+    await drop();
+    const unload = new Event("beforeunload", { cancelable: true });
+    const clicked = theMoment(
+      () => screen.queryByRole("button", { name: "Try again" }),
+      () => {
+        window.dispatchEvent(unload);
+        clickMenu();
+      },
+    );
+    fail(apiError(500, null));
+    await waitFor(() => clicked);
+    await act(async () => {});
+    expect(unload.defaultPrevented).toBe(true);
+    expect(outcome(MENU)).toBe("asks");
+  });
 });
 
 describe("what the server refuses", () => {
