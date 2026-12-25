@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 /**
@@ -9,9 +10,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
  * only the transforms registered before it is made.
  */
 const root = resolve(import.meta.dirname, "../..");
-const infra = readdirSync(join(root, "infra"))
-  .filter((file) => file.endsWith(".ts"))
-  .map((file) => readFileSync(join(root, "infra", file), "utf8"))
+const infra = ["sst.config.ts", ...globSync("infra/**/*.ts", { cwd: root })]
+  .map((file) => readFileSync(join(root, file), "utf8"))
   .join("\n");
 
 type Args = { handler: string; environment?: Record<string, unknown> };
@@ -76,8 +76,12 @@ beforeAll(async () => {
   };
   for (const [name, value] of Object.entries(globals))
     vi.stubGlobal(name, value);
-  const config = (await import("../../sst.config")).default as unknown as {
-    run: () => Promise<unknown>;
+  vi.stubEnv("TOGETHER_ENABLED", "true");
+  // Not written inside import(): tsc would then check infra/, whose globals
+  // only exist once SST has generated them.
+  const path = pathToFileURL(join(root, "sst.config.ts")).href;
+  const { default: config } = (await import(/* @vite-ignore */ path)) as {
+    default: { run: () => Promise<unknown> };
   };
   await config.run();
 });
@@ -87,7 +91,11 @@ describe("SST_STAGE", () => {
     const written = [...infra.matchAll(/handler: "([^"]+)"/g)].map((m) => m[1]);
     expect(written.length).toBeGreaterThanOrEqual(16);
     expect(new Set(made.map((f) => f.handler))).toEqual(new Set(written));
-    // `sst.aws.Function` is the only way we make one.
+    // Written any other way, the check above wouldn't see it.
+    expect(infra).not.toMatch(/\bhandler: [^"]/);
+    expect(infra).not.toMatch(/\b(job|function|subscriber): ["'`]/);
+    expect(infra).not.toMatch(/\.subscribe\(\s*["'`]/);
+    expect(infra).not.toMatch(/\.route\([^,{]+,\s*["'`]/);
     expect(infra).not.toMatch(/aws\.lambda\.(Function|CallbackFunction)\(/);
   });
 
