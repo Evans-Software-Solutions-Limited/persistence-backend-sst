@@ -822,7 +822,16 @@ jest.mock("react-native-reanimated-dnd", () => {
     return {
       animatedStyle: {},
       panGestureHandler: { __mockRowId: id, __mockGesture: "pan" },
-      handlePanGestureHandler: { __mockRowId: id, __mockGesture: "handle" },
+      handlePanGestureHandler: {
+        __mockRowId: id,
+        __mockGesture: "handle",
+        // The real one returns itself; the row's grip then takes drags or not.
+        enabled(on: boolean) {
+          const row = mockSortableRows.get(id);
+          if (row) row.enabled = on;
+          return this;
+        },
+      },
       registerHandle: () => {},
       isMoving: false,
     };

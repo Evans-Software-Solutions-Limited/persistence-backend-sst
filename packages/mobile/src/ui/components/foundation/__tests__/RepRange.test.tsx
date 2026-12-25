@@ -1,4 +1,5 @@
-import { fireEvent } from "@testing-library/react-native";
+import { act, fireEvent } from "@testing-library/react-native";
+import { Dimensions, StyleSheet } from "react-native";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { RepRange } from "../RepRange";
@@ -107,5 +108,64 @@ describe("RepRange", () => {
     expect(KeyboardController.setFocusTo).not.toHaveBeenCalled();
     fireEvent(max, "submitEditing");
     expect(KeyboardController.setFocusTo).toHaveBeenCalledWith("next");
+  });
+
+  describe("the fields' tap area", () => {
+    const before = Dimensions.get("window");
+    const textSize = (fontScale: number) =>
+      act(() => Dimensions.set({ window: { ...before, fontScale } }));
+    afterEach(() => textSize(before.fontScale));
+
+    /** One line of the 14pt numbers at normal text size, at the least. */
+    const LINE = 17.5;
+    const fields = (fontScale: number, tapRoomAbove?: number) => {
+      textSize(fontScale);
+      const { getByTestId } = renderWithTheme(
+        <RepRange
+          min={8}
+          max={12}
+          onMin={jest.fn()}
+          onMax={jest.fn()}
+          minTestID="min"
+          maxTestID="max"
+          tapRoomAbove={tapRoomAbove}
+        />,
+      );
+      return ["min", "max"].map((id) =>
+        StyleSheet.flatten(getByTestId(id).props.style),
+      );
+    };
+
+    it.each([0.82, 1, 1.29, 1.3, 2, 3.1])(
+      "is 44pt high at %sx text, and moves nothing that is drawn",
+      (fontScale) => {
+        for (const style of fields(fontScale)) {
+          const height =
+            LINE * fontScale + style.paddingTop + style.paddingBottom;
+          expect(height).toBeGreaterThanOrEqual(44);
+          // The space inside is taken back outside, so the box and the numbers
+          // stay where they were.
+          for (const side of ["Top", "Bottom", "Left", "Right"] as const)
+            expect(style[`margin${side}`]).toBe(-style[`padding${side}`]);
+        }
+      },
+    );
+
+    it("goes below the box when there is a control just above it", () => {
+      for (const style of fields(1.3, 2)) {
+        // 5 inside the box, its line, and the 2 free above it.
+        expect(style.paddingTop).toBe(8);
+        expect(style.paddingBottom).toBeGreaterThan(8);
+        expect(
+          LINE * 1.3 + style.paddingTop + style.paddingBottom,
+        ).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    it("reaches the box's side and the dash, so it is wide enough too", () => {
+      const [min, max] = fields(1);
+      expect(min).toMatchObject({ paddingLeft: 8, paddingRight: 4 });
+      expect(max).toMatchObject({ paddingLeft: 4, paddingRight: 8 });
+    });
   });
 });

@@ -732,6 +732,7 @@ export function WorkoutFormBody({
                 tone="primary"
                 size="lg"
                 full
+                grows
                 onPress={onSubmit}
                 disabled={isSubmitting}
                 testID="save-workout-button"

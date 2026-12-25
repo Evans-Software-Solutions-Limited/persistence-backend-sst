@@ -19,6 +19,8 @@
 import { act } from "@testing-library/react-native";
 
 export type MockSortableRow = {
+  /** Whether its grip takes a drag. */
+  enabled?: boolean;
   onDragStart?: () => void;
   onDrop?: (
     id: string,
@@ -74,6 +76,10 @@ export const reorderableTestApi = {
     act(() => {
       mockSortableRows.get(id)?.onDrop?.(id, position, positions);
     });
+  },
+  /** Whether a finger on this row's grip can start a drag. */
+  canDrag(id: string) {
+    return mockSortableRows.get(id)?.enabled;
   },
   /** Ids currently registered as draggable rows. */
   rows() {
