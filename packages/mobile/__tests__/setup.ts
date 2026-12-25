@@ -785,8 +785,11 @@ jest.mock("react-native-reanimated-dnd", () => {
     // rows at `index × estimate` — overlapping cards in the session, dead
     // gaps in the editor. Throwing it away here left that untestable.
     mockSortableList.itemHeight = itemHeight;
+    // One shared value for the life of the list, as the real hook keeps.
+    const positions = React.useRef({ value: {} }).current;
+    mockSortableList.positions = positions;
     return {
-      positions: { value: {} },
+      positions,
       scrollY: { value: 0 },
       autoScroll: { value: "none" },
       scrollViewRef: { current: null },

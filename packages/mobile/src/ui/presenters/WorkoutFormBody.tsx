@@ -5,6 +5,7 @@ import {
   AccessibilityInfo,
   Pressable,
   Switch,
+  useWindowDimensions,
   View as RNView,
 } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
@@ -16,8 +17,8 @@ import {
   KeyboardToolbar,
 } from "@/ui/components/foundation/KeyboardToolbar";
 import {
-  COMPACT_REORDER_ROW_HEIGHT,
   CompactReorderRow,
+  compactReorderRowHeight,
 } from "@/ui/components/workouts/CompactReorderRow";
 import { ReorderableList } from "@/ui/components/workouts/ReorderableList";
 import {
@@ -39,8 +40,7 @@ import type {
   WorkoutFormState,
 } from "@/ui/hooks/useWorkoutForm";
 import { Btn, Field } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   IconDumbbell,
   IconLogout,
@@ -186,13 +186,6 @@ export type WorkoutFormBodyProps = WorkoutSetEditorProps & {
   readonly ownerToggleSub: string;
 };
 
-/**
- * Spacing between reorder-mode rows. Padding INSIDE the row height the
- * sortable is told about: the rows are absolutely positioned, so the
- * container's `gap` never reaches them.
- */
-const EDITOR_ROW_GAP = 10;
-
 export function WorkoutFormBody({
   formState,
   isSubmitting,
@@ -227,7 +220,11 @@ export function WorkoutFormBody({
   saveErrors,
 }: WorkoutFormBodyProps) {
   const t = useT();
+  const { color, pick } = usePalette();
   const insets = useSafeAreaInsets();
+  const reorderRowHeight = compactReorderRowHeight(
+    useWindowDimensions().fontScale,
+  );
   const exercises = formState.exercises;
   /** Cards the user has opened or closed; the rest follow `collapsedByDefault`. */
   const [expandedOverrides, setExpandedOverrides] = useState<
@@ -319,55 +316,49 @@ export function WorkoutFormBody({
   const renderBlock = (block: WorkoutFormExercise[]) => {
     return (
       <View key={block[0].id}>
-        <View gap={10}>
-          {block.map((exercise) => {
-            const index = exercises.indexOf(exercise);
-            const hasSupersetGroup = exercise.superset_group !== null;
-            const supersetExercises = hasSupersetGroup ? block : [];
-            const isSupersetStart =
-              hasSupersetGroup && supersetExercises[0]?.id === exercise.id;
-            const isSupersetEnd =
-              hasSupersetGroup && supersetExercises.at(-1)?.id === exercise.id;
+        {block.map((exercise) => {
+          const index = exercises.indexOf(exercise);
+          const hasSupersetGroup = exercise.superset_group !== null;
+          const supersetExercises = hasSupersetGroup ? block : [];
+          const isSupersetStart =
+            hasSupersetGroup && supersetExercises[0]?.id === exercise.id;
+          const isSupersetEnd =
+            hasSupersetGroup && supersetExercises.at(-1)?.id === exercise.id;
 
-            return (
-              <View key={exercise.id}>
-                <ExerciseConfigCard
-                  exercise={exercise}
-                  index={index}
-                  onRemove={() => onRemoveExercise(exercise.id)}
-                  onConfigChange={(field, value) =>
-                    onExerciseConfigChange(exercise.id, field, value)
-                  }
-                  isSupersetStart={isSupersetStart}
-                  isSupersetEnd={isSupersetEnd}
-                  supersetGroupNumber={exercise.superset_group ?? undefined}
-                  supersetLetter={
-                    exercise.superset_group !== null
-                      ? supersetLetters.get(exercise.superset_group)
-                      : undefined
-                  }
-                  supersetLeadExercise={supersetExercises[0]}
-                  expanded={isExpanded(exercise.id)}
-                  onToggleExpanded={() => toggleExpanded(exercise.id)}
-                  onSetRange={(setIndex, patch) =>
-                    onSetRange?.(exercise.id, setIndex, patch)
-                  }
-                  onAddSet={() => onAddSet?.(exercise.id)}
-                  onRemoveSet={(setIndex) =>
-                    onRemoveSet?.(exercise.id, setIndex)
-                  }
-                  onSameRepsForAll={() => onSameRepsForAll?.(exercise.id)}
-                  lastTimeHint={lastTimeHints?.[exercise.exercise_id] ?? null}
-                  error={
-                    hasAttemptedSubmit
-                      ? (errors.byExercise[index] ?? null)
-                      : null
-                  }
-                />
-              </View>
-            );
-          })}
-        </View>
+          return (
+            <View key={exercise.id}>
+              <ExerciseConfigCard
+                exercise={exercise}
+                index={index}
+                onRemove={() => onRemoveExercise(exercise.id)}
+                onConfigChange={(field, value) =>
+                  onExerciseConfigChange(exercise.id, field, value)
+                }
+                isSupersetStart={isSupersetStart}
+                isSupersetEnd={isSupersetEnd}
+                supersetGroupNumber={exercise.superset_group ?? undefined}
+                supersetLetter={
+                  exercise.superset_group !== null
+                    ? supersetLetters.get(exercise.superset_group)
+                    : undefined
+                }
+                supersetLeadExercise={supersetExercises[0]}
+                expanded={isExpanded(exercise.id)}
+                onToggleExpanded={() => toggleExpanded(exercise.id)}
+                onSetRange={(setIndex, patch) =>
+                  onSetRange?.(exercise.id, setIndex, patch)
+                }
+                onAddSet={() => onAddSet?.(exercise.id)}
+                onRemoveSet={(setIndex) => onRemoveSet?.(exercise.id, setIndex)}
+                onSameRepsForAll={() => onSameRepsForAll?.(exercise.id)}
+                lastTimeHint={lastTimeHints?.[exercise.exercise_id] ?? null}
+                error={
+                  hasAttemptedSubmit ? (errors.byExercise[index] ?? null) : null
+                }
+              />
+            </View>
+          );
+        })}
       </View>
     );
   };
@@ -380,28 +371,31 @@ export function WorkoutFormBody({
           value={formState.name}
           onChangeText={onSetName}
           placeholder={t("train:workoutForm.namePlaceholder")}
-          placeholderTextColor="#5C5C68"
+          placeholderTextColor={color.$placeholder}
           returnKeyType="next"
           blurOnSubmit={false}
           onSubmitEditing={focusNextInput}
           testID="workout-name-input"
           style={{
-            backgroundColor: "#1A1D29",
+            backgroundColor: color.$surface2,
             borderRadius: 10,
             borderWidth: 1,
-            borderColor: nameError
-              ? toneHex("error").base
-              : "rgba(255,255,255,0.06)",
+            borderColor: nameError ? color.$errorLine : color.$border,
             paddingHorizontal: 14,
             paddingVertical: 12,
-            color: "#F4F4F8",
+            color: color.$text,
             fontFamily: "Geist",
             fontSize: 15,
             fontWeight: "600",
           }}
         />
         {nameError ? (
-          <Text fontFamily="$body" fontSize={12} color="$error" marginTop={4}>
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            color="$errorText"
+            marginTop={4}
+          >
             {nameError}
           </Text>
         ) : null}
@@ -412,20 +406,20 @@ export function WorkoutFormBody({
           value={formState.description}
           onChangeText={onSetDescription}
           placeholder={t("train:workoutForm.descriptionPlaceholder")}
-          placeholderTextColor="#5C5C68"
+          placeholderTextColor={color.$placeholder}
           multiline
           numberOfLines={3}
           testID="workout-description-input"
           style={{
-            backgroundColor: "#1A1D29",
+            backgroundColor: color.$surface2,
             borderRadius: 10,
             borderWidth: 1,
-            borderColor: "rgba(255,255,255,0.06)",
+            borderColor: color.$border,
             paddingHorizontal: 14,
             paddingVertical: 12,
             minHeight: 72,
             textAlignVertical: "top",
-            color: "#F4F4F8",
+            color: color.$text,
             fontFamily: "Geist",
             fontSize: 13.5,
             fontWeight: "400",
@@ -463,25 +457,26 @@ export function WorkoutFormBody({
                   paddingHorizontal={6}
                   borderRadius={12}
                   borderWidth={1}
-                  borderColor={selected ? "$primary" : "$border"}
+                  borderColor={selected ? "$primaryLine" : "$border"}
                   backgroundColor={selected ? "$primaryDim" : "$surface2"}
                 >
                   <Icon
                     size={14}
-                    color={selected ? toneHex("primary").base : "#C2C2CE"}
+                    color={selected ? color.$primaryText : color.$text2}
                   />
                   <Text
                     fontFamily="$display"
                     fontWeight="600"
                     fontSize={12.5}
-                    color={selected ? "$primary" : "$text2"}
+                    color={selected ? "$primaryText" : "$text2"}
                   >
                     {t(opt.labelKey)}
                   </Text>
                   <Text
                     fontFamily="$body"
-                    fontSize={9.5}
-                    color={selected ? "$primary" : "$text4"}
+                    fontSize={10.5}
+                    lineHeight={13}
+                    color={selected ? "$primaryText" : "$text3"}
                   >
                     {t(opt.hintKey)}
                   </Text>
@@ -497,24 +492,26 @@ export function WorkoutFormBody({
           flexDirection="row"
           alignItems="center"
           gap={12}
-          padding={14}
-          borderRadius={12}
-          borderWidth={1}
-          borderColor="$border"
-          backgroundColor="$surface2"
+          paddingVertical={14}
+          borderTopWidth={1}
+          borderBottomWidth={1}
+          borderColor="$border2"
+          testID="owner-library-row"
         >
           <View flex={1}>
             <Text
               fontFamily="$display"
               fontWeight="600"
-              fontSize={13.5}
+              fontSize={15}
+              lineHeight={20}
               color="$text"
             >
               {t("train:workoutForm.showInMine")}
             </Text>
             <Text
               fontFamily="$body"
-              fontSize={11.5}
+              fontSize={12.5}
+              lineHeight={17}
               color="$text3"
               marginTop={2}
             >
@@ -525,37 +522,42 @@ export function WorkoutFormBody({
             value={formState.showInOwnerLibrary}
             onValueChange={onSetShowInOwnerLibrary}
             trackColor={{
-              false: color.$surface3,
+              false: pick(color.$surface3, color.$controlLine),
               true: color.$primary,
             }}
             testID="show-in-owner-library-toggle"
           />
         </View>
       ) : null}
-      <View>
-        <View
-          flexDirection="row"
-          alignItems="center"
-          justifyContent="space-between"
-          paddingHorizontal={2}
-          marginBottom={10}
+      <View
+        flexDirection="row"
+        alignItems="center"
+        justifyContent="space-between"
+        minHeight={44}
+        // 10 under the fields, inside this column's gap of 18.
+        marginTop={-8}
+        borderBottomWidth={1}
+        borderColor="$border3"
+        testID="exercises-heading"
+      >
+        <Text
+          fontFamily="$display"
+          fontSize={10.5}
+          fontWeight="600"
+          letterSpacing={1.7}
+          textTransform="uppercase"
+          color="$text3"
         >
-          <Text
-            fontFamily="$display"
-            fontSize={10.5}
-            fontWeight="600"
-            letterSpacing={1.7}
-            textTransform="uppercase"
-            color="$text3"
-          >
-            {t("train:workoutForm.exercisesCount", {
-              number: exercises.length,
-            })}
-          </Text>
-          {canReorder ? (
+          {t("train:workoutForm.exercisesCount", {
+            number: exercises.length,
+          })}
+        </Text>
+        {canReorder ? (
+          // Its words line up with the edge, not its padding.
+          <View marginRight={-12}>
             <ReorderButton onPress={() => setIsReordering(true)} />
-          ) : null}
-        </View>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -573,24 +575,15 @@ export function WorkoutFormBody({
           alignItems="center"
           justifyContent="center"
           gap={8}
-          marginTop={12}
-          padding={14}
-          borderRadius={12}
-          borderWidth={1.5}
-          borderStyle="dashed"
-          borderColor="$border3"
-          backgroundColor="$surface"
+          minHeight={56}
         >
-          <IconPlus
-            size={16}
-            strokeWidth={2.5}
-            color={toneHex("primary").base}
-          />
+          <IconPlus size={18} strokeWidth={2.5} color={color.$primaryText} />
           <Text
             fontFamily="$display"
             fontWeight="600"
-            fontSize={13.5}
-            color="$primary"
+            fontSize={15}
+            lineHeight={20}
+            color="$primaryText"
           >
             {t("train:workoutForm.addExercise")}
           </Text>
@@ -598,7 +591,12 @@ export function WorkoutFormBody({
       </Pressable>
 
       {submitError ? (
-        <Text fontFamily="$body" fontSize={13} color="$error" marginTop={10}>
+        <Text
+          fontFamily="$body"
+          fontSize={13}
+          color="$errorText"
+          marginTop={10}
+        >
           {submitError}
         </Text>
       ) : null}
@@ -610,13 +608,13 @@ export function WorkoutFormBody({
     <View alignItems="center" paddingVertical={32} gap={8}>
       <IconDumbbell
         size={40}
-        color={hasAttemptedSubmit ? toneHex("error").base : "#5C5C68"}
+        color={hasAttemptedSubmit ? color.$errorText : color.$text4}
       />
       <Text
         fontFamily="$display"
         fontWeight="700"
         fontSize={16}
-        color={hasAttemptedSubmit ? "$error" : "$text"}
+        color={hasAttemptedSubmit ? "$errorText" : "$text"}
       >
         {hasAttemptedSubmit
           ? (errors.exercises ?? t("train:workoutForm.noExercises"))
@@ -650,30 +648,43 @@ export function WorkoutFormBody({
                 style={{ flex: 1, paddingHorizontal: 16 }}
                 testID="workout-form-reorder"
               >
-                <ReorderModeBar onDone={() => setIsReordering(false)} />
+                <RNView
+                  style={{
+                    borderBottomWidth: 1,
+                    borderBottomColor: color.$border2,
+                  }}
+                >
+                  <ReorderModeBar onDone={() => setIsReordering(false)} />
+                </RNView>
                 <ReorderableList
                   testID="workout-form-reorder-list"
-                  contentContainerStyle={{ paddingBottom: 24 }}
-                  rowHeight={COMPACT_REORDER_ROW_HEIGHT + EDITOR_ROW_GAP}
+                  // To the screen's edges, or the scroller would cut off the
+                  // lifted row's sides and shadow.
+                  style={{ marginHorizontal: -16 }}
+                  contentContainerStyle={{
+                    paddingHorizontal: 16,
+                    paddingBottom: 24,
+                  }}
+                  rowHeight={reorderRowHeight}
                   data={rows}
                   onReorder={handleReorder}
-                  renderRow={(row, { index, wrapHandle }) => (
-                    <RNView style={{ paddingBottom: EDITOR_ROW_GAP }}>
-                      <CompactReorderRow
-                        exerciseNames={row.block.map(
-                          (exercise) => exercise.exercise_name,
-                        )}
-                        position={index + 1}
-                        total={rows.length}
-                        onMove={
-                          onMoveExercise
-                            ? (direction) =>
-                                onMoveExercise(row.block[0].id, direction)
-                            : undefined
-                        }
-                        wrapHandle={wrapHandle}
-                      />
-                    </RNView>
+                  renderRow={(row, { index, wrapHandle, lifted, covering }) => (
+                    <CompactReorderRow
+                      exerciseNames={row.block.map(
+                        (exercise) => exercise.exercise_name,
+                      )}
+                      position={index + 1}
+                      total={rows.length}
+                      onMove={
+                        onMoveExercise
+                          ? (direction) =>
+                              onMoveExercise(row.block[0].id, direction)
+                          : undefined
+                      }
+                      wrapHandle={wrapHandle}
+                      lifted={lifted}
+                      covering={covering}
+                    />
                   )}
                 />
               </RNView>
@@ -687,14 +698,7 @@ export function WorkoutFormBody({
                 bottomOffset={keyboardToolbarBottomOffset()}
               >
                 {formHeader}
-                {rows.map((row) => (
-                  <RNView
-                    key={row.id}
-                    style={{ paddingBottom: EDITOR_ROW_GAP }}
-                  >
-                    {renderBlock(row.block)}
-                  </RNView>
-                ))}
+                {rows.map((row) => renderBlock(row.block))}
                 {exercises.length === 0 ? emptyExercises : null}
                 {formFooter}
               </KeyboardAwareScroll>
@@ -707,8 +711,9 @@ export function WorkoutFormBody({
             gap={10}
             padding={16}
             borderTopWidth={1}
-            borderColor="$border"
-            backgroundColor="$surface"
+            borderColor="$border2"
+            backgroundColor="$bg"
+            testID="workout-form-actions"
           >
             <View flex={1}>
               <Btn

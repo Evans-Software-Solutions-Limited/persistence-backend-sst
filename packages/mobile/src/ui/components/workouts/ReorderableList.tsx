@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Dimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import {
@@ -49,6 +55,19 @@ export type ReorderableRowProps = {
    * handle, then move) to that grip and nothing else in the row.
    */
   wrapHandle: (handle: ReactNode) => ReactNode;
+  /** True while this row is dragged, until it has slid into its place. */
+  lifted: boolean;
+  /**
+   * True while a row above this one slides home. The library draws the rows
+   * after it on top by then, so ones with no fill need one until it's clear,
+   * or their words print over its own. Usually only the next row is over it,
+   * but after a quick drag up the one after that can still be moving too. No
+   * more than those two: the fill hides the glow behind the screen.
+   *
+   * Also while rows trade places without a drag (VoiceOver's Move up and Move
+   * down), for each of them that is drawn over another.
+   */
+  covering: boolean;
 };
 
 export type ReorderableListProps<TItem extends ReorderableItem> = {
@@ -66,6 +85,12 @@ export type ReorderableListProps<TItem extends ReorderableItem> = {
   contentContainerStyle?: StyleProp<ViewStyle>;
   testID?: string;
 };
+
+/** How long the library slides a dropped row into its place. */
+export const SETTLE_MS = 300;
+
+/** Rows that move without a drag spring there, which takes longer. */
+export const SPRING_MS = 550;
 
 const itemId = (item: ReorderableItem) => item.id;
 
@@ -119,8 +144,23 @@ function ReorderableListInner<TItem extends ReorderableItem>({
    * against the stale map.
    */
   const orderKey = data.map((item) => item.id).join("|");
+  const [slidingIds, setSlidingIds] = useState<readonly string[]>([]);
+  const sliding = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(sliding.current), []);
+  /** The order the rows are in, or on their way to after a drop. */
+  const orderRef = useRef(data.map(itemId));
   useEffect(() => {
+    const before = orderRef.current;
+    const now = dataRef.current.map(itemId);
+    orderRef.current = now;
     if (isDraggingRef.current) return;
+    // Later rows are drawn on top, so the first one to move needs no fill.
+    const over = now.filter((id, index) => id !== before[index]).slice(1);
+    if (over.length > 0) {
+      clearTimeout(sliding.current);
+      setSlidingIds(over);
+      sliding.current = setTimeout(() => setSlidingIds([]), SPRING_MS);
+    }
     const seeded: Record<string, number> = {};
     dataRef.current.forEach((item, index) => {
       seeded[item.id] = index;
@@ -128,14 +168,28 @@ function ReorderableListInner<TItem extends ReorderableItem>({
     positions.value = seeded;
   }, [orderKey, positions]);
 
+  const [landingId, setLandingId] = useState<string | null>(null);
+  const landed = useCallback(
+    (id: string) =>
+      setLandingId((current) => (current === id ? null : current)),
+    [],
+  );
+
+  const landingIndex = data.findIndex((item) => item.id === landingId);
+
   const containerHeight = Math.min(
     windowHeight,
     Math.max(data.length * rowHeight, 1),
   );
 
-  const handleDragStart = useCallback(() => {
-    isDraggingRef.current = true;
-  }, []);
+  const handleDragStart = useCallback(
+    (id: string) => {
+      isDraggingRef.current = true;
+      // Picked up again on its way home.
+      landed(id);
+    },
+    [landed],
+  );
 
   const handleDrop = useCallback(
     (id: string, position: number, allPositions?: Record<string, number>) => {
@@ -143,12 +197,14 @@ function ReorderableListInner<TItem extends ReorderableItem>({
       // library forwards them here: only a pan that started commits.
       const wasDragging = isDraggingRef.current;
       isDraggingRef.current = false;
+      if (wasDragging) setLandingId(id);
       if (!wasDragging || !allPositions) return;
       const from = dataRef.current.findIndex((item) => item.id === id);
       if (from === position) return;
       const ordered = [...dataRef.current]
         .sort((a, b) => (allPositions[a.id] ?? 0) - (allPositions[b.id] ?? 0))
-        .map((item) => item.id);
+        .map(itemId);
+      orderRef.current = ordered;
       onReorder(id, position, ordered);
     },
     [onReorder],
@@ -179,6 +235,13 @@ function ReorderableListInner<TItem extends ReorderableItem>({
               containerHeight={containerHeight}
               onDragStart={handleDragStart}
               onDrop={handleDrop}
+              onLanded={landed}
+              covering={
+                slidingIds.includes(item.id) ||
+                (landingIndex >= 0 &&
+                  index > landingIndex &&
+                  index <= landingIndex + 2)
+              }
               renderRow={renderRow}
             />
           ))}
@@ -200,6 +263,8 @@ function ReorderableRow<TItem extends ReorderableItem>({
   containerHeight,
   onDragStart,
   onDrop,
+  onLanded,
+  covering,
   renderRow,
 }: {
   item: TItem;
@@ -207,22 +272,46 @@ function ReorderableRow<TItem extends ReorderableItem>({
   itemProps: ItemProps;
   rowHeight: number;
   containerHeight: number;
-  onDragStart: () => void;
+  onDragStart: (id: string) => void;
   onDrop: (
     id: string,
     position: number,
     allPositions?: Record<string, number>,
   ) => void;
+  onLanded: (id: string) => void;
+  covering: boolean;
   renderRow: (item: TItem, props: ReorderableRowProps) => ReactNode;
 }) {
+  const [lifted, setLifted] = useState(false);
+  const settling = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(settling.current), []);
+  const handleDragStart = useCallback(() => {
+    clearTimeout(settling.current);
+    setLifted(true);
+    onDragStart(item.id);
+  }, [onDragStart, item.id]);
+  // Called as the finger lifts, for a cancelled drag too. The row still has to
+  // slide home, so it keeps its box until it is there.
+  const handleDrop = useCallback<typeof onDrop>(
+    (...args) => {
+      clearTimeout(settling.current);
+      settling.current = setTimeout(() => {
+        setLifted(false);
+        onLanded(item.id);
+      }, SETTLE_MS);
+      onDrop(...args);
+    },
+    [onDrop, onLanded, item.id],
+  );
+
   const { animatedStyle, handlePanGestureHandler, registerHandle } =
     useSortable<TItem>({
       ...itemProps,
       itemHeight: rowHeight,
       estimatedItemHeight: rowHeight,
       containerHeight,
-      onDragStart,
-      onDrop,
+      onDragStart: handleDragStart,
+      onDrop: handleDrop,
     });
 
   // Only the handle drags; the rest of the row scrolls the list.
@@ -243,7 +332,7 @@ function ReorderableRow<TItem extends ReorderableItem>({
       style={[animatedStyle, { height: rowHeight }]}
       testID={`sortable-item-${item.id}`}
     >
-      {renderRow(item, { index, wrapHandle })}
+      {renderRow(item, { index, wrapHandle, lifted, covering })}
     </Animated.View>
   );
 }
