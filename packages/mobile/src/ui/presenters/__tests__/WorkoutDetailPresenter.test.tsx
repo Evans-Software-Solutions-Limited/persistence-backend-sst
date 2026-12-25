@@ -84,7 +84,7 @@ describe("WorkoutDetailPresenter", () => {
     expect(getByText("It broke somehow")).toBeTruthy();
   });
 
-  it("renders the hero: equipment eyebrow, stats, and muscle pills", () => {
+  it("renders the hero: equipment eyebrow, stats, and the muscles as one line", () => {
     const { getByText } = renderDetail({
       workout: buildWorkout({
         estimatedDurationMinutes: 45,
@@ -100,8 +100,7 @@ describe("WorkoutDetailPresenter", () => {
     // DURATION 45, EXERCISES 2, TOTAL SETS 7 (3 + 4).
     expect(getByText("45")).toBeTruthy();
     expect(getByText("7")).toBeTruthy();
-    expect(getByText("Chest")).toBeTruthy();
-    expect(getByText("Shoulders")).toBeTruthy();
+    expect(getByText("Chest · Shoulders")).toBeTruthy();
   });
 
   it("renders eyebrow as just WORKOUT when no equipment resolves", () => {

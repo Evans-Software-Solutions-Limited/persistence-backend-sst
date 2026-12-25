@@ -81,7 +81,7 @@ export function LoadoutEntryCard({
       <View style={styles.icon}>
         <Ionicons
           name={pending ? "sparkles" : locked ? "lock-closed" : "sparkles"}
-          size={19}
+          size={18}
           color={color.$primary}
         />
       </View>
@@ -104,16 +104,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.$md,
-    padding: space.$base,
-    borderRadius: radius.$xl,
-    backgroundColor: color.$surface,
-    borderWidth: 1,
-    borderColor: color.$primaryDim,
+    paddingVertical: 14,
+    // Whatever comes before this on the page already ends in a line.
+    borderBottomWidth: 1,
+    borderBottomColor: color.$border2,
   },
   cardPending: { opacity: 0.6 },
   icon: {
-    width: 42,
-    height: 42,
+    width: 36,
+    height: 36,
     borderRadius: radius.$md,
     backgroundColor: color.$primaryDim,
     alignItems: "center",
@@ -121,6 +120,12 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, gap: 3 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: space.$sm },
-  title: { fontSize: 15, fontWeight: "700", color: color.$text },
+  title: {
+    flexShrink: 1,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "700",
+    color: color.$text,
+  },
   subtitle: { fontSize: 12, color: color.$text3, lineHeight: 17 },
 });

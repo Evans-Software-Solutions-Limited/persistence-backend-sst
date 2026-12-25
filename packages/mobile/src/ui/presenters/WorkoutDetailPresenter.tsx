@@ -19,7 +19,6 @@ import {
   formatVolumeKg,
 } from "@/ui/presenters/workoutDetailFormat";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { t as translate } from "@persistence/i18n";
 import {
@@ -27,10 +26,17 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
+import {
+  SupersetClose,
+  SupersetHeader,
+  SupersetSide,
+} from "@/ui/components/workouts/SupersetMark";
+import { numberColumn } from "@/ui/components/workouts/numberColumn";
 import { LoadoutEntryCard } from "@/ui/presenters/loadout/LoadoutEntryCard";
 import { SavedSetupsSection } from "@/ui/presenters/loadout/SavedSetupsSection";
 import {
@@ -45,16 +51,16 @@ import { referenceName } from "@/shared/utils";
  * prototype (`workout-detail.jsx`). Full-screen modal route at
  * `/(app)/workouts/[id]`.
  *
- * Layout (prototype-faithful):
+ * Flat since PER-261 (canvas FW1): no boxes, only lines between sections.
  *   - Sticky header: back · title · owner edit button.
- *   - HERO (primary-gradient): equipment·WORKOUT eyebrow, name, description,
- *     a 3-stat row (DURATION / EXERCISES / TOTAL SETS), muscle pills.
+ *   - HERO: equipment·WORKOUT eyebrow, name, description, a 3-stat row
+ *     (DURATION / EXERCISES / TOTAL SETS), the muscles as one line of text.
  *   - HISTORY block (fed by `useWorkoutHistory`): LAST DONE / COMPLETED × /
- *     AVG TIME + a last-session recap footer. Rendered only when the user has
+ *     AVG TIME + a last-session recap. Rendered only when the user has
  *     completed this workout ≥1×; never zeros-as-data (a quiet "Not done yet"
  *     otherwise).
- *   - THE PLAN: single exercises (numbered) + supersets (centred letter pill
- *     on a connector, 3px left accent on members, closing connector).
+ *   - THE PLAN: one row per exercise (numbered). A superset keeps its letter
+ *     pill, and one line down its left side joins its members.
  *   - Start CTA + tap-exercise → exercise detail (unchanged behaviour).
  *
  * Spec: specs/milestones/WORKOUT-AUTHORING-V2/design.md § 10; STORY-005/008
@@ -65,7 +71,7 @@ interface WorkoutDetailPresenterProps {
   readonly workout: Workout | null;
   readonly history: WorkoutHistory | null;
   readonly isHistoryLoading: boolean;
-  /** Distinct muscle labels for the hero pills (derived; container-supplied). */
+  /** Distinct muscle labels for the hero line (derived; container-supplied). */
   readonly muscles: readonly string[];
   /** Dominant equipment label for the eyebrow, or null → just "WORKOUT". */
   readonly equipmentLabel: string | null;
@@ -109,12 +115,13 @@ interface WorkoutDetailPresenterProps {
 
 const NOTHING_CHANGED: ReadonlyMap<string, string> = new Map();
 const SUPERSET_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
-/** Hero gradient: faint primary wash → surface, matching the prototype. */
-const HERO_GRADIENT: readonly [string, string] = [
-  "rgba(34,211,238,0.16)",
-  color.$surface2,
-];
-const MAX_MUSCLE_PILLS = 5;
+const MAX_MUSCLES = 5;
+/** Three columns stay on one line each: a long word shrinks, never breaks. */
+const ONE_LINE = {
+  numberOfLines: 1,
+  adjustsFontSizeToFit: true,
+  minimumFontScale: 0.45,
+} as const;
 
 type PlanBlock =
   | { kind: "single"; exercise: WorkoutExercise; number: number }
@@ -382,7 +389,9 @@ function HeroCard({
         equipment: referenceName("equipment", equipmentLabel).toUpperCase(),
       })
     : t("train:workout.detail.eyebrow");
-  const shownMuscles = muscles.slice(0, MAX_MUSCLE_PILLS);
+  const shownMuscles = muscles
+    .slice(0, MAX_MUSCLES)
+    .map((m) => referenceName("muscleGroup", m));
   const stats: readonly { value: number; unit?: string; label: string }[] = [
     {
       value: workout.estimatedDurationMinutes,
@@ -394,24 +403,11 @@ function HeroCard({
   ];
 
   return (
-    <LinearGradient
-      colors={HERO_GRADIENT}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.hero}
-      testID="workout-detail-hero"
-    >
-      <View style={styles.heroTop}>
-        <View style={styles.heroIcon}>
-          <Ionicons name="barbell" size={24} color={color.$bg} />
-        </View>
-        <View style={styles.heroTitleColumn}>
-          <Text style={styles.heroEyebrow} testID="workout-detail-eyebrow">
-            {eyebrow}
-          </Text>
-          <Text style={styles.heroName}>{workout.name}</Text>
-        </View>
-      </View>
+    <View style={styles.hero} testID="workout-detail-hero">
+      <Text style={styles.heroEyebrow} testID="workout-detail-eyebrow">
+        {eyebrow}
+      </Text>
+      <Text style={styles.heroName}>{workout.name}</Text>
 
       {workout.description ? (
         <CoachText shown={description} authorName={null}>
@@ -421,42 +417,26 @@ function HeroCard({
 
       <View style={styles.statRow}>
         {stats.map((s, i) => (
-          <React.Fragment key={s.label}>
-            {i > 0 && <View style={styles.statDivider} />}
-            <View style={[styles.statCell, i === 0 && styles.statCellLeading]}>
-              <View style={styles.statValueRow}>
-                <Text style={styles.statValue}>{s.value}</Text>
-                {s.unit ? <Text style={styles.statUnit}>{s.unit}</Text> : null}
-              </View>
-              <Text style={styles.statLabel}>{s.label}</Text>
+          <View key={s.label} style={[styles.cell, i > 0 && styles.cellLine]}>
+            <View style={styles.statValueRow}>
+              <Text style={styles.statValue} {...ONE_LINE}>
+                {s.value}
+              </Text>
+              {s.unit ? <Text style={styles.statUnit}>{s.unit}</Text> : null}
             </View>
-          </React.Fragment>
+            <Text style={styles.cellLabel} {...ONE_LINE}>
+              {s.label}
+            </Text>
+          </View>
         ))}
       </View>
 
       {shownMuscles.length > 0 && (
-        <View style={styles.pillRow}>
-          {shownMuscles.map((m, i) => (
-            <View
-              key={m}
-              style={[
-                styles.pill,
-                i === 0 ? styles.pillPrimary : styles.pillNeutral,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.pillText,
-                  i === 0 ? styles.pillTextPrimary : styles.pillTextNeutral,
-                ]}
-              >
-                {referenceName("muscleGroup", m)}
-              </Text>
-            </View>
-          ))}
-        </View>
+        <Text style={styles.muscles} testID="workout-detail-muscles">
+          {shownMuscles.join(" · ")}
+        </Text>
       )}
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -496,46 +476,38 @@ function HistoryBlock({
   const cells: readonly {
     value: string;
     label: string;
-    icon: keyof typeof Ionicons.glyphMap;
     primary?: boolean;
   }[] = [
     {
       value: lastDone,
       label: t("train:workout.detail.lastDone"),
-      icon: "calendar-outline",
       primary: true,
     },
     {
       value: `${history.completedCount}×`,
       label: t("train:workout.detail.completed"),
-      icon: "checkmark",
     },
-    {
-      value: avgTime,
-      label: t("train:workout.detail.avgTime"),
-      icon: "timer-outline",
-    },
+    { value: avgTime, label: t("train:workout.detail.avgTime") },
   ];
 
   return (
-    <View style={styles.historyCard} testID="workout-detail-history">
+    <View style={styles.history} testID="workout-detail-history">
       <View style={styles.historyStatRow}>
         {cells.map((c, i) => (
-          <React.Fragment key={c.label}>
-            {i > 0 && <View style={styles.historyDivider} />}
-            <View style={styles.historyCell}>
-              <Ionicons name={c.icon} size={13} color={color.$text3} />
-              <Text
-                style={[
-                  styles.historyValue,
-                  c.primary && styles.historyValuePrimary,
-                ]}
-              >
-                {c.value}
-              </Text>
-              <Text style={styles.historyLabel}>{c.label}</Text>
-            </View>
-          </React.Fragment>
+          <View key={c.label} style={[styles.cell, i > 0 && styles.cellLine]}>
+            <Text
+              style={[
+                styles.historyValue,
+                c.primary && styles.historyValuePrimary,
+              ]}
+              {...ONE_LINE}
+            >
+              {c.value}
+            </Text>
+            <Text style={styles.cellLabel} {...ONE_LINE}>
+              {c.label}
+            </Text>
+          </View>
         ))}
       </View>
 
@@ -578,14 +550,17 @@ function PlanSection({
           {t("train:workout.detail.blocks", { count: blocks.length })}
         </Text>
       </View>
-      <View style={styles.planList}>
+      <View>
         {blocks.map((block, idx) =>
           block.kind === "single" ? (
-            <SingleExerciseRow
+            <ExerciseRow
               key={block.exercise.id}
               exercise={block.exercise}
-              number={block.number}
+              tag={`${block.number}`}
               changed={changedBy.get(block.exercise.exerciseId)}
+              // A superset marks its own start and end.
+              lineAbove={blocks[idx - 1]?.kind === "superset"}
+              lineBelow={blocks[idx + 1]?.kind !== "superset"}
               onPress={() => onExercisePress(block.exercise.exerciseId)}
             />
           ) : (
@@ -636,29 +611,47 @@ function ExerciseInfo({
   );
 }
 
-function SingleExerciseRow({
+/** One exercise of the plan: its number (or A1, A2), its words, a chevron. */
+function ExerciseRow({
   exercise,
-  number,
+  tag,
+  inSuperset = false,
   changed,
+  lineAbove = false,
+  lineBelow,
   onPress,
 }: {
   exercise: WorkoutExercise;
-  number: number;
+  tag: string;
+  inSuperset?: boolean;
   changed: string | undefined;
+  lineAbove?: boolean;
+  lineBelow: boolean;
   onPress: () => void;
 }) {
+  const { fontScale } = useWindowDimensions();
   return (
     <TouchableOpacity
-      style={[styles.exerciseCard, changed ? styles.changedCard : undefined]}
+      style={[
+        styles.exerciseRow,
+        lineAbove && styles.lineAbove,
+        lineBelow && styles.lineBelow,
+      ]}
       onPress={onPress}
       testID={`workout-detail-exercise-${exercise.exerciseId}`}
       activeOpacity={0.85}
     >
-      <View style={styles.exerciseNumberBadge}>
-        <Text style={styles.exerciseNumberText}>{number}</Text>
-      </View>
+      <Text
+        style={[
+          styles.exerciseTag,
+          inSuperset && styles.exerciseTagSuperset,
+          { minWidth: numberColumn(fontScale) },
+        ]}
+      >
+        {tag}
+      </Text>
       <ExerciseInfo exercise={exercise} changed={changed} />
-      <Ionicons name="chevron-forward" size={20} color={color.$text3} />
+      <Ionicons name="chevron-forward" size={18} color={color.$text3} />
     </TouchableOpacity>
   );
 }
@@ -678,57 +671,31 @@ function SupersetBlockRow({
 }) {
   const t = useT();
   return (
-    <View testID={`workout-detail-superset-${letter}`}>
-      {/* Top connector with centred letter pill */}
-      <View style={styles.supersetConnector}>
-        <View style={styles.supersetLine} />
-        <View style={styles.supersetPill}>
-          <Ionicons name="layers-outline" size={10} color={color.$bg} />
-          <Text style={styles.supersetPillText}>
-            {t("train:workout.detail.superset", { letter })}
-          </Text>
-        </View>
-        <View style={styles.supersetLine} />
-      </View>
-
-      <View style={styles.supersetMembers}>
+    <View style={styles.superset} testID={`workout-detail-superset-${letter}`}>
+      <SupersetHeader label={t("train:workout.detail.superset", { letter })} />
+      <SupersetSide
+        style={styles.supersetMembers}
+        testID={`workout-detail-superset-${letter}-line`}
+      >
         {exercises.map((ex, i) => (
-          <TouchableOpacity
+          <ExerciseRow
             key={ex.id}
-            style={[
-              styles.supersetMemberCard,
-              changedBy.has(ex.exerciseId) ? styles.changedCard : undefined,
-            ]}
+            exercise={ex}
+            tag={`${letter}${i + 1}`}
+            inSuperset
+            changed={changedBy.get(ex.exerciseId)}
+            lineBelow={i < exercises.length - 1}
             onPress={() => onExercisePress(ex.exerciseId)}
-            testID={`workout-detail-exercise-${ex.exerciseId}`}
-            activeOpacity={0.85}
-          >
-            <View style={styles.supersetTagBadge}>
-              <Text style={styles.supersetTagText}>
-                {letter}
-                {i + 1}
-              </Text>
-            </View>
-            <ExerciseInfo
-              exercise={ex}
-              changed={changedBy.get(ex.exerciseId)}
-            />
-            <Ionicons name="chevron-forward" size={20} color={color.$text3} />
-          </TouchableOpacity>
+          />
         ))}
-      </View>
-
-      {/* Closing connector */}
-      <View style={styles.supersetFooter}>
-        <View style={styles.supersetLine} />
-        <Text style={styles.supersetFooterText}>
-          {restSeconds != null
-            ? t("train:workout.detail.backToBackRest", {
-                seconds: restSeconds,
-              })
-            : t("train:workout.detail.backToBack")}
-        </Text>
-      </View>
+      </SupersetSide>
+      <SupersetClose
+        label={
+          restSeconds != null
+            ? t("train:workout.detail.backToBackRest", { seconds: restSeconds })
+            : t("train:workout.detail.backToBack")
+        }
+      />
     </View>
   );
 }
@@ -745,7 +712,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 16,
     paddingBottom: SCROLL_BOTTOM,
-    gap: 14,
   },
   loadingContainer: {
     flex: 1,
@@ -784,173 +750,115 @@ const styles = StyleSheet.create({
   },
   // HERO
   hero: {
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: color.$primary + "44",
-  },
-  heroTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 13,
-  },
-  heroIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: color.$primary,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: color.$primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.25,
-    shadowRadius: 24,
-    elevation: 10,
-  },
-  heroTitleColumn: {
-    flex: 1,
-    minWidth: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: color.$border2,
   },
   heroEyebrow: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.8,
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 15,
+    letterSpacing: 2,
     color: color.$primary,
-    marginBottom: 3,
   },
   heroName: {
-    fontSize: 24,
-    fontWeight: "600",
-    lineHeight: 32,
+    fontSize: 34,
+    fontWeight: "800",
+    lineHeight: 40,
+    letterSpacing: -1,
     color: color.$text,
+    marginTop: 4,
   },
   heroDescription: {
     fontWeight: "400",
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 19,
     color: color.$text2,
-    marginTop: 12,
+    marginTop: 8,
   },
   statRow: {
     flexDirection: "row",
-    marginTop: 14,
+    marginTop: 16,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: color.$border2,
   },
-  statDivider: {
-    width: 1,
-    backgroundColor: color.$surface3,
-    marginVertical: 2,
-  },
-  statCell: {
+  /** One of three columns, in the stats and in the history. */
+  cell: {
     flex: 1,
-    alignItems: "center",
+    minWidth: 0,
+    gap: 4,
   },
-  statCellLeading: {
-    alignItems: "flex-start",
-    paddingLeft: 2,
+  cellLine: {
+    paddingLeft: 14,
+    borderLeftWidth: 1,
+    borderLeftColor: color.$border2,
+  },
+  cellLabel: {
+    fontSize: 10,
+    fontWeight: "600",
+    lineHeight: 14,
+    letterSpacing: 1.2,
+    color: color.$text3,
   },
   statValueRow: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "baseline",
     gap: 3,
   },
   statValue: {
-    fontSize: 21,
+    flexShrink: 1,
+    fontFamily: "Geist Mono",
+    fontSize: 22,
     fontWeight: "700",
+    lineHeight: 26,
+    letterSpacing: -0.5,
     color: color.$text,
   },
   statUnit: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 14,
+    fontWeight: "500",
     color: color.$text3,
-    marginBottom: 2,
   },
-  statLabel: {
-    fontSize: 8.5,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    color: color.$text3,
-    marginTop: 3,
-  },
-  pillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 5,
-    marginTop: 14,
-  },
-  pill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 9999,
-    borderWidth: 1,
-  },
-  pillPrimary: {
-    backgroundColor: color.$primary + "22",
-    borderColor: color.$primary + "55",
-  },
-  pillNeutral: {
-    backgroundColor: color.$surface3,
-    borderColor: color.$surface3,
-  },
-  pillText: {
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  pillTextPrimary: {
-    color: color.$primary,
-  },
-  pillTextNeutral: {
+  muscles: {
+    paddingVertical: 11,
+    borderTopWidth: 1,
+    borderTopColor: color.$border2,
+    fontSize: 13,
+    fontWeight: "500",
+    lineHeight: 18,
     color: color.$text2,
   },
   // HISTORY
-  historyCard: {
-    borderRadius: 12,
-    backgroundColor: color.$surface,
-    borderWidth: 1,
-    borderColor: color.$surface3,
-    overflow: "hidden",
+  history: {
+    paddingVertical: 12,
+    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: color.$border2,
   },
   historyStatRow: {
     flexDirection: "row",
-    paddingVertical: 13,
-    paddingHorizontal: 4,
-  },
-  historyDivider: {
-    width: 1,
-    backgroundColor: color.$surface3,
-    marginVertical: 4,
-  },
-  historyCell: {
-    flex: 1,
-    alignItems: "center",
-    gap: 3,
   },
   historyValue: {
-    fontSize: 16,
-    fontWeight: "600",
+    fontFamily: "Geist Mono",
+    fontSize: 17,
+    fontWeight: "700",
+    lineHeight: 22,
+    letterSpacing: -0.5,
     color: color.$text,
   },
   historyValuePrimary: {
     color: color.$primary,
   },
-  historyLabel: {
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 0.5,
-    color: color.$text3,
-  },
   historyFooter: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderTopWidth: 1,
-    borderTopColor: color.$surface3,
-    backgroundColor: color.$surface2,
   },
   historyFooterText: {
     fontWeight: "400",
-    lineHeight: 20,
-    fontSize: 11,
+    lineHeight: 18,
+    fontSize: 12,
     color: color.$text3,
     flex: 1,
   },
@@ -962,60 +870,61 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 4,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: color.$border2,
   },
   notDoneText: {
     fontWeight: "400",
-    lineHeight: 20,
-    fontSize: 11.5,
+    lineHeight: 18,
+    fontSize: 12,
     color: color.$text3,
   },
   // PLAN
   planSection: {
-    marginTop: 2,
+    marginTop: 26,
   },
   planHeader: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "space-between",
-    marginBottom: 10,
-    paddingHorizontal: 2,
+    paddingBottom: 4,
   },
   planEyebrow: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.8,
+    fontSize: 11,
+    fontWeight: "600",
+    lineHeight: 15,
+    letterSpacing: 2,
     color: color.$text3,
   },
   planCount: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
     color: color.$text3,
   },
-  planList: {
-    gap: 12,
-  },
-  exerciseCard: {
+  exerciseRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    backgroundColor: color.$surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: color.$surface3,
-    padding: 12,
+    minHeight: 64,
+    paddingVertical: 9,
   },
-  exerciseNumberBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: color.$surface3,
-    alignItems: "center",
-    justifyContent: "center",
+  lineAbove: {
+    borderTopWidth: 1,
+    borderTopColor: color.$border2,
   },
-  exerciseNumberText: {
+  lineBelow: {
+    borderBottomWidth: 1,
+    borderBottomColor: color.$border2,
+  },
+  exerciseTag: {
+    fontFamily: "Geist Mono",
     fontSize: 15,
     fontWeight: "600",
-    color: color.$text2,
+    lineHeight: 20,
+    color: color.$text3,
+  },
+  exerciseTagSuperset: {
+    color: color.$primary,
   },
   exerciseInfo: {
     flex: 1,
@@ -1023,21 +932,18 @@ const styles = StyleSheet.create({
   },
   exerciseName: {
     fontSize: 16,
-    lineHeight: 24,
+    lineHeight: 22,
     color: color.$text,
     fontWeight: "600",
   },
   exerciseDetails: {
     fontWeight: "400",
-    lineHeight: 20,
-    fontSize: 12,
+    lineHeight: 17,
+    fontSize: 12.5,
     color: color.$text3,
     marginTop: 2,
   },
   // CHANGED BY THE COACH (C15g)
-  changedCard: {
-    backgroundColor: "rgba(167,139,250,0.08)",
-  },
   changedRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -1064,86 +970,23 @@ const styles = StyleSheet.create({
     color: color.$accentTrainerBright,
   },
   // SUPERSET
-  supersetConnector: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 6,
-    marginBottom: 7,
-  },
-  supersetLine: {
-    flex: 1,
-    height: 2,
-    borderRadius: 2,
-    backgroundColor: color.$primary,
-    opacity: 0.5,
-  },
-  supersetPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 9999,
-    backgroundColor: color.$primary,
-  },
-  supersetPillText: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.5,
-    color: color.$bg,
+  superset: {
+    paddingVertical: 14,
   },
   supersetMembers: {
-    gap: 8,
-  },
-  supersetMemberCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-    backgroundColor: color.$surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: color.$surface3,
-    borderLeftWidth: 3,
-    borderLeftColor: color.$primary,
-    padding: 12,
-  },
-  supersetTagBadge: {
-    minWidth: 24,
-    height: 24,
-    borderRadius: 7,
-    paddingHorizontal: 6,
-    backgroundColor: color.$primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  supersetTagText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: color.$bg,
-  },
-  supersetFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    paddingTop: 8,
-    paddingHorizontal: 8,
-  },
-  supersetFooterText: {
-    fontSize: 10,
-    color: color.$text3,
+    marginVertical: 6,
   },
   // OWNER NOTE + FOOTER
   ownerNote: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingHorizontal: 4,
+    paddingVertical: 14,
   },
   ownerNoteText: {
     fontWeight: "400",
-    lineHeight: 20,
-    fontSize: 11.5,
+    lineHeight: 18,
+    fontSize: 12,
     color: color.$text3,
     flex: 1,
   },

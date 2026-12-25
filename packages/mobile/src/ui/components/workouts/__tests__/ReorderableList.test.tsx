@@ -36,10 +36,11 @@ function renderList(data: Row[] = ROWS) {
       data={data}
       rowHeight={84}
       onReorder={onReorder}
-      renderRow={(row, { index, wrapHandle }) => (
+      renderRow={(row, { index, wrapHandle, lifted }) => (
         <View testID={`row-${row.id}`}>
           {wrapHandle(<Text testID={`grip-${row.id}`}>⠿</Text>)}
           <Text>{`${index + 1}. ${row.label}`}</Text>
+          {lifted ? <Text>{`${row.label} is lifted`}</Text> : null}
         </View>
       )}
     />,
@@ -87,6 +88,24 @@ describe("ReorderableList", () => {
     expect(onReorder).not.toHaveBeenCalled();
   });
 
+  it("lifts only the row being dragged, and only until it lands", () => {
+    const q = renderList();
+    expect(q.queryByText(/is lifted/)).toBeNull();
+
+    reorderableTestApi.dragStart("b");
+    expect(q.getAllByText(/is lifted/)).toHaveLength(1);
+    expect(q.getByText("B is lifted")).toBeTruthy();
+
+    reorderableTestApi.drop("b", 0, { a: 1, b: 0, c: 2 });
+    expect(q.queryByText(/is lifted/)).toBeNull();
+    expect(q.onReorder).toHaveBeenCalledWith("b", 0, ["b", "a", "c"]);
+
+    // A cancelled drag finalizes with no positions, and still lands.
+    reorderableTestApi.dragStart("c");
+    reorderableTestApi.drop("c", 2);
+    expect(q.queryByText(/is lifted/)).toBeNull();
+  });
+
   it("commits nothing for a pan that never activated", () => {
     // Gesture Handler finalizes FAILED and CANCELLED pans too, and the
     // library forwards those as drops: a tap on the handle, or a scroll
@@ -118,10 +137,11 @@ describe("ReorderableList", () => {
         data={[ROWS[1]!, ROWS[0]!, ROWS[2]!]}
         rowHeight={84}
         onReorder={jest.fn()}
-        renderRow={(row, { index, wrapHandle }) => (
+        renderRow={(row, { index, wrapHandle, lifted }) => (
           <View testID={`row-${row.id}`}>
             {wrapHandle(<Text>⠿</Text>)}
             <Text>{`${index + 1}. ${row.label}`}</Text>
+            {lifted ? <Text>{`${row.label} is lifted`}</Text> : null}
           </View>
         )}
       />,

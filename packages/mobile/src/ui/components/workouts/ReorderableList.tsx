@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Dimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import {
@@ -49,6 +55,8 @@ export type ReorderableRowProps = {
    * handle, then move) to that grip and nothing else in the row.
    */
   wrapHandle: (handle: ReactNode) => ReactNode;
+  /** True only while this row is being dragged. */
+  lifted: boolean;
 };
 
 export type ReorderableListProps<TItem extends ReorderableItem> = {
@@ -215,14 +223,28 @@ function ReorderableRow<TItem extends ReorderableItem>({
   ) => void;
   renderRow: (item: TItem, props: ReorderableRowProps) => ReactNode;
 }) {
+  const [lifted, setLifted] = useState(false);
+  const handleDragStart = useCallback(() => {
+    setLifted(true);
+    onDragStart();
+  }, [onDragStart]);
+  // The library calls this for a cancelled drag too, so a row always lands.
+  const handleDrop = useCallback<typeof onDrop>(
+    (...args) => {
+      setLifted(false);
+      onDrop(...args);
+    },
+    [onDrop],
+  );
+
   const { animatedStyle, handlePanGestureHandler, registerHandle } =
     useSortable<TItem>({
       ...itemProps,
       itemHeight: rowHeight,
       estimatedItemHeight: rowHeight,
       containerHeight,
-      onDragStart,
-      onDrop,
+      onDragStart: handleDragStart,
+      onDrop: handleDrop,
     });
 
   // Only the handle drags; the rest of the row scrolls the list.
@@ -243,7 +265,7 @@ function ReorderableRow<TItem extends ReorderableItem>({
       style={[animatedStyle, { height: rowHeight }]}
       testID={`sortable-item-${item.id}`}
     >
-      {renderRow(item, { index, wrapHandle })}
+      {renderRow(item, { index, wrapHandle, lifted })}
     </Animated.View>
   );
 }

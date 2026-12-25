@@ -1,6 +1,7 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
+import { StyleSheet } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import { noteSessionSynced } from "@/domain/services/programmeOrder.service";
@@ -282,6 +283,11 @@ describe("WorkoutDetailContainer", () => {
       await r.findByText("Bench Press");
       // PER-60: the row opens Start a shared session with this workout selected;
       // nothing is created or replaced here, whether or not a workout is open.
+      // PER-261: the strip is flat here; the lobby's copy keeps its box.
+      expect(
+        StyleSheet.flatten(r.getByTestId("together-workout-strip").props.style)
+          .backgroundColor,
+      ).toBeUndefined();
       fireEvent.press(r.getByTestId("together-start"));
       expect(mockRouterPush).toHaveBeenCalledWith(
         "/(app)/together/start?workoutId=w-1",

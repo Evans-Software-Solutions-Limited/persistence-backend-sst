@@ -20,8 +20,6 @@ import { sessionDisplayName } from "@/domain/services/sessionService";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
 import { IconShareUp } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme/tokens";
-import { tint } from "@/ui/theme/tint";
 import {
   clock,
   distanceText,
@@ -185,22 +183,21 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
             </View>
           ))}
         </View>
-        {m.exercises.map((e) => (
+        {m.exercises.map((e, i) => (
           <View
             key={e.id}
-            marginTop={12}
-            padding={16}
-            borderRadius={18}
-            borderWidth={1}
-            borderColor="$border"
-            style={{ backgroundColor: tint(color.$surface, 0.85) }}
+            paddingTop={20}
+            paddingBottom={22}
+            // The totals strip already ends in a line.
+            borderTopWidth={i ? 1 : 0}
+            borderColor="$border3"
             testID={`workout-details-exercise-${e.id}`}
           >
             <Text
               fontFamily="$display"
-              fontWeight="600"
-              fontSize={16}
-              lineHeight={22}
+              fontWeight="700"
+              fontSize={18}
+              lineHeight={24}
               color="$text"
             >
               {e.name}
@@ -321,6 +318,8 @@ function Row(p: { cells: string[]; header?: boolean; record?: boolean }) {
     <View
       flexDirection="row"
       gap={6}
+      borderBottomWidth={1}
+      borderColor="$border"
       accessibilityRole={p.header ? "header" : undefined}
     >
       {p.cells.map((cell, i) => (
@@ -328,8 +327,6 @@ function Row(p: { cells: string[]; header?: boolean; record?: boolean }) {
           key={i}
           {...(i === 0 ? { width: COLUMNS[0] } : { flex: COLUMNS[i] })}
           paddingVertical={p.header ? 8 : 9}
-          borderBottomWidth={1}
-          borderColor="$border"
         >
           <Text
             fontFamily={p.header ? "$body" : "$mono"}
