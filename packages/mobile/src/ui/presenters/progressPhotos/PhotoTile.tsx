@@ -3,12 +3,12 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "@tamagui/core";
 import { IconCamera } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { ColourMode, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-137: canvas `.photo3` / `.pt` — three photo tiles in a row, each on
- * the dark gradient with its pose chip top-left ("FRONT"). Images are
+ * a gradient (dark in dark mode) with its pose chip top-left ("FRONT"). Images are
  * cached on disk by `cacheKey` (the photo id), never by the expiring link.
  */
 
@@ -27,8 +27,22 @@ export type PhotoTileView = {
   cacheKey: string;
 };
 
-/** Canvas `.pt b`: 10pt uppercase pose chip on a dark pill. */
-export function PoseChip(p: { label: string }) {
+/** Canvas `.pt`: linear-gradient(180deg, #2a2e3b, #1a1d29). */
+function TileGradient() {
+  const { color, pick } = usePalette();
+  return (
+    <LinearGradient
+      colors={[
+        pick("#2A2E3B", color.$surface3),
+        pick("#1A1D29", color.$surface2),
+      ]}
+      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+    />
+  );
+}
+
+function Chip(p: { label: string }) {
+  const { color, pick } = usePalette();
   return (
     <View
       position="absolute"
@@ -37,7 +51,7 @@ export function PoseChip(p: { label: string }) {
       paddingHorizontal={6}
       paddingVertical={3}
       borderRadius={6}
-      backgroundColor="rgba(10,11,18,0.6)"
+      backgroundColor={pick("rgba(10,11,18,0.6)", color.$surface)}
     >
       <Text
         fontFamily="$display"
@@ -51,6 +65,15 @@ export function PoseChip(p: { label: string }) {
         {p.label}
       </Text>
     </View>
+  );
+}
+
+/** Canvas `.pt b`: 10pt uppercase pose chip, dark as it sits on a photo. */
+export function PoseChip(p: { label: string }) {
+  return (
+    <ColourMode mode="dark">
+      <Chip label={p.label} />
+    </ColourMode>
   );
 }
 
@@ -99,11 +122,7 @@ function PhotoTile(p: {
       style={{ flex: 1 }}
     >
       <View height={120} borderRadius={12} overflow="hidden">
-        {/* Canvas `.pt`: linear-gradient(180deg, #2a2e3b, #1a1d29). */}
-        <LinearGradient
-          colors={["#2A2E3B", "#1A1D29"]}
-          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-        />
+        <TileGradient />
         <PhotoImage uri={p.photo.uri} cacheKey={p.photo.cacheKey} />
         <PoseChip label={pose} />
       </View>
@@ -156,17 +175,8 @@ export function EmptyPhotoRow(p: { marginTop?: number; testID?: string }) {
           borderRadius={12}
           overflow="hidden"
         >
-          <LinearGradient
-            colors={["#2A2E3B", "#1A1D29"]}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-            }}
-          />
-          <PoseChip label={t(POSE_NAME_KEYS[pose])} />
+          <TileGradient />
+          <Chip label={t(POSE_NAME_KEYS[pose])} />
         </View>
       ))}
     </View>
@@ -180,6 +190,7 @@ export function AddPhotosButton(p: {
   testID?: string;
 }) {
   const t = useT();
+  const { color, pick } = usePalette();
   return (
     <Pressable onPress={p.onPress} accessibilityRole="button" testID={p.testID}>
       <View
@@ -191,6 +202,14 @@ export function AddPhotosButton(p: {
         alignItems="center"
         justifyContent="center"
         gap={8}
+        {...pick(
+          {},
+          {
+            outlineWidth: 1,
+            outlineColor: color.$primaryEdge,
+            outlineOffset: -1,
+          },
+        )}
       >
         <IconCamera size={16} color={color.$primaryInk} />
         <Text

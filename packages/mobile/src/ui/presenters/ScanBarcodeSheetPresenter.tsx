@@ -6,6 +6,7 @@ import {
   FoodViewPresenter,
   type FoodViewProps,
 } from "./fuel/FoodViewPresenter";
+import { ColourMode } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -126,43 +127,48 @@ export function ScanBarcodeSheetPresenter({
           </View>
         ) : (
           <View gap={14}>
-            <View
-              borderRadius={16}
-              overflow="hidden"
-              backgroundColor="$bg"
-              borderColor="$border2"
-              borderWidth={1}
-              testID="scan-camera-wrap"
-              style={{ aspectRatio: 16 / 9, position: "relative" }}
-            >
-              {/* Only while the sheet is open: the sheet keeps its body
+            {/* The camera window is dark in both modes; the sheet follows. */}
+            <ColourMode mode="dark">
+              <View
+                borderRadius={16}
+                overflow="hidden"
+                backgroundColor="$bg"
+                borderColor="$border2"
+                borderWidth={1}
+                testID="scan-camera-wrap"
+                style={{ aspectRatio: 16 / 9, position: "relative" }}
+              >
+                {/* Only while the sheet is open: the sheet keeps its body
                   mounted while it slides down, and a mounted CameraView
                   holds the camera (the OS "camera in use" light stayed on
                   after closing the scanner). */}
-              {visible ? (
-                <CameraView
-                  testID="scan-camera"
-                  style={{ flex: 1 }}
-                  barcodeScannerSettings={{ barcodeTypes: ["ean13", "upc_a"] }}
-                  onBarcodeScanned={({ data }: { data: string }) =>
-                    onBarcodeScanned(data)
-                  }
-                />
-              ) : null}
-              <View
-                position="absolute"
-                bottom={12}
-                left={0}
-                right={0}
-                alignItems="center"
-              >
-                <Pill tone={isResolving ? "primary" : "neutral"} size="md">
-                  {isResolving
-                    ? t("fuel:scan.lookingUp")
-                    : t("fuel:scan.scanning")}
-                </Pill>
+                {visible ? (
+                  <CameraView
+                    testID="scan-camera"
+                    style={{ flex: 1 }}
+                    barcodeScannerSettings={{
+                      barcodeTypes: ["ean13", "upc_a"],
+                    }}
+                    onBarcodeScanned={({ data }: { data: string }) =>
+                      onBarcodeScanned(data)
+                    }
+                  />
+                ) : null}
+                <View
+                  position="absolute"
+                  bottom={12}
+                  left={0}
+                  right={0}
+                  alignItems="center"
+                >
+                  <Pill tone={isResolving ? "primary" : "neutral"} size="md">
+                    {isResolving
+                      ? t("fuel:scan.lookingUp")
+                      : t("fuel:scan.scanning")}
+                  </Pill>
+                </View>
               </View>
-            </View>
+            </ColourMode>
             <Text
               fontFamily="$body"
               fontSize={12.5}

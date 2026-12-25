@@ -9,6 +9,7 @@ import { DrawerRow } from "@/ui/components/composite";
 import { planName } from "@/ui/components/subscription/planText";
 import { DrawerSection } from "@/ui/components/profile/DrawerSection";
 import {
+  IconAppearance,
   IconBell,
   IconHealth,
   IconBasket,
@@ -26,6 +27,9 @@ import { ModeSwitchCardPresenter } from "./ModeSwitchCardPresenter";
 import { SignOutConfirmDialog } from "./SignOutConfirmDialog";
 import { currentLanguage } from "@persistence/i18n";
 import { useT } from "@/ui/hooks/useT";
+import type { ThemePreference } from "@/ui/theme";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { APPEARANCE_NAMES } from "./AppearancePresenter";
 
 /**
  * <ProfileDrawerPresenter> — the ProfileDrawer body (identity + mode-switch +
@@ -119,6 +123,9 @@ export type ProfileDrawerPresenterProps = {
   onOpenSettings: () => void;
   /** Left out while there is only one language to choose (PER-246). */
   onOpenLanguage?: () => void;
+  appearance: ThemePreference;
+  /** Left out where Appearance can't be chosen yet (PER-261). */
+  onOpenAppearance?: () => void;
   foodMarket?: SupportedLocale;
   /** Left out while the UK is the only food market to choose (PER-246). */
   onOpenFoodMarket?: () => void;
@@ -183,12 +190,15 @@ export function ProfileDrawerPresenter({
   onOpenNotifications,
   onOpenSettings,
   onOpenLanguage,
+  appearance,
+  onOpenAppearance,
   foodMarket,
   onOpenFoodMarket,
   onDeleteAccount,
   onSignOut,
 }: ProfileDrawerPresenterProps) {
   const t = useT();
+  const { color } = usePalette();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const isCoach = mode === "coach";
   const tone = isCoach ? "trainer" : "primary";
@@ -234,7 +244,7 @@ export function ProfileDrawerPresenter({
                 style={({ pressed }) => ({
                   paddingVertical: 14,
                   borderWidth: 1,
-                  borderColor: "rgba(255,255,255,0.16)",
+                  borderColor: color.$border3,
                   borderRadius: 12,
                   opacity: pressed ? 0.8 : 1,
                   alignItems: "center",
@@ -360,7 +370,7 @@ export function ProfileDrawerPresenter({
                 width={6}
                 height={6}
                 borderRadius={3}
-                backgroundColor="$success"
+                backgroundColor="$successLine"
                 testID="health-connected-dot"
               />
             ) : undefined
@@ -395,6 +405,16 @@ export function ProfileDrawerPresenter({
             sub={t(`language.${currentLanguage()}`)}
             onPress={onOpenLanguage}
             testID="row-language"
+          />
+        ) : null}
+        {onOpenAppearance ? (
+          <DrawerRow
+            icon={<IconAppearance {...iconDefaults({ size: 16 })} />}
+            tone={tone}
+            title={t("account:appearance.title")}
+            sub={t(APPEARANCE_NAMES[appearance])}
+            onPress={onOpenAppearance}
+            testID="row-appearance"
           />
         ) : null}
         {onOpenFoodMarket ? (

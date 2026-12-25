@@ -1,6 +1,7 @@
-import { renderHook } from "@testing-library/react-native";
+import { renderHook, waitFor } from "@testing-library/react-native";
 
 import { useTheme } from "../useTheme";
+import { AppMode } from "../AppMode";
 import { ThemeProvider } from "../ThemeProvider";
 import type { ReactNode } from "react";
 
@@ -23,12 +24,15 @@ describe("useTheme", () => {
     consoleSpy.mockRestore();
   });
 
-  it("returns theme values when inside ThemeProvider", () => {
+  it("returns theme values when inside ThemeProvider", async () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <ThemeProvider>{children}</ThemeProvider>
+      <AppMode>
+        <ThemeProvider>{children}</ThemeProvider>
+      </AppMode>
     );
 
     const { result } = renderHook(() => useTheme(), { wrapper });
+    await waitFor(() => expect(result.current).not.toBeNull());
 
     expect(result.current.themePreference).toBe("dark");
     expect(result.current.effectiveTheme).toBeDefined();

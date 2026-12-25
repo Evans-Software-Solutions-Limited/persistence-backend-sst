@@ -3,6 +3,7 @@ import { View } from "@tamagui/core";
 import type { ComponentProps } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { usePalette } from "@/ui/theme/ColourMode";
 import { Column } from "./Column";
 import { Text } from "./Text";
 
@@ -33,6 +34,7 @@ export function ComingSoon({
   testID,
 }: ComingSoonProps) {
   const insets = useSafeAreaInsets();
+  const { color, pick } = usePalette();
   return (
     <View
       flex={1}
@@ -51,7 +53,11 @@ export function ComingSoon({
           justifyContent="center"
           alignItems="center"
         >
-          <Ionicons name={icon} size={32} color="#00D4FF" />
+          <Ionicons
+            name={icon}
+            size={32}
+            color={pick("#00D4FF", color.$primaryText)}
+          />
         </View>
         <Text variant="h3" align="center">
           {title}

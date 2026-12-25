@@ -9,7 +9,7 @@ import { TogetherToast } from "./TogetherToast";
 
 export type ChoicePagePresenterProps<Id extends string> = {
   title: string;
-  choices: readonly { id: Id; name: string; sub: string }[];
+  choices: readonly { id: Id; name: string; sub?: string }[];
   selected: Id;
   onChoose: (id: Id) => void;
   /** Shown above the choices: what has to wait, and for what. */
@@ -17,7 +17,7 @@ export type ChoicePagePresenterProps<Id extends string> = {
   /** A boxed note under the choices. */
   icon?: typeof IconBasket;
   note?: string;
-  footer: string;
+  footer?: string;
   toast: string | null;
   onBack: () => void;
   /** Anything else on the page, under the footer. */
@@ -26,7 +26,7 @@ export type ChoicePagePresenterProps<Id extends string> = {
   testID: string;
 };
 
-/** A setting with one choice (canvas L2–L4): Language and Country. */
+/** A setting with one choice (canvas L2–L4): Language, Country and Appearance. */
 export function ChoicePagePresenter<Id extends string>({
   title,
   choices,
@@ -74,7 +74,7 @@ export function ChoicePagePresenter<Id extends string>({
               onPress={() => onChoose(id)}
               accessibilityRole="radio"
               accessibilityState={{ checked: id === selected }}
-              accessibilityLabel={`${name}, ${sub}`}
+              accessibilityLabel={sub ? `${name}, ${sub}` : name}
               testID={`${testID}-${id}`}
             >
               <View
@@ -96,14 +96,16 @@ export function ChoicePagePresenter<Id extends string>({
                   >
                     {name}
                   </Text>
-                  <Text
-                    fontFamily="$body"
-                    fontSize={12}
-                    lineHeight={17}
-                    color="$text3"
-                  >
-                    {sub}
-                  </Text>
+                  {sub ? (
+                    <Text
+                      fontFamily="$body"
+                      fontSize={12}
+                      lineHeight={17}
+                      color="$text3"
+                    >
+                      {sub}
+                    </Text>
+                  ) : null}
                 </View>
                 <Radio on={id === selected} />
               </View>
@@ -120,15 +122,17 @@ export function ChoicePagePresenter<Id extends string>({
             {note}
           </Note>
         ) : null}
-        <Text
-          fontFamily="$body"
-          fontSize={12}
-          lineHeight={17}
-          color="$text3"
-          testID={`${testID}-footer`}
-        >
-          {footer}
-        </Text>
+        {footer ? (
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={17}
+            color="$text3"
+            testID={`${testID}-footer`}
+          >
+            {footer}
+          </Text>
+        ) : null}
         {children}
       </ScrollView>
       <TogetherToast message={toast} borderHex={edge("success", 0.35)} />

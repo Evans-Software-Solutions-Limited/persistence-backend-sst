@@ -1,6 +1,7 @@
 import { Text, View } from "@tamagui/core";
 import type { ReactNode } from "react";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <Field> — labeled form-field wrapper.
@@ -25,6 +26,7 @@ export function Field({
   children,
 }: FieldProps) {
   const t = useT();
+  const { pick } = usePalette();
   return (
     <View gap={7}>
       <Text
@@ -40,7 +42,7 @@ export function Field({
           <Text
             fontFamily="$display"
             fontWeight="600"
-            color="$ember"
+            color="$emberText"
             textTransform="none"
           >
             {" "}
@@ -54,7 +56,8 @@ export function Field({
             fontSize={10}
             letterSpacing={0}
             textTransform="none"
-            color="$text5"
+            // Words, so light needs them readable.
+            color={pick("$text5", "$text3")}
           >
             {" "}
             {t("optionalSuffix")}

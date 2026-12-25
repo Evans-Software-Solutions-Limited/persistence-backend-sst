@@ -9,7 +9,11 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { AddExerciseToSupersetPopover } from "../AddExerciseToSupersetPopover";
-import { renderWithTheme } from "../../../../../../__tests__/test-utils";
+import {
+  darkColoursIn,
+  renderInLight,
+  renderWithTheme,
+} from "../../../../../../__tests__/test-utils";
 
 jest.mock("expo-router", () => ({
   __esModule: true,
@@ -97,6 +101,27 @@ function seedCache(storage: InMemoryStorageAdapter, exercises: Exercise[]) {
 describe("AddExerciseToSupersetPopover", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it.each([
+    ["with exercises", [buildExercise()]],
+    ["with none", []],
+  ])("draws no dark-only colour in light, %s", (_, exercises) => {
+    const storage = new InMemoryStorageAdapter();
+    seedCache(storage, exercises);
+    const view = renderInLight(
+      <AdapterProvider
+        adapters={makeAdapters(storage, new InMemoryApiAdapter())}
+      >
+        <AddExerciseToSupersetPopover
+          visible
+          onClose={jest.fn()}
+          onAddExercise={jest.fn()}
+        />
+      </AdapterProvider>,
+    );
+    expect(view.getByTestId("superset-picker-modal")).toBeTruthy();
+    expect(darkColoursIn(view)).toEqual([]);
   });
 
   it("renders the modal with the legacy single-select title + back arrow + Add button", async () => {

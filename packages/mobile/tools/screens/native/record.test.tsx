@@ -23,11 +23,14 @@ const settled = (value: unknown): unknown => {
   const flat = Array.isArray(value)
     ? StyleSheet.flatten(value as ViewStyle[])
     : value;
-  return flat && typeof flat === "object"
-    ? Object.fromEntries(
-        Object.entries(flat).sort(([a], [b]) => (a < b ? -1 : 1)),
-      )
-    : flat;
+  if (!flat || typeof flat !== "object") return flat;
+  // A see-through outline draws nothing: it's the edge only light has.
+  const unseen = "outlineColor" in flat && flat.outlineColor === "transparent";
+  return Object.fromEntries(
+    Object.entries(flat)
+      .filter(([name]) => !(unseen && name.startsWith("outline")))
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
 };
 
 const walk = (node: Node | string, path: string): void => {

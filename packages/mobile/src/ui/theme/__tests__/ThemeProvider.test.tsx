@@ -1,8 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { render, waitFor, act } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import { Text, useColorScheme } from "react-native";
 
-import { ThemeProvider } from "../ThemeProvider";
+import { AppMode } from "../AppMode";
+import { useAppearance } from "../appearance";
+import { ThemeProvider as Provider } from "../ThemeProvider";
 import type { ThemePreference } from "../theme.types";
 import { useTheme } from "../useTheme";
 
@@ -15,6 +18,12 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
 }));
 
 const mockUseColorScheme = useColorScheme as jest.Mock;
+
+const ThemeProvider = ({ children }: { children: ReactNode }) => (
+  <AppMode>
+    <Provider>{children}</Provider>
+  </AppMode>
+);
 
 function ThemeConsumer({
   onSetPreference,
@@ -36,24 +45,27 @@ function ThemeConsumer({
 describe("ThemeProvider", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    useAppearance.setState({ preference: "dark", isLoaded: false });
     mockUseColorScheme.mockReturnValue("dark");
   });
 
-  it("renders children", () => {
+  it("renders children", async () => {
     const { getByText } = render(
       <ThemeProvider>
         <Text>Hello</Text>
       </ThemeProvider>,
     );
+    await act(async () => {});
     expect(getByText("Hello")).toBeTruthy();
   });
 
-  it("defaults to dark theme preference", () => {
+  it("defaults to dark theme preference", async () => {
     const { getByTestId } = render(
       <ThemeProvider>
         <ThemeConsumer />
       </ThemeProvider>,
     );
+    await act(async () => {});
     expect(getByTestId("preference").props.children).toBe("dark");
     expect(getByTestId("effective").props.children).toBe("dark");
     expect(getByTestId("isDark").props.children).toBe("true");
@@ -85,6 +97,7 @@ describe("ThemeProvider", () => {
         />
       </ThemeProvider>,
     );
+    await act(async () => {});
     // Call setThemePreference — wrap in act() since it triggers a state update
     await act(async () => {
       setPreference!("light");
@@ -139,11 +152,12 @@ describe("ThemeProvider", () => {
         <ThemeConsumer />
       </ThemeProvider>,
     );
+    await act(async () => {});
     // Should still work with default dark theme
     expect(getByTestId("preference").props.children).toBe("dark");
   });
 
-  it("draws nothing until the fonts are in, and carries on if they fail", () => {
+  it("draws nothing until the fonts are in, and carries on if they fail", async () => {
     mockFonts.mockReturnValue([false, null]);
     const tree = () => (
       <ThemeProvider>
@@ -151,6 +165,7 @@ describe("ThemeProvider", () => {
       </ThemeProvider>
     );
     const view = render(tree());
+    await act(async () => {});
     expect(view.queryByText("Hello")).toBeNull();
     mockFonts.mockReturnValue([false, new Error("no font")]);
     view.rerender(tree());

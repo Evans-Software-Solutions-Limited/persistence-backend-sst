@@ -69,6 +69,12 @@
     "switched": "Persistence is now in English",
     "offline": "You're offline. The app is already in English. Exercise names follow when you're back online."
   },
+  "appearance": {
+    "title": "Appearance",
+    "automatic": "Automatic",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "foodMarket": {
     "title": "Country",
     "uk": "United Kingdom",

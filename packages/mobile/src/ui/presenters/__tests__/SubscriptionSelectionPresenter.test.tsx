@@ -449,3 +449,35 @@ describe("SubscriptionSelectionPresenter — accessibility", () => {
     expect(toggle.props.accessibilityState).toEqual({ checked: true });
   });
 });
+
+describe("SubscriptionSelectionPresenter — which plan", () => {
+  it("chooses the coach plan that was pressed", () => {
+    const props = { ...defaultProps(), selectedRole: "trainer" as const };
+    render(
+      <SubscriptionSelectionPresenter {...props} subscriptionTiers={[COACH]} />,
+    );
+    fireEvent.press(screen.getByTestId("trainer-card-coach-pro"));
+    expect(props.onTierSelect).toHaveBeenCalledWith("coach");
+  });
+
+  it("lists what each kind of plan includes", () => {
+    expect(getFeaturesList(COACH, true)).toEqual([
+      "15 client slots",
+      "AI Buddy Included",
+    ]);
+    expect(
+      getFeaturesList(
+        { ...COACH, trainerClientLimit: null, features: {} },
+        true,
+      ),
+    ).toEqual([]);
+    expect(
+      getFeaturesList({
+        ...PREMIUM,
+        workoutLimit: 3,
+        aiAccess: false,
+        features: {},
+      }),
+    ).toEqual(["3 workouts"]);
+  });
+});

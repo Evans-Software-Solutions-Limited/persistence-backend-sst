@@ -9,7 +9,8 @@ import { Pressable } from "react-native";
 
 import { IconChevronR, iconDefaults } from "../icons";
 import { Skeleton } from "../Skeleton";
-import { type Tone, toneHex, toneTokens } from "../foundation/tones";
+import { type Tone, toneTokens, useToneColours } from "../foundation/tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <DrawerRow> — icon + title/sub stack + trailing slot + chevron. A row of
@@ -56,6 +57,8 @@ export function DrawerRow({
   testID,
   accessibilityLabel,
 }: DrawerRowProps) {
+  const { color } = usePalette();
+  const tones = useToneColours();
   const body = (
     <View
       flexDirection="row"
@@ -75,7 +78,7 @@ export function DrawerRow({
       >
         {isValidElement(icon)
           ? cloneElement(icon as ReactElement<{ color?: string }>, {
-              color: toneHex(tone).base,
+              color: tones[tone].text,
             })
           : icon}
       </View>
@@ -98,7 +101,7 @@ export function DrawerRow({
               fontWeight="600"
               fontSize={20}
               letterSpacing={-0.3}
-              color={tone === "error" ? "$error" : "$text"}
+              color={tone === "error" ? "$errorText" : "$text"}
               {...fitTitle(title)}
             >
               {title}
@@ -120,7 +123,7 @@ export function DrawerRow({
       </View>
 
       {trailing}
-      <IconChevronR {...iconDefaults({ size: 14 })} color="#8A8A98" />
+      <IconChevronR {...iconDefaults({ size: 14 })} color={color.$text3} />
     </View>
   );
 

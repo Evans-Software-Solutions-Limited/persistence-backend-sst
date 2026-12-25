@@ -495,6 +495,27 @@ describe("ProfileDrawerContainer", () => {
     }
   });
 
+  it("offers Appearance in staging and never in production (PER-261)", () => {
+    const dev = __DEV__;
+    try {
+      Object.assign(global, { __DEV__: false });
+      for (const variant of ["production", undefined]) {
+        mockExtra.appVariant = variant;
+        renderWithTheme(<ProfileDrawerContainer />);
+        expect(lastProps?.onOpenAppearance).toBeUndefined();
+      }
+      mockExtra.appVariant = "staging";
+      renderWithTheme(<ProfileDrawerContainer />);
+      expect(lastProps?.appearance).toBe("dark");
+      act(() => (lastProps?.onOpenAppearance as () => void)());
+      expect(mockPush).toHaveBeenCalledWith("/(app)/profile/appearance");
+      expect(useDrawer.getState().open).toBe(false);
+    } finally {
+      Object.assign(global, { __DEV__: dev });
+      delete mockExtra.appVariant;
+    }
+  });
+
   it("offers Language only when there is one to choose (PER-246)", () => {
     try {
       mockExtra.appVariant = "production";

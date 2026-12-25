@@ -1,4 +1,4 @@
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { EXERCISE_TABLES } from "@/adapters/storage";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
@@ -31,7 +31,7 @@ import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicato
 import { AddExerciseList } from "./AddExerciseList";
 import { ExerciseDetailsModal } from "./ExerciseDetailsModal";
 import { toPickerExerciseRow } from "./picker-row";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { useT } from "@/ui/hooks/useT";
 
 interface AddExercisePopoverProps {
@@ -259,6 +259,8 @@ function AddExercisePopoverPresenter({
   existingExerciseIds,
 }: AddExercisePopoverPresenterProps) {
   const t = useT();
+  const { color } = usePalette();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const hasAtLeastOne = selectedExerciseIds.length >= 1;
   const hasAtLeastTwo = selectedExerciseIds.length >= 2;

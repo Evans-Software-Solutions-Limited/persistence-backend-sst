@@ -12,6 +12,7 @@ import { marketsOffered } from "@/application/foodMarket";
 import { languagesOffered } from "@/application/language";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useSavedFoodMarket } from "@/ui/hooks/useSavedFoodMarket";
+import { isAppearanceOffered, useAppearance } from "@/ui/theme/appearance";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { isInTrial } from "@/domain/services/subscriptionService";
 import { computeAge, initialsOf } from "@/shared/utils";
@@ -64,6 +65,7 @@ export function ProfileDrawerContainer() {
   // eligibility, fed from the same query via `useUserModeEligibility`.
   const { data: subscription } = useMySubscription(open);
   const foodMarket = useSavedFoodMarket(open);
+  const appearance = useAppearance((s) => s.preference);
   const health = useHealthData();
   const { signOut } = useAuth();
   // App Store Guideline 5.1.1(v) — same flow the Privacy screen runs.
@@ -169,6 +171,12 @@ export function ProfileDrawerContainer() {
       onOpenLanguage={
         languagesOffered().length > 1
           ? () => pushFrom("/(app)/profile/language")
+          : undefined
+      }
+      appearance={appearance}
+      onOpenAppearance={
+        isAppearanceOffered()
+          ? () => pushFrom("/(app)/profile/appearance")
           : undefined
       }
       foodMarket={foodMarket}

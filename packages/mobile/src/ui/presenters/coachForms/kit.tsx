@@ -6,6 +6,7 @@ import { Text, View } from "@tamagui/core";
 import { IconChevronR, IconX } from "@/ui/components/icons";
 import { DAY_CHIPS } from "@/domain/services/coachForms.service";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-129 shared pieces for the coach forms boards (C10g/h/j, C3.3b). Values
@@ -13,7 +14,7 @@ import { useT } from "@/ui/hooks/useT";
  * and `.fl` styles, in the app's tokens.
  */
 
-const VIOLET = "$accentTrainer";
+const VIOLET_FILL = "$accentTrainer";
 
 /** C10g section head: a rule above, 14.5 semibold title, optional "+ Add". */
 export function SectionHead(p: {
@@ -59,7 +60,7 @@ export function SectionHead(p: {
             fontFamily="$body"
             fontWeight="600"
             fontSize={12.5}
-            color="$accentTrainer"
+            color="$accentTrainerText"
           >
             {t("coachTools:common.addLink")}
           </Text>
@@ -109,7 +110,7 @@ export function EyebrowHead(p: {
             fontFamily="$body"
             fontWeight="600"
             fontSize={12.5}
-            color="$accentTrainer"
+            color="$accentTrainerText"
           >
             {t("coachTools:common.addLink")}
           </Text>
@@ -130,6 +131,7 @@ export function ListRow(p: {
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const { color } = usePalette();
   const body = (
     <View
       flexDirection="row"
@@ -156,7 +158,7 @@ export function ListRow(p: {
             fontFamily="$body"
             fontSize={12}
             lineHeight={16}
-            color={p.subtitleTone === "warn" ? "$warning" : "$text3"}
+            color={p.subtitleTone === "warn" ? "$warningText" : "$text3"}
             numberOfLines={1}
           >
             {p.subtitle}
@@ -164,7 +166,7 @@ export function ListRow(p: {
         ) : null}
       </View>
       {p.right}
-      {p.onPress ? <IconChevronR size={16} color="#5C5C68" /> : null}
+      {p.onPress ? <IconChevronR size={16} color={color.$text4} /> : null}
     </View>
   );
   if (!p.onPress) return <View testID={p.testID}>{body}</View>;
@@ -196,12 +198,17 @@ export function CountText(p: { text: string; muted: boolean }) {
 
 export type PillTone = "done" | "waiting" | "paused" | "review";
 
-const PILL: Record<PillTone, { bg: string; fg: string }> = {
-  done: { bg: "rgba(52,211,153,0.12)", fg: "#34D399" },
-  waiting: { bg: "rgba(251,191,36,0.12)", fg: "#FBBF24" },
-  paused: { bg: "rgba(255,255,255,0.06)", fg: "#C2C2CE" },
-  review: { bg: "rgba(167,139,250,0.14)", fg: "#C4B5FD" },
-};
+const usePills = themed(
+  ({ color, line, wash }): Record<PillTone, { bg: string; fg: string }> => ({
+    done: { bg: wash("success", 0.12), fg: color.$successText },
+    waiting: { bg: wash("warning", 0.12), fg: color.$warningText },
+    paused: { bg: line(0.06), fg: color.$text2 },
+    review: {
+      bg: wash("accentTrainer", 0.14),
+      fg: color.$accentTrainerBright,
+    },
+  }),
+);
 
 /** Canvas `.pl`: 22pt pill, 11 semibold. */
 export function StatusPill(p: {
@@ -209,7 +216,7 @@ export function StatusPill(p: {
   text: string;
   testID?: string;
 }) {
-  const c = PILL[p.tone];
+  const c = usePills()[p.tone];
   return (
     <View
       height={22}
@@ -266,6 +273,7 @@ export function Note(p: {
   testID?: string;
 }) {
   const t = useT();
+  const { color, edge } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -277,7 +285,7 @@ export function Note(p: {
       borderRadius={12}
       backgroundColor="$emberDim"
       borderWidth={1}
-      borderColor="rgba(251,146,60,0.35)"
+      borderColor={edge("ember", 0.35)}
       accessibilityRole="alert"
       testID={p.testID}
     >
@@ -299,7 +307,7 @@ export function Note(p: {
           hitSlop={10}
           testID={p.testID ? `${p.testID}-dismiss` : undefined}
         >
-          <IconX size={14} color="#C2C2CE" />
+          <IconX size={14} color={color.$text2} />
         </Pressable>
       ) : null}
     </View>
@@ -353,6 +361,7 @@ export function SegRow<T extends string>(p: {
   label: string;
   testID?: string;
 }) {
+  const { wash, edge } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -383,9 +392,9 @@ export function SegRow<T extends string>(p: {
               borderRadius={9}
               alignItems="center"
               justifyContent="center"
-              backgroundColor={on ? "rgba(167,139,250,0.18)" : "transparent"}
+              backgroundColor={on ? wash("accentTrainer", 0.18) : "transparent"}
               borderWidth={1}
-              borderColor={on ? "rgba(167,139,250,0.5)" : "transparent"}
+              borderColor={on ? edge("accentTrainer", 0.5) : "transparent"}
               opacity={o.disabled ? 0.45 : 1}
             >
               <Text
@@ -438,8 +447,8 @@ export function DayChips(p: {
               alignItems="center"
               justifyContent="center"
               borderWidth={1}
-              borderColor={on ? VIOLET : "$border2"}
-              backgroundColor={on ? VIOLET : "$surface"}
+              borderColor={on ? "$accentTrainerLine" : "$border2"}
+              backgroundColor={on ? VIOLET_FILL : "$surface"}
             >
               <Text
                 fontFamily="$body"
@@ -528,6 +537,7 @@ export function FieldInput(p: {
   autoComplete?: "email" | "off";
   textContentType?: "emailAddress" | "none";
 }) {
+  const { color } = usePalette();
   return (
     <TextInput
       ref={p.inputRef}
@@ -541,7 +551,7 @@ export function FieldInput(p: {
       value={p.value}
       onChangeText={p.onChangeText}
       placeholder={p.placeholder}
-      placeholderTextColor="#5C5C68"
+      placeholderTextColor={color.$placeholder}
       accessibilityLabel={p.accessibilityLabel}
       multiline={p.multiline}
       keyboardType={p.keyboardType}
@@ -552,12 +562,12 @@ export function FieldInput(p: {
         // Pinned under the page, so a long reply scrolls instead of growing.
         maxHeight: p.pill ? 132 : undefined,
         borderRadius: p.pill ? 22 : 12,
-        backgroundColor: "#1A1D29",
+        backgroundColor: color.$surface2,
         borderWidth: 1,
-        borderColor: "rgba(255,255,255,0.10)",
+        borderColor: color.$border2,
         paddingHorizontal: 14,
         paddingVertical: p.multiline ? 10 : 0,
-        color: "#F4F4F8",
+        color: color.$text,
         fontFamily: "Geist",
         fontSize: 14,
         textAlignVertical: p.multiline ? "top" : "center",
@@ -586,7 +596,7 @@ export function LinkButton(p: {
         fontFamily="$body"
         fontWeight="600"
         fontSize={13}
-        color={p.disabled ? "$text4" : "$accentTrainer"}
+        color={p.disabled ? "$text4" : "$accentTrainerText"}
       >
         {p.children}
       </Text>
@@ -633,7 +643,7 @@ export function ToggleRow(p: {
           padding={3}
           flexDirection="row"
           justifyContent={p.value ? "flex-end" : "flex-start"}
-          backgroundColor={p.value ? VIOLET : "$surface4"}
+          backgroundColor={p.value ? VIOLET_FILL : "$surface4"}
         >
           <View
             width={20}
@@ -655,6 +665,7 @@ export function ChoiceChips<T extends string>(p: {
   label: string;
   testID?: string;
 }) {
+  const { wash, edge } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -681,8 +692,8 @@ export function ChoiceChips<T extends string>(p: {
               alignItems="center"
               justifyContent="center"
               borderWidth={1}
-              borderColor={on ? "rgba(167,139,250,0.5)" : "$border2"}
-              backgroundColor={on ? "rgba(167,139,250,0.14)" : "$surface"}
+              borderColor={on ? edge("accentTrainer", 0.5) : "$border2"}
+              backgroundColor={on ? wash("accentTrainer", 0.14) : "$surface"}
             >
               <Text
                 fontFamily="$body"

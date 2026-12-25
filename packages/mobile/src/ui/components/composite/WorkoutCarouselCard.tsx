@@ -3,10 +3,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Pressable } from "react-native";
 
 import { Pill } from "../foundation/Pill";
-import { NEUTRAL_HEX } from "../foundation/tones";
 import { IconPlay, IconTimer } from "../icons";
 import { Skeleton } from "../Skeleton";
 import { useT } from "../../hooks/useT";
+import { themed, usePalette } from "../../theme/ColourMode";
 
 /**
  * <WorkoutCarouselCard> — 260pt fixed-width horizontal-scroll card with an
@@ -18,6 +18,10 @@ import { useT } from "../../hooks/useT";
  */
 
 const CARD_WIDTH = 260;
+
+const useCyanWash = themed(
+  ({ wash }) => [wash("primary", 0.08), wash("primary", 0)] as const,
+);
 
 export type WorkoutCarouselCardProps = {
   title: string;
@@ -54,6 +58,9 @@ export function WorkoutCarouselCard({
   testID,
 }: WorkoutCarouselCardProps) {
   const t = useT();
+  const { color, isDark, pick } = usePalette();
+  const playInk = pick(color.$ink, color.$primaryInk);
+  const cyanWash = useCyanWash();
   const borderColor = primary ? "$primaryDim" : "$border";
 
   const inner = (
@@ -63,7 +70,7 @@ export function WorkoutCarouselCard({
       borderWidth={1}
       borderColor={borderColor}
       padding={16}
-      backgroundColor="$surface2"
+      backgroundColor="$cardRaised"
       minHeight={44}
       // Retest (11 Dec): cards in one carousel row share the tallest card's
       // height (the row stretches its children; this fills the wrapper), and
@@ -84,7 +91,7 @@ export function WorkoutCarouselCard({
           clip the play button's glow (iOS clips child shadows under
           overflow:hidden). */}
       <LinearGradient
-        colors={["rgba(34,211,238,0.08)", "rgba(34,211,238,0)"]}
+        colors={cyanWash}
         locations={[0, 0.6]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -135,6 +142,14 @@ export function WorkoutCarouselCard({
               backgroundColor="$primary"
               alignItems="center"
               justifyContent="center"
+              {...(isDark
+                ? null
+                : {
+                    outlineStyle: "solid",
+                    outlineWidth: 1,
+                    outlineOffset: -1,
+                    outlineColor: "$primaryEdge",
+                  })}
               style={{
                 // Prototype: `box-shadow: 0 0 16px var(--primary-glow)`.
                 // iOS renders shadows far denser than a CSS blur (the blur
@@ -142,7 +157,7 @@ export function WorkoutCarouselCard({
                 // literal radius-16 @ 0.22 reads as a harsh neon ring on a 34pt
                 // disc. Translated to a softer equivalent: solid cyan, low
                 // opacity, ~half the radius — a gentle halo, not a beacon.
-                shadowColor: "#22D3EE",
+                shadowColor: color.$primaryLine,
                 shadowOpacity: 0.2,
                 shadowRadius: 8,
                 shadowOffset: { width: 0, height: 0 },
@@ -150,8 +165,8 @@ export function WorkoutCarouselCard({
             >
               <IconPlay
                 size={14}
-                color="#0A0B12"
-                fill="#0A0B12"
+                color={playInk}
+                fill={playInk}
                 strokeWidth={1.75}
               />
             </View>
@@ -190,7 +205,7 @@ export function WorkoutCarouselCard({
               borderColor="$border2"
               borderWidth={1}
             >
-              <IconTimer size={11} strokeWidth={2} color={NEUTRAL_HEX.text2} />
+              <IconTimer size={11} strokeWidth={2} color={color.$text2} />
               <Text
                 fontFamily="$display"
                 fontWeight="600"

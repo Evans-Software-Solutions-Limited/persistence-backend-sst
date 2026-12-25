@@ -92,6 +92,7 @@ Authoritative references:
 - 6.1 [ ] "Preferences" `<DrawerSection>` per `extra.jsx:93–96` renders:
   - Notifications → `router.push('/(app)/profile/notifications')` (owned by `09-notifications-social`); sub: "{cadence}" (e.g. "Daily reminder · 7:00 AM")
   - Settings → `router.push('/(app)/profile/privacy')`; sub: "Units · Theme · Privacy"
+  - Appearance (**added 2026-12-25**, PER-261) → `router.push('/(app)/profile/appearance')`; sub: "Automatic", "Light" or "Dark". Between Language and Country, for athletes and coaches. Staging and development builds only until every screen is checked in light.
 
 ### STORY-007: As a user, I want to sign out from the drawer
 

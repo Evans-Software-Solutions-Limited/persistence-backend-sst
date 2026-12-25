@@ -143,6 +143,50 @@ describe("DatePickerField", () => {
     expect(open.mock.calls[0]?.[0]?.minimumDate).toBeUndefined();
   });
 
+  it("clears the date from the button Android shows below the field", () => {
+    Object.defineProperty(Platform, "OS", {
+      configurable: true,
+      value: "android",
+    });
+    const onChange = jest.fn();
+    const screen = renderWithTheme(
+      <DatePickerField
+        label="Date of birth"
+        value="1994-03-12"
+        onChange={onChange}
+        allowClear
+      />,
+    );
+    fireEvent.press(screen.getByTestId("date-picker-field-clear"));
+    expect(onChange).toHaveBeenCalledWith("");
+  });
+
+  it("chooses from the calendar on the web, then closes it", () => {
+    Object.defineProperty(Platform, "OS", {
+      configurable: true,
+      value: "web",
+    });
+    const onChange = jest.fn();
+    const screen = renderWithTheme(
+      <DatePickerField
+        label="Date of birth"
+        value="1994-03-12"
+        onChange={onChange}
+        allowClear
+      />,
+    );
+    const calendar = "date-picker-field-calendar";
+    fireEvent.press(screen.getByTestId("date-picker-field"));
+    fireEvent.press(screen.getByTestId(`${calendar}-day-1994-03-08`));
+    expect(onChange).toHaveBeenCalledWith("1994-03-08");
+    expect(screen.queryByTestId(`${calendar}-day-1994-03-08`)).toBeNull();
+
+    fireEvent.press(screen.getByTestId("date-picker-field"));
+    fireEvent.press(screen.getByTestId(`${calendar}-close`));
+    expect(screen.queryByTestId(`${calendar}-day-1994-03-08`)).toBeNull();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it("uses a taller native drawer where a small iPhone needs it", () => {
     expect(nativeDateSheetHeightPercent(667)).toBe(69);
     expect(nativeDateSheetHeightPercent(956)).toBe(52);
@@ -174,6 +218,29 @@ describe("DateCalendarModal", () => {
     expect(
       screen.getByTestId("date-calendar-modal-day-1994-08-12"),
     ).toBeTruthy();
+  });
+
+  it("pages by a month, a year or twelve years, whichever is showing", () => {
+    const screen = renderWithTheme(
+      <DateCalendarModal
+        visible
+        selectedDate="1994-03-12"
+        onSelectDate={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+    const id = "date-calendar-modal";
+    const label = () =>
+      [screen.getByTestId(`${id}-month-label`).props.children].flat().join("");
+    fireEvent.press(screen.getByTestId(`${id}-next-month`));
+    expect(screen.getByTestId(`${id}-day-1994-04-12`)).toBeTruthy();
+    fireEvent.press(screen.getByTestId(`${id}-month-selector`));
+    fireEvent.press(screen.getByTestId(`${id}-next-month`));
+    expect(label()).toBe("1995");
+    fireEvent.press(screen.getByTestId(`${id}-year-selector`));
+    expect(label()).toBe("1992–2003");
+    fireEvent.press(screen.getByTestId(`${id}-prev-month`));
+    expect(label()).toBe("1980–1991");
   });
 
   it("enforces minimum and maximum dates accessibly", () => {

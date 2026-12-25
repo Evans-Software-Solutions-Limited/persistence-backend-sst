@@ -65,8 +65,6 @@
   "src/ui/presenters/coachNotifications/CoachNotificationsPresenter.tsx": 12,
   "src/ui/presenters/coachNotifications/CoachTodayPresenter.tsx": 3,
   "src/ui/presenters/coachNotifications/kit.tsx": 3,
-  "src/ui/presenters/coachPhotos/ClientPhotosTabPresenter.tsx": 3,
-  "src/ui/presenters/coachPhotos/kit.tsx": 6,
   "src/ui/presenters/coachResources/ResourcesLibraryPresenter.tsx": 4,
   "src/ui/presenters/coachResources/resourceKit.tsx": 15
 }

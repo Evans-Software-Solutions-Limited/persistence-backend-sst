@@ -2,7 +2,8 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Linking, Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { IconCheck } from "@/ui/components/icons";
 import { PRIVACY_POLICY_URL } from "@/domain/models/consent";
 import { useT } from "@/ui/hooks/useT";
@@ -36,6 +37,8 @@ export type ConsentSheetProps = {
  */
 export function ConsentSheet(p: ConsentSheetProps) {
   const t = useT();
+  const trainer = useToneColours().trainer;
+  const { pick } = usePalette();
   const { visible, testIDPrefix } = p;
   const [checked, setChecked] = useState(false);
 
@@ -75,16 +78,14 @@ export function ConsentSheet(p: ConsentSheetProps) {
               height={22}
               borderRadius={6}
               borderWidth={1.5}
-              borderColor={checked ? toneHex("trainer").base : "$border"}
-              backgroundColor={
-                checked ? toneHex("trainer").base : "transparent"
+              borderColor={
+                checked ? trainer.line : pick("$border", "$controlLine")
               }
+              backgroundColor={checked ? trainer.base : "transparent"}
               alignItems="center"
               justifyContent="center"
             >
-              {checked ? (
-                <IconCheck size={14} color={toneHex("trainer").ink} />
-              ) : null}
+              {checked ? <IconCheck size={14} color={trainer.ink} /> : null}
             </View>
             <Text
               flex={1}
@@ -107,7 +108,7 @@ export function ConsentSheet(p: ConsentSheetProps) {
             fontFamily="$body"
             fontSize={13}
             fontWeight="600"
-            color={toneHex("trainer").base}
+            color={trainer.text}
             textDecorationLine="underline"
           >
             {t("account:consent.policy")}
@@ -120,7 +121,7 @@ export function ConsentSheet(p: ConsentSheetProps) {
               fontFamily="$body"
               fontSize={13}
               lineHeight={19}
-              color="$error"
+              color="$errorText"
               marginBottom={10}
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"

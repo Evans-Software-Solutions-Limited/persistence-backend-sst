@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { IconGrip } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 export type ExerciseReorderHandleProps = {
@@ -27,6 +27,7 @@ export function ExerciseReorderHandle({
   draggable = false,
 }: ExerciseReorderHandleProps) {
   const t = useT();
+  const { color } = usePalette();
   const move = useCallback(
     (direction: -1 | 1) => {
       const next = position + direction;

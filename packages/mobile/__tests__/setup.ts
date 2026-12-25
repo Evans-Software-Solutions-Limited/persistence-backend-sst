@@ -294,6 +294,9 @@ jest.mock("@gorhom/bottom-sheet", () => {
           // Surface `onChange` so a test can report the index gorhom settles
           // on (-1 once a close finishes; PER-185 sheet presence).
           onChange: props.onChange,
+          // The sheet's own colours, for the light mode checks.
+          backgroundStyle: props.backgroundStyle,
+          handleIndicatorStyle: props.handleIndicatorStyle,
           // Surface the keyboard config: `adjustResize` on Android makes
           // gorhom skip the keyboard lift entirely under edge-to-edge.
           keyboardBehavior: props.keyboardBehavior,
@@ -311,7 +314,8 @@ jest.mock("@gorhom/bottom-sheet", () => {
     BottomSheetModalProvider: passthrough(),
     BottomSheetView: passthrough(),
     BottomSheetScrollView: passthrough(),
-    BottomSheetBackdrop: passthrough("gorhom-backdrop"),
+    BottomSheetBackdrop: ({ style, opacity }: Record<string, unknown>) =>
+      React.createElement(View, { testID: "gorhom-backdrop", style, opacity }),
     // A distinct component (not RN's TextInput itself) so a test can tell
     // which input the sheet-aware foundation `<TextInput>` chose.
     BottomSheetTextInput: React.forwardRef(function MockBottomSheetTextInput(
