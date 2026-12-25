@@ -29,9 +29,11 @@ date -u "+%Y%m%d%H%M%S"
 
 1. Every migration is **idempotent**: `ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `CREATE TABLE IF NOT EXISTS`, `DROP … IF EXISTS`. A re-run must be a no-op.
 2. Wrap multi-statement migrations in a single transaction unless the operation is non-transactional (`CREATE INDEX CONCURRENTLY`, `ALTER TYPE … ADD VALUE`, etc).
+   - **`CREATE INDEX CONCURRENTLY` must be the only statement in its file.** `supabase db push` sends a file as one pipeline, and Postgres refuses it anywhere but first. Follow it with a second file, `REINDEX INDEX CONCURRENTLY <name>`: an interrupted build leaves an unusable index that `IF NOT EXISTS` would otherwise accept (`20261225150200` and `20261225150300`).
 3. Backfill any new `NOT NULL` columns with sensible defaults so legacy rows don't break.
 4. Update `packages/db/src/schema.ts` in the **same commit** as the migration. The PR title should mention both surfaces.
 5. Reference the spec section the change implements in the file's leading comment block.
+6. **Functions are closed by default.** Since `20261225150000`, a new function in `public` can be run only by `postgres` and `service_role`. Never grant one to `PUBLIC`, `anon` or `authenticated`; `packages/seed/src/__tests__/functionPermissions.integration.test.ts` fails if a migration does. A function that a row level security policy must call goes in the `private` schema, answers only about `auth.uid()`, and is granted to `authenticated`. Triggers need no grant, but a trigger function that calls another function must be `SECURITY DEFINER` with a pinned `search_path`.
 
 ## Local development
 

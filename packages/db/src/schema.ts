@@ -895,15 +895,9 @@ export const workoutExercises = pgTable(
     isUserOverride: boolean("is_user_override").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   },
-  // Mirrors the indexes `001_initial_schema.sql:699-702` already creates. Two of
-  // them are redundant with each other (same single column, different names) —
-  // that is pre-existing and tidying it is out of scope; they are recorded here
-  // so nobody "adds the missing workout_id index" and silently creates a THIRD
-  // duplicate on a hot write path (CREATE INDEX IF NOT EXISTS matches on NAME,
-  // not definition).
+  // From `001_initial_schema.sql`, which also created a copy of the workout_id
+  // index under another name. 20261225150100 dropped it: don't add a second one.
   (t) => [
-    index("idx_workout_exercises_workout").on(t.workoutId),
-    // Redundant with the line above — same column, different name. Pre-existing.
     index("idx_workout_exercises_workout_id").on(t.workoutId),
     index("idx_workout_exercises_exercise").on(t.exerciseId),
     index("idx_workout_exercises_superset")
@@ -2766,6 +2760,11 @@ export const foods = pgTable(
       .on(t.barcode)
       .where(sql`source <> 'user' AND barcode IS NOT NULL`),
     index("foods_barcode_idx").on(t.barcode),
+    // Food search: `name ILIKE '%text%'`, three letters or more.
+    index("foods_name_trgm_idx").using("gin", t.name.op("gin_trgm_ops")),
+    index("foods_created_by_idx")
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} is not null`),
   ],
 );
 
