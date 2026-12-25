@@ -1,48 +1,61 @@
 import { useT } from "@/lib/useT";
-import type { CSSProperties } from "react";
+import { COACH_SIGN_IN_PATH } from "@/lib/coachPlans";
 import { Link } from "react-router";
+import { MarketingLayout } from "@/marketing/MarketingLayout";
+import { downloadSectionPath } from "@/marketing/campaign";
 import { appStoreLive, playStoreLive } from "@/marketing/config";
+import { useSeo } from "@/marketing/seo";
 
-// Placeholder login route. Not wired to auth yet — kept as a minimal, tidy
-// stub (self-contained styles so it doesn't depend on the removed App.css).
-const wrap: CSSProperties = {
-  minHeight: "100vh",
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: "0.75rem",
-  padding: "2rem",
-  textAlign: "center",
-  color: "var(--foreground)",
-  background: "var(--background)",
-};
-
+/**
+ * Where to sign in: the app for your own training, the browser for coaches.
+ * There is no sign-in form here. Nothing links to this page, but people type
+ * its address or arrive from an old link.
+ */
 const Login = () => {
   const t = useT();
+  useSeo({
+    title: t("marketing:login.seo.title"),
+    description: t("marketing:login.seo.description"),
+    path: "/login",
+  });
   return (
-    <main style={wrap}>
-      <h1 style={{ fontSize: "1.75rem", fontWeight: 700 }}>
-        {t("marketing:login.title")}
-      </h1>
-      {/*
-       * Second sentence is config-driven for the same reason as Home and
-       * /support: this read "sign in from the app once it's live" for five days
-       * after the 15 Aug App Store launch. Nothing links here and it is absent
-       * from sitemap.xml, so it is only reachable by a typed URL or an old
-       * link — but someone arriving from a stale link is exactly the person who
-       * should not be told the app hasn't shipped.
-       */}
-      <p style={{ color: "var(--muted-foreground)", maxWidth: "28rem" }}>
-        {t("marketing:login.notOnWeb")}{" "}
-        {appStoreLive() || playStoreLive()
-          ? t("marketing:login.live")
-          : t("marketing:login.soon")}
-      </p>
-      <Link to="/" style={{ color: "var(--primary)", fontWeight: 600 }}>
-        {t("marketing:login.home")}
-      </Link>
-    </main>
+    <MarketingLayout>
+      <section className="ph signin">
+        <div className="c">
+          <h1 className="disp">{t("marketing:login.title")}</h1>
+          <div className="signin-ways">
+            <div>
+              <span className="kicker c-accent">
+                {t("marketing:home.two.you.kicker")}
+              </span>
+              <h2>{t("marketing:login.app")}</h2>
+              {/* Names both stores only when the app is in both. */}
+              <p>
+                {appStoreLive() && playStoreLive()
+                  ? t("marketing:login.live")
+                  : appStoreLive() || playStoreLive()
+                    ? t("marketing:login.inApp")
+                    : t("marketing:login.soon")}
+              </p>
+              <Link to={downloadSectionPath("/login")} className="btn btn-fill">
+                {t("marketing:store.getApp")}
+              </Link>
+            </div>
+            <div className="coach">
+              <span className="kicker c-violet">
+                {t("marketing:nav.coaches")}
+              </span>
+              <h2>{t("marketing:login.coach")}</h2>
+              <p>{t("marketing:login.coachBody")}</p>
+              {/* A full page load, so no marketing script carries over. */}
+              <a href={COACH_SIGN_IN_PATH} className="btn btn-line">
+                {t("marketing:nav.coachSignIn")} <span className="arw">→</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </MarketingLayout>
   );
 };
 

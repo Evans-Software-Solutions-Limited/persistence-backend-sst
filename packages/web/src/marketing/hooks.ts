@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /**
  * Reveal-on-scroll for elements tagged `[data-reveal]` inside `ref`.
@@ -58,30 +58,16 @@ export function useReveal<T extends HTMLElement>() {
   return ref;
 }
 
-/**
- * Auto-advances an index 0..count-1 on an interval for the phone-mock screen
- * crossfade — keeps running on hover (only the frame tilt reacts to hover),
- * and stays on the first screen when the user prefers reduced motion.
- */
-export function useScreenCycle(count: number, intervalMs = 4200) {
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    if (count <= 1) return;
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-    const id = window.setInterval(
-      () => setIndex((i) => (i + 1) % count),
-      intervalMs,
-    );
-    return () => window.clearInterval(id);
-  }, [count, intervalMs]);
-
-  return index;
+/** Whether a media query matches, kept up to date. */
+export function useMedia(query: string): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const list = window.matchMedia(query);
+      list.addEventListener("change", changed);
+      return () => list.removeEventListener("change", changed);
+    },
+    () => window.matchMedia(query).matches,
+  );
 }
 
 /** True once the window has scrolled past `threshold` px (default 40). */

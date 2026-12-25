@@ -224,12 +224,14 @@ export function storeOfferUrl(platform: "ios" | "android"): string | null {
 export const STORE_OFFER_CAMPAIGNS: readonly string[] = ["meta"];
 
 /**
- * Hero phone screenshot. Null → the pure-CSS app mock renders in the tilting
- * frame. When real screenshots are ready, drop the image in `public/` and set
- * this to its path (e.g. "/hero-screenshot.png", ideally a 9:19.5 portrait
- * capture) — it renders inside the same hover-tilt frame, no other changes.
+ * What the site says Train Together can do. `nearby` is phones linking to each
+ * other directly, without a signal: the "Same gym" way on Home, and the Nearby
+ * choices inside its pictures. It must say what the app in the stores does
+ * (`TOGETHER_NEARBY_ENABLED` in packages/mobile): set it to `false` here if a
+ * release goes out without it, and the page tells people about two ways
+ * instead of three.
  */
-export const heroScreenshot: string | null = null;
+export const trainTogether = { nearby: true };
 
 /** Contact address — matches the live address used in the Privacy policy. */
 export const CONTACT_EMAIL = "admin@evans-software-solutions.com";
