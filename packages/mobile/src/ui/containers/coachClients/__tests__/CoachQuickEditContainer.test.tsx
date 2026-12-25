@@ -1025,6 +1025,30 @@ describe("the client's own version (C14f)", () => {
     });
   });
 
+  it("nothing can be edited while going back is on its way", async () => {
+    const { api, view } = setup(openTheirs());
+    await view.findByText("Cable curl");
+    const remove = api.removeClientWorkoutVersion.bind(api);
+    let answered = () => {};
+    api.removeClientWorkoutVersion = async (...args) => {
+      await new Promise<void>((resolve) => (answered = resolve));
+      return remove(...args);
+    };
+    await press(view, "coach-quick-edit-back-to-library");
+    await answer(alert, "Go back to the Library copy");
+    await press(view, "coach-quick-edit-row-1-open");
+    await press(view, "coach-quick-edit-row-1-swap");
+    await press(view, "coach-quick-edit-add");
+    expect(view.queryByTestId("quick-edit-sheet")).toBeNull();
+    expect(view.queryByTestId("swap-exercise-sheet")).toBeNull();
+    expect(view.queryByTestId("add-picker")).toBeNull();
+    libraryAgain(api);
+    await act(async () => answered());
+    expect(await view.findByText("Bench press")).toBeTruthy();
+    await press(view, "coach-quick-edit-row-1-open");
+    expect(view.getByTestId("quick-edit-sheet")).toBeTruthy();
+  });
+
   it("a failed way back says so and stays; a 409 asks for the latest", async () => {
     const { api, view } = setup({ read: theirs() });
     await view.findByText("Cable curl");

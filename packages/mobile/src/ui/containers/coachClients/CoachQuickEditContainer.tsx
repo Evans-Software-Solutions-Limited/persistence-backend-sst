@@ -313,14 +313,16 @@ export function CoachQuickEditContainer() {
   const change = (to: (e: DraftExercise) => DraftExercise) =>
     setExercises(exercises.map((e) => (e.key === editing ? to(e) : e)));
 
+  // Nothing opens while a change is on its way: an edit made now would be lost.
   const openExercise = (at: number) => {
     const e = exercises[at];
-    if (!e) return;
+    if (!e || saving) return;
     setEditing(e.key);
     setNoteOpen(e.note.length > 0);
     setMode("exercise");
   };
   const openSwap = (key: string, fromSheet: boolean) => {
+    if (saving) return;
     setEditing(key);
     setPicked(null);
     swapFromSheet.current = fromSheet;
@@ -811,7 +813,7 @@ export function CoachQuickEditContainer() {
       }}
       onOpenExercise={openExercise}
       onSwapExercise={(i) => openSwap(exercises[i]!.key, false)}
-      onAddExercise={() => setMode("add")}
+      onAddExercise={() => !saving && setMode("add")}
       // The saved workout is what starts, so not over an unsaved change, and
       // not while the client is in it. It takes this screen's place, so
       // leaving the session lands where the workout was opened.
