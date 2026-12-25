@@ -974,6 +974,21 @@ describe("a built-in workout, changed by a coach who uses German", () => {
     });
   });
 
+  it("knows the copy an older app made of it, named in German", async () => {
+    const upper = await builtIn();
+    const id = await single(upper);
+    const hidden = { showInOwnerLibrary: false, createdAt: new Date() };
+    const other = await makeWorkout("Unterkörper", [PRESS], cora, hidden);
+    await programmes.swapAssignment(cora, sam, id, other);
+    expect(await copies()).toHaveLength(0);
+    const next = await single(upper);
+    const copy = await makeWorkout("Oberkörper", [PRESS], cora, hidden);
+    await programmes.swapAssignment(cora, sam, next, copy);
+    expect(await copies()).toMatchObject([
+      { workoutId: copy, libraryWorkoutId: upper, scope: "once" },
+    ]);
+  });
+
   it("can't change it for everyone, and goes back to it", async () => {
     const upper = await builtIn();
     await single(upper);
@@ -1040,6 +1055,33 @@ describe("the client's version and the Library copy", () => {
     expect((await saved(push, "from_now_on", [ex(PRESS)])).version).toBe(
       "ongoing",
     );
+  });
+
+  it("opens the Library copy for the id of a version since removed", async () => {
+    const push = await makeWorkout("Push", [BENCH]);
+    await single(push);
+    const { workoutId: old } = await saved(push, "from_now_on", [ex(PRESS)]);
+    const { revision } = await open(old);
+    const back = await call(
+      "DELETE",
+      `${at(sam, old)}/version?revision=${encodeURIComponent(revision)}`,
+      cora,
+    );
+    expect(back.status).toBe(200);
+    // A list the coach's app kept may still have the old id.
+    const opened = await open(old);
+    expect(opened).toMatchObject({
+      version: "library",
+      workout: { id: push },
+      differences: [],
+    });
+    expect(opened.workout.exercises[0].exerciseId).toBe(BENCH);
+    // Saving on it works too, from the revision it gave.
+    const again = await saved(old, "from_now_on", [ex(ROW)]);
+    expect(again.version).toBe("ongoing");
+    expect((await open(old)).workout.id).toBe(again.workoutId);
+    // Still only for this client.
+    expect((await call("GET", at(mia, old), cora)).status).toBe(404);
   });
 
   it("still works on a version whose Library copy is gone", async () => {

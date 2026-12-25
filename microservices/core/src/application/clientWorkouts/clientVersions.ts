@@ -20,7 +20,9 @@ import {
   workouts,
   type ClientWorkoutScope,
 } from "@persistence/db";
+import { SUPPORTED_LANGUAGES } from "@persistence/i18n";
 import type { DbOrTx } from "../repositories/personalRecordsRepository";
+import { builtInText } from "../workouts/shared/builtInWorkouts";
 
 /**
  * Which workouts are one client's copy of a Library workout (PER-262). A
@@ -293,7 +295,11 @@ export async function registerQuickEdit(
     copy.visibility !== "private" ||
     copy.hidden ||
     copy.parentWorkoutId ||
-    copy.name !== from.name ||
+    // A built-in workout's name comes back in the coach's language.
+    !SUPPORTED_LANGUAGES.some(
+      (language) =>
+        builtInText(from.name, from.createdBy, language) === copy.name,
+    ) ||
     !copy.createdAt ||
     copy.createdAt.getTime() < Date.now() - QUICK_EDIT_MS
   )
