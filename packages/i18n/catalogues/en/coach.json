@@ -696,9 +696,13 @@
     "notReady": "Messages with your coach open here once your conversation is ready.",
     "none": "No messages yet. Say hello.",
     "latest": "{{title}}. {{time}}: {{text}}",
-    "latestUnread": "{{title}}. {{time}}, unread: {{text}}",
-    "messageNamed": "Message {{name}}",
-    "message": "Message your coach"
+    "latestUnread": "{{title}}. {{unread}}. {{time}}: {{text}}",
+    "noneSpoken": "{{title}}. {{text}}",
+    "chat": "Chat",
+    "chatToNamed": "Chat to {{name}}",
+    "chatTo": "Chat to your coach",
+    "replyToNamed": "Reply to {{name}}",
+    "replyTo": "Reply to your coach"
   },
   "quick": {
     "train": "Train a client now",

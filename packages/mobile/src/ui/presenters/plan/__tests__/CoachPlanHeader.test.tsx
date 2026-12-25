@@ -3,116 +3,165 @@ import {
   leftAfterGerman,
 } from "../../../../../__tests__/coachLeftInEnglish";
 import {
+  darkColoursIn,
   fireEvent,
+  renderInLight,
   renderWithTheme,
 } from "../../../../../__tests__/test-utils";
 import { CoachPlanHeader, type CoachPlanHeaderProps } from "../CoachPlanHeader";
 
-const ELLIE = {
-  firstName: "Ellie",
-  initials: "EH",
+const SAM = {
+  firstName: "Sam",
+  initials: "SL",
   subtitle: "Coaching you since August · Lean bulk",
 };
+const NAMELESS = { ...SAM, firstName: " " };
 const LATEST = {
   preview: "Great week. Squat looked strong, so add 2.5 kg on Lower A.",
-  time: "Yesterday",
-  quoted: true,
+  time: "Yest.",
 };
+const onOpen = jest.fn();
+type Messages = NonNullable<CoachPlanHeaderProps["messages"]>;
+const chat = (over: Partial<Messages> = {}): Messages => ({
+  latest: LATEST,
+  unread: 0,
+  onOpen,
+  ...over,
+});
 
 const show = (
   messages: CoachPlanHeaderProps["messages"],
-  coach: CoachPlanHeaderProps["coach"] = ELLIE,
+  coach: CoachPlanHeaderProps["coach"] = SAM,
 ) => renderWithTheme(<CoachPlanHeader coach={coach} messages={messages} />);
 
-describe("CoachPlanHeader (PER-247, T1)", () => {
-  it("names the coach, quotes their latest message, and opens the thread", () => {
-    const onOpen = jest.fn();
-    const v = show({ latest: LATEST, unread: true, onOpen });
-    expect(v.getByText("Coaching with Ellie")).toBeTruthy();
-    expect(v.getByText(`“${LATEST.preview}”`)).toBeTruthy();
-    expect(v.getByText("Yesterday")).toBeTruthy();
-    expect(v.getByTestId("coach-tab-messages-unread")).toBeTruthy();
-    expect(v.queryByText(ELLIE.subtitle)).toBeNull();
-    fireEvent.press(
-      v.getByLabelText(
-        `Coaching with Ellie. Yesterday, unread: ${LATEST.preview}`,
-      ),
-    );
-    expect(onOpen).toHaveBeenCalledTimes(1);
+/** The one button, with its spoken label. */
+const press = (v: ReturnType<typeof show>, label: string) => {
+  expect(v.getAllByRole("button")).toHaveLength(1);
+  onOpen.mockClear();
+  fireEvent.press(v.getByRole("button", { name: label }));
+  expect(onOpen).toHaveBeenCalledTimes(1);
+};
+
+describe("Chat on Train › Plan (PER-262)", () => {
+  it("unread: the message in a bubble, a way to reply, and how many", () => {
+    const v = show(chat({ unread: 3 }));
+    expect(v.getByText("Chat")).toBeTruthy();
+    expect(v.getByText("SL")).toBeTruthy();
+    expect(v.getByTestId("coach-tab-messages-bubble")).toBeTruthy();
+    expect(v.getByText(LATEST.preview)).toBeTruthy();
+    expect(v.getByText("Yest.")).toBeTruthy();
+    expect(v.getByText("Reply to Sam")).toBeTruthy();
+    expect(v.getByText("3")).toBeTruthy();
+    expect(v.queryByText("Coaching with Sam")).toBeNull();
+    press(v, `Chat to Sam. 3 unread. Yest.: ${LATEST.preview}`);
   });
 
-  it("the athlete's own message isn't quoted, and a read one has no dot", () => {
-    const v = show({
-      latest: { ...LATEST, preview: "You: Thanks!", quoted: false },
-      unread: false,
-      onOpen: jest.fn(),
-    });
-    expect(v.getByText("You: Thanks!")).toBeTruthy();
+  it.each([
+    [1, "1"],
+    [99, "99"],
+    [100, "99+"],
+  ])("%i unread shows %s, and is spoken in full", (unread, shown) => {
+    const v = show(chat({ unread }));
+    expect(v.getByText(shown)).toBeTruthy();
+    expect(
+      v.getByLabelText(new RegExp(`\\. ${unread} unread\\.`)),
+    ).toBeTruthy();
+  });
+
+  it("read: one quiet line with the coach, the time and the message", () => {
+    const v = show(chat());
+    expect(v.getByText("Chat")).toBeTruthy();
+    expect(v.getByText("Sam")).toBeTruthy();
+    expect(v.getByText("Yest.")).toBeTruthy();
+    expect(v.getByText(LATEST.preview).props.numberOfLines).toBe(1);
+    expect(v.queryByText("Reply to Sam")).toBeNull();
+    expect(v.queryByTestId("coach-tab-messages-bubble")).toBeNull();
     expect(v.queryByTestId("coach-tab-messages-unread")).toBeNull();
+    press(v, `Chat to Sam. Yest.: ${LATEST.preview}`);
   });
 
-  it("before any message: invites one, with no time or dot", () => {
-    const onOpen = jest.fn();
-    const v = show({ latest: null, unread: true, onOpen });
+  it("no messages yet: invites one, with no time or number", () => {
+    const v = show(chat({ latest: null, unread: 2 }));
+    expect(v.getByText("Chat to Sam")).toBeTruthy();
     expect(v.getByText("No messages yet. Say hello.")).toBeTruthy();
     expect(v.queryByTestId("coach-tab-messages-time")).toBeNull();
     expect(v.queryByTestId("coach-tab-messages-unread")).toBeNull();
-    fireEvent.press(v.getByLabelText("Message Ellie"));
-    expect(onOpen).toHaveBeenCalledTimes(1);
+    press(v, "Chat to Sam. No messages yet. Say hello.");
   });
 
-  it("while the conversation isn't ready: says so, nothing to tap", () => {
-    const v = show({ latest: LATEST, unread: true, onOpen: null });
+  it("not ready: the heading says so, with nothing to tap", () => {
+    const v = show(chat({ unread: 1, onOpen: null }));
+    expect(v.getByText("Chat")).toBeTruthy();
     expect(
       v.getByText(
-        "Messages with Ellie open here once your conversation is ready.",
+        "Messages with Sam open here once your conversation is ready.",
       ),
     ).toBeTruthy();
-    expect(v.queryByTestId("coach-tab-messages")).toBeNull();
-    expect(v.queryByTestId("coach-tab-messages-unread")).toBeNull();
+    expect(v.queryByRole("button")).toBeNull();
+    expect(v.queryByText(LATEST.preview)).toBeNull();
   });
 
-  it("with Messages off: how long they've coached, nothing to tap", () => {
+  it("Messages off: no Chat, only who coaches them and since when", () => {
     const v = show(null);
-    expect(v.getByText(ELLIE.subtitle)).toBeTruthy();
-    expect(v.queryByTestId("coach-tab-messages")).toBeNull();
+    expect(v.queryByText("Chat")).toBeNull();
+    expect(v.getByText("Coaching with Sam")).toBeTruthy();
+    expect(v.getByText(SAM.subtitle)).toBeTruthy();
+    expect(v.queryByRole("button")).toBeNull();
   });
 
-  it("a blank name reads 'Your coach', never 'Coaching with '", () => {
-    const nameless = { ...ELLIE, firstName: "" };
-    const v = show(
-      { latest: null, unread: false, onOpen: jest.fn() },
-      nameless,
-    );
-    expect(v.getByText("Your coach")).toBeTruthy();
-    expect(v.getByLabelText("Message your coach")).toBeTruthy();
-    v.unmount();
+  it("a coach with no name is 'your coach' in every state", () => {
+    const unread = show(chat({ unread: 1 }), NAMELESS);
+    expect(unread.getByText("Reply to your coach")).toBeTruthy();
+    press(unread, `Chat to your coach. 1 unread. Yest.: ${LATEST.preview}`);
+    unread.unmount();
+    const read = show(chat(), NAMELESS);
+    expect(read.getByText("Your coach")).toBeTruthy();
+    read.unmount();
+    const none = show(chat({ latest: null }), NAMELESS);
+    expect(none.getByText("Chat to your coach")).toBeTruthy();
+    none.unmount();
+    const waiting = show(chat({ onOpen: null }), NAMELESS);
     expect(
-      show({ latest: null, unread: false, onOpen: null }, nameless).getByText(
+      waiting.getByText(
         "Messages with your coach open here once your conversation is ready.",
       ),
     ).toBeTruthy();
+    waiting.unmount();
+    expect(show(null, NAMELESS).getByText("Your coach")).toBeTruthy();
+  });
+
+  it.each([
+    ["unread", chat({ unread: 3 })],
+    ["read", chat()],
+    ["none", chat({ latest: null })],
+    ["not ready", chat({ onOpen: null })],
+    ["off", null],
+  ])("%s has no dark colours in light mode", (_, messages) => {
+    const v = renderInLight(
+      <CoachPlanHeader coach={SAM} messages={messages} />,
+    );
+    expect(darkColoursIn(v)).toEqual([]);
   });
 });
 
-describe("CoachPlanHeader in German (PER-246)", () => {
+describe("Chat in German (PER-246)", () => {
   afterEach(backToEnglish);
 
-  it("says the whole sentence with and without the coach's name", () => {
-    const onOpen = jest.fn();
-    const named = show({ latest: LATEST, unread: true, onOpen });
-    expect(leftAfterGerman(named)).toEqual([]);
-    expect(named.getByText("Coaching mit Ellie")).toBeTruthy();
-    expect(named.getByLabelText(/Yesterday, ungelesen: Great/)).toBeTruthy();
-    named.unmount();
-    backToEnglish();
-    const unnamed = show(
-      { latest: null, unread: false, onOpen },
-      { ...ELLIE, firstName: "" },
-    );
-    expect(unnamed.getByLabelText("Message your coach")).toBeTruthy();
-    expect(leftAfterGerman(unnamed)).toEqual([]);
-    expect(unnamed.getByText("Dein Coach")).toBeTruthy();
-    expect(unnamed.getByLabelText("Nachricht an deinen Coach")).toBeTruthy();
+  it.each([
+    [
+      SAM,
+      chat({ unread: 3 }),
+      "Sam antworten",
+      /^Mit Sam chatten\. 3 ungelesen\./,
+    ],
+    [SAM, chat({ latest: null }), "Mit Sam chatten", /Noch keine Nachrichten/],
+    [NAMELESS, chat({ unread: 1 }), "Deinem Coach antworten", /1 ungelesen/],
+    [NAMELESS, chat({ latest: null }), "Mit deinem Coach chatten", /Sag Hallo/],
+    [NAMELESS, chat(), "Dein Coach", /^Mit deinem Coach chatten\. Yest\./],
+  ])("%#: %s", (coach, messages, words, label) => {
+    const v = show(messages, coach);
+    expect(leftAfterGerman(v, [LATEST.time])).toEqual([]);
+    expect(v.getByText(words)).toBeTruthy();
+    expect(v.getByLabelText(label)).toBeTruthy();
   });
 });

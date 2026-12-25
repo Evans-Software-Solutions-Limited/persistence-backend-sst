@@ -209,7 +209,6 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
       ? {
           preview: previewOf(last, chat.userId ?? ""),
           time: listTime(last.createdAt, new Date()),
-          quoted: last.userId !== chat.userId && last.text.trim() !== "",
         }
       : null;
   }, [thread, chat.outbox, chat.userId, language]);
@@ -278,7 +277,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
       }
       messages={
         showMessages
-          ? { latest, unread: (thread?.unread ?? 0) > 0, onOpen: openThread }
+          ? { latest, unread: thread?.unread ?? 0, onOpen: openThread }
           : null
       }
       forms={

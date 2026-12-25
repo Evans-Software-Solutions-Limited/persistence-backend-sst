@@ -16,7 +16,7 @@ import { useT } from "@/ui/hooks/useT";
  * athlete (PER-242; the Coach tab before, PER-126), flat since PER-247
  * (canvas T1 to T3). The Train hub draws the header.
  *
- * Order: the coach and their latest message → Check-ins → Sessions → the
+ * Order: Chat with the coach (or who they are, with Messages off) → Check-ins → Sessions → the
  * training this coach set (`training`: programme, habits, nutrition target,
  * goal, meal plan, notes) → Resources → "<coach> can see" → Leave coach.
  *

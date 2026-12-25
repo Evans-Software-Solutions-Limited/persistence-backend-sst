@@ -696,9 +696,13 @@
     "notReady": "Nachrichten mit deinem Coach öffnen sich hier, sobald eure Unterhaltung bereit ist.",
     "none": "Noch keine Nachrichten. Sag Hallo.",
     "latest": "{{title}}. {{time}}: {{text}}",
-    "latestUnread": "{{title}}. {{time}}, ungelesen: {{text}}",
-    "messageNamed": "Nachricht an {{name}}",
-    "message": "Nachricht an deinen Coach"
+    "latestUnread": "{{title}}. {{unread}}. {{time}}: {{text}}",
+    "noneSpoken": "{{title}}. {{text}}",
+    "chat": "Chat",
+    "chatToNamed": "Mit {{name}} chatten",
+    "chatTo": "Mit deinem Coach chatten",
+    "replyToNamed": "{{name}} antworten",
+    "replyTo": "Deinem Coach antworten"
   },
   "quick": {
     "train": "Jetzt mit Kunden trainieren",

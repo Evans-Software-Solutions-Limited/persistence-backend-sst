@@ -1,7 +1,8 @@
 import { setCurrentLanguage } from "@persistence/i18n";
 import { Alert } from "react-native";
-import { act, fireEvent } from "@testing-library/react-native";
+import { act, fireEvent, within } from "@testing-library/react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
+import { FakeChatTransport } from "@/adapters/chat/__tests__/fake-chat.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
 import type { MyCoach } from "@/domain/models/myCoaching";
@@ -13,7 +14,7 @@ import type {
   LocalFormState,
 } from "@/domain/models/athleteForms";
 import type { Adapters } from "@/shared/types";
-import type { ChatThread } from "@/domain/models/chat";
+import type { ChatMessage, ChatThread } from "@/domain/models/chat";
 import type { MyCoachSession } from "@/domain/models/coachCalendar";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { saveErrorCopy } from "@/ui/containers/CoachSharingContainer";
@@ -28,7 +29,10 @@ import {
   toCoachTabCoach,
   usePlanCoach,
 } from "@/ui/containers/coachTab/usePlanCoach";
-import { notifyChatChanged } from "@/application/commands/chat.command";
+import {
+  markChatReadCommand,
+  notifyChatChanged,
+} from "@/application/commands/chat.command";
 import type { ClientTrainerRelationship } from "@/domain/models/clientRelationship";
 import {
   emptyPlansCache,
@@ -336,7 +340,7 @@ describe("CoachTabContainer", () => {
 
     expect(utils.queryByTestId("coach-tab-chip-rel-marcus")).toBeNull();
     expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
-    expect(utils.getByText("Coaching with Ellie")).toBeTruthy();
+    expect(utils.getByText(/^Messages with Ellie open here/)).toBeTruthy();
   });
 
   it("a coach who ended coaching from their side goes on the next focus refresh", async () => {
@@ -587,6 +591,21 @@ describe("coachingSince", () => {
   });
 });
 
+/** A message in the thread with that coach. */
+const from = (userId: string, text: string): ChatMessage => ({
+  id: `m-${userId}`,
+  channelId: `coach-${userId}`,
+  userId,
+  text,
+  createdAt: new Date().toISOString(),
+  attachments: [],
+});
+/** What the unread badge says; null when there is none. */
+const unreadIn = (v: ReturnType<typeof setup>): string | null => {
+  const badge = v.queryByTestId("coach-tab-messages-unread");
+  return badge ? (within(badge).getByText(/./).props.children as string) : null;
+};
+
 describe("Coach tab messages (PER-136, C2e)", () => {
   beforeEach(() => {
     mockPush.mockReset();
@@ -597,7 +616,7 @@ describe("Coach tab messages (PER-136, C2e)", () => {
   it("shows the latest message, unread, and opens the thread", async () => {
     const utils = setup({ server: [ELLIE] });
     seedThread(utils.storage, "t-rel-ellie", {
-      unread: 1,
+      unread: 4,
       lastMessage: {
         id: "m",
         channelId: "coach-t-rel-ellie",
@@ -608,12 +627,70 @@ describe("Coach tab messages (PER-136, C2e)", () => {
       },
     });
     await act(async () => notifyChatChanged());
-    expect(
-      utils.getByText("“Great week. Add 2.5 kg on Lower A.”"),
-    ).toBeTruthy();
-    expect(utils.getByTestId("coach-tab-messages-unread")).toBeTruthy();
+    expect(utils.getByText("Great week. Add 2.5 kg on Lower A.")).toBeTruthy();
+    expect(utils.getByText("Reply to Ellie")).toBeTruthy();
+    expect(unreadIn(utils)).toBe("4");
     fireEvent.press(utils.getByTestId("coach-tab-messages"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/chat/coach-t-rel-ellie");
+  });
+
+  it("back from reading the thread, it is one quiet line (PER-262)", async () => {
+    const utils = setup({ server: [ELLIE] });
+    seedThread(utils.storage, "t-rel-ellie", {
+      unread: 2,
+      lastMessage: from("t-rel-ellie", "Great week."),
+    });
+    await act(async () => notifyChatChanged());
+    expect(unreadIn(utils)).toBe("2");
+    // What the open thread runs.
+    const { api, storage } = utils;
+    await act(async () => {
+      await markChatReadCommand(
+        { api, storage, chat: new FakeChatTransport() },
+        "athlete-1",
+        "coach-t-rel-ellie",
+      );
+    });
+    expect(unreadIn(utils)).toBeNull();
+    expect(utils.queryByText("Reply to Ellie")).toBeNull();
+    expect(utils.getByText("Ellie")).toBeTruthy();
+    expect(utils.getByText("Great week.")).toBeTruthy();
+  });
+
+  it("two coaches: each shows their own number (PER-262)", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    seedThread(utils.storage, "t-rel-ellie", {
+      unread: 2,
+      lastMessage: from("t-rel-ellie", "Hi from Ellie"),
+    });
+    seedThread(utils.storage, "t-rel-marcus", {
+      unread: 5,
+      lastMessage: from("t-rel-marcus", "Hi from Marcus"),
+    });
+    await act(async () => notifyChatChanged());
+    expect(unreadIn(utils)).toBe("2");
+    expect(utils.getByText("Hi from Ellie")).toBeTruthy();
+    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
+    expect(unreadIn(utils)).toBe("5");
+    expect(utils.getByText("Hi from Marcus")).toBeTruthy();
+    expect(utils.getByText("Reply to Marcus")).toBeTruthy();
+  });
+
+  it("a shared workout keeps the inbox's words", async () => {
+    const utils = setup({ server: [ELLIE] });
+    seedThread(utils.storage, "t-rel-ellie", {
+      lastMessage: {
+        ...from("t-rel-ellie", ""),
+        attachments: [
+          {
+            type: "link",
+            link: { kind: "workout", id: "w", title: "Upper B" },
+          },
+        ],
+      },
+    });
+    await act(async () => notifyChatChanged());
+    expect(utils.getByText("Workout · Upper B")).toBeTruthy();
   });
 
   it("before any message it invites one; with no thread it says it's coming", async () => {
@@ -802,7 +879,7 @@ describe("Coach tab upcoming sessions (PER-144)", () => {
         }),
       ];
       await act(async () => {});
-      expect(utils.getByText("Coaching with Marcus")).toBeTruthy();
+      expect(utils.getByText(/^Messages with Marcus open here/)).toBeTruthy();
       const row = utils.getByTestId("coach-tab-sessions-row-far");
       expect(row.props.accessibilityState).toEqual({ selected: true });
       expect(utils.queryByTestId("coach-tab-sessions-row-m1")).toBeNull();
@@ -818,7 +895,7 @@ describe("Coach tab upcoming sessions (PER-144)", () => {
       const utils = setup({ server: [ELLIE, MARCUS] });
       utils.api.mySessions = [booking()];
       await act(async () => {});
-      expect(utils.getByText("Coaching with Ellie")).toBeTruthy();
+      expect(utils.getByText(/^Messages with Ellie open here/)).toBeTruthy();
       expect(
         utils.getByTestId("coach-tab-sessions-row-m1").props.accessibilityState,
       ).toBeUndefined();
@@ -1774,7 +1851,7 @@ describe("Plan order and header (PER-247, T1)", () => {
     });
   });
 
-  it("the athlete's own last message isn't quoted as the coach's", async () => {
+  it("the athlete's own last message reads as theirs", async () => {
     const utils = setup({ server: [ELLIE] });
     seedThread(utils.storage, "t-rel-ellie", {
       lastMessage: {
@@ -1787,8 +1864,7 @@ describe("Plan order and header (PER-247, T1)", () => {
       },
     });
     await act(async () => notifyChatChanged());
-    expect(utils.queryByText(/“/)).toBeNull();
-    expect(utils.getByText(/Thanks!$/)).toBeTruthy();
+    expect(utils.getByText("You: Thanks!")).toBeTruthy();
   });
 });
 
