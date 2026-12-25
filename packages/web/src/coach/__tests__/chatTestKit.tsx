@@ -131,6 +131,18 @@ export class FakeTransport implements ChatTransport {
   }
 }
 
+/** PER-224: the week panel reads the calendar; a quiet fake by default. */
+export const calendarForChat = () =>
+  fakeCalendarApi({
+    range: vi.fn().mockResolvedValue({
+      from: "",
+      to: "",
+      asOf: "",
+      sessions: [],
+      formsDue: [],
+    }),
+  });
+
 export function setup(
   opts: {
     channels?: ChatChannel[];
@@ -177,22 +189,12 @@ export function setup(
     ) : (
       <MessagesPage />
     );
-  // PER-224: the week panel reads the calendar; a quiet fake by default.
-  const calendar = fakeCalendarApi({
-    range: vi.fn().mockResolvedValue({
-      from: "",
-      to: "",
-      asOf: "",
-      sessions: [],
-      formsDue: [],
-    }),
-  });
   const view = renderCoach(
     withCalendar(
       <ChatTransportContext.Provider value={() => t}>
         <ChatProvider>{ui}</ChatProvider>
       </ChatTransportContext.Provider>,
-      calendar,
+      calendarForChat(),
     ),
     {
       route: opts.route ?? "/coach/messages/coach-rel-1",

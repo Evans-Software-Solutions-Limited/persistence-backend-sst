@@ -280,13 +280,16 @@ export function ChatThreadContainer() {
 
   // C14j: back from changing the client's workout, with a reply started.
   const { openWorkout, openFinished } = useOpenClientWorkout();
-  const editKey = useRef<string | null>(null);
+  const visit = useRef<{ key: string; answers: boolean } | null>(null);
   useFocusEffect(
     useCallback(() => {
-      if (!editKey.current) return;
-      const saved = useClientWorkoutEdit.getState().takeResult(editKey.current);
-      editKey.current = null;
-      if (!saved) return;
+      if (!visit.current) return;
+      const { key, answers } = visit.current;
+      visit.current = null;
+      const saved = useClientWorkoutEdit.getState().takeResult(key);
+      // Opened from the coach's own message, the save has already told the
+      // client: a reply would tell them twice.
+      if (!saved || !answers) return;
       const link = changedWorkoutLink(saved);
       // A second save before sending replaces the reply the first one started.
       const now = form.getValues();
@@ -326,7 +329,7 @@ export function ChatThreadContainer() {
       origin: "messages" as const,
       ask: mine ? null : askFrom(messageId, link),
     };
-    editKey.current =
+    const key =
       link.kind === "finished_workout"
         ? openFinished({ ...about, sessionId: link.id })
         : openWorkout({
@@ -334,6 +337,7 @@ export function ChatThreadContainer() {
             workoutId: link.id,
             workoutName: link.title,
           });
+    visit.current = { key, answers: !mine };
   };
 
   // C15i: a finished workout this phone no longer has is read first; its page
