@@ -185,6 +185,7 @@ describe("findFixedColours", () => {
       "const { primary } = theme ?? {}; <Icon color={primary.val} />;",
       "color: $primary",
     ],
+    ['void show({ color: "$primary" });', "color: $primary"],
     ["<Icon color={props.theme.primary.val} />", "color: $primary"],
     ["<Icon color={color?.$primary} />", "color: $primary"],
     ["<Icon color={palette?.color?.$gold} />", "color: $gold"],

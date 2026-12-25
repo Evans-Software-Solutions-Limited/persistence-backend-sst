@@ -131,7 +131,7 @@ function placesOf(path: NodePath): string[] | null {
       (up.isSwitchCase() && at.key === "test") ||
       ((up.isConditionalExpression() || up.isIfStatement()) &&
         at.key === "test") ||
-      up.isUnaryExpression() ||
+      up.isUnaryExpression({ operator: "!" }) ||
       isHookDeps(up) ||
       (isMember(up.node) &&
         at.key === "object" &&
