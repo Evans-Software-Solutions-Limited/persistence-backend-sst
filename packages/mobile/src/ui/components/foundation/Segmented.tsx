@@ -95,6 +95,11 @@ export type SegmentedProps = {
    * rather than scroll in this mode, which the full-width design accepts.
    */
   full?: boolean;
+  /**
+   * 44pt touch targets around the same-looking control, and segments that
+   * grow with large text. The row takes 44pt instead of the track's height.
+   */
+  touch?: boolean;
   testID?: string;
 };
 
@@ -105,6 +110,8 @@ const SIZE_SPEC: Record<
   sm: { height: 32, padding: 3, fontSize: 12 },
   md: { height: 38, padding: 4, fontSize: 13 },
 };
+
+const TOUCH = 44;
 
 function optionValue(o: SegmentedOption): string {
   return typeof o === "string" ? o : o.value;
@@ -120,10 +127,13 @@ export function Segmented({
   accent = "primary",
   size = "md",
   full = false,
+  touch = false,
   testID,
 }: SegmentedProps) {
   const spec = SIZE_SPEC[size];
   const accentDim = toneTokens(accent).dim;
+  /** Tappable room above and below the drawn track. */
+  const inset = touch ? (TOUCH - spec.height) / 2 : 0;
 
   /**
    * Scroll the active option into view. `onLayout` on each segment is the only
@@ -199,13 +209,19 @@ export function Segmented({
         accessibilityLabel={label}
         onLayout={(e) => onSegmentLayout(v, e)}
         style={{
-          minHeight: spec.height - spec.padding * 2,
+          minHeight: touch ? TOUCH : spec.height - spec.padding * 2,
+          ...(touch && {
+            justifyContent: "center",
+            paddingVertical: inset + spec.padding,
+          }),
           // Full-width: each segment takes an equal share of the track.
           flex: full ? 1 : undefined,
         }}
       >
         <View
-          height={spec.height - spec.padding * 2}
+          {...(touch
+            ? { minHeight: spec.height - spec.padding * 2, flexGrow: 1 }
+            : { height: spec.height - spec.padding * 2 })}
           paddingHorizontal={14}
           borderRadius={9}
           alignItems="center"
@@ -239,12 +255,30 @@ export function Segmented({
       alignSelf={full ? "stretch" : "flex-start"}
       flexGrow={full ? 1 : 0}
       gap={2}
-      padding={spec.padding}
-      borderRadius={12}
-      backgroundColor="$surface2"
-      borderColor="$border"
-      borderWidth={1}
+      {...(touch
+        ? { paddingHorizontal: spec.padding }
+        : {
+            padding: spec.padding,
+            borderRadius: 12,
+            backgroundColor: "$surface2",
+            borderColor: "$border",
+            borderWidth: 1,
+          })}
     >
+      {touch ? (
+        <View
+          position="absolute"
+          top={inset}
+          bottom={inset}
+          left={0}
+          right={0}
+          borderRadius={12}
+          backgroundColor="$surface2"
+          borderColor="$border"
+          borderWidth={1}
+          pointerEvents="none"
+        />
+      ) : null}
       {segments}
     </View>
   );

@@ -592,6 +592,45 @@ describe("SSTApiAdapter.searchExercises", () => {
 });
 
 describe("SSTApiAdapter.getExercisePerformanceSummary", () => {
+  describe("getExerciseHistory", () => {
+    const answer = (body: unknown, status = 200) =>
+      jest.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    const PAGE = {
+      overview: null,
+      workouts: [],
+      nextCursor: null,
+      addedLater: 1,
+    };
+
+    it("reads the first page, then the page after a cursor", async () => {
+      const fetchMock = answer({ data: PAGE });
+      const result = await new SSTApiAdapter().getExerciseHistory("bench-1");
+      expect(result).toEqual(ok(PAGE));
+      const first = new URL(fetchMock.mock.calls[0][0] as string);
+      expect(first.pathname).toMatch(/\/exercises\/bench-1\/history$/);
+      expect(first.searchParams.has("cursor")).toBe(false);
+
+      answer({ data: PAGE });
+      await new SSTApiAdapter().getExerciseHistory("bench-1", "2026_x");
+      const next = new URL(fetchMock.mock.calls.at(-1)![0] as string);
+      expect(next.searchParams.get("cursor")).toBe("2026_x");
+    });
+
+    it("fails, and never throws, on a server without the route", async () => {
+      answer({ message: "NOT_FOUND" }, 404);
+      const missing = await new SSTApiAdapter().getExerciseHistory("bench-1");
+      expect(missing.ok).toBe(false);
+      answer({ data: { something: "else" } });
+      const other = await new SSTApiAdapter().getExerciseHistory("bench-1");
+      expect(other.ok).toBe(false);
+    });
+  });
+
   it("uses the exercise-scoped route and preserves the summary contract", async () => {
     const fetchMock = installFetchMock(
       async () =>
