@@ -290,6 +290,7 @@ export function WorkoutDetailContainer() {
         togetherEntry={
           togetherLobby && togetherGate.allowed ? (
             <TogetherStartRow
+              flat
               detail={
                 TOGETHER_NEARBY_ENABLED
                   ? t("train:workout.detail.togetherNearby")

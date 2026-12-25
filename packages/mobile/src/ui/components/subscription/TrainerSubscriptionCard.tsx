@@ -1,8 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { SubscriptionTier } from "@/domain/models/subscription";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { plainNumber } from "@/shared/utils/locale";
 import { fitWord } from "@/shared/utils/fitWord";
@@ -67,6 +67,8 @@ export function TrainerSubscriptionCard({
   isRecommended = false,
 }: TrainerSubscriptionCardProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   if (!standardTier && !proTier) {
     return null;
   }
@@ -133,7 +135,7 @@ export function TrainerSubscriptionCard({
         <Text style={styles.sectionTitle}>{t("coach:plan.includes")}</Text>
         <View style={styles.features}>
           <View style={styles.feature}>
-            <Ionicons name="checkmark" size={18} color={color.$primary} />
+            <Ionicons name="checkmark" size={18} color={color.$primaryText} />
             <Text style={styles.featureText}>
               {t("coach:plan.slots", { count: clientSlots })}
             </Text>
@@ -155,7 +157,7 @@ export function TrainerSubscriptionCard({
           </Text>
           <View style={styles.proFeatures}>
             <View style={styles.proFeature}>
-              <Ionicons name="checkmark" size={18} color={color.$primary} />
+              <Ionicons name="checkmark" size={18} color={color.$primaryText} />
               <Text style={styles.proFeatureText}>
                 {t("coach:plan.reporting")}
               </Text>
@@ -318,24 +320,24 @@ export function TrainerSubscriptionCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick, shadowOpacity, wash }) => ({
   card: {
     backgroundColor: color.$surface,
     borderRadius: 16,
     padding: 24,
     borderWidth: 2,
     borderColor: "transparent",
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOpacity: shadowOpacity(0.15),
     shadowRadius: 8,
     elevation: 4,
     overflow: "hidden",
     position: "relative",
   },
-  cardRecommended: { borderColor: color.$primary },
+  cardRecommended: { borderColor: color.$primaryLine },
   recommendedBadge: {
-    color: color.$primary,
+    color: color.$primaryText,
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 1,
@@ -377,7 +379,7 @@ const styles = StyleSheet.create({
   proEnhancementTitle: {
     fontSize: 14,
     fontWeight: "600",
-    color: color.$primary,
+    color: color.$primaryText,
     marginBottom: 8,
   },
   proFeatures: {
@@ -390,7 +392,7 @@ const styles = StyleSheet.create({
   },
   proFeatureText: {
     fontSize: 14,
-    color: color.$primary,
+    color: color.$primaryText,
     flex: 1,
     lineHeight: 20,
   },
@@ -410,19 +412,19 @@ const styles = StyleSheet.create({
   },
   pricingColumnTouchable: {
     borderWidth: 2,
-    borderColor: color.$surface3,
+    borderColor: pick(color.$surface3, color.$border2),
     borderRadius: 12,
     padding: 8,
     overflow: "hidden",
     position: "relative",
   },
   pricingColumnCurrent: {
-    borderColor: color.$primary,
-    backgroundColor: color.$primary + "10",
+    borderColor: color.$primaryLine,
+    backgroundColor: pick(color.$primary + "10", wash("primary", 0.063)),
   },
   pricingColumnDisabled: {
     opacity: 0.55,
-    borderColor: color.$surface3,
+    borderColor: pick(color.$surface3, color.$border2),
   },
   priceUnavailable: {
     fontSize: 13,
@@ -437,6 +439,9 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     paddingVertical: 4 / 2,
     paddingHorizontal: 4,
     alignItems: "center",
@@ -445,7 +450,7 @@ const styles = StyleSheet.create({
   trialBannerColumnText: {
     fontSize: 10,
     fontWeight: "700",
-    color: color.$bg,
+    color: color.$ink,
     textTransform: "uppercase",
   },
   pricingColumnLabel: {
@@ -472,13 +477,16 @@ const styles = StyleSheet.create({
   priceStrikethrough: {
     fontSize: 14,
     fontWeight: "600",
-    color: color.$error,
+    color: color.$errorText,
     textDecorationLine: "line-through",
     textAlign: "center",
     marginBottom: 4 / 2,
   },
   subscribeButton: {
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 12,
@@ -488,13 +496,13 @@ const styles = StyleSheet.create({
   subscribeButtonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: color.$bg,
+    color: color.$ink,
   },
   currentBadge: {
     fontSize: 12,
     fontWeight: "600",
-    color: color.$primary,
+    color: color.$primaryText,
     marginTop: 16,
     textAlign: "center",
   },
-});
+}));

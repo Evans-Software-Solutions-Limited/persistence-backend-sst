@@ -37,6 +37,8 @@ export const mockSortableRows = new Map<string, MockSortableRow>();
  */
 export const mockSortableList: {
   itemHeight?: number | number[] | ((item: unknown, index: number) => number);
+  /** Where the library thinks each row is; the next drop commits against it. */
+  positions?: { value: Record<string, number> };
 } = {};
 
 /** The resolved height for one row, as the library would see it. */
@@ -55,6 +57,7 @@ export function mockRowHeight(id: string, index = 0) {
 afterEach(() => {
   mockSortableRows.clear();
   delete mockSortableList.itemHeight;
+  delete mockSortableList.positions;
 });
 
 export const reorderableTestApi = {

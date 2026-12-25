@@ -3,7 +3,7 @@ import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Btn, HeaderBar, IconBtn } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
 import { IconBack, IconHealth } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
 import { StickyActions } from "@/ui/presenters/OnboardingPresenter";
@@ -23,6 +23,7 @@ export function OnboardingHealthPresenter({
   onNotNow: () => void;
 }) {
   const t = useT();
+  const { ember } = useToneColours();
   const insets = useSafeAreaInsets();
   return (
     <View flex={1} paddingTop={insets.top} testID="onboarding-health">
@@ -49,16 +50,16 @@ export function OnboardingHealthPresenter({
             width={64}
             height={64}
             borderRadius={32}
-            backgroundColor={toneHex("ember").dim}
+            backgroundColor={ember.dim}
             alignItems="center"
             justifyContent="center"
           >
-            <IconHealth size={32} color={toneHex("ember").base} />
+            <IconHealth size={32} color={ember.text} />
           </View>
         </View>
         <Text
           textAlign="center"
-          color="$primary"
+          color="$primaryText"
           fontSize={11}
           fontWeight="700"
           letterSpacing={1.6}

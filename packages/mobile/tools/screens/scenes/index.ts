@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { accountScenes } from "./account";
 import { coachPartsScenes } from "./coachParts";
 import { componentsScenes } from "./components";
 import { frameScenes } from "./frame";
@@ -10,6 +11,7 @@ import { settingsScenes } from "./settings";
 import { sharedScenes } from "./shared";
 import { trainScenes } from "./train";
 import { youScenes } from "./you";
+import { workoutScenes } from "./workouts";
 
 export type Scene = {
   render: () => ReactElement;
@@ -19,6 +21,7 @@ export type Scene = {
 
 /** One file per area, so sessions converting different areas don't meet. */
 export const scenes: Readonly<Record<string, Scene>> = {
+  ...accountScenes,
   ...coachPartsScenes,
   ...componentsScenes,
   ...frameScenes,
@@ -29,4 +32,5 @@ export const scenes: Readonly<Record<string, Scene>> = {
   ...sharedScenes,
   ...trainScenes,
   ...youScenes,
+  ...workoutScenes,
 };

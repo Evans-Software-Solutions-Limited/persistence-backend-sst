@@ -68,7 +68,7 @@ export const Extrapolation = { CLAMP: "clamp" },
   Extrapolate = Extrapolation,
   ReduceMotion = { System: "s", Never: "n", Always: "a" };
 const L = new Proxy(function () {}, { get: () => () => L, apply: () => L });
-export const FadeIn = undefined,
+export const FadeIn = L,
   FadeOut = undefined,
   FadeInDown = undefined,
   LinearTransition = undefined,
