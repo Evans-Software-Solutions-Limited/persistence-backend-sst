@@ -2,6 +2,7 @@ import {
   act,
   cleanup,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
@@ -12,6 +13,10 @@ import {
   readSavedChange,
   type OpenClientWorkout,
 } from "../clients/workout/openClientWorkout";
+import {
+  SaveChangeDialog,
+  type SaveChangeDialogProps,
+} from "../clients/workout/SaveChangeDialog";
 import {
   CLIENT_ROUTES,
   TRAINING,
@@ -1050,4 +1055,69 @@ it("a newer copy opens by itself when nothing was changed", async () => {
   expect(
     await screen.findByRole("heading", { level: 1, name: "Upper B2" }),
   ).toBeTruthy();
+});
+
+describe("the save dialog's other wordings", () => {
+  const show = (over: Partial<SaveChangeDialogProps> = {}) =>
+    render(
+      <SaveChangeDialog
+        clientFirst="Sam"
+        workoutName="Upper B"
+        summary="Upper B"
+        options={["from_now_on", "next_time", "everyone"]}
+        reach="everyone"
+        everyone={{ changes: [], keepsOwn: [] }}
+        also={[]}
+        ticked={[]}
+        error={null}
+        busy={false}
+        onReach={() => {}}
+        onAlso={() => {}}
+        onSave={() => {}}
+        onBack={() => {}}
+        {...over}
+      />,
+    );
+  const jade = { clientId: "c-jade", name: "Jade Okafor" };
+
+  it("everyone is one client, and two keep their own", () => {
+    show({
+      everyone: {
+        changes: [jade],
+        keepsOwn: [
+          { clientId: "c-bo", name: "Bo Lind" },
+          { clientId: "c-dan", name: "Dan Reid" },
+        ],
+      },
+    });
+    expect(screen.getByText(/it changes for 1 client: Jade\./)).toBeTruthy();
+    expect(
+      screen.getByText(/Bo and Dan have their own versions and keep them\./),
+    ).toBeTruthy();
+    // The one who hears about it is named.
+    expect(screen.getByText(/^Jade gets a notification\./)).toBeTruthy();
+    expect(button("Change for 1 client")).toBeTruthy();
+  });
+
+  it("nobody else has it, a problem with the choice, and saving", () => {
+    show({ error: "Pick one", busy: true });
+    expect(screen.getByRole("alert").textContent).toBe("Pick one");
+    expect((button("Saving…") as HTMLButtonElement).disabled).toBe(true);
+    expect((button("Back") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+it("the note about a save goes after a few seconds", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    open();
+    await toSave();
+    inDialog("Save for Sam");
+    await screen.findByText(/^Saved as Sam’s version/);
+    await waitFor(() => expect(currentState()).toBeNull());
+    await act(() => vi.advanceTimersByTimeAsync(7000));
+    expect(screen.queryByText(/^Saved as Sam’s version/)).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -1,4 +1,4 @@
-import { t } from "@persistence/i18n";
+import { currentLanguage, t } from "@persistence/i18n";
 import { displayLocale } from "@/lib/locale";
 import { shortDate } from "../../lib/forms";
 import { clockTime, firstName } from "../../lib/people";
@@ -273,6 +273,16 @@ export function dayAndTime(iso: string, now = new Date()): string {
     weekday: "long",
   });
   return `${day} ${time}`;
+}
+
+/**
+ * "Weekly check-in" after a name reads "Sam's weekly check-in". Only in
+ * English, and never a title that starts in capitals ("PAR-Q").
+ */
+export function titleAfterName(title: string): string {
+  return currentLanguage() === "en" && /^[A-Z][a-z]/.test(title)
+    ? title[0]!.toLowerCase() + title.slice(1)
+    : title;
 }
 
 /**

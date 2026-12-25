@@ -280,6 +280,15 @@ describe("C13h a finished workout", () => {
     );
   });
 
+  it("a check-in's answers show here too, with the way back", async () => {
+    open(fakeClientWorkoutApi(), {
+      ask: { from: "check-in", responseId: "resp-1" },
+    });
+    const back = await screen.findByRole("link", { name: "Back to check-in" });
+    fireEvent.click(back);
+    expect(currentPath()).toBe(CHECK_IN);
+  });
+
   it("no plan, no effort, logged by a coach, and gone from the plan", async () => {
     open(
       fakeClientWorkoutApi({

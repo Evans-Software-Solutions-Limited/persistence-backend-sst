@@ -10,7 +10,6 @@ vi.mock("../api/coachApi", async (original) => ({
   coachFetch,
 }));
 
-import { titleAfterName } from "../checkins/CheckinReview";
 import { clientWorkoutApi } from "../clients/workout/api";
 import { changeLine, handedBack } from "../clients/workout/changeLine";
 import {
@@ -25,6 +24,7 @@ import {
   longDay,
   plannedText,
   setText,
+  titleAfterName,
   weekHeads,
 } from "../clients/workout/model";
 import {
@@ -238,6 +238,7 @@ describe("opening and handing back", () => {
       undefined,
     );
     expect(openedWith(null)).toEqual({});
+    expect(openedWith({ other: 1 })).toEqual({});
     expect(readSavedChange("x")).toBeNull();
   });
 

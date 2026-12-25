@@ -24,10 +24,11 @@ export function SavedChangeToast({ clientFirst }: { clientFirst: string }) {
       void navigate(`${pathname}${search}`, { replace: true, state: null });
   }, [arrived, navigate, pathname, search]);
   useEffect(() => {
-    if (!saved) return;
+    // Not before the router's state is cleared, or it would come back.
+    if (!saved || arrived) return;
     const timer = window.setTimeout(() => setSaved(null), SHOWN_MS);
     return () => window.clearTimeout(timer);
-  }, [saved]);
+  }, [saved, arrived]);
 
   if (!saved) return null;
   const words = { name: clientFirst, workout: saved.workoutName };

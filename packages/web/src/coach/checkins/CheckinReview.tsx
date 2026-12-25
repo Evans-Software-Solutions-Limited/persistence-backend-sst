@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { currentLanguage } from "@persistence/i18n";
 import { useT } from "@/lib/useT";
 import type { FormResponse } from "../api/types";
-import { dayAndTime, weekHeads } from "../clients/workout/model";
+import {
+  dayAndTime,
+  titleAfterName,
+  weekHeads,
+} from "../clients/workout/model";
 import type { WorkoutLink } from "../clients/workout/openClientWorkout";
 import { compareRows, shortDate } from "../lib/forms";
 import { REPLY_MAX } from "../lib/replyForm";
@@ -33,16 +36,6 @@ export interface CheckinReviewProps {
   busy: boolean;
   onReply: (text: string) => void;
   onSend: () => void;
-}
-
-/**
- * "Weekly check-in" after a name reads "Sam's weekly check-in". Only in
- * English, and never a title that starts in capitals ("PAR-Q").
- */
-export function titleAfterName(title: string): string {
-  return currentLanguage() === "en" && /^[A-Z][a-z]/.test(title)
-    ? title[0]!.toLowerCase() + title.slice(1)
-    : title;
 }
 
 /** C13i: one check-in, with the client's workouts to change beside it. */

@@ -1527,7 +1527,7 @@
     "changeFor_one": "Für {{count}} Kunden ändern",
     "changeFor_other": "Für {{count}} Kunden ändern",
     "savedVersion": "Als Version von {{workout}} für {{name}} gespeichert. {{name}} bekommt eine Mitteilung.",
-    "savedNext": "Für das nächste Mal {{workout}} gespeichert. {{name}} bekommt eine Mitteilung.",
+    "savedNext": "Gespeichert für das nächste Mal, wenn {{name}} {{workout}} macht. {{name}} bekommt eine Mitteilung.",
     "savedEveryone_one": "{{workout}} für {{count}} Kunden geändert. Die Mitteilung ist unterwegs.",
     "savedEveryone_other": "{{workout}} für {{count}} Kunden geändert. Alle bekommen eine Mitteilung.",
     "savedLibrary": "{{name}} nutzt wieder {{workout}} aus deiner Bibliothek. {{name}} bekommt eine Mitteilung.",
