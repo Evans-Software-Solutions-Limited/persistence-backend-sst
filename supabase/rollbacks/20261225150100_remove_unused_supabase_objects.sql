@@ -8,6 +8,8 @@
 
 BEGIN;
 
+SET LOCAL lock_timeout = '5s';
+
 CREATE OR REPLACE FUNCTION public.create_test_user_direct(p_email TEXT, p_password TEXT)
 RETURNS UUID AS $$
 DECLARE

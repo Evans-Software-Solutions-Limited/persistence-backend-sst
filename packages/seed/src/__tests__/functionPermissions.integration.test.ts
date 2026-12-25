@@ -162,6 +162,21 @@ describe("functions in public, after every migration", () => {
     }
   });
 
+  it("no policy, view, default or constraint calls one", async () => {
+    // They run as whoever sent the query, who is refused.
+    const users = () =>
+      names(`select pg_describe_object(d.classid, d.objid, 0) as name
+        from pg_depend d join (${APP_FUNCTIONS}) f
+          on d.refclassid = 'pg_proc'::regclass and d.refobjid = f.oid
+        where d.classid in ('pg_policy'::regclass, 'pg_rewrite'::regclass,
+          'pg_attrdef'::regclass, 'pg_constraint'::regclass)`);
+    expect(await users()).toEqual([]);
+    await pg.exec(
+      "create policy wrong on workouts for select to authenticated using (public.can_user_create_workout(auth.uid()))",
+    );
+    expect(await users()).toEqual(["policy wrong on table workouts"]);
+  });
+
   it("no trigger calls an app function as whoever wrote the row", async () => {
     // A closed function called from a SECURITY INVOKER trigger would make
     // that person's write fail.
@@ -333,6 +348,12 @@ describe("the lock-down and the tidy-up", () => {
 
   it("goes back to what it was, and forward again", async () => {
     const locked = await state();
+    // A function newer than the lock-down is not opened by undoing it.
+    await pg.exec(
+      "create function public.later() returns int language sql as 'select 1'",
+    );
+    await pg.exec(sqlFile("rollbacks", LOCK_DOWN));
+    expect(await openFunctions()).not.toContain("later()");
     await pg.close();
     pg = new PGlite({ loadDataDir: before, extensions });
     const open = await state();
