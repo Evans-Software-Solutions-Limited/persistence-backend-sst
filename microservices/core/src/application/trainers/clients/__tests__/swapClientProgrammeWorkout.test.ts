@@ -54,6 +54,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
     (getDb as any).mockReturnValue(makeDb());
     repoSwap.mockResolvedValue({
       result: "swapped",
+      toWorkoutId: "w-new",
       assignmentIds: ["wa-1", "wa-2"],
       fromWorkoutId: "w-old",
       slotWorkoutId: "w-template",
@@ -144,6 +145,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
     (assertTrainerCanActForClient as any).mockResolvedValue({ allowed: true });
     repoSwap.mockResolvedValue({
       result: "swapped",
+      toWorkoutId: "w-new",
       assignmentIds: ["wa-2"],
       fromWorkoutId: "w-old",
       slotWorkoutId: "w-old",
@@ -171,6 +173,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
     (assertTrainerCanActForClient as any).mockResolvedValue({ allowed: true });
     repoSwap.mockResolvedValue({
       result: "swapped",
+      toWorkoutId: "w-new",
       assignmentIds: ["wa-next"],
       fromWorkoutId: "w-c2",
       slotWorkoutId: "w-template",

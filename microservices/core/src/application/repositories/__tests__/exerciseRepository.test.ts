@@ -355,11 +355,12 @@ describe("ExerciseRepository.list", () => {
       // visibility's own-branch eq(createdBy, "user-1") (1); the programme
       // subquery's eq(programAssignments.clientId, "user-1") (1); and the
       // assigned-workout subquery's eq(workoutAssignments.clientId, "user-1")
-      // (1) — total 4. Pre-dedup would be 5 (two filter-layer eq calls).
+      // (1); and the done-before branch's assignments and workouts (2) —
+      // total 6. Pre-dedup would be 7 (two filter-layer eq calls).
       const createdByEqCalls = (eq as any).mock.calls.filter(
         (args: unknown[]) => args[1] === "user-1",
       );
-      expect(createdByEqCalls.length).toBe(4);
+      expect(createdByEqCalls.length).toBe(6);
     });
 
     it("drops auth-required values silently when userId is null", async () => {
