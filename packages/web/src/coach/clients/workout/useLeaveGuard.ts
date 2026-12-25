@@ -1,4 +1,9 @@
-import { useEffect, useRef, type MouseEvent as LinkClick } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type MouseEvent as LinkClick,
+} from "react";
 
 /** What the editor has out: a save, going back to the Library copy, a reload. */
 export type EditorRequest = "save" | "drop" | "load";
@@ -34,14 +39,17 @@ export function leaveOnClick(mayLeave: () => boolean) {
  * S4 for the ways out that aren't on the page itself: the site's own menu,
  * and closing or reloading the tab. The page's links ask for themselves.
  * The browser's Back button isn't covered: the site's router can't hold it.
+ *
+ * Layout effects, so the rule changes with what's on screen: these listeners
+ * can run before React's passive effects do.
  */
 export function useLeaveGuard(rule: LeaveRule, ask: (to: string) => void) {
   const guarded = rule !== "go";
   const latest = useRef(ask);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = ask;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!guarded) return;
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
     const onClick = (e: MouseEvent) => {
