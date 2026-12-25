@@ -103,9 +103,10 @@ The native app version is bumped to 1.1.3; `runtimeVersion: {policy: "appVersion
 keeps its new SDKs out of older OTA runtimes. The root gate reads
 `ExpoApplication.nativeApplicationVersion` from the installed binary, never the
 OTA manifest version, and requires the Together native modules. Production
-variants have App Store/Play update links. Internal variants require the latest
-owner-distributed build and show a recheck action, without sending users to the
-production listing. No dismiss path or data deletion is introduced.
+variants have App Store/Play update links, and the staging iPhone app opens its
+page in TestFlight. Other internal variants (staging Android, development) require
+the latest owner-distributed build and show a recheck action. None is sent to
+another build's listing. No dismiss path or data deletion is introduced.
 
 Public `GET /app-policy` returns independent iOS/Android minimum versions.
 They are set in Supabase's `app_minimum_versions` table and default to 1.1.3, or to
@@ -124,9 +125,11 @@ so the server never requires a release the phone can't install.
   the app after it ends shows the update.
 - **No answer from the server** (offline, over 3 seconds, or an error): the person is
   let in, and the next return asks again. No policy is cached.
-- **How it asks:** the phone's own alert over the launch screen, with one button and
+- **How it asks:** the phone's own alert over a plain dark background, with one button and
   no way to dismiss it. It returns whenever the person comes back without updating.
-  Builds outside the store say to install the latest test build instead.
+  "Update now" opens the App Store, Google Play or, for the staging iPhone app,
+  TestFlight. Staging Android and development builds have no page to open, so they
+  say to install the latest test build and offer "Check again".
 - The bundled native minimum and missing native modules always block, offline too.
 
 **Existing 1.1.2 binaries cannot enforce code they do not contain.** They need a

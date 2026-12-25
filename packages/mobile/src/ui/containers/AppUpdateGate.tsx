@@ -15,14 +15,14 @@ import { getApiBaseUrl } from "@/adapters/api";
 import { fetchPolicy } from "@/adapters/appUpdate/loadPolicy";
 import {
   requiredVersion,
-  storeUrl,
+  updatePage,
   updateRequired,
   type AppVersionPolicy,
+  type UpdatePage,
 } from "@/adapters/appUpdate/policy";
 import { workoutInProgress } from "@/state/workout-in-progress";
 import { ThemeProvider } from "@/ui/theme";
 import { color } from "@/ui/theme/tokens";
-import { PLogoMark } from "@/ui/components/brand/PLogoMark";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { t } from "@persistence/i18n";
 
@@ -41,15 +41,15 @@ function readBinary() {
   };
 }
 
-/** This build's page in the phone's store; none for staging and internal ones. */
-function storePage(applicationId: string | null): string | null {
-  // The manifest can identify the distribution's store listing, never its
+/** Where this build is updated from: its store, TestFlight, or nowhere. */
+function pageFor(applicationId: string | null): UpdatePage | null {
+  // The manifest can identify the distribution's page, never its
   // installed binary version. Older binaries may not have ExpoApplication.
   const manifestId =
     Platform.OS === "ios"
       ? Constants.expoConfig?.ios?.bundleIdentifier
       : Constants.expoConfig?.android?.package;
-  return storeUrl(
+  return updatePage(
     Platform.OS as "ios" | "android",
     applicationId ?? manifestId ?? null,
   );
@@ -67,7 +67,8 @@ function storePage(applicationId: string | null): string | null {
  *   download the update either.
  * The bundled floor and missing native modules block regardless.
  *
- * It asks with the phone's own alert, over the launch screen (Brad, 24 Dec).
+ * It asks with the phone's own alert, over a plain background: iOS 26 lets
+ * whatever is behind an alert show through it (Brad, 24 Dec).
  */
 export function AppUpdateGate({ children }: { children: ReactNode }) {
   const release =
@@ -114,20 +115,20 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
       const closed = () => {
         if (shown === mine) shown = null;
       };
-      const url = storePage(readBinary().applicationId);
+      const page = pageFor(readBinary().applicationId);
       Alert.alert(
         t("account:update.title"),
-        failure ?? t(url ? "account:update.body" : "account:update.testing"),
+        failure ?? t(page ? "account:update.body" : "account:update.testing"),
         [
           {
             text: t(
-              url ? "account:update.action" : "account:update.checkAgain",
+              page ? "account:update.action" : "account:update.checkAgain",
             ),
             onPress: () => {
               closed();
               // Left over from before the app was let in: closing it is enough.
               if (!alive || !blocked) return;
-              if (url) void openStore(url);
+              if (page) void openPage(page);
               else void check();
             },
           },
@@ -140,16 +141,16 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
       );
     };
 
-    const openStore = async (url: string) => {
+    const openPage = async ({ url, failure: text }: UpdatePage) => {
       const failure = await Linking.openURL(url).then(
         () => undefined,
-        () => t("account:update.storeFailed"),
+        () => t(text),
       );
       const ask = () => {
         if (alive && blocked && !shown) askToUpdate(failure);
       };
       if (failure) ask();
-      // Beside the store on a split screen, the app is never left.
+      // Beside the store or TestFlight on a split screen, the app is never left.
       else if (alive && !away) stillHere = setTimeout(ask, 3000);
     };
 
@@ -213,11 +214,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
   }, [release]);
   if (screen === "app") return children;
   if (screen === "blocked")
-    return (
-      <View style={styles.launch} testID="app-update-required">
-        <PLogoMark size={200} />
-      </View>
-    );
+    return <View style={styles.blocked} testID="app-update-required" />;
   return (
     <ThemeProvider>
       {/* Nothing above this fills the screen yet, so the loader gets its
@@ -229,12 +226,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
   );
 }
 
-const centred = {
-  flex: 1,
-  alignItems: "center",
-  justifyContent: "center",
-} as const;
 const styles = StyleSheet.create({
-  checking: centred,
-  launch: { ...centred, backgroundColor: color.$bg },
+  checking: { flex: 1, alignItems: "center", justifyContent: "center" },
+  blocked: { flex: 1, backgroundColor: color.$bg },
 });

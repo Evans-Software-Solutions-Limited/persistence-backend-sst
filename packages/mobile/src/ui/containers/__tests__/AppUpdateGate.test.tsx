@@ -14,6 +14,7 @@ import { AppUpdateGate } from "../AppUpdateGate";
 import { Sentry, isSentryEnabled } from "@/lib/sentry";
 import { fetchPolicy } from "@/adapters/appUpdate/loadPolicy";
 import { restoreLanguage } from "@/application/language";
+import { color } from "@/ui/theme/tokens";
 import { provideWorkoutInProgress } from "@/state/workout-in-progress";
 jest.mock("@/lib/sentry", () => ({
   isSentryEnabled: jest.fn(() => true),
@@ -74,6 +75,13 @@ const tapAlert = () =>
     expect(buttons).toHaveLength(1);
     buttons[0]!.onPress!();
   });
+/** Nothing that could show through the alert: no logo, text or loader. */
+const expectPlainBackground = (r: ReturnType<typeof show>) => {
+  const blocked = r.getByTestId("app-update-required");
+  expect(blocked.children).toEqual([]);
+  expect(blocked.props.style).toEqual({ flex: 1, backgroundColor: color.$bg });
+  expect(r.queryByTestId("app-update-checking")).toBeNull();
+};
 const ASK = "A new version of Persistence is ready. Please update to continue.";
 const show = () =>
   renderWithTheme(
@@ -155,11 +163,7 @@ it.each(["old", "missing-native", "missing-metadata"])(
       expect(r.getByTestId("app-update-required")).toBeTruthy(),
     );
     expect(r.queryByText("Private workout")).toBeNull();
-    // The launch screen: the logo, and nothing to read or press.
-    expect(
-      r.getByTestId("p-logo-mark", { includeHiddenElements: true }),
-    ).toBeTruthy();
-    expect(r.queryByText(/./)).toBeNull();
+    expectPlainBackground(r);
     expect(alerts()).toEqual([
       {
         title: "Update required",
@@ -411,7 +415,82 @@ describe("coming back without having updated", () => {
     expect(alerts()).toHaveLength(2);
   });
 });
-it("does not open a production store for internal variants and stops a check overtaken by unmount", async () => {
+describe("the staging app on iPhone, updated from TestFlight", () => {
+  const raised = { ...policy, iosMinimumVersion: "1.4.1" };
+  const TESTFLIGHT = "itms-beta://beta.itunes.apple.com/v1/app/6790912063";
+  const TESTING =
+    "Install the latest build from your testing distribution, then reopen the app.";
+  const install = (version: string) => {
+    mockNative.ExpoApplication = {
+      nativeApplicationVersion: version,
+      applicationId: "com.bradleyevans96.persistence.staging",
+    };
+  };
+  beforeEach(() => {
+    install("1.4.0");
+    jest.mocked(fetchPolicy).mockResolvedValue(raised);
+  });
+
+  it("opens TestFlight, and asks again until the update is installed", async () => {
+    const canOpen = jest.spyOn(Linking, "canOpenURL");
+    const r = show();
+    await waitFor(() => expect(alerts()).toHaveLength(1));
+    expectPlainBackground(r);
+    expect(alerts()[0]).toMatchObject({
+      title: "Update required",
+      body: ASK,
+      buttons: ["Update now"],
+      options: { cancelable: false },
+    });
+    await tapAlert();
+    expect(jest.mocked(Linking.openURL).mock.calls).toEqual([[TESTFLIGHT]]);
+    // It answers no without an Info.plist entry this build doesn't have.
+    expect(canOpen).not.toHaveBeenCalled();
+    await comeBack();
+    expect(fetchPolicy).toHaveBeenCalledTimes(2);
+    expectPlainBackground(r);
+    expect(alerts()).toHaveLength(2);
+    expect(alerts()[1]).toMatchObject({ body: ASK, buttons: ["Update now"] });
+    await tapAlert();
+    install("1.4.1");
+    await comeBack();
+    expect(r.getByText("Private workout")).toBeTruthy();
+    expect(alerts()).toHaveLength(2);
+  });
+
+  it("asks again when TestFlight opens beside the app", async () => {
+    jest.useFakeTimers();
+    show();
+    await act(async () => {});
+    await tapAlert();
+    await act(async () => jest.advanceTimersByTime(3000));
+    expect(alerts()).toHaveLength(2);
+    expect(alerts()[1]!.body).toBe(ASK);
+  });
+
+  it("says where to get the build when TestFlight can't be opened", async () => {
+    jest.mocked(Linking.openURL).mockRejectedValueOnce(new Error("no app"));
+    show();
+    await waitFor(() => expect(alerts()).toHaveLength(1));
+    await tapAlert();
+    expect(alerts()).toHaveLength(2);
+    expect(alerts()[1]).toMatchObject({
+      title: "Update required",
+      body: TESTING,
+      buttons: ["Update now"],
+    });
+    await tapAlert();
+    expect(jest.mocked(Linking.openURL).mock.calls).toEqual([
+      [TESTFLIGHT],
+      [TESTFLIGHT],
+    ]);
+  });
+});
+it("has nowhere to send the staging app on Android, and stops a check overtaken by unmount", async () => {
+  Object.defineProperty(Platform, "OS", {
+    value: "android",
+    configurable: true,
+  });
   mockNative.ExpoApplication = {
     nativeApplicationVersion: "1.1.2",
     applicationId: "com.bradleyevans96.persistence.staging",
