@@ -1,3 +1,5 @@
+import { MemoryRouter } from "react-router";
+import { finishedWorkoutLink } from "../clients/workout/openClientWorkout";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -717,7 +719,11 @@ describe("Training sections (C3.1)", () => {
             totals: { ...WEEK.totals, volumeKg: 850 },
           },
         }}
+        linkFor={(w) =>
+          finishedWorkoutLink({ clientId: CLIENT_ID, sessionId: w.id })
+        }
       />,
+      { wrapper: MemoryRouter },
     );
     expect(screen.getByLabelText("2 sessions")).toBeTruthy();
     expect(screen.getByLabelText("850 kg lifted")).toBeTruthy();

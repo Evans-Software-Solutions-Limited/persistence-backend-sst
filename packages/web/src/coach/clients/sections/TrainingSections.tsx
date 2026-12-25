@@ -1,5 +1,7 @@
 import { useId, useState } from "react";
+import { Link } from "react-router";
 import { useT } from "@/lib/useT";
+import { IconChevron } from "../../ui/icons";
 import { FrameSection } from "../frame";
 import {
   changeText,
@@ -17,6 +19,8 @@ import {
 import { BigFigure, DayDots } from "./OverviewSections";
 import { SectionLine, type SectionState } from "./parts";
 import { stateLine } from "./stateLine";
+import type { WorkoutLink } from "../workout/openClientWorkout";
+import "../workout/clientWorkout.css";
 import type { ClientDetailSlice, CoachChanges, TrainingWeek } from "./types";
 
 /**
@@ -38,7 +42,12 @@ interface Common {
 export function LastSevenDaysSection({
   state,
   clientFirst,
-}: Common & { state: SectionState<TrainingWeek> }) {
+  linkFor,
+}: Common & {
+  state: SectionState<TrainingWeek>;
+  /** PER-262: each finished workout opens (C13h). */
+  linkFor: (session: TrainingWeek["sessions"][number]) => WorkoutLink;
+}) {
   const t = useT();
   const line = stateLine(state, { what: "training", clientFirst });
   if (line || state.kind !== "ready")
@@ -106,17 +115,20 @@ export function LastSevenDaysSection({
       </div>
       <ol className="t7-list" aria-label={t("webCoach:say.workouts")}>
         {week.sessions.map((s) => (
-          <li key={s.id} className="t7-row">
-            <span className="mono t7-d">{dayLabel(s.date)}</span>
-            <b className="t7-n">{s.name}</b>
-            <span className="t7-s">
-              {minutes(s.durationSeconds)} · {volume(s.volumeKg)}
-            </span>
-            {s.record && (
-              <span className="pl gold">
-                {t("webCoach:trainingSection.pr")}
+          <li key={s.id} className="t7-row link">
+            <Link className="cw-open" {...linkFor(s)}>
+              <span className="mono t7-d">{dayLabel(s.date)}</span>
+              <b className="t7-n">{s.name}</b>
+              <span className="t7-s">
+                {minutes(s.durationSeconds)} · {volume(s.volumeKg)}
               </span>
-            )}
+              {s.record && (
+                <span className="pl gold">
+                  {t("webCoach:trainingSection.pr")}
+                </span>
+              )}
+              <IconChevron size={16} />
+            </Link>
           </li>
         ))}
       </ol>

@@ -1,6 +1,7 @@
 import { currentLanguage, t } from "@persistence/i18n";
 import { displayLocale, fixedNumber } from "@/lib/locale";
 import { weekdayName } from "../../lib/schedule";
+import { changeLine } from "../workout/changeLine";
 import type {
   BodyTrendPoint,
   ClientDetailSlice,
@@ -140,6 +141,11 @@ export function changeText(c: CoachChanges["changes"][number]): string {
     case "workout_removed":
       return t("webCoach:trainingSection.removed", { name });
     case "workout_swapped":
+      if (c.workoutName && c.changes?.length)
+        return t("webCoachTools:clientWorkout.changedIn", {
+          workout: c.workoutName,
+          change: c.changes.map(changeLine).join(", "),
+        });
       return `${c.fromName ?? t("webCoach:trainingSection.aWorkout")} → ${c.name ?? t("webCoach:trainingSection.anotherWorkout")}`;
   }
 }
