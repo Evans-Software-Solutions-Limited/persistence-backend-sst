@@ -19,6 +19,10 @@ import {
   clientWorkoutRow,
 } from "@/domain/models/__tests__/clientWorkoutFixtures";
 import type { ClientWorkout } from "@/domain/models/clientWorkout";
+import {
+  draftOf,
+  stepRest,
+} from "@/domain/services/clientWorkoutDraft.service";
 import type { ProgramDetail } from "@/domain/models/program";
 import type { Adapters } from "@/shared/types";
 import {
@@ -86,6 +90,7 @@ jest.mock("@/ui/components/workouts/AddExercisePopover", () => {
       visible: boolean;
       onClose: () => void;
       onAddExercises: (e: { id: string; name?: string }[]) => void;
+      onAddSuperset: (e: { id: string; name?: string }[]) => void;
     }) =>
       p.visible ? (
         <V testID="add-picker">
@@ -105,6 +110,17 @@ jest.mock("@/ui/components/workouts/AddExercisePopover", () => {
           </P>
           <P onPress={() => p.onAddExercises([])} testID="add-picker-none">
             <T>none</T>
+          </P>
+          <P
+            onPress={() =>
+              p.onAddSuperset([
+                { id: "ex-fly", name: "Fly" },
+                { id: "ex-dip", name: "Dip" },
+              ])
+            }
+            testID="add-picker-superset"
+          >
+            <T>superset</T>
           </P>
           <P onPress={p.onClose} testID="add-picker-close">
             <T>close</T>
@@ -488,6 +504,19 @@ describe("one exercise (C14c)", () => {
   });
 });
 
+it("two added as a superset are saved as one", async () => {
+  const { api, view } = setup();
+  await view.findByText("Cable curl");
+  await press(view, "coach-quick-edit-add");
+  await press(view, "add-picker-superset");
+  await press(view, "coach-quick-edit-save");
+  await press(view, "save-change-save");
+  const sent = api.saveClientWorkoutCalls[0]!.input.exercises.slice(-2);
+  expect(sent.map((e) => e.exerciseId)).toEqual(["ex-fly", "ex-dip"]);
+  expect(sent[0]!.supersetGroup).toEqual(expect.any(Number));
+  expect(sent[1]!.supersetGroup).toBe(sent[0]!.supersetGroup);
+});
+
 describe("swapping (C14d)", () => {
   it("offers the close matches, not what's in the workout already", async () => {
     const { view } = setup();
@@ -641,6 +670,23 @@ describe("saving (C14e)", () => {
     });
   });
 
+  it("Everyone is never picked for the coach", async () => {
+    const all = clientWorkout();
+    const off = { available: false, reason: null };
+    const { view } = setup({
+      read: clientWorkout({
+        reach: { ...all.reach, fromNowOn: off, nextTime: off },
+      }),
+    });
+    await swapCurl(view);
+    await press(view, "coach-quick-edit-save");
+    const save = () =>
+      view.getByTestId("save-change-save").props.accessibilityState?.disabled;
+    expect(save()).toBe(true);
+    await press(view, "save-change-everyone");
+    expect(save()).toBe(false);
+  });
+
   it("a 409 asks for the latest, which loads without the old change", async () => {
     const { api, view } = setup();
     await swapCurl(view);
@@ -746,6 +792,24 @@ describe("the client's own version (C14f)", () => {
     expect(takeResult(editKey!)?.changeId).toBe("change-1");
   });
 
+  it("from a message, going back is the one change the reply is about", async () => {
+    const { api, view, editKey } = setup({
+      read: theirs(),
+      context: { origin: "messages", ask: { kind: "message", text: "Sore" } },
+    });
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-back-to-library");
+    await answer(alert, "Go back to the Library copy");
+    expect(api.removeClientWorkoutVersionCalls[0]!.input.replyFollows).toBe(
+      true,
+    );
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(takeResult(editKey!)).toMatchObject({
+      changeId: "change-1",
+      scope: "client",
+    });
+  });
+
   it("a failed way back says so and stays; a 409 asks for the latest", async () => {
     const { api, view } = setup({ read: theirs() });
     await view.findByText("Cable curl");
@@ -806,7 +870,7 @@ describe("no signal (C14l)", () => {
     await press(second.view, "save-change-save");
     expect(second.api.saveClientWorkoutCalls).toHaveLength(1);
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"),
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
     ).toBeNull();
   });
 
@@ -817,7 +881,7 @@ describe("no signal (C14l)", () => {
     await swapCurl(s.view);
     await waitFor(async () =>
       expect(
-        await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"),
+        await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
       ).not.toBeNull(),
     );
     s.view.unmount();
@@ -831,7 +895,57 @@ describe("no signal (C14l)", () => {
     await press(view, "coach-quick-edit-banner-action");
     expect(await view.findByText("Cable curl")).toBeTruthy();
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"),
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
+    ).toBeNull();
+  });
+
+  it("is still found when the client got their own version meanwhile", async () => {
+    await keptOffline();
+    const theirs = clientWorkout();
+    const { view } = setup({
+      params: { workoutId: "w-sam" },
+      read: clientWorkout({
+        revision: "rev-2",
+        version: "ongoing",
+        workout: { ...theirs.workout, id: "w-sam" },
+        library: { ...theirs.library!, workoutId: "w-ub" },
+      }),
+      before: (a) =>
+        a.clientWorkoutDetails.set(
+          "w-sam",
+          a.clientWorkoutDetails.get("w-ub")!,
+        ),
+    });
+    expect(await view.findByText("Incline DB curl")).toBeTruthy();
+    expect(canSave(view)).toBe(false);
+    await press(view, "coach-quick-edit-banner-action");
+    expect(await view.findByText("Cable curl")).toBeTruthy();
+    expect(
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub", "w-sam"]),
+    ).toBeNull();
+  });
+
+  it("a change undone after a failed read is forgotten, signal or not", async () => {
+    const read = clientWorkout();
+    const [bench, curl, ...rest] = draftOf(read.workout);
+    await keptClientWorkouts.keep("coach-1", {
+      clientId: "c-sam",
+      read,
+      week: 6,
+      exercises: [bench!, stepRest(curl!, 1), ...rest],
+    });
+    const { view } = setup({
+      before: (a) => {
+        a.clientWorkoutFailures = [
+          { kind: "api", code: "network", message: "" } as never,
+        ];
+      },
+    });
+    expect(await view.findByText("12, 12 · Rest 1:15")).toBeTruthy();
+    await press(view, "coach-quick-edit-row-1-open");
+    await press(view, "quick-edit-rest-minus");
+    expect(
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
     ).toBeNull();
   });
 
@@ -852,11 +966,11 @@ describe("no signal (C14l)", () => {
     expect(await view.findByTestId("coach-quick-edit-problem")).toBeTruthy();
     expect(view.queryByText("Incline DB curl")).toBeNull();
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"),
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
     ).toBeNull();
   });
 
-  it("undoing the change by hand forgets it", async () => {
+  it("looking without changing keeps it", async () => {
     await keptOffline();
     const { view } = setup({ online: false });
     await view.findByText("Incline DB curl");
@@ -867,7 +981,7 @@ describe("no signal (C14l)", () => {
     await press(view, "coach-quick-edit-row-1-open");
     await press(view, "quick-edit-sheet-done");
     expect(
-      await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"),
+      await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]),
     ).not.toBeNull();
   });
 
@@ -881,8 +995,8 @@ describe("no signal (C14l)", () => {
     await press(view, "save-change-save");
     expect(view.getByTestId("save-change-error")).toBeTruthy();
     expect(
-      (await keptClientWorkouts.read("coach-1", "c-sam", "w-ub"))?.exercises[1]!
-        .name,
+      (await keptClientWorkouts.read("coach-1", "c-sam", ["w-ub"]))
+        ?.exercises[1]!.name,
     ).toBe("Incline DB curl");
   });
 });

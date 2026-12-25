@@ -33,14 +33,14 @@ beforeEach(() => {
 describe("changes kept offline (PER-262)", () => {
   it("found by the client's version or the Library copy, for its own account", async () => {
     await keptClientWorkouts.keep("coach", kept("sam"));
-    expect(await keptClientWorkouts.read("coach", "sam", "w-sam")).toEqual(
+    expect(await keptClientWorkouts.read("coach", "sam", ["w-sam"])).toEqual(
       kept("sam"),
     );
     expect(
-      await keptClientWorkouts.read("coach", "sam", "w-ub"),
+      await keptClientWorkouts.read("coach", "sam", ["w-ub"]),
     ).not.toBeNull();
-    expect(await keptClientWorkouts.read("coach", "jade", "w-ub")).toBeNull();
-    expect(await keptClientWorkouts.read("other", "sam", "w-ub")).toBeNull();
+    expect(await keptClientWorkouts.read("coach", "jade", ["w-ub"])).toBeNull();
+    expect(await keptClientWorkouts.read("other", "sam", ["w-ub"])).toBeNull();
   });
 
   it("two kept at once both survive; dropping one leaves the other", async () => {
@@ -48,10 +48,10 @@ describe("changes kept offline (PER-262)", () => {
       keptClientWorkouts.keep("coach", kept("sam")),
       keptClientWorkouts.keep("coach", kept("jade")),
     ]);
-    await keptClientWorkouts.drop("coach", "sam", "w-sam");
-    expect(await keptClientWorkouts.read("coach", "sam", "w-sam")).toBeNull();
+    await keptClientWorkouts.drop("coach", "sam", ["w-sam"]);
+    expect(await keptClientWorkouts.read("coach", "sam", ["w-sam"])).toBeNull();
     expect(
-      await keptClientWorkouts.read("coach", "jade", "w-sam"),
+      await keptClientWorkouts.read("coach", "jade", ["w-sam"]),
     ).not.toBeNull();
     await keptClientWorkouts.clear();
     expect(disk.size).toBe(0);
@@ -61,20 +61,20 @@ describe("changes kept offline (PER-262)", () => {
     for (let i = 0; i < 21; i++)
       await keptClientWorkouts.keep("coach", kept(`c${i}`));
     await keptClientWorkouts.keep("coach", { ...kept("c20"), week: 7 });
-    expect(await keptClientWorkouts.read("coach", "c0", "w-sam")).toBeNull();
-    expect((await keptClientWorkouts.read("coach", "c20", "w-sam"))?.week).toBe(
-      7,
-    );
+    expect(await keptClientWorkouts.read("coach", "c0", ["w-sam"])).toBeNull();
     expect(
-      await keptClientWorkouts.read("coach", "c1", "w-sam"),
+      (await keptClientWorkouts.read("coach", "c20", ["w-sam"]))?.week,
+    ).toBe(7);
+    expect(
+      await keptClientWorkouts.read("coach", "c1", ["w-sam"]),
     ).not.toBeNull();
   });
 
   it("reads anything it can't use as nothing kept", async () => {
     await keptClientWorkouts.keep("coach", { clientId: "sam" } as never);
-    expect(await keptClientWorkouts.read("coach", "sam", "w-sam")).toBeNull();
+    expect(await keptClientWorkouts.read("coach", "sam", ["w-sam"])).toBeNull();
     const [key] = [...disk.keys()];
     disk.set(key!, JSON.stringify({ userId: "coach", value: "x" }));
-    expect(await keptClientWorkouts.read("coach", "sam", "w-sam")).toBeNull();
+    expect(await keptClientWorkouts.read("coach", "sam", ["w-sam"])).toBeNull();
   });
 });

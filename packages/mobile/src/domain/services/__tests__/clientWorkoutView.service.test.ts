@@ -154,6 +154,18 @@ describe("who gets it (C14e)", () => {
     ]);
   });
 
+  it("the same exercise swapped twice is offered, and sent, once", () => {
+    const twice: ClientWorkoutChange[] = [
+      SWAP,
+      { ...SWAP, to: { exerciseId: "ex-ez", name: "EZ-bar curl" } } as never,
+    ];
+    const read = clientWorkout();
+    expect(alsoSwapOptions(read, twice, "Sam")).toHaveLength(1);
+    expect(alsoSwapInput(read, twice, ["ex-curl:w-ua"])).toEqual([
+      expect.objectContaining({ toExerciseId: "ex-db" }),
+    ]);
+  });
+
   it("the button and the note say who hears about it", () => {
     expect(saveLabel("client", "Sam", 3)).toBe("Save for Sam");
     expect(saveLabel("everyone", "Sam", 3)).toBe("Change for 3 clients");

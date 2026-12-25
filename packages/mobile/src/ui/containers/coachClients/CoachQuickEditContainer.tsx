@@ -6,6 +6,7 @@ import type {
   ClientWorkout,
   ClientWorkoutError,
   SavedClientWorkout,
+  WorkoutChangeScope,
 } from "@/domain/models/clientWorkout";
 import {
   DURATION_MAX_SECONDS,
@@ -16,6 +17,7 @@ import {
   draftChanges,
   draftInputs,
   draftOf,
+  nextSupersetGroup,
   plannedLine,
   removeDraftSet,
   setLabel,
@@ -50,7 +52,7 @@ import {
   useClientWorkoutEdit,
   type ClientWorkoutOrigin,
 } from "@/state/client-workout-edit";
-import { keptClientWorkouts } from "@/state/kept-client-workouts";
+import { keptClientWorkouts, workoutIds } from "@/state/kept-client-workouts";
 import {
   applyWorkoutErrors,
   clientWorkoutResolver,
@@ -152,7 +154,10 @@ export function CoachQuickEditContainer() {
 
   const show = useCallback(
     (read: ClientWorkout, week: number | null, draft?: DraftExercise[]) => {
-      const first = saveOptions(read, "").find((o) => o.enabled);
+      // The narrowest one there is; "Everyone" is only ever the coach's pick.
+      const first = saveOptions(read, "").find(
+        (o) => o.enabled && o.scope !== "everyone",
+      );
       form.reset({
         exercises: draft ?? draftOf(read.workout),
         scope: first?.scope ?? "client",
@@ -178,17 +183,16 @@ export function CoachQuickEditContainer() {
         if (!opening) return setLoaded({ status: "empty" });
       }
       const read = await api.getClientWorkout(clientId, opening);
-      let kept = await keptClientWorkouts.read(userId, clientId, opening);
-      if (!kept && read.ok)
-        kept = await keptClientWorkouts.read(
-          userId,
-          clientId,
-          read.value.workout.id,
-        );
+      const kept = await keptClientWorkouts.read(userId, clientId, [
+        opening,
+        ...(read.ok ? workoutIds(read.value) : []),
+      ]);
       if (stale()) return;
       if (!read.ok) {
-        if (kept && isConnection(read.error))
+        if (kept && isConnection(read.error)) {
+          isKept.current = true;
           return show(kept.read, kept.week, kept.exercises);
+        }
         // No longer their client, or no longer on the plan: the change has
         // nowhere to go, and a former client's workout isn't kept.
         if (kept) {
@@ -197,7 +201,7 @@ export function CoachQuickEditContainer() {
             void keptClientWorkouts.drop(
               userId,
               clientId,
-              kept.read.workout.id,
+              workoutIds(kept.read),
             );
         }
         return setLoaded({ status: "problem", error: read.error });
@@ -249,7 +253,7 @@ export function CoachQuickEditContainer() {
   const drop = useCallback(() => {
     isKept.current = false;
     if (userId && clientId && read)
-      void keptClientWorkouts.drop(userId, clientId, read.workout.id);
+      void keptClientWorkouts.drop(userId, clientId, workoutIds(read));
   }, [userId, clientId, read]);
   useEffect(() => {
     if (dirty && !online) keep();
@@ -266,7 +270,9 @@ export function CoachQuickEditContainer() {
     if (!userId || !clientId || !read) return again();
     isKept.current = false;
     // Dropped first, or the read would bring the old change back.
-    void keptClientWorkouts.drop(userId, clientId, read.workout.id).then(again);
+    void keptClientWorkouts
+      .drop(userId, clientId, workoutIds(read))
+      .then(again);
   }, [userId, clientId, read, again]);
 
   const [mode, setMode] = useState<Mode>("list");
@@ -319,14 +325,22 @@ export function CoachQuickEditContainer() {
     setMode(swapFromSheet.current ? "exercise" : "list");
   };
 
-  const onAdd = (chosenExercises: { id: string; name?: string }[]) => {
+  const onAdd = (
+    chosenExercises: { id: string; name?: string }[],
+    asSuperset = false,
+  ) => {
     const next = [...exercises];
+    const group =
+      asSuperset && read && chosenExercises.length > 1
+        ? nextSupersetGroup(read.workout, exercises)
+        : null;
     for (const e of chosenExercises)
       next.push(
-        addedExercise(next, {
-          id: e.id,
-          name: e.name ?? t("coach:quickEdit.exercise"),
-        }),
+        addedExercise(
+          next,
+          { id: e.id, name: e.name ?? t("coach:quickEdit.exercise") },
+          group,
+        ),
       );
     setExercises(next);
     const only = chosenExercises.length === 1 ? next[next.length - 1]! : null;
@@ -347,14 +361,17 @@ export function CoachQuickEditContainer() {
       } as never);
   }, [router, clientId]);
 
-  const tellOpener = (value: SavedClientWorkout) => {
+  const tellOpener = (
+    value: SavedClientWorkout,
+    reached: WorkoutChangeScope,
+  ) => {
     if (!editKey || !clientId) return;
     finish(editKey, {
       clientId,
       changeId: value.changeId,
       workoutId: value.workoutId,
       workoutName: value.name,
-      scope,
+      scope: reached,
       changes: value.changes,
     });
   };
@@ -397,7 +414,7 @@ export function CoachQuickEditContainer() {
     setSaving(false);
     if (!result.ok) return refused(result.error);
     drop();
-    tellOpener(result.value);
+    tellOpener(result.value, v.scope);
     setMode("list");
     leaveAfterSave(goBack);
   });
@@ -424,7 +441,12 @@ export function CoachQuickEditContainer() {
         Alert.alert(t("coach:quickEdit.error.failed"));
       return;
     }
-    tellOpener(result.value);
+    tellOpener(result.value, read.version === "once" ? "next" : "client");
+    // A reply can follow one change only, so chat hears about this one now.
+    if (replyFollows) {
+      drop();
+      return leaveAfterSave(goBack);
+    }
     loadLatest();
   };
   const onBackToLibrary = () =>
@@ -605,7 +627,7 @@ export function CoachQuickEditContainer() {
         sets={(current?.sets ?? []).map((s, i) => ({
           label: setLabel(current!, i),
           canStepDown:
-            timed !== null ? timed > DURATION_STEP_SECONDS : s.min > 1,
+            timed !== null ? timed >= 2 * DURATION_STEP_SECONDS : s.min > 1,
           canStepUp:
             timed !== null
               ? timed + DURATION_STEP_SECONDS <= DURATION_MAX_SECONDS
@@ -680,8 +702,8 @@ export function CoachQuickEditContainer() {
       <AddExercisePopover
         visible={mode === "add"}
         onClose={closing("add", () => "list")}
-        onAddExercises={onAdd}
-        onAddSuperset={onAdd}
+        onAddExercises={(picks) => onAdd(picks)}
+        onAddSuperset={(picks) => onAdd(picks, true)}
         existingExerciseIds={existingIds}
       />
     </>

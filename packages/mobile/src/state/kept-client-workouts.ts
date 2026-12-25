@@ -32,9 +32,21 @@ const slot = accountSlot<KeptClientWorkout[]>(
       : null,
 );
 
-const isFor = (k: KeptClientWorkout, clientId: string, workoutId: string) =>
-  k.clientId === clientId &&
-  (k.read.workout.id === workoutId || k.read.library?.workoutId === workoutId);
+/**
+ * The ids one workout goes by: the client's copy and the Library's. The
+ * client's copy gets a new id when they're given their own version, so a
+ * change made before that is found by the Library's.
+ */
+export const workoutIds = (read: ClientWorkout): string[] => [
+  read.workout.id,
+  ...(read.library ? [read.library.workoutId] : []),
+];
+
+const isFor = (
+  k: KeptClientWorkout,
+  clientId: string,
+  ids: readonly string[],
+) => k.clientId === clientId && workoutIds(k.read).some((x) => ids.includes(x));
 
 // One at a time: each write reads the list first, so two must not overlap.
 let queue: Promise<unknown> = Promise.resolve();
@@ -45,25 +57,25 @@ function inTurn<T>(run: () => Promise<T>): Promise<T> {
 }
 
 export const keptClientWorkouts = {
-  /** By the client's version's id or the Library copy's. */
-  read: (userId: string, clientId: string, workoutId: string) =>
+  /** By any id the workout goes by. */
+  read: (userId: string, clientId: string, ids: readonly string[]) =>
     inTurn(
       async () =>
         ((await slot.read(userId)) ?? []).find((k) =>
-          isFor(k, clientId, workoutId),
+          isFor(k, clientId, ids),
         ) ?? null,
     ),
   keep: (userId: string, value: KeptClientWorkout) =>
     inTurn(async () => {
       const others = ((await slot.read(userId)) ?? []).filter(
-        (k) => !isFor(k, value.clientId, value.read.workout.id),
+        (k) => !isFor(k, value.clientId, workoutIds(value.read)),
       );
       await slot.write(userId, [...others, value].slice(-MAX_KEPT));
     }),
-  drop: (userId: string, clientId: string, workoutId: string) =>
+  drop: (userId: string, clientId: string, ids: readonly string[]) =>
     inTurn(async () => {
       const all = (await slot.read(userId)) ?? [];
-      const others = all.filter((k) => !isFor(k, clientId, workoutId));
+      const others = all.filter((k) => !isFor(k, clientId, ids));
       if (others.length !== all.length) await slot.write(userId, others);
     }),
   clear: () => inTurn(() => slot.clear()),

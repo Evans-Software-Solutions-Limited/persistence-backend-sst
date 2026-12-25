@@ -93,6 +93,10 @@ describe("the draft of a client's workout (PER-262)", () => {
     expect(stepRest({ ...bench!, restSeconds: 0 }, -1).restSeconds).toBe(0);
     const most = { ...bench!, restSeconds: REST_MAX_SECONDS };
     expect(stepRest(most, 1).restSeconds).toBe(REST_MAX_SECONDS);
+    // Set longer on the website: down one step, never up.
+    const long = { ...bench!, restSeconds: 900 };
+    expect(stepRest(long, -1).restSeconds).toBe(885);
+    expect(stepRest(long, 1).restSeconds).toBe(900);
   });
 
   it("names what changed; nothing when a change is undone", () => {

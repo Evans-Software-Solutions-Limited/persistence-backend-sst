@@ -633,6 +633,7 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
                 "color": "#F4F4F8",
                 "fontFamily": "Geist",
                 "fontSize": 14,
+                "maxHeight": 132,
                 "minHeight": 44,
                 "paddingHorizontal": 14,
                 "paddingVertical": 10,

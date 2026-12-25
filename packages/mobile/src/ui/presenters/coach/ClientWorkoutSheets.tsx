@@ -216,7 +216,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
           gap={8}
           paddingTop={14}
         >
-          <View flexDirection="row" flexWrap="wrap" gap={8}>
+          <View flexDirection="row" flexWrap="wrap" flexShrink={1} gap={8}>
             <SetChip
               icon={<IconPlus size={14} color="#C2C2CE" />}
               text={t("coach:quickEdit.addSet")}

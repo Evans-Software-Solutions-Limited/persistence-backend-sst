@@ -186,27 +186,37 @@ export type AlsoSwapOption = {
   detail: string;
 };
 
+/**
+ * One swap per exercise: a workout can have the same one twice, and the other
+ * workouts can only take one replacement for it.
+ */
+function firstSwaps(changes: readonly ClientWorkoutChange[]) {
+  const swaps = changes.filter((c) => c.kind === "swapped");
+  return swaps.filter(
+    (c, i) =>
+      swaps.findIndex((x) => x.from.exerciseId === c.from.exerciseId) === i,
+  );
+}
+
 /** "Swap it in Sam's Upper A too", for each other workout with the exercise. */
 export function alsoSwapOptions(
   read: Pick<ClientWorkout, "otherWorkouts">,
   changes: readonly ClientWorkoutChange[],
   name: string,
 ): AlsoSwapOption[] {
-  return changes.flatMap((c) =>
-    c.kind === "swapped"
-      ? read.otherWorkouts
-          .filter((w) => w.exerciseIds.includes(c.from.exerciseId))
-          .map((w) => ({
-            id: `${c.from.exerciseId}:${w.workoutId}`,
-            title: t("coach:clientWorkout.save.alsoIn", {
-              name,
-              workout: w.name,
-            }),
-            detail: t("coach:clientWorkout.save.alsoInDetail", {
-              exercise: c.from.name,
-            }),
-          }))
-      : [],
+  return firstSwaps(changes).flatMap((c) =>
+    read.otherWorkouts
+      .filter((w) => w.exerciseIds.includes(c.from.exerciseId))
+      .map((w) => ({
+        id: `${c.from.exerciseId}:${w.workoutId}`,
+        title: t("coach:clientWorkout.save.alsoIn", {
+          name,
+          workout: w.name,
+        }),
+        detail: t("coach:clientWorkout.save.alsoInDetail", {
+          exercise: c.from.name,
+        }),
+      })),
   );
 }
 
@@ -216,8 +226,7 @@ export function alsoSwapInput(
   changes: readonly ClientWorkoutChange[],
   ticked: readonly string[],
 ): { fromExerciseId: string; toExerciseId: string; workoutIds: string[] }[] {
-  return changes.flatMap((c) => {
-    if (c.kind !== "swapped") return [];
+  return firstSwaps(changes).flatMap((c) => {
     const workoutIds = read.otherWorkouts
       .filter(
         (w) =>

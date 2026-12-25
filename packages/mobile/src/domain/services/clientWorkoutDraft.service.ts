@@ -37,6 +37,8 @@ export type DraftExercise = {
   restSeconds: number | null;
   /** The coach's note for the client; empty for none. */
   note: string;
+  /** Added exercises joined as a superset; a stored one keeps its own group. */
+  supersetGroup?: number | null;
 };
 
 export const REST_STEP_SECONDS = 15;
@@ -85,6 +87,7 @@ export function draftOf(workout: Pick<Workout, "exercises">): DraftExercise[] {
 export function addedExercise(
   draft: readonly DraftExercise[],
   picked: { id: string; name: string },
+  supersetGroup: number | null = null,
 ): DraftExercise {
   const used = draft
     .map((d) => /^new-(\d+)$/.exec(d.key)?.[1])
@@ -100,7 +103,22 @@ export function addedExercise(
     durationSeconds: null,
     restSeconds: NEW_EXERCISE_REST,
     note: "",
+    supersetGroup,
   };
+}
+
+/** A group number no exercise in the workout has. */
+export function nextSupersetGroup(
+  workout: Pick<Workout, "exercises">,
+  draft: readonly DraftExercise[],
+): number {
+  return (
+    Math.max(
+      0,
+      ...workout.exercises.map((we) => we.supersetGroup ?? 0),
+      ...draft.map((d) => d.supersetGroup ?? 0),
+    ) + 1
+  );
 }
 
 /**
@@ -151,7 +169,11 @@ export function stepRest(
   const next = (exercise.restSeconds ?? 0) + delta * REST_STEP_SECONDS;
   return {
     ...exercise,
-    restSeconds: Math.min(Math.max(next, 0), REST_MAX_SECONDS),
+    restSeconds: Math.min(
+      Math.max(next, 0),
+      // A longer rest set elsewhere still comes down a step at a time.
+      Math.max(REST_MAX_SECONDS, exercise.restSeconds ?? 0),
+    ),
   };
 }
 
@@ -219,10 +241,12 @@ export function draftInputs(
   draft: readonly DraftExercise[],
 ): WorkoutExerciseInput[] {
   const stored = new Map(workout.exercises.map((we) => [we.id, we]));
+  const groupOf = (d: DraftExercise) =>
+    stored.get(d.key)?.supersetGroup ?? d.supersetGroup ?? null;
   const groups = new Map<number, number>();
   for (const d of draft) {
-    const group = stored.get(d.key)?.supersetGroup;
-    if (group != null) groups.set(group, (groups.get(group) ?? 0) + 1);
+    const group = groupOf(d);
+    if (group !== null) groups.set(group, (groups.get(group) ?? 0) + 1);
   }
   return draft.map((d, sortOrder) => {
     const we = stored.get(d.key);
@@ -232,7 +256,7 @@ export function draftInputs(
       before !== null &&
       sameSets(before.sets, d.sets) &&
       before.durationSeconds === d.durationSeconds;
-    const group = we?.supersetGroup ?? null;
+    const group = groupOf(d);
     return {
       ...base,
       exerciseId: d.exerciseId,
