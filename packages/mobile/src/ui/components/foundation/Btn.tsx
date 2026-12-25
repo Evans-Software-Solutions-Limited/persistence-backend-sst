@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { type Tone, toneHex, toneTokens } from "./tones";
+import { type Tone, useToneColours, toneTokens } from "./tones";
 import { buttonHeight, fitWord } from "@/shared/utils/fitWord";
 
 /**
@@ -71,27 +71,27 @@ function variantStyle(
       return {
         backgroundColor: t.base,
         color: t.ink,
-        borderColor: "transparent",
+        borderColor: t.edge,
         borderWidth: 1,
       };
     case "outline":
       return {
         backgroundColor: "transparent",
-        color: t.base,
-        borderColor: t.base,
+        color: t.text,
+        borderColor: t.line,
         borderWidth: 1.5,
       };
     case "ghost":
       return {
         backgroundColor: "transparent",
-        color: t.base,
+        color: t.text,
         borderColor: "transparent",
         borderWidth: 1,
       };
     case "soft":
       return {
         backgroundColor: t.dim,
-        color: t.base,
+        color: t.text,
         borderColor: "transparent",
         borderWidth: 1,
       };
@@ -117,13 +117,14 @@ export function Btn({
   const fit = fitWord(children);
   const paddingHorizontal =
     full && fit.numberOfLines ? 6 : spec.paddingHorizontal;
+  const tones = useToneColours()[tone];
   const vs = variantStyle(variant, tone);
 
   // Tint the icon glyph to match the button's text colour — lucide/SVG can't
   // resolve a Tamagui `$token`, so use the concrete hex. `filled` reads ink-
   // on-tone; the other variants read the tone base (same as the label). A
   // caller-set concrete colour is preserved.
-  const iconHex = variant === "filled" ? toneHex(tone).ink : toneHex(tone).base;
+  const iconHex = tones[variant === "filled" ? "ink" : "text"];
   const existingIconColor = (icon as { props?: { color?: unknown } })?.props
     ?.color;
   const tintedIcon =

@@ -109,6 +109,9 @@ jobs:
       - name: English copy is unchanged
         run: bun run i18n:check-english HEAD^1
 
+      - name: No new fixed colours in the app
+        run: bun run colours:check HEAD^1
+
       - name: Prettier
         run: bun run prettier:check
 

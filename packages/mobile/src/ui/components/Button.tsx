@@ -1,6 +1,7 @@
 import { styled, View, Text as TamaguiText } from "@tamagui/core";
 import type { ReactNode } from "react";
 import { LoadingSpinner } from "./LoadingSpinner";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { buttonHeight, fitWord } from "@/shared/utils/fitWord";
 
@@ -26,7 +27,7 @@ const ButtonFrame = styled(View, {
       secondary: {
         backgroundColor: "$surface",
         borderWidth: 1,
-        borderColor: "$primary",
+        borderColor: "$primaryLine",
         pressStyle: {
           backgroundColor: "$backgroundPress",
           opacity: 0.85,
@@ -86,11 +87,11 @@ const ButtonText = styled(TamaguiText, {
 
   variants: {
     variant: {
-      primary: { color: "$colorInverse" },
-      secondary: { color: "$primary" },
+      primary: { color: "$ink" },
+      secondary: { color: "$primaryText" },
       outline: { color: "$color" },
-      ghost: { color: "$primary" },
-      danger: { color: "$white" },
+      ghost: { color: "$primaryText" },
+      danger: { color: "$onDanger" },
     },
     size: {
       sm: { fontSize: 14 },
@@ -140,8 +141,11 @@ export function Button({
   testID,
 }: ButtonProps) {
   const t = useT();
+  const { color, pick } = usePalette();
   const textColor =
-    variant === "primary" || variant === "danger" ? "#FFFFFF" : undefined;
+    variant === "primary" || variant === "danger"
+      ? pick("#FFFFFF", color.$ink)
+      : undefined;
 
   return (
     <ButtonFrame
@@ -159,7 +163,7 @@ export function Button({
       {isLoading ? (
         <LoadingSpinner
           size="sm"
-          color={textColor ?? "#00D4FF"}
+          color={textColor ?? pick("#00D4FF", color.$primaryLine)}
           testID={testID ? `${testID}-spinner` : undefined}
           accessibilityLabel={t("inProgress", { label })}
         />

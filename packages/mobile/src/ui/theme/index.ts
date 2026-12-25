@@ -11,4 +11,7 @@ export {
 } from "./fonts";
 export { useAppFonts, APP_FONT_MAP } from "./useAppFonts";
 export { themes, darkTheme, lightTheme } from "./themes";
+export { ColourMode, themed, themedStyles, usePalette } from "./ColourMode";
+export type { Accent, Palette } from "./palette";
+export type { ColourName, Colours } from "./colours";
 export type { ThemePreference, ThemeContextValue } from "./theme.types";

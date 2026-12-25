@@ -1,0 +1,19 @@
+{
+  "app/(app)/exercises/filters/_layout.tsx": 1,
+  "src/ui/components/exercises/ExerciseCard/ExerciseCard.tsx": 14,
+  "src/ui/components/exercises/ExerciseFormFields/ExerciseFormFields.tsx": 21,
+  "src/ui/presenters/AchievementsPresenter.tsx": 2,
+  "src/ui/presenters/CreateExercisePresenter.tsx": 3,
+  "src/ui/presenters/ExerciseDetailPresenter.tsx": 10,
+  "src/ui/presenters/ExerciseEditorPresenter.tsx": 4,
+  "src/ui/presenters/ExerciseHistoryPresenter.tsx": 2,
+  "src/ui/presenters/ExerciseListPresenter.tsx": 4,
+  "src/ui/presenters/ExerciseRecordsCarousel.tsx": 5,
+  "src/ui/presenters/FilterAxisDetailPresenter.tsx": 5,
+  "src/ui/presenters/HistoryPresenter.tsx": 6,
+  "src/ui/presenters/PRHistoryPresenter.tsx": 3,
+  "src/ui/presenters/RecapPresenter.tsx": 8,
+  "src/ui/presenters/SessionSummaryPresenter.tsx": 12,
+  "src/ui/presenters/WorkoutDetailsPresenter.tsx": 3,
+  "src/ui/presenters/WorkoutRatingPresenter.tsx": 28
+}

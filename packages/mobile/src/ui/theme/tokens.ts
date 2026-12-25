@@ -5,8 +5,7 @@
 // `01-design-system/requirements.md` STORY-001 AC 1.1 + design.md
 // § "Token reference".
 //
-// All colors verified WCAG AA on $bg #0A0B12. Contrast ratios noted next
-// to each (mirrors the inline notes in the handoff file).
+// Colours live in `colours.ts`, dark beside light.
 //
 // Coexistence note (requirements.md "Revised 2026-05-29"): the legacy
 // `colorPalette` const and the legacy numeric space/size/radius keys are
@@ -18,6 +17,8 @@
 
 import { createTokens } from "@tamagui/core";
 
+import { darkColours } from "./colours";
+
 // ════════════════════════════════════════════════════════════
 // HANDOFF TOKEN SURFACE (verbatim — values + contrast notes)
 // ════════════════════════════════════════════════════════════
@@ -25,69 +26,13 @@ import { createTokens } from "@tamagui/core";
 // ────────────────────────────────────────────────────────────
 // COLOR
 // ────────────────────────────────────────────────────────────
-export const color = {
-  // ── Background & surfaces (warm-cool dark)
-  $bg: "#0A0B12",
-  $surface: "#12141D", // base card
-  $surface2: "#1A1D29", // elevated card
-  $surface3: "#232735", // input fields, drawer
-  $surface4: "#2D3243", // modal headers
-  $surface5: "#3A4055", // overlays
-
-  // ── Text
-  $text: "#F4F4F8", // 17.8:1
-  $text2: "#C2C2CE", //  9.4:1 — primary secondary
-  $text3: "#8A8A98", //  4.8:1 — stat labels (AA)
-  $text4: "#5C5C68", // disabled
-  $text5: "#383841",
-
-  // ── Borders
-  $border: "rgba(255,255,255,0.06)",
-  $border2: "rgba(255,255,255,0.10)",
-  $border3: "rgba(255,255,255,0.16)",
-
-  // ── Primary (refined aqua-cyan)
-  $primary: "#22D3EE", // 10.1:1 — passes AAA
-  $primaryBright: "#67E8F9", // 12.5:1 — loud variant for highlights
-  $primary7: "#0E7490", // pressed/depth
-  $primaryGlow: "rgba(34,211,238,0.22)",
-  $primaryDim: "rgba(34,211,238,0.10)",
-  $primaryInk: "#042F39", // text on solid primary
-
-  // ── Gold (achievements, PRs, milestones)
-  $gold: "#F5C518", // 11.2:1
-  $goldBright: "#FCD34D",
-  $gold7: "#B45309",
-  $goldGlow: "rgba(245,197,24,0.20)",
-  $goldDim: "rgba(245,197,24,0.10)",
-  $goldInk: "#2A1F00",
-
-  // ── Trainer accent (coach mode only)
-  $accentTrainer: "#A78BFA", // 7.4:1
-  $accentTrainerBright: "#C4B5FD",
-  $accentTrainer7: "#6D28D9",
-  $accentTrainerGlow: "rgba(167,139,250,0.22)",
-  $accentTrainerDim: "rgba(167,139,250,0.10)",
-  $accentTrainerInk: "#1E1B4B",
-
-  // ── Ember (energy / calorie / strain)
-  $ember: "#FB923C", //  8.6:1
-  $emberGlow: "rgba(251,146,60,0.20)",
-  $emberDim: "rgba(251,146,60,0.10)",
-
-  // ── Semantic
-  $success: "#34D399", // 10.3:1
-  $successDim: "rgba(52,211,153,0.12)",
-  $warning: "#FBBF24",
-  $error: "#F87171",
-  $errorDim: "rgba(248,113,113,0.12)",
-  $info: "#60A5FA",
-  $infoDim: "rgba(96,165,250,0.12)",
-  $infoBorder: "rgba(96,165,250,0.35)",
-
-  // ── Body map (PER-60 canvas note `n3b_shade`): a muscle not worked
-  $bodyMapIdle: "#2A2F3F",
-} as const;
+/**
+ * The dark column of `colours.ts`. **A style built from this never follows the
+ * mode**, so it isn't for new code: read colours from `usePalette()` or
+ * `themedStyles()` (README.md). Files still importing it are listed in
+ * `packages/mobile/fixed-colours/`.
+ */
+export const color = darkColours;
 
 // ────────────────────────────────────────────────────────────
 // SPACE — used as padding/margin/gap
