@@ -204,9 +204,16 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   const latest = useMemo(() => {
     void language; // The preview and its time follow the language.
     if (!thread) return null;
-    const last = latestFromCoach(thread, chat.outbox, chat.userId ?? "");
+    // What the coach wrote, while it's unread, comes before what this phone
+    // hasn't sent yet.
+    const last =
+      thread.unread > 0 && thread.lastMessage
+        ? thread.lastMessage
+        : latestFromCoach(thread, chat.outbox, chat.userId ?? "");
     return last
       ? {
+          // The unread bubble holds the coach's words, never the athlete's.
+          unread: last.userId === chat.userId ? 0 : thread.unread,
           preview: previewOf(last, chat.userId ?? ""),
           time: listTime(last.createdAt, new Date()),
         }
@@ -277,7 +284,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
       }
       messages={
         showMessages
-          ? { latest, unread: thread?.unread ?? 0, onOpen: openThread }
+          ? { latest, unread: latest?.unread ?? 0, onOpen: openThread }
           : null
       }
       forms={

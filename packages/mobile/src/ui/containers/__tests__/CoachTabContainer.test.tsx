@@ -657,6 +657,43 @@ describe("Coach tab messages (PER-136, C2e)", () => {
     expect(utils.getByText("Great week.")).toBeTruthy();
   });
 
+  it("the bubble holds the coach's words, not the athlete's own (PER-262)", async () => {
+    const utils = setup({ server: [ELLIE] });
+    const theirs = from("t-rel-ellie", "Can you train at six?");
+    utils.storage.saveChatOutboxItem("athlete-1", {
+      id: "o",
+      channelId: theirs.channelId,
+      userId: "athlete-1",
+      text: "Running late",
+      link: null,
+      localImageUri: null,
+      uploadedImageUrl: null,
+      createdAt: new Date(Date.now() + 60_000).toISOString(),
+      status: "pending",
+      error: null,
+      attempts: 0,
+    });
+    seedThread(utils.storage, "t-rel-ellie", {
+      unread: 1,
+      lastMessage: theirs,
+    });
+    await act(async () => notifyChatChanged());
+    expect(utils.getByText("Can you train at six?")).toBeTruthy();
+    expect(utils.queryByText("You: Running late")).toBeNull();
+    expect(unreadIn(utils)).toBe("1");
+
+    // Sent, with the read count still to catch up.
+    utils.storage.cacheChatThreads("athlete-1", []);
+    seedThread(utils.storage, "t-rel-ellie", {
+      unread: 1,
+      lastMessage: { ...theirs, userId: "athlete-1", text: "Running late" },
+    });
+    await act(async () => notifyChatChanged());
+    expect(utils.getByText("You: Running late")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-messages-bubble")).toBeNull();
+    expect(unreadIn(utils)).toBeNull();
+  });
+
   it("two coaches: each shows their own number (PER-262)", async () => {
     const utils = setup({ server: [ELLIE, MARCUS] });
     seedThread(utils.storage, "t-rel-ellie", {
