@@ -5,6 +5,7 @@ import { compareRows } from "../../lib/forms";
 import { Avatar } from "../../ui/parts";
 import { useTranslatedText } from "../../ui/useTranslatedText";
 import { askedAt, dayAndTime } from "./model";
+import { leaveOnClick } from "./useLeaveGuard";
 
 export interface AskStripProps {
   clientId: string;
@@ -84,9 +85,7 @@ export function AskStrip(p: AskStripProps) {
       <Link
         className="lk"
         to={p.back.to}
-        onClick={(e) => {
-          if (!p.onLeave(p.back.to)) e.preventDefault();
-        }}
+        onClick={leaveOnClick(() => p.onLeave(p.back.to))}
       >
         {p.back.label}
       </Link>

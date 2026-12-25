@@ -847,7 +847,36 @@ describe("C13g the client's own version, later", () => {
     expect(
       await screen.findByText("Couldn’t save. Your changes are still here."),
     ).toBeTruthy();
+    // The changes are still there, so it asks about them again.
     press("Try again");
+    expect(api.dropVersion).toHaveBeenCalledTimes(1);
+    inDialog("Leave");
+    await waitFor(() => expect(api.dropVersion).toHaveBeenCalledTimes(2));
+  });
+
+  it("changes made after going back failed aren't lost without asking", async () => {
+    const api = open(
+      own({
+        dropVersion: vi
+          .fn()
+          .mockRejectedValueOnce(apiError(500, null))
+          .mockReturnValue(new Promise(() => {})),
+      }),
+    );
+    await ready();
+    const list = () =>
+      screen.getByRole("heading", { name: /exercises/i }).closest("[inert]");
+    press("Go back to the Library copy");
+    // Nothing can be changed while it's out.
+    expect(list()).not.toBeNull();
+    await screen.findByText("Couldn’t save. Your changes are still here.");
+    expect(list()).toBeNull();
+    press("Remove Lateral raise");
+    press("Try again");
+    inDialog("Keep editing");
+    expect(api.dropVersion).toHaveBeenCalledTimes(1);
+    press("Try again");
+    inDialog("Leave");
     await waitFor(() => expect(api.dropVersion).toHaveBeenCalledTimes(2));
   });
 
@@ -869,6 +898,7 @@ describe("C13g the client's own version, later", () => {
     fireEvent.click(screen.getByRole("link", { name: "Sam’s training" }));
     inDialog("Keep editing");
     press("Try again");
+    inDialog("Leave");
     await waitFor(() => expect(api.dropVersion).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByRole("link", { name: "Sam’s training" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -996,6 +1026,38 @@ describe("the states", () => {
     } finally {
       menu.remove();
     }
+  });
+
+  it("S2: with the changes undone, there's nothing left to try again", async () => {
+    open(
+      fakeClientWorkoutApi({
+        save: vi.fn().mockRejectedValue(apiError(500, null)),
+      }),
+    );
+    await ready();
+    const move = (key: string) =>
+      fireEvent.keyDown(button(/^Move Cable curl, exercise/), { key });
+    move("ArrowDown");
+    press("Save");
+    await screen.findByRole("dialog", { name: "Who gets this change?" });
+    inDialog("Save for Sam");
+    await screen.findByRole("button", { name: "Try again" });
+    move("ArrowUp");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    move("ArrowDown");
+    expect(button("Try again")).toBeTruthy();
+  });
+
+  it("S4: opening one of the page's links in a new tab doesn't ask", async () => {
+    open(fakeClientWorkoutApi(), { ask: ASK, returnTo: BACK });
+    await swapCurl();
+    for (const name of ["Sam’s training", "Back to chat", "Open it"]) {
+      const link = screen.getByRole("link", { name });
+      // True: nothing stopped the browser opening it.
+      expect(fireEvent.click(link, { metaKey: true })).toBe(true);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    }
+    expect(currentPath()).toBe(UPPER_B);
   });
 
   it("S5: leaving while the latest loads still asks", async () => {
@@ -1307,6 +1369,7 @@ describe("the ways out of the editor", () => {
       press("Remove Lateral raise");
       await drop();
       fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+      inDialog("Leave");
       await waitFor(() => expect(dropVersion).toHaveBeenCalledTimes(2));
     },
     "loading the latest": async () => {

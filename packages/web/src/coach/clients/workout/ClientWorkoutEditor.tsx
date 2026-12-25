@@ -11,6 +11,7 @@ import { changeLine } from "./changeLine";
 import { fellShort, joined, lastTimeText } from "./model";
 import type { WorkoutLink } from "./openClientWorkout";
 import type { ClientWorkoutDetail, WorkoutChange } from "./types";
+import { leaveOnClick } from "./useLeaveGuard";
 
 /** What stands in the way of a save (S2, S5, or a refusal in words). */
 export type EditorProblem =
@@ -127,17 +128,20 @@ export function ClientWorkoutEditor(p: ClientWorkoutEditorProps) {
       )}
       {p.problem && <Problem {...p} problem={p.problem} />}
       <div className="lib-split cw-split">
-        <ExerciseList
-          exercises={p.exercises}
-          openKey={p.openKey}
-          errors={p.errors}
-          onToggle={p.onToggle}
-          onExercise={p.onExercise}
-          onRemoveExercise={p.onRemoveExercise}
-          onMoveExercise={p.onMoveExercise}
-          onAddExercise={p.onAddExercise}
-          forClient={p.forClient}
-        />
+        {/* What comes back replaces the workout, so nothing is typed into it. */}
+        <div inert={p.busy}>
+          <ExerciseList
+            exercises={p.exercises}
+            openKey={p.openKey}
+            errors={p.errors}
+            onToggle={p.onToggle}
+            onExercise={p.onExercise}
+            onRemoveExercise={p.onRemoveExercise}
+            onMoveExercise={p.onMoveExercise}
+            onAddExercise={p.onAddExercise}
+            forClient={p.forClient}
+          />
+        </div>
         <aside className="cw-side">
           <LastTime {...p} />
           {p.showDifferences ? (
@@ -278,10 +282,9 @@ function LastTime(
           <Link
             className="lk"
             {...p.lastTimeLink}
-            onClick={(e) => {
-              if (!p.onLeave(p.lastTimeLink!.to, p.lastTimeLink!.state))
-                e.preventDefault();
-            }}
+            onClick={leaveOnClick(() =>
+              p.onLeave(p.lastTimeLink!.to, p.lastTimeLink!.state),
+            )}
           >
             {t("webCoachTools:clientWorkout.openIt")}
           </Link>
@@ -368,9 +371,7 @@ export function EditorHead({
         <Link
           className="back-link"
           to={trainingHref}
-          onClick={(e) => {
-            if (onLeave && !onLeave(trainingHref)) e.preventDefault();
-          }}
+          onClick={leaveOnClick(() => !onLeave || onLeave(trainingHref))}
         >
           <IconBack size={16} />
           {t("webCoachTools:clientWorkout.training", { name: clientFirst })}

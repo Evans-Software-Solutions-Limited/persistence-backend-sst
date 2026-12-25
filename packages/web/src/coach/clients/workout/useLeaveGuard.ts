@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MouseEvent as LinkClick } from "react";
 
 /** What the editor has out: a save, going back to the Library copy, a reload. */
 export type EditorRequest = "save" | "drop" | "load";
@@ -16,6 +16,18 @@ export function leaveRule(
   // The coach has already let the changes go.
   if (request === "drop") return "go";
   return dirty ? "ask" : "go";
+}
+
+/** A click that opens a new tab or window leaves this page as it is. */
+function opensElsewhere(e: MouseEvent | LinkClick): boolean {
+  return e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+}
+
+/** For a link on the page: goes to its page only when `mayLeave` says so. */
+export function leaveOnClick(mayLeave: () => boolean) {
+  return (e: LinkClick) => {
+    if (!opensElsewhere(e) && !mayLeave()) e.preventDefault();
+  };
 }
 
 /**
@@ -36,9 +48,7 @@ export function useLeaveGuard(rule: LeaveRule, ask: (to: string) => void) {
       const link =
         e.target instanceof Element ? e.target.closest("a[href]") : null;
       if (!(link instanceof HTMLAnchorElement) || link.closest("main")) return;
-      const elsewhere =
-        e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
-      if (elsewhere || link.target === "_blank") return;
+      if (opensElsewhere(e) || link.target === "_blank") return;
       // Out of the site altogether, the browser asks.
       if (link.origin !== window.location.origin) return;
       e.preventDefault();

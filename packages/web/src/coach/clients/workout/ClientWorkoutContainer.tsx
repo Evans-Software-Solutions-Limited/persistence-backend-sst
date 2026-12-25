@@ -401,6 +401,9 @@ function Editor({
   }
 
   const goBack = () => void run({ kind: "drop" });
+  // A failed save whose changes were then undone has nothing to try again.
+  const nothingToSave =
+    problem?.kind === "failed" && attempt?.kind === "save" && !dirty;
   const cancelTo = context.returnTo ?? training;
   const last = detail.lastTime.session;
 
@@ -416,7 +419,7 @@ function Editor({
       busy={busy}
       offline={!online}
       trainingNow={detail.trainingNow}
-      problem={problem}
+      problem={nothingToSave ? null : problem}
       exercises={values.exercises}
       openKey={openKey}
       errors={errors}
@@ -462,8 +465,10 @@ function Editor({
       }
       onTryAgain={() => {
         if (!attempt) return;
-        if (attempt.kind === "drop") void run(attempt);
-        else
+        // There may be changes since the coach last let them go.
+        if (attempt.kind === "drop") {
+          if (ask(goBack)) goBack();
+        } else
           void form.handleSubmit(() => {
             saveForm.reset(attempt.values);
             return run(attempt);
