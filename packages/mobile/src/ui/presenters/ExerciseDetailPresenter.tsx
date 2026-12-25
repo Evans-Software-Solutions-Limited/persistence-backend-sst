@@ -6,14 +6,11 @@ import { Pressable, ScrollView } from "react-native";
 import { Image } from "expo-image";
 
 import type { Exercise, ExerciseDifficulty } from "@/domain/models/exercise";
-import type {
-  ExercisePerformanceSummary,
-  PerformanceEstimate,
-} from "@/domain/models/exercisePerformance";
-import { Btn, Card, Pill } from "@/ui/components/foundation";
+import { Btn, Pill } from "@/ui/components/foundation";
 import type { PillTone } from "@/ui/components/foundation";
 import {
   IconAlert,
+  IconChevronR,
   IconDumbbell,
   IconEdit,
   IconPlay,
@@ -24,14 +21,10 @@ import {
 } from "@/domain/services/exerciseMedia.service";
 import { color } from "@/ui/theme/tokens";
 import type { ApiError } from "@/shared/errors";
-import type { PersonalRecord } from "@/domain/models/record";
-import { PRHistoryPresenter } from "@/ui/presenters/PRHistoryPresenter";
-import {
-  fixedNumber,
-  referenceName,
-  weightInUnit,
-  type WeightUnit,
-} from "@/shared/utils";
+import { referenceName } from "@/shared/utils";
+import { Skeleton } from "@/ui/components/Skeleton";
+import { ExerciseRecordsCarousel } from "./ExerciseRecordsCarousel";
+import type { ExerciseRecordCard } from "./exerciseRecordCards";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -40,18 +33,13 @@ import { useT } from "@/ui/hooks/useT";
  * Spec: specs/04-workout-management/requirements.md STORY-007 (AC 7.1–7.3)
  *       design.md § <ExerciseDetailPresenter>
  *
- * Design-port to the foundation system (HeaderBar + Pill + Lucide), NOT a 1:1
- * port of the legacy `exercise-details` screen. Personal records come from the
- * progress history query; recent-set and accessibility sections remain out of
- * scope because the detail endpoint carries neither.
+ * Top to bottom (PER-247, Brad): the name as the page title with the level,
+ * a 16:9 demonstration that is always the same size, the records, a way to
+ * the full history, then description, instructions, muscles and equipment.
+ * Plain sections, each only when it has content.
  *
- * Header: Back (leading) + an Edit button shown only to the owner (AC 7.3).
- * Body: the demonstration (photo or GIF inline; a video opens externally, as
- * the app has no in-app player; a quiet "No demonstration yet" when the
- * exercise has no media), name + level pill, then description / primary muscles /
- * secondary muscles / equipment / instructions sections — each rendered only
- * when it has content. Muscle/equipment text reads the adapter-resolved
- * `*Labels` (the raw arrays are DB UUIDs), matching <ExerciseCard>.
+ * Header: Back and, for the owner, Edit (AC 7.3). Muscle and equipment text
+ * reads the adapter-resolved `*Labels` (the raw arrays are DB UUIDs).
  */
 
 /** Difficulty → pill tone, identical to <ExerciseCard> so the level reads the
@@ -64,7 +52,7 @@ const DIFFICULTY_TONE: Record<ExerciseDifficulty, PillTone> = {
 };
 
 /** Drop the adapter's empty-string placeholders for ids it couldn't resolve
- * (partial reference-cache hydration) so we never render ghost pills. */
+ * (partial reference-cache hydration) so we never render a blank name. */
 function resolvedLabels(labels: string[] | undefined): string[] {
   return (labels ?? []).filter((l) => l.length > 0);
 }
@@ -79,9 +67,13 @@ export type ExerciseDetailProps = {
   onEdit: () => void;
   onOpenVideo: () => void;
   onRetry: () => void;
-  performanceSummary?: ExercisePerformanceSummary | null;
-  weightUnit?: WeightUnit;
-  personalRecords?: PersonalRecord[];
+  /** The records and the estimate, in the order they roll. */
+  records: readonly ExerciseRecordCard[];
+  /** Why there are no `records`: still asking, couldn't ask, or none yet. */
+  recordsStatus: "loading" | "error" | "ready";
+  /** The page is the one on screen (the records only roll then). */
+  isFocused: boolean;
+  onViewHistory: () => void;
 };
 
 export function ExerciseDetailPresenter({
@@ -93,15 +85,15 @@ export function ExerciseDetailPresenter({
   onEdit,
   onOpenVideo,
   onRetry,
-  performanceSummary = null,
-  weightUnit = "kg",
-  personalRecords = [],
+  records,
+  recordsStatus,
+  isFocused,
+  onViewHistory,
 }: ExerciseDetailProps) {
   const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title={t("train:exercise.detail.title")}
       bottomInset
       onBack={onClose}
       action={
@@ -172,44 +164,83 @@ export function ExerciseDetailPresenter({
           showsVerticalScrollIndicator={false}
           testID="exercise-detail-scroll"
         >
-          <Demonstration
-            media={exerciseMedia(exercise)}
-            name={exercise.name}
-            onOpenVideo={onOpenVideo}
-          />
-
-          {performanceSummary?.estimatedOneRepMax ? (
-            <EstimatedOneRepMaxBanner
-              value={performanceSummary.estimatedOneRepMax}
-              weightUnit={weightUnit}
-            />
-          ) : null}
-
-          {personalRecords.length > 0 ? (
-            <Section label={t("train:exercise.detail.records")}>
-              <PRHistoryPresenter
-                prs={personalRecords}
-                weightUnit={weightUnit}
-                testID="exercise-personal-records"
-              />
-            </Section>
-          ) : null}
-
-          {/* Name + level */}
-          <View flexDirection="row" alignItems="center" gap={10}>
+          <View
+            flexDirection="row"
+            flexWrap="wrap"
+            alignItems="center"
+            gap={10}
+          >
             <Text
-              flex={1}
+              flexGrow={1}
+              flexShrink={1}
+              flexBasis={200}
               fontFamily="$display"
               fontWeight="800"
               fontSize={24}
+              lineHeight={30}
               letterSpacing={-0.6}
               color="$text"
+              accessibilityRole="header"
+              testID="exercise-detail-name"
             >
               {exercise.name}
             </Text>
             <Pill tone={DIFFICULTY_TONE[exercise.difficulty]} size="sm">
               {t(`reference:difficulty.${exercise.difficulty}`)}
             </Pill>
+          </View>
+
+          <Demonstration
+            media={exerciseMedia(exercise)}
+            name={exercise.name}
+            onOpenVideo={onOpenVideo}
+          />
+
+          <View gap={4}>
+            {records.length > 0 ? (
+              <ExerciseRecordsCarousel cards={records} isFocused={isFocused} />
+            ) : recordsStatus === "loading" ? (
+              <Skeleton
+                width="100%"
+                height={86}
+                testID="exercise-records-loading"
+              />
+            ) : (
+              <Text
+                fontFamily="$body"
+                fontSize={13}
+                lineHeight={18}
+                color="$text3"
+                testID="exercise-records-none"
+              >
+                {recordsStatus === "error"
+                  ? t("train:exercise.records.loadError")
+                  : t("train:exercise.records.none")}
+              </Text>
+            )}
+            <Pressable
+              onPress={onViewHistory}
+              accessibilityRole="button"
+              testID="exercise-detail-history"
+              style={({ pressed }) => ({
+                minHeight: 44,
+                flexDirection: "row",
+                alignItems: "center",
+                alignSelf: "flex-start",
+                gap: 4,
+                opacity: pressed ? 0.7 : 1,
+              })}
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={14}
+                color="$primary"
+              >
+                {t("train:exercise.history.viewAll")}
+              </Text>
+              <IconChevronR size={16} color={color.$primary} />
+            </Pressable>
           </View>
 
           {exercise.description ? (
@@ -225,31 +256,6 @@ export function ExerciseDetailPresenter({
             </Section>
           ) : null}
 
-          <MusclePills
-            label={t("train:exercise.detail.primary")}
-            labels={resolvedLabels(exercise.primaryMuscleGroupLabels).map((l) =>
-              referenceName("muscleGroup", l),
-            )}
-            tone="primary"
-            testID="exercise-detail-primary"
-          />
-          <MusclePills
-            label={t("train:exercise.detail.secondary")}
-            labels={resolvedLabels(exercise.secondaryMuscleGroupLabels).map(
-              (l) => referenceName("muscleGroup", l),
-            )}
-            tone="neutral"
-            testID="exercise-detail-secondary"
-          />
-          <MusclePills
-            label={t("train:exercise.detail.equipment")}
-            labels={resolvedLabels(exercise.equipmentLabels).map((l) =>
-              referenceName("equipment", l),
-            )}
-            tone="gold"
-            testID="exercise-detail-equipment"
-          />
-
           {exercise.instructions ? (
             <Section label={t("train:exercise.detail.instructions")}>
               <Text
@@ -262,6 +268,28 @@ export function ExerciseDetailPresenter({
               </Text>
             </Section>
           ) : null}
+
+          <Names
+            label={t("train:exercise.detail.primary")}
+            labels={resolvedLabels(exercise.primaryMuscleGroupLabels).map((l) =>
+              referenceName("muscleGroup", l),
+            )}
+            testID="exercise-detail-primary"
+          />
+          <Names
+            label={t("train:exercise.detail.secondary")}
+            labels={resolvedLabels(exercise.secondaryMuscleGroupLabels).map(
+              (l) => referenceName("muscleGroup", l),
+            )}
+            testID="exercise-detail-secondary"
+          />
+          <Names
+            label={t("train:exercise.detail.equipment")}
+            labels={resolvedLabels(exercise.equipmentLabels).map((l) =>
+              referenceName("equipment", l),
+            )}
+            testID="exercise-detail-equipment"
+          />
         </ScrollView>
       ) : (
         <View
@@ -295,71 +323,11 @@ export function ExerciseDetailPresenter({
   );
 }
 
-function EstimatedOneRepMaxBanner({
-  value,
-  weightUnit,
-}: {
-  value: PerformanceEstimate;
-  weightUnit: WeightUnit;
-}) {
-  const t = useT();
-  const estimate = weightInUnit(value.estimateKg, weightUnit);
-  const sourceWeight = weightInUnit(value.source.weightKg, weightUnit);
-  return (
-    <Card
-      pad={14}
-      radius={14}
-      accent="primary"
-      testID="exercise-estimated-1rm"
-      accessibilityLabel={t("train:exercise.detail.estimateLabel", {
-        count: value.source.reps,
-        estimate: fixedNumber(estimate, 1),
-        weight: fixedNumber(sourceWeight, 1),
-        unit: weightUnit,
-      })}
-    >
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        gap={12}
-      >
-        <View>
-          <Text
-            fontFamily="$display"
-            fontSize={10.5}
-            fontWeight="700"
-            letterSpacing={1.5}
-            color="$primary"
-          >
-            {t("train:exercise.detail.estimate")}
-          </Text>
-          <Text fontFamily="$body" fontSize={12} color="$text3" marginTop={3}>
-            {t("train:exercise.detail.estimateFrom", {
-              weight: fixedNumber(sourceWeight, 1),
-              unit: weightUnit,
-              reps: value.source.reps,
-            })}
-          </Text>
-        </View>
-        <View flexDirection="row" alignItems="baseline" gap={4}>
-          <Text fontFamily="$mono" fontSize={24} fontWeight="700" color="$text">
-            {fixedNumber(estimate, 1)}
-          </Text>
-          <Text fontFamily="$mono" fontSize={12} color="$text3">
-            {weightUnit}
-          </Text>
-        </View>
-      </View>
-    </Card>
-  );
-}
-
 /**
  * The exercise demonstration. A photo or GIF shows inline (GIFs animate in
  * expo-image); with a video as well, the image carries a play badge and
- * opens the video. A video alone gets a 16:9 play panel. No media: one quiet
- * line, so the screen doesn't look broken and the instructions stay first.
+ * opens the video. A video alone gets a play panel, and no media a quiet
+ * placeholder. Always full width at 16:9, so the page never changes shape.
  */
 function Demonstration({
   media,
@@ -375,19 +343,23 @@ function Demonstration({
   if (!imageUrl && !videoUrl) {
     return (
       <View
-        flexDirection="row"
+        width="100%"
+        aspectRatio={16 / 9}
         alignItems="center"
+        justifyContent="center"
         gap={10}
-        paddingVertical={10}
-        paddingHorizontal={12}
-        borderRadius={12}
-        borderWidth={1}
-        borderColor="$border"
+        paddingHorizontal={24}
+        borderRadius={14}
         backgroundColor="$surface2"
         testID="exercise-detail-media-empty"
       >
-        <IconDumbbell size={16} color={color.$text3} />
-        <Text fontFamily="$body" fontSize={13} color="$text3" flex={1}>
+        <IconDumbbell size={24} color={color.$text3} />
+        <Text
+          fontFamily="$body"
+          fontSize={13}
+          color="$text3"
+          textAlign="center"
+        >
           {t("train:exercise.detail.noDemo")}
         </Text>
       </View>
@@ -478,36 +450,30 @@ function SectionLabel({ children }: { children: ReactNode }) {
       letterSpacing={1.7}
       textTransform="uppercase"
       color="$text3"
+      accessibilityRole="header"
     >
       {children}
     </Text>
   );
 }
 
-/** A labelled row of pills; renders nothing when there are no resolved labels
- * (keeps the empty-section-hidden rule out of the parent's JSX). */
-function MusclePills({
+/** A labelled line of names; nothing when none resolved. */
+function Names({
   label,
   labels,
-  tone,
   testID,
 }: {
   label: string;
   labels: string[];
-  tone: PillTone;
-  testID?: string;
+  testID: string;
 }) {
   if (labels.length === 0) return null;
   return (
     <View gap={8} testID={testID}>
       <SectionLabel>{label}</SectionLabel>
-      <View flexDirection="row" flexWrap="wrap" gap={6}>
-        {labels.map((l, i) => (
-          <Pill key={`${i}-${l}`} tone={tone} size="sm">
-            {l}
-          </Pill>
-        ))}
-      </View>
+      <Text fontFamily="$body" fontSize={14} lineHeight={21} color="$text2">
+        {labels.join(", ")}
+      </Text>
     </View>
   );
 }
