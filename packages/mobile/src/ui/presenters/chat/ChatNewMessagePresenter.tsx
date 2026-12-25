@@ -6,6 +6,7 @@ import { IconX } from "@/ui/components/icons";
 import type { NewMessageTarget } from "@/domain/services/chat.service";
 import { ChatAvatar } from "./ChatInboxPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-192: the C6c "New message" (+) sheet. One row per client the coach
@@ -20,6 +21,7 @@ export type ChatNewMessagePresenterProps = {
 
 export function ChatNewMessagePresenter(p: ChatNewMessagePresenterProps) {
   const t = useT();
+  const { color, pick } = usePalette();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -30,7 +32,7 @@ export function ChatNewMessagePresenter(p: ChatNewMessagePresenterProps) {
     >
       <View
         flex={1}
-        backgroundColor="rgba(5,6,10,0.62)"
+        backgroundColor={pick("rgba(5,6,10,0.62)", color.$scrim)}
         justifyContent="flex-end"
       >
         <View
@@ -61,7 +63,7 @@ export function ChatNewMessagePresenter(p: ChatNewMessagePresenterProps) {
               hitSlop={8}
               testID="chat-new-message-close"
             >
-              <IconX size={18} color="#C2C2CE" />
+              <IconX size={18} color={color.$text2} />
             </Pressable>
           </View>
           <ScrollView>

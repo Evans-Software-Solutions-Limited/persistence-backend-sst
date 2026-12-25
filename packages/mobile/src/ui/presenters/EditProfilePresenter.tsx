@@ -26,6 +26,7 @@ import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Edit Profile screen — pure presenter. Shell-refreshed for 08-profile-
@@ -181,6 +182,8 @@ export function EditProfilePresenter({
   onSkip,
 }: EditProfilePresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color, pick } = usePalette();
   const insets = useSafeAreaInsets();
 
   // Raw text backing the feet/inches inputs when `heightUnit === "ftin"`.
@@ -268,13 +271,13 @@ export function EditProfilePresenter({
             borderRadius={12}
             backgroundColor="$errorDim"
             borderWidth={1}
-            borderColor="$error"
+            borderColor="$errorLine"
             testID="edit-profile-error"
           >
             <Text
               fontFamily="$body"
               fontSize={13}
-              color="$error"
+              color="$errorText"
               textAlign="center"
             >
               {errorMessage}
@@ -301,9 +304,9 @@ export function EditProfilePresenter({
                 width: 80,
                 height: 80,
                 borderRadius: 9999,
-                backgroundColor: "#171922",
+                backgroundColor: pick("#171922", color.$surface2),
                 borderWidth: 2,
-                borderColor: "#23252F",
+                borderColor: pick("#23252F", color.$border2),
                 alignItems: "center",
                 justifyContent: "center",
                 overflow: "hidden",
@@ -335,7 +338,7 @@ export function EditProfilePresenter({
             <Text
               fontFamily="$body"
               fontSize={12}
-              color="$primary"
+              color="$primaryText"
               marginTop={8}
             >
               {isAvatarWorking
@@ -349,11 +352,11 @@ export function EditProfilePresenter({
         <View marginBottom={20}>
           <FieldLabel>{t("account:profile.fullName")}</FieldLabel>
           <TextInput
-            style={inputStyle}
+            style={styles.input}
             value={fullName}
             onChangeText={onFullNameChange}
             placeholder={t("account:profile.fullNameExample")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             autoCapitalize="words"
             autoCorrect={false}
             editable={!isSaving}
@@ -394,15 +397,15 @@ export function EditProfilePresenter({
                     paddingHorizontal={16}
                     paddingVertical={10}
                     borderRadius={12}
-                    backgroundColor={selected ? "$primaryDim" : "$surface2"}
+                    backgroundColor={selected ? "$primaryDim" : "$cardRaised"}
                     borderWidth={1}
-                    borderColor={selected ? "$primary" : "$border"}
+                    borderColor={selected ? "$primaryLine" : "$border"}
                   >
                     <Text
                       fontFamily="$display"
                       fontSize={13}
                       fontWeight={selected ? "700" : "400"}
-                      color={selected ? "$primary" : "$text2"}
+                      color={selected ? "$primaryText" : "$text2"}
                     >
                       {option.label}
                     </Text>
@@ -453,6 +456,9 @@ export function EditProfilePresenter({
                       paddingHorizontal={12}
                       borderRadius={999}
                       backgroundColor={on ? "$primary" : "transparent"}
+                      outlineWidth={1}
+                      outlineColor={on ? "$primaryEdge" : "transparent"}
+                      outlineOffset={-1}
                     >
                       <Text
                         fontWeight="700"
@@ -472,11 +478,11 @@ export function EditProfilePresenter({
 
           {heightUnit === "cm" ? (
             <TextInput
-              style={inputStyle}
+              style={styles.input}
               value={heightCm}
               onChangeText={onHeightCmChange}
               placeholder={t("account:profile.heightExample")}
-              placeholderTextColor="#8A8A98"
+              placeholderTextColor={color.$text3}
               keyboardType="number-pad"
               editable={!isSaving}
               testID="edit-profile-height"
@@ -485,11 +491,11 @@ export function EditProfilePresenter({
             <View flexDirection="row" gap={10}>
               <View flex={1}>
                 <TextInput
-                  style={inputStyle}
+                  style={styles.input}
                   value={feetText}
                   onChangeText={onFeetChange}
                   placeholder={t("account:profile.feet")}
-                  placeholderTextColor="#8A8A98"
+                  placeholderTextColor={color.$text3}
                   keyboardType="number-pad"
                   editable={!isSaving}
                   testID="edit-profile-height-feet"
@@ -497,11 +503,11 @@ export function EditProfilePresenter({
               </View>
               <View flex={1}>
                 <TextInput
-                  style={inputStyle}
+                  style={styles.input}
                   value={inchesText}
                   onChangeText={onInchesChange}
                   placeholder={t("account:profile.inches")}
-                  placeholderTextColor="#8A8A98"
+                  placeholderTextColor={color.$text3}
                   keyboardType="decimal-pad"
                   editable={!isSaving}
                   testID="edit-profile-height-inches"
@@ -537,15 +543,15 @@ export function EditProfilePresenter({
                     paddingHorizontal={16}
                     paddingVertical={10}
                     borderRadius={12}
-                    backgroundColor={selected ? "$primaryDim" : "$surface2"}
+                    backgroundColor={selected ? "$primaryDim" : "$cardRaised"}
                     borderWidth={1}
-                    borderColor={selected ? "$primary" : "$border"}
+                    borderColor={selected ? "$primaryLine" : "$border"}
                   >
                     <Text
                       fontFamily="$display"
                       fontSize={13}
                       fontWeight={selected ? "700" : "400"}
-                      color={selected ? "$primary" : "$text2"}
+                      color={selected ? "$primaryText" : "$text2"}
                     >
                       {option.label}
                     </Text>
@@ -574,15 +580,15 @@ export function EditProfilePresenter({
                     paddingHorizontal={16}
                     paddingVertical={10}
                     borderRadius={12}
-                    backgroundColor={selected ? "$primaryDim" : "$surface2"}
+                    backgroundColor={selected ? "$primaryDim" : "$cardRaised"}
                     borderWidth={1}
-                    borderColor={selected ? "$primary" : "$border"}
+                    borderColor={selected ? "$primaryLine" : "$border"}
                   >
                     <Text
                       fontFamily="$display"
                       fontSize={13}
                       fontWeight={selected ? "700" : "400"}
-                      color={selected ? "$primary" : "$text2"}
+                      color={selected ? "$primaryText" : "$text2"}
                     >
                       {t(`account:profile.level.${level}`)}
                     </Text>
@@ -703,13 +709,15 @@ function FieldLabel({ children }: { children: string }) {
   );
 }
 
-const inputStyle = {
-  backgroundColor: "#171922",
-  borderRadius: 12,
-  paddingHorizontal: 14,
-  paddingVertical: 12,
-  fontSize: 15,
-  color: "#F4F4F6",
-  borderWidth: 1,
-  borderColor: "#23252F",
-} as const;
+const useStyles = themedStyles(({ color, pick }) => ({
+  input: {
+    backgroundColor: pick("#171922", color.$surface2),
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: pick("#F4F4F6", color.$text),
+    borderWidth: 1,
+    borderColor: pick("#23252F", color.$border2),
+  },
+}));

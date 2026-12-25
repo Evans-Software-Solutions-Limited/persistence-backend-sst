@@ -14,6 +14,7 @@ import type {
   PastAnswer,
   PastResponseView,
 } from "@/domain/services/athleteFormHistory.service";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-154 — a past response, opened from the Coach tab's "Done and missed"
@@ -47,6 +48,7 @@ function Photo(p: {
   online: boolean;
 }) {
   const t = useT();
+  const { color } = usePalette();
   if (p.photo && p.photo !== "failed") {
     return (
       <View
@@ -71,7 +73,7 @@ function Photo(p: {
       gap={8}
       testID="past-response-photo-pending"
     >
-      <IconCamera size={16} color="#8A8A98" />
+      <IconCamera size={16} color={color.$text3} />
       <Text fontFamily="$body" fontSize={13.5} color="$text3">
         {!p.online
           ? t("train:forms.past.photoNeedsConnection")
@@ -127,6 +129,7 @@ function Answer(p: {
 
 export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
   const t = useT();
+  const { edge, wash } = usePalette();
   const insets = useSafeAreaInsets();
   const view = p.view;
   return (
@@ -184,7 +187,7 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
             lineHeight={14}
             letterSpacing={2.6}
             textTransform="uppercase"
-            color="$accentTrainer"
+            color="$accentTrainerText"
             testID="past-response-sent"
           >
             {view.sentLine}
@@ -206,9 +209,9 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
               marginTop={16}
               padding={14}
               borderRadius={14}
-              backgroundColor="rgba(167,139,250,0.08)"
+              backgroundColor={wash("accentTrainer", 0.08)}
               borderWidth={1}
-              borderColor="rgba(167,139,250,0.24)"
+              borderColor={edge("accentTrainer", 0.24)}
               gap={4}
               testID="past-response-reply"
             >
@@ -216,7 +219,7 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={12.5}
-                color="$accentTrainer"
+                color="$accentTrainerText"
               >
                 {view.reply.heading}
               </Text>

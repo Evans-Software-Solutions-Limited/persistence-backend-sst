@@ -154,6 +154,25 @@ describe("the sign-in buttons", () => {
 });
 
 it.each([
+  ["account-plans", darkColours.$primaryText],
+  ["account-plans-coach", darkColours.$accentTrainerText],
+  ["account-card-plans", darkColours.$primaryText],
+  ["account-card-plans-coach", darkColours.$primaryText],
+])("%s ticks a plan's features in green in light only", (name, dark) => {
+  const ticks = (view: ReturnType<typeof renderInLight>) => {
+    const all = view.UNSAFE_root.findAll(
+      (n) => typeof n.type === "string" && n.props.name === "checkmark",
+    );
+    return [...new Set(all.map((n) => n.props.color))];
+  };
+  const scene = accountScenes[name]!;
+  expect(ticks(renderInLight(scene.render()))).toEqual([
+    lightColours.$successText,
+  ]);
+  expect(ticks(renderWithTheme(scene.render()))).toEqual([dark]);
+});
+
+it.each([
   ["Sunny-day-1", "Passwords match"],
   ["Sunny-day-2", "Passwords do not match"],
 ])("says whether the new passwords match, in light (%s)", (again, says) => {

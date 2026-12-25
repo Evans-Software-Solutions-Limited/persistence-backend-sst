@@ -13,7 +13,7 @@ import { Section } from "@/ui/components/composite/Section";
 import { SwipeToRemove } from "@/ui/components/composite/SwipeToRemove";
 import { IconCheck } from "@/ui/components/icons";
 import { NotificationRowPresenter } from "@/ui/components/notifications/NotificationRow";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -95,6 +95,7 @@ export function NotificationsListPresenter({
   now,
 }: NotificationsListProps) {
   const t = useT();
+  const { color } = usePalette();
   const insets = useSafeAreaInsets();
   const data = flattenGroups(groups);
 

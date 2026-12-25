@@ -1,7 +1,7 @@
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { color } from "@/ui/theme/tokens";
+import { ScrollView, Text, View } from "react-native";
+import { themedStyles } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 // [08-profile-settings shell refresh 2026]
@@ -49,6 +49,7 @@ export function PrivacyPolicyPresenter({
   onBack,
 }: PrivacyPolicyPresenterProps) {
   const t = useT();
+  const styles = useStyles();
   return (
     <ScreenShell
       template="pushed"
@@ -594,7 +595,7 @@ export function PrivacyPolicyPresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   content: {
     flex: 1,
     padding: 16,
@@ -631,4 +632,4 @@ const styles = StyleSheet.create({
     marginLeft: 16,
     marginBottom: 4,
   },
-});
+}));

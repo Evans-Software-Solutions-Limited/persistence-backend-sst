@@ -2,7 +2,7 @@ import { themed } from "@/ui/theme/ColourMode";
 
 /**
  * The C6c avatar tints in the app's mode, in `avatarToneIndex()` order: blue,
- * violet, green, orange and grey. Dark is `AVATAR_TONES` in chat.service.
+ * violet, green, orange and grey.
  */
 export const useAvatarTones = themed(({ color, pick, wash }) => [
   { bg: wash("info", 0.16), fg: pick("#93C5FD", color.$infoText) },

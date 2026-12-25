@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { MultiRing } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
 import { useT } from "@/ui/hooks/useT";
 import { displayLocale } from "@/shared/utils";
 import { fitWord } from "@/shared/utils/fitWord";
@@ -120,21 +120,12 @@ export function TodayHeroPresenter({
   testID = "today-hero",
 }: TodayHeroProps) {
   const t = useT();
+  const tones = useToneColours();
   const fuel = rings.fuel === "gated" ? null : rings.fuel;
   const lines = [
-    legendLine(
-      t,
-      t("train:goals.ring.move"),
-      toneHex("primary").base,
-      rings.move,
-    ),
-    legendLine(
-      t,
-      t("train:goals.ring.train"),
-      toneHex("ember").base,
-      rings.train,
-    ),
-    legendLine(t, t("train:goals.ring.fuel"), toneHex("gold").base, fuel),
+    legendLine(t, t("train:goals.ring.move"), tones.primary.line, rings.move),
+    legendLine(t, t("train:goals.ring.train"), tones.ember.line, rings.train),
+    legendLine(t, t("train:goals.ring.fuel"), tones.gold.line, fuel),
   ];
 
   return (

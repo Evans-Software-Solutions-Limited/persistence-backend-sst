@@ -124,7 +124,7 @@ export function HabitsGridPresenter({
         fontSize={13}
         lineHeight={18}
         fontWeight="600"
-        color="$primary"
+        color="$primaryText"
       >
         {t("train:habits.grid.empty")}
       </Text>
@@ -155,7 +155,7 @@ export function HabitsGridPresenter({
             fontWeight="600"
             fontSize={10}
             lineHeight={12}
-            color={iso === todayISO ? "$primary" : "$text3"}
+            color={iso === todayISO ? "$primaryText" : "$text3"}
           >
             {letterFor(iso)}
           </Text>

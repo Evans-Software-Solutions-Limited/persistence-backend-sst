@@ -7,7 +7,7 @@ import { DatePickerField } from "@/ui/components/DatePickerField";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { IconCamera } from "@/ui/components/icons";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { KeyValueRow } from "../you/youKit";
 import {
   PhotoImage,
@@ -57,6 +57,7 @@ export type AddProgressPhotosPresenterProps = {
 function Slot(p: { slot: AddPhotoSlot; onPress(): void }) {
   const t = useT();
   const s = p.slot;
+  const { color, line, pick } = usePalette();
   const pose = t(POSE_NAME_KEYS[s.label]);
   const done = s.photo !== null;
   return (
@@ -80,13 +81,17 @@ function Slot(p: { slot: AddPhotoSlot; onPress(): void }) {
         justifyContent="center"
         gap={8}
         borderWidth={done ? 0 : 1.5}
-        borderStyle="dashed"
-        borderColor="rgba(255,255,255,0.18)"
+        // Phones have always drawn this solid: "dashed" was dropped at build.
+        borderStyle="solid"
+        borderColor={line(0.18)}
       >
         {done ? (
           <>
             <LinearGradient
-              colors={["#2A2E3B", "#1A1D29"]}
+              colors={[
+                pick("#2A2E3B", color.$surface3),
+                pick("#1A1D29", color.$surface2),
+              ]}
               style={{
                 position: "absolute",
                 top: 0,
@@ -106,7 +111,7 @@ function Slot(p: { slot: AddPhotoSlot; onPress(): void }) {
           <LoadingSpinner size="sm" testID={`add-photo-busy-${s.pose}`} />
         ) : (
           <>
-            <IconCamera size={28} color={color.$primary} />
+            <IconCamera size={28} color={color.$primaryText} />
             <Text
               fontFamily="$display"
               fontWeight="600"
@@ -127,6 +132,7 @@ function Slot(p: { slot: AddPhotoSlot; onPress(): void }) {
 
 export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
   const t = useT();
+  const { color } = usePalette();
   const insets = useSafeAreaInsets();
   const enabled = p.canSave && !p.isSaving;
   return (
@@ -228,6 +234,9 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
             {...buttonHeight(52)}
             borderRadius={14}
             backgroundColor="$primary"
+            outlineWidth={1}
+            outlineColor="$primaryEdge"
+            outlineOffset={-1}
             opacity={p.canSave ? 1 : 0.45}
             alignItems="center"
             justifyContent="center"

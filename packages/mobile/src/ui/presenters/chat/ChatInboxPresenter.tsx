@@ -2,16 +2,18 @@ import { Pressable, RefreshControl } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
-import { FLAT_HAIRLINE, InitialsDisc } from "@/ui/components/composite/Flat";
+import { InitialsDisc, useFlatHairline } from "@/ui/components/composite/Flat";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation";
 import { IconPlus, IconSearch, IconWifiOff } from "@/ui/components/icons";
 import {
-  avatarTone,
+  avatarToneIndex,
   type InboxFilter,
   type InboxRow,
 } from "@/domain/services/chat.service";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { useAvatarTones } from "@/ui/components/foundation/avatarTones";
 
 /**
  * <ChatInboxPresenter> — the coach Messages page (canvas C6c, PER-136,
@@ -46,6 +48,7 @@ function Chip(p: {
   onPress(): void;
   testID: string;
 }) {
+  const { color, edge, pick, wash } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -60,8 +63,12 @@ function Chip(p: {
         paddingHorizontal={13}
         borderRadius={9999}
         borderWidth={1}
-        borderColor={p.on ? "rgba(167,139,250,0.5)" : "$border2"}
-        backgroundColor={p.on ? "rgba(167,139,250,0.14)" : "$surface"}
+        borderColor={
+          p.on
+            ? pick(edge("accentTrainer", 0.5), color.$accentTrainerLine)
+            : "$border2"
+        }
+        backgroundColor={p.on ? wash("accentTrainer", 0.14) : "$surface"}
         flexDirection="row"
         alignItems="center"
         gap={6}
@@ -96,7 +103,7 @@ export function ChatAvatar(p: {
   toneId: string;
 }) {
   const size = p.size ?? 40;
-  const tone = avatarTone(p.toneId);
+  const tone = useAvatarTones()[avatarToneIndex(p.toneId)]!;
   return (
     <View
       width={size}
@@ -115,6 +122,7 @@ export function ChatAvatar(p: {
 
 function Row(p: { row: InboxRow; first: boolean; onPress(): void }) {
   const t = useT();
+  const hairline = useFlatHairline();
   const { row } = p;
   const bold = row.unread > 0;
   return (
@@ -131,7 +139,7 @@ function Row(p: { row: InboxRow; first: boolean; onPress(): void }) {
         gap={12}
         paddingVertical={12}
         borderTopWidth={p.first ? 0 : 1}
-        style={{ borderTopColor: FLAT_HAIRLINE }}
+        style={{ borderTopColor: hairline }}
       >
         <InitialsDisc initials={row.initials} size={40} />
         <View flex={1} minWidth={0}>
@@ -161,7 +169,7 @@ function Row(p: { row: InboxRow; first: boolean; onPress(): void }) {
               fontFamily="$body"
               fontSize={11}
               lineHeight={15}
-              color="$warning"
+              color="$warningText"
             >
               {t("together:chat.waiting")}
             </Text>
@@ -178,6 +186,9 @@ function Row(p: { row: InboxRow; first: boolean; onPress(): void }) {
               paddingHorizontal={4}
               borderRadius={5}
               backgroundColor="$accentTrainer"
+              outlineWidth={1}
+              outlineColor="$accentTrainerEdge"
+              outlineOffset={-1}
               alignItems="center"
               justifyContent="center"
             >
@@ -199,6 +210,7 @@ function Row(p: { row: InboxRow; first: boolean; onPress(): void }) {
 
 export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
   const t = useT();
+  const { color } = usePalette();
   return (
     <ScreenShell
       template="pushed"
@@ -233,14 +245,14 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
           gap={10}
           paddingHorizontal={14}
         >
-          <IconSearch size={16} color="#8A8A98" />
+          <IconSearch size={16} color={color.$text3} />
           <TextInput
             value={p.query}
             onChangeText={p.onQuery}
             placeholder={t("together:chat.inbox.search")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             accessibilityLabel={t("together:chat.inbox.search")}
-            style={{ flex: 1, color: "#F4F4F8", fontSize: 14 }}
+            style={{ flex: 1, color: color.$text, fontSize: 14 }}
             testID="chat-inbox-search"
           />
         </View>
@@ -271,7 +283,7 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
             backgroundColor="$surface"
             testID="chat-inbox-notice"
           >
-            <IconWifiOff size={14} color="#8A8A98" />
+            <IconWifiOff size={14} color={color.$text3} />
             <Text flex={1} fontFamily="$body" fontSize={12.5} color="$text2">
               {p.notice}
             </Text>

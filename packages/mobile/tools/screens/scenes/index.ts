@@ -14,11 +14,13 @@ import { fuelPlansScenes } from "./fuelPlans";
 import { gymScenes } from "./gyms";
 import { historyScenes } from "./history";
 import { loggingScenes } from "./logging";
+import { messagesScenes } from "./messages";
 import { partsScenes } from "./parts";
 import { settingsScenes } from "./settings";
 import { sharedScenes } from "./shared";
 import { togetherScenes } from "./together";
 import { trainScenes } from "./train";
+import { youScenes } from "./you";
 import { workoutScenes } from "./workouts";
 
 export type Scene = {
@@ -43,10 +45,12 @@ export const scenes: Readonly<Record<string, Scene>> = {
   ...gymScenes,
   ...historyScenes,
   ...loggingScenes,
+  ...messagesScenes,
   ...partsScenes,
   ...settingsScenes,
   ...sharedScenes,
   ...togetherScenes,
   ...trainScenes,
+  ...youScenes,
   ...workoutScenes,
 };

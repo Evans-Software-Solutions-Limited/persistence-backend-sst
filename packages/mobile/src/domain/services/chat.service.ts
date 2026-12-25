@@ -633,27 +633,17 @@ export function withQuickReply(current: string, reply: string): string {
   return typed ? `${reply} ${typed}` : reply;
 }
 
-export type AvatarTone = { bg: string; fg: string };
+/** How many avatar tints there are (C6c). `useAvatarTones()` has them. */
+export const AVATAR_TONE_COUNT = 5;
 
-/** The C6c avatar tints: blue, violet, green, orange and grey. */
-export const AVATAR_TONES: readonly AvatarTone[] = [
-  { bg: "rgba(96,165,250,0.16)", fg: "#93C5FD" },
-  { bg: "rgba(167,139,250,0.16)", fg: "#C4B5FD" },
-  { bg: "rgba(52,211,153,0.14)", fg: "#6EE7B7" },
-  { bg: "rgba(251,146,60,0.14)", fg: "#FDBA74" },
-  { bg: "#232735", fg: "#C2C2CE" },
-];
-
-/** One person always gets the same tint (a small hash of their id). */
-export function avatarTone(id: string): AvatarTone {
-  return AVATAR_TONES[avatarToneIndex(id)]!;
-}
-
-/** Which of the five tints a person gets, for `useAvatarTones()`. */
+/**
+ * Which of the tints a person gets, for `useAvatarTones()`: always the same one
+ * (a small hash of their id).
+ */
 export function avatarToneIndex(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return h % AVATAR_TONES.length;
+  return h % AVATAR_TONE_COUNT;
 }
 
 export type NewMessageTarget = {
