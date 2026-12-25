@@ -16,7 +16,7 @@ import type { TargetComparison } from "@/domain/services/nutritionPlans.service"
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { displayLocale } from "@/shared/utils/locale";
 import { useT } from "@/ui/hooks/useT";
-import { themed, usePalette } from "@/ui/theme/ColourMode";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlanTabPresenter> — Fuel → Plan (canvas N6 coach plan, N8 my plan, N10 no
