@@ -1,5 +1,7 @@
 import { View, Text as TamaguiText } from "@tamagui/core";
 import { t } from "@persistence/i18n";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { googleOutlineColor, GoogleMark } from "./brand/GoogleMark";
 
 type OAuthButtonProps = {
   label: string;
@@ -20,6 +22,7 @@ export function OAuthButton({
   testID,
   marginTop = "none",
 }: OAuthButtonProps) {
+  const { isDark, pick } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -39,7 +42,7 @@ export function OAuthButton({
       }
       borderRadius="$lg"
       borderWidth={1}
-      borderColor="$borderColor"
+      borderColor={pick("$borderColor", googleOutlineColor)}
       backgroundColor="$surface"
       opacity={isDisabled ? 0.5 : 1}
       pressStyle={{ opacity: 0.7, scale: 0.98 }}
@@ -60,14 +63,18 @@ export function OAuthButton({
         </TamaguiText>
       ) : (
         <>
-          <TamaguiText
-            fontFamily="$body"
-            fontSize={18}
-            fontWeight="700"
-            color="$color"
-          >
-            {icon}
-          </TamaguiText>
+          {isDark ? (
+            <TamaguiText
+              fontFamily="$body"
+              fontSize={18}
+              fontWeight="700"
+              color="$color"
+            >
+              {icon}
+            </TamaguiText>
+          ) : (
+            <GoogleMark size={18} />
+          )}
           <TamaguiText
             fontFamily="$body"
             fontSize={15}

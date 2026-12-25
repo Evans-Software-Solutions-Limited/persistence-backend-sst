@@ -250,7 +250,7 @@ const sheet = ({ color, pick }: Palette) =>
     footerButtonText: {
       fontSize: 16,
       lineHeight: 24,
-      color: pick(color.$text, color.$primaryInk),
+      color: color.$primaryInk,
       fontWeight: "600",
     },
     footerButtonTextDisabled: {

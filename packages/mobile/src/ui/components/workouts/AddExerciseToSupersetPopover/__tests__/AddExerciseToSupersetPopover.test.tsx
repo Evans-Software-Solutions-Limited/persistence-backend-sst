@@ -8,6 +8,7 @@ import type { Exercise } from "@/domain/models/exercise";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { color } from "@/ui/theme/tokens";
 import { AddExerciseToSupersetPopover } from "../AddExerciseToSupersetPopover";
 import {
   darkColoursIn,
@@ -153,7 +154,7 @@ describe("AddExerciseToSupersetPopover", () => {
     ]);
     const onAddExercise = jest.fn();
 
-    const { findByTestId } = renderWithTheme(
+    const { findByTestId, getByText } = renderWithTheme(
       <AdapterProvider adapters={makeAdapters(storage, api)}>
         <AddExerciseToSupersetPopover
           visible={true}
@@ -165,6 +166,12 @@ describe("AddExerciseToSupersetPopover", () => {
     // Add tap with no selection → disabled, no callback fires.
     fireEvent.press(await findByTestId("superset-picker-add"));
     expect(onAddExercise).not.toHaveBeenCalled();
+
+    // Grey while off, the dark ink on the bright fill once a row is picked.
+    const ink = () => StyleSheet.flatten(getByText("Add").props.style).color;
+    expect(ink()).toBe(color.$text3);
+    fireEvent.press(getByText("Row"));
+    expect(ink()).toBe(color.$primaryInk);
   });
 
   it("Add fires onAddExercise with EXACTLY ONE row (single-element array — matches dispatcher's `rows` loop shape)", async () => {

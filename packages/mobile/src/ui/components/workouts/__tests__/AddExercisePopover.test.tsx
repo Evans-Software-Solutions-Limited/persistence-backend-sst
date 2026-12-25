@@ -9,6 +9,7 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { AddExercisePopover } from "@/ui/components/workouts/AddExercisePopover";
+import { color } from "@/ui/theme/tokens";
 import {
   darkColoursIn,
   renderInLight,
@@ -278,6 +279,44 @@ describe("AddExercisePopover", () => {
     const arg = onAddExercises.mock.calls[0][0] as { id: string }[];
     // Bench remains in the emitted set despite being out of view.
     expect(arg.map((ex) => ex.id)).toEqual(["a"]);
+  });
+
+  it("writes Add and Superset in dark ink when on, and grey when off", () => {
+    const storage = new InMemoryStorageAdapter();
+    seedCache(storage, [
+      buildExercise({ id: "a", name: "Bench Press" }),
+      buildExercise({ id: "b", name: "Squat" }),
+    ]);
+    const { getByText, getByTestId } = renderWithTheme(
+      withAdapters(
+        makeAdapters(new InMemoryApiAdapter(), storage),
+        <AddExercisePopover
+          visible
+          onClose={jest.fn()}
+          onAddExercises={jest.fn()}
+          onAddSuperset={jest.fn()}
+        />,
+      ),
+    );
+    const look = (testID: string) => {
+      const button = getByTestId(testID);
+      const words = button.findAll((n) => n.type === ("Text" as never))[0]!;
+      return [
+        StyleSheet.flatten(button.props.style).backgroundColor,
+        StyleSheet.flatten(words.props.style).color,
+      ];
+    };
+    const on = [color.$primary, color.$primaryInk];
+    const off = [color.$surface2, color.$text3];
+    const both = () => [
+      look("add-exercises-button"),
+      look("add-superset-button"),
+    ];
+    expect(both()).toEqual([off, off]);
+    fireEvent.press(getByText("Bench Press"));
+    expect(both()).toEqual([on, off]);
+    fireEvent.press(getByText("Squat"));
+    expect(both()).toEqual([on, on]);
   });
 
   it("toggles selection and emits onAddExercises with the selected rows", () => {

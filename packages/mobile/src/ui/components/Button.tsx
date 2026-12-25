@@ -18,6 +18,9 @@ const ButtonFrame = styled(View, {
     variant: {
       primary: {
         backgroundColor: "$primary",
+        outlineWidth: 1,
+        outlineColor: "$primaryEdge",
+        outlineOffset: -1,
         pressStyle: {
           backgroundColor: "$primaryDark",
           opacity: 0.85,
@@ -54,6 +57,9 @@ const ButtonFrame = styled(View, {
       },
       danger: {
         backgroundColor: "$error",
+        outlineWidth: 1,
+        outlineColor: "$errorEdge",
+        outlineOffset: -1,
         pressStyle: {
           backgroundColor: "$errorDark",
           opacity: 0.85,

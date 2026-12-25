@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   saveButtonText: {
     fontSize: 16,
     lineHeight: 24,
-    color: color.$text,
+    color: color.$primaryInk,
     fontWeight: "600",
   },
 });

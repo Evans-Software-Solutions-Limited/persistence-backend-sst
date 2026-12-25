@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,7 +15,7 @@ import { TRAINER_TIER_NAMES } from "@/domain/services/subscriptionService";
 import { SubscriptionCard } from "@/ui/components/subscription/SubscriptionCard";
 import { SubscriptionLegalFooter } from "@/ui/components/subscription/SubscriptionLegalFooter";
 import { TrainerSubscriptionCard } from "@/ui/components/subscription/TrainerSubscriptionCard";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import type { OnboardingRecommendationMode } from "@/ui/presenters/IOSPurchaseFlowPresenter";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
@@ -81,6 +81,8 @@ export function SubscriptionSelectionPresenter(
   props: SubscriptionSelectionPresenterProps,
 ) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const {
     subscriptionTiers,
     isLoading,
@@ -265,7 +267,7 @@ export function SubscriptionSelectionPresenter(
         testID="subscription-selection-error"
       >
         <View style={styles.errorContainer}>
-          <Ionicons name="warning" size={48} color={color.$error} />
+          <Ionicons name="warning" size={48} color={color.$errorText} />
           <Text style={styles.errorTitle}>
             {t("account:plan.pick.loadFailed")}
           </Text>
@@ -483,7 +485,11 @@ export function SubscriptionSelectionPresenter(
               onPress={onCancelSubscription}
               testID="cancel-subscription-button"
             >
-              <Ionicons name="close-circle" size={16} color={color.$error} />
+              <Ionicons
+                name="close-circle"
+                size={16}
+                color={color.$errorText}
+              />
               <Text style={styles.cancelButtonText}>
                 {t("account:plan.cancel.confirm")}
               </Text>
@@ -581,7 +587,7 @@ export function getFeaturesList(
   return features;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick }) => ({
   safeArea: {
     flex: 1,
   },
@@ -616,6 +622,9 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     paddingVertical: 16,
     paddingHorizontal: 24,
     borderRadius: 12,
@@ -624,7 +633,7 @@ const styles = StyleSheet.create({
   retryButtonText: {
     fontSize: 16,
     fontWeight: "600",
-    color: color.$bg,
+    color: color.$ink,
   },
   headerContainer: {
     flexDirection: "row",
@@ -641,7 +650,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: color.$surface3,
+    borderColor: pick(color.$surface3, color.$border2),
   },
   headerTitle: {
     fontSize: 20,
@@ -657,7 +666,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerSkipText: { color: color.$primary, fontSize: 14, fontWeight: "700" },
+  headerSkipText: {
+    color: color.$primaryText,
+    fontSize: 14,
+    fontWeight: "700",
+  },
   container: {
     flex: 1,
   },
@@ -675,7 +688,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.$surface,
   },
   onboardingEyebrow: {
-    color: color.$primary,
+    color: color.$primaryText,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.4,
@@ -690,7 +703,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   onboardingTextButtonLabel: {
-    color: color.$primary,
+    color: color.$primaryText,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -700,11 +713,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: color.$primary,
+    borderColor: color.$primaryLine,
     borderRadius: 13,
   },
   onboardingFreeButtonLabel: {
-    color: color.$primary,
+    color: color.$primaryText,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -723,6 +736,9 @@ const styles = StyleSheet.create({
   },
   roleToggleButtonActive: {
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
   },
   roleToggleText: {
     fontSize: 14,
@@ -730,7 +746,7 @@ const styles = StyleSheet.create({
     color: color.$text2,
   },
   roleToggleTextActive: {
-    color: color.$bg,
+    color: color.$ink,
   },
   billingToggleContainer: {
     flexDirection: "row",
@@ -746,13 +762,16 @@ const styles = StyleSheet.create({
     color: color.$text,
   },
   billingToggleSavings: {
-    color: color.$primary,
+    color: color.$primaryText,
     fontWeight: "700",
   },
   billingToggle: {
     width: 52,
     height: 28,
-    backgroundColor: color.$surface2,
+    backgroundColor: pick(color.$surface2, color.$surface4),
+    outlineWidth: 1,
+    outlineColor: pick("transparent", color.$controlLine),
+    outlineOffset: -1,
     borderRadius: 14,
     padding: 2,
     justifyContent: "center",
@@ -761,6 +780,9 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     borderRadius: 12,
   },
   subscriptionOptions: {
@@ -799,13 +821,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     backgroundColor: "transparent",
     borderWidth: 1,
-    borderColor: color.$error,
+    borderColor: color.$errorLine,
     borderRadius: 12,
   },
   cancelButtonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: color.$error,
+    color: color.$errorText,
   },
   // M10.5 — applied conditionally on tier cards + cancel CTA when
   // `isOffline`. Cards remain tappable so the container can surface an
@@ -820,4 +842,4 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: "center",
   },
-});
+}));
