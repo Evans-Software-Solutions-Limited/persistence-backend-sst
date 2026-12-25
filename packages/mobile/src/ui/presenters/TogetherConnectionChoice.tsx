@@ -1,7 +1,6 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { tint } from "@/ui/theme/tint";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -26,6 +25,7 @@ export function TogetherConnectionChoice({
   nearbyAvailable?: boolean;
   onePhone?: OnePhoneChoice;
 }) {
+  const { edge } = usePalette();
   const t = useT();
   type Option = TogetherConnection | "one-phone";
   const options: [Option, string, string][] = [
@@ -84,8 +84,8 @@ export function TogetherConnectionChoice({
               padding={14}
               borderRadius={14}
               borderWidth={1}
-              borderColor={selected ? "$primary" : "$border"}
-              backgroundColor={selected ? "$primaryDim" : "$surface2"}
+              borderColor={selected ? "$primaryLine" : "$border"}
+              backgroundColor={selected ? "$primaryDim" : "$cardRaised"}
             >
               <View
                 width={18}
@@ -93,7 +93,7 @@ export function TogetherConnectionChoice({
                 marginTop={1}
                 borderRadius={9}
                 borderWidth={1.5}
-                borderColor={selected ? "$primary" : "$text4"}
+                borderColor={selected ? "$primaryLine" : "$controlLine"}
                 alignItems="center"
                 justifyContent="center"
               >
@@ -102,7 +102,7 @@ export function TogetherConnectionChoice({
                     width={8}
                     height={8}
                     borderRadius={4}
-                    backgroundColor="$primary"
+                    backgroundColor="$primaryLine"
                   />
                 )}
               </View>
@@ -127,7 +127,7 @@ export function TogetherConnectionChoice({
                       paddingHorizontal={5}
                       borderRadius={5}
                       borderWidth={1}
-                      style={{ borderColor: tint(color.$primary, 0.45) }}
+                      style={{ borderColor: edge("primary", 0.45) }}
                     >
                       <Text
                         fontFamily="$display"
@@ -135,7 +135,7 @@ export function TogetherConnectionChoice({
                         fontSize={9.5}
                         lineHeight={10}
                         textTransform="uppercase"
-                        color="$primary"
+                        color="$primaryText"
                       >
                         {t("together:connect.new")}
                       </Text>

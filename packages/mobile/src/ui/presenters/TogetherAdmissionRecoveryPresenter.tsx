@@ -25,7 +25,7 @@ export function TogetherAdmissionRecoveryPresenter(p: {
         <Text
           fontFamily="$body"
           accessibilityLiveRegion="polite"
-          color="$error"
+          color="$errorText"
         >
           {p.error}
         </Text>

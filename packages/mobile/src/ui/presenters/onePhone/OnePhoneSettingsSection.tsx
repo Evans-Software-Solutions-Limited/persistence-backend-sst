@@ -1,11 +1,12 @@
 import { Text, View } from "@tamagui/core";
 import { IconChevronR } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { TogetherSwitch } from "../TogetherSwitch";
 import { FlatRow, Notice } from "./onePhoneKit";
 import { useT } from "@/ui/hooks/useT";
 
 function Count({ value }: { value: number }) {
+  const { color } = usePalette();
   return (
     <View flexDirection="row" alignItems="center" gap={12}>
       <Text fontFamily="$mono" fontWeight="600" fontSize={12} color="$text3">
@@ -48,7 +49,7 @@ export function OnePhoneSettingsSection(p: {
         </Text>
         <View
           borderWidth={1}
-          borderColor="$primary"
+          borderColor="$primaryLine"
           borderRadius={5}
           paddingHorizontal={6}
           paddingVertical={3}
@@ -59,7 +60,7 @@ export function OnePhoneSettingsSection(p: {
             fontSize={9.5}
             lineHeight={12}
             letterSpacing={0.5}
-            color="$primary"
+            color="$primaryText"
           >
             {t("together:onePhone.settings.new")}
           </Text>

@@ -11,7 +11,7 @@ import {
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { TogetherPill } from "./TogetherPill";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -42,6 +42,7 @@ export function TogetherStartSheet(p: {
     onChoosePartners(): void;
   };
 }) {
+  const { color } = usePalette();
   const t = useT();
   const online = p.connection === "online";
   const onePhone = !!p.picked?.onePhone.selected;
@@ -118,11 +119,15 @@ export function TogetherStartSheet(p: {
               padding={12}
               borderRadius={12}
               borderWidth={1}
-              borderColor="$ember"
+              borderColor="$emberLine"
               backgroundColor="$emberDim"
               accessibilityRole="alert"
             >
-              <IconWifiOff size={16} color={color.$ember} strokeWidth={1.75} />
+              <IconWifiOff
+                size={16}
+                color={color.$emberText}
+                strokeWidth={1.75}
+              />
               <Text
                 flex={1}
                 fontFamily="$body"
@@ -160,7 +165,7 @@ export function TogetherStartSheet(p: {
             fontFamily="$body"
             fontSize={12}
             lineHeight={17}
-            color="$warning"
+            color="$warningText"
             accessibilityRole="alert"
           >
             {p.notice}

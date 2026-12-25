@@ -32,7 +32,7 @@ export function togetherToneColor(tone: TogetherAvatarTone): string {
   return DARK_RING[tone];
 }
 
-/** Each seat's colour in the current mode: `line` for rings, `text` for words. */
+/** Each seat's colour in the current mode: `line` for rings, `text` for words. A solid button in a seat's colour is `fill`, with `rim` around it. */
 export const useTogetherToneColours = themed(({ color }) => ({
   line: {
     primary: color.$primaryLine,
@@ -47,6 +47,20 @@ export const useTogetherToneColours = themed(({ color }) => ({
     success: color.$successText,
     gold: color.$goldText,
     neutral: color.$text,
+  } as Record<TogetherAvatarTone, string>,
+  fill: {
+    primary: color.$primary,
+    info: color.$info,
+    success: color.$success,
+    gold: color.$gold,
+    neutral: color.$border2,
+  } as Record<TogetherAvatarTone, string>,
+  rim: {
+    primary: color.$primaryEdge,
+    info: color.$infoEdge,
+    success: color.$successEdge,
+    gold: color.$goldEdge,
+    neutral: "transparent",
   } as Record<TogetherAvatarTone, string>,
 }));
 

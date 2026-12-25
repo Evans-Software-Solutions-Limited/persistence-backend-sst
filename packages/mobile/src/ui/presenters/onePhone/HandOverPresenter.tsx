@@ -1,10 +1,10 @@
 import { Platform } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { ScreenShell } from "@/ui/components/ScreenShell";
-import { tint } from "@/ui/theme/tint";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   TogetherAthleteAvatar,
-  togetherToneColor,
+  useTogetherToneColours,
   type TogetherAvatarTone,
 } from "../TogetherAthleteAvatar";
 import { TogetherEyebrow } from "../TogetherEyebrow";
@@ -24,6 +24,7 @@ export function HandOverPresenter(p: {
   onSkip(): void;
 }) {
   const t = useT();
+  const tones = useTogetherToneColours();
   return (
     <ScreenShell
       template="pushed"
@@ -75,7 +76,8 @@ export function HandOverPresenter(p: {
       </View>
       <Footer>
         <SolidBtn
-          hex={togetherToneColor(p.tone)}
+          fill={tones.fill[p.tone]}
+          rim={tones.rim[p.tone]}
           onPress={p.onReady}
           disabled={p.busy}
           testID="one-phone-hand-over-ready"
@@ -102,6 +104,9 @@ export function RatingBadge(p: {
   tone: TogetherAvatarTone;
 }) {
   const t = useT();
+  const { edge, wash } = usePalette();
+  // Only partners get this badge, and a partner always has a colour.
+  const accent = p.tone === "neutral" ? "primary" : p.tone;
   return (
     <View
       flexDirection="row"
@@ -115,8 +120,8 @@ export function RatingBadge(p: {
       borderRadius={999}
       borderWidth={1}
       style={{
-        borderColor: tint(togetherToneColor(p.tone), 0.35),
-        backgroundColor: tint(togetherToneColor(p.tone), 0.08),
+        borderColor: edge(accent, 0.35),
+        backgroundColor: wash(accent, 0.08),
       }}
     >
       <TogetherAthleteAvatar

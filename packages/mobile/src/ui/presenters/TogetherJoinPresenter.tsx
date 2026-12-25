@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Pressable, RefreshControl } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { Text, View, useTheme } from "@tamagui/core";
+import { Text, View } from "@tamagui/core";
 import { Globe, QrCode, Radio, ShieldCheck } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "@/ui/components/foundation";
@@ -12,7 +12,7 @@ import { TogetherBtn } from "./TogetherBtn";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 export type TogetherJoinRowKind =
@@ -63,8 +63,8 @@ export function TogetherJoinPresenter(p: {
   notice?: string;
   onBack(): void;
 }) {
+  const { color, edge } = usePalette();
   const t = useT();
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const searching = p.search === "searching";
   const stat = (icon: ReactNode, text: string, tint?: string) => (
@@ -123,11 +123,11 @@ export function TogetherJoinPresenter(p: {
             stat(
               <ShieldCheck
                 size={16}
-                color={color.$success}
+                color={color.$successText}
                 strokeWidth={1.75}
               />,
               t("together:join.verified"),
-              color.$success,
+              color.$successText,
             )}
           {r.kind === "nearby" &&
             stat(
@@ -183,7 +183,7 @@ export function TogetherJoinPresenter(p: {
           <RefreshControl
             refreshing={p.refreshing}
             onRefresh={p.onRefresh}
-            tintColor={theme.primary.val}
+            tintColor={color.$primaryLine}
             title={t("together:join.release")}
             titleColor={color.$text2}
           />
@@ -215,7 +215,7 @@ export function TogetherJoinPresenter(p: {
               accessibilityLabel={t("together:join.code")}
               testID="together-code"
               placeholder={t("together:join.codeExample")}
-              placeholderTextColor={color.$text4}
+              placeholderTextColor={color.$placeholder}
               style={{
                 height: 48,
                 paddingHorizontal: 14,
@@ -248,7 +248,7 @@ export function TogetherJoinPresenter(p: {
                   icon={
                     <QrCode
                       size={16}
-                      color={color.$primary}
+                      color={color.$primaryText}
                       strokeWidth={1.75}
                     />
                   }
@@ -265,7 +265,7 @@ export function TogetherJoinPresenter(p: {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$warning"
+            color="$warningText"
             accessibilityRole="alert"
           >
             {p.notice}
@@ -440,7 +440,7 @@ export function TogetherJoinPresenter(p: {
         )}
         {p.search === "failed" && (
           <View gap={8}>
-            <Card surface={0} style={{ borderColor: "rgba(251,146,60,0.35)" }}>
+            <Card surface={0} style={{ borderColor: edge("ember", 0.35) }}>
               <View gap={12}>
                 <View flexDirection="row" gap={12} alignItems="flex-start">
                   <View
@@ -453,7 +453,7 @@ export function TogetherJoinPresenter(p: {
                   >
                     <IconWifiOff
                       size={18}
-                      color={color.$ember}
+                      color={color.$emberText}
                       strokeWidth={1.75}
                     />
                   </View>

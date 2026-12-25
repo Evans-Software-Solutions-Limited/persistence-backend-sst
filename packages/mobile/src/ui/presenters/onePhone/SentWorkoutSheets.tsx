@@ -5,12 +5,12 @@ import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { SemiCircleSlider } from "@/ui/components/workouts/SemiCircleSlider";
 import { IconDumbbell, IconWarning } from "@/ui/components/icons";
 import { volumeInUnit, type WeightUnit } from "@/shared/utils/units";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useSheetDismiss } from "@/ui/hooks/useSheetDismiss";
 import { TogetherBtn } from "../TogetherBtn";
 import {
-  getDifficultyColor,
   getDifficultyMessage,
+  useDifficultyColours,
 } from "../WorkoutRatingPresenter";
 import {
   FlatRow,
@@ -42,7 +42,7 @@ export function EffortSheet(p: {
   useEffect(() => {
     if (p.visible) setDraft(p.value ?? 1);
   }, [p.visible, p.value]);
-  const hex = getDifficultyColor(draft);
+  const accent = useDifficultyColours()(draft);
   const dismissed = useSheetDismiss(p.visible, p.onClose);
   return (
     <BottomSheet
@@ -69,7 +69,7 @@ export function EffortSheet(p: {
             value={draft}
             onValueChange={setDraft}
             width={260}
-            activeColor={hex}
+            activeColor={accent.line}
             renderLabel={(value) => (
               <View flexDirection="row" alignItems="baseline" gap={4}>
                 <Text
@@ -77,7 +77,7 @@ export function EffortSheet(p: {
                   fontWeight="700"
                   fontSize={48}
                   lineHeight={56}
-                  style={{ color: hex }}
+                  style={{ color: accent.text }}
                 >
                   {String(value)}
                 </Text>
@@ -99,13 +99,14 @@ export function EffortSheet(p: {
             fontSize={20}
             lineHeight={28}
             marginTop={-20}
-            style={{ color: hex }}
+            style={{ color: accent.text }}
           >
             {getDifficultyMessage(draft)}
           </Text>
         </View>
         <SolidBtn
-          hex={hex}
+          fill={accent.fill}
+          rim={accent.edge}
           onPress={() => p.onUse(draft)}
           testID="sent-workout-use-effort"
         >
@@ -126,6 +127,7 @@ export function OverlapSheet(p: {
   onDecline(): void;
   onClose(): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const { overlap } = p;
   const name = overlap?.name?.trim() || t("together:workout");
@@ -150,7 +152,11 @@ export function OverlapSheet(p: {
             alignItems="center"
             justifyContent="center"
           >
-            <IconWarning size={20} color={color.$ember} strokeWidth={1.75} />
+            <IconWarning
+              size={20}
+              color={color.$emberText}
+              strokeWidth={1.75}
+            />
           </View>
           <SheetHeading>{t("together:review.overlap.title")}</SheetHeading>
           <Lead>
@@ -206,6 +212,7 @@ export function DeclineSheet(p: {
   onDecline(): void;
   onClose(): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const dismissed = useSheetDismiss(p.visible, p.onClose);
   return (
@@ -225,7 +232,8 @@ export function DeclineSheet(p: {
         </Lead>
         <View gap={6}>
           <SolidBtn
-            hex={color.$error}
+            fill={color.$error}
+            rim={color.$errorEdge}
             onPress={p.onDecline}
             disabled={p.busy}
             testID="sent-workout-confirm-decline"

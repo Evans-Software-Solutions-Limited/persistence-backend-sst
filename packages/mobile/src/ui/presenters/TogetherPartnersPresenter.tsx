@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
-import { Text, View, useTheme } from "@tamagui/core";
+import { Text, View } from "@tamagui/core";
 import { Image } from "expo-image";
 import { Ban, Copy as CopyIcon, QrCode, UserX } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,7 +24,7 @@ import {
   IconShareUp,
 } from "@/ui/components/icons";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useSheetDismiss } from "@/ui/hooks/useSheetDismiss";
 import {
   PartnerOnePhoneRows,
@@ -110,7 +110,7 @@ const Alert = ({ children }: { children: string }) => (
     fontSize={13}
     lineHeight={18}
     accessibilityRole="alert"
-    color="$warning"
+    color="$warningText"
   >
     {children}
   </Text>
@@ -134,8 +134,8 @@ function Face({ person, size }: { person: PartnerRow; size: number }) {
 
 /** Training partners and Add (canvas G2–G4). */
 export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
+  const { color, pick } = usePalette();
   const t = useT();
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const disabled = p.busy || !p.available;
   const tabLabel: Record<PartnersTab, string> = {
@@ -221,7 +221,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
             <RefreshControl
               refreshing={p.refreshing ?? false}
               onRefresh={p.onRefresh}
-              tintColor={theme.primary.val}
+              tintColor={color.$primaryLine}
             />
           }
           contentContainerStyle={{
@@ -374,7 +374,9 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                       alignItems="center"
                       justifyContent="center"
                       style={{
-                        backgroundColor: p.qr ? "#F4F4F8" : color.$surface2,
+                        backgroundColor: p.qr
+                          ? pick("#F4F4F8", color.$surface)
+                          : color.$surface2,
                       }}
                       testID="together-partner-qr"
                     >
@@ -557,6 +559,7 @@ function Field(p: {
   /** A code: no capitals, no corrections. */
   verbatim?: boolean;
 }) {
+  const { color, pick } = usePalette();
   return (
     <TextInput
       accessibilityLabel={p.label}

@@ -2,7 +2,7 @@ import { Text, View } from "@tamagui/core";
 import { SessionExerciseCard } from "@/ui/components/session/SessionExerciseCard";
 import type { SetSyncState } from "@/ui/components/session/SetLogger";
 import { IconEyeOff, iconDefaults } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import type { ExerciseSet, SessionExercise } from "@/domain/models/session";
 import type { WeightUnit } from "@/shared/utils";
 import type {
@@ -16,7 +16,7 @@ import {
 import { togetherPartnerAccess } from "./togetherPartnerAccess";
 import {
   TogetherAthleteAvatar,
-  togetherToneColor,
+  useTogetherToneColours,
   type TogetherAvatarTone,
 } from "./TogetherAthleteAvatar";
 import { useT } from "@/ui/hooks/useT";
@@ -175,6 +175,8 @@ export function TogetherPartnerPresenter(p: {
     note?: string;
   };
 }) {
+  const { color } = usePalette();
+  const tones = useTogetherToneColours();
   const t = useT();
   const access = togetherPartnerAccess(p.snapshot, p.ownerId, p.accountId);
   const editable = p.editable && access.editable;
@@ -241,7 +243,7 @@ export function TogetherPartnerPresenter(p: {
           target: 0,
         })),
     ];
-    const ring = togetherToneColor(p.tone);
+    const ring = tones.line[p.tone];
     return (
       <View gap={16} testID="together-partner-view">
         {bar(t("together:view.private", { name: owner }))}
@@ -493,7 +495,7 @@ export function TogetherPartnerPresenter(p: {
         )}
         {p.outbox.failed && (
           <Text
-            color="$error"
+            color="$errorText"
             fontFamily="$body"
             fontSize={12}
             lineHeight={17}

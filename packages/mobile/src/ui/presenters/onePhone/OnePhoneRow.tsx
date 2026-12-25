@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { IconPhone } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   TogetherAthleteAvatar,
   type TogetherAvatarTone,
@@ -21,6 +21,7 @@ export function OnePhoneRow(p: {
   onSelect(userId: string): void;
   onPartners(): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View paddingHorizontal={16} testID="one-phone-row">

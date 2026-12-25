@@ -10,8 +10,7 @@ import { TogetherEyebrow } from "./TogetherEyebrow";
 import { TogetherSwitch } from "./TogetherSwitch";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
 import type { TogetherSharingDefaults } from "@/state/together-settings";
-import { color } from "@/ui/theme/tokens";
-import { tint } from "@/ui/theme/tint";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   TogetherSharingRefused,
   TogetherSharingRows,
@@ -53,6 +52,7 @@ export function TogetherSettingsPresenter(p: {
   onePhone?: ReactNode;
   onBack(): void;
 }) {
+  const { color, edge } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const row = (
@@ -157,7 +157,7 @@ export function TogetherSettingsPresenter(p: {
                 fontSize={10.5}
                 lineHeight={14}
                 letterSpacing={1.7}
-                color="$primary"
+                color="$primaryText"
                 flexShrink={1}
                 numberOfLines={1}
               >
@@ -180,7 +180,7 @@ export function TogetherSettingsPresenter(p: {
               borderWidth={1}
               paddingHorizontal={14}
               paddingVertical={4}
-              style={{ borderColor: tint(color.$primary, 0.35) }}
+              style={{ borderColor: edge("primary", 0.35) }}
             >
               <TogetherSharingRows
                 state={p.live.state}
@@ -279,7 +279,7 @@ export function TogetherSettingsPresenter(p: {
             fontFamily="$body"
             fontSize={12}
             lineHeight={17}
-            color="$warning"
+            color="$warningText"
             accessibilityRole="alert"
           >
             {p.notice}
