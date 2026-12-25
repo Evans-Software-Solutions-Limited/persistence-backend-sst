@@ -59,6 +59,21 @@ it.each(Object.keys(workoutScenes).filter((n) => n !== "logging-for-client"))(
   },
 );
 
+it("a coach can see the library switch while it's off", () => {
+  const view = renderInLight(workoutScenes["workout-editor-coach"]!.render());
+  const track = view.getByTestId("show-in-owner-library-toggle");
+  expect(track.props.value).toBe(false);
+  expect(JSON.stringify(track.props)).toContain(lightColours.$controlLine);
+});
+
+it("says why a superset's rest is fixed in words dark enough to read", () => {
+  const view = renderInLight(workoutScenes["workout-editor-error"]!.render());
+  expect(
+    StyleSheet.flatten(view.getByText("Inherited from superset").props.style)
+      .color,
+  ).toBe(lightColours.$text3);
+});
+
 /** The rest of the logging screen is another area's to convert. */
 it("the coach's details box follows light", () => {
   const view = renderInLight(<LoggingForClient />);

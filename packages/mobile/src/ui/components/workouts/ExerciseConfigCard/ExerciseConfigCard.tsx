@@ -120,7 +120,7 @@ export default function ExerciseConfigCard({
   error,
 }: ExerciseConfigCardProps) {
   const t = useT();
-  const { color } = usePalette();
+  const { color, pick } = usePalette();
   const isInSuperset =
     isSupersetStart ||
     isSupersetEnd ||
@@ -481,7 +481,7 @@ export default function ExerciseConfigCard({
               fontFamily="$body"
               fontSize={9.5}
               lineHeight={13}
-              color="$text4"
+              color={pick("$text4", "$text3")}
               textAlign="right"
               paddingBottom={3}
             >

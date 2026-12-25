@@ -174,7 +174,7 @@ export function Editor({
           name: "Lower Body B",
           description: "Slow on the way down.",
           visibility: "private",
-          showInOwnerLibrary: true,
+          showInOwnerLibrary: !coach,
           exercises: NAMES.map((exercise_name, i) => ({
             id: `f-${i}`,
             exercise_id: `ex-${i}`,

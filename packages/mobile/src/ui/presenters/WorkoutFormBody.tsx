@@ -220,7 +220,7 @@ export function WorkoutFormBody({
   saveErrors,
 }: WorkoutFormBodyProps) {
   const t = useT();
-  const { color } = usePalette();
+  const { color, pick } = usePalette();
   const insets = useSafeAreaInsets();
   const reorderRowHeight = compactReorderRowHeight(
     useWindowDimensions().fontScale,
@@ -522,7 +522,7 @@ export function WorkoutFormBody({
             value={formState.showInOwnerLibrary}
             onValueChange={onSetShowInOwnerLibrary}
             trackColor={{
-              false: color.$surface3,
+              false: pick(color.$surface3, color.$controlLine),
               true: color.$primary,
             }}
             testID="show-in-owner-library-toggle"
