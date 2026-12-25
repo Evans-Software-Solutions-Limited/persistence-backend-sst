@@ -28,7 +28,7 @@ import type {
 import type { PayUpFrontIntroOffer } from "@/domain/ports/purchases.port";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { SubscriptionLegalFooter } from "@/ui/components/subscription/SubscriptionLegalFooter";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 import { displayLocale } from "@/shared/utils/locale";
@@ -111,6 +111,7 @@ export function Price({
   monthlyEquivalentOnly?: boolean;
 }) {
   const t = useT();
+  const styles = useStyles();
   // The free tier is already named "Free" and has no StoreKit product.
   // Omitting an amount avoids implying a storefront currency with `£0`.
   if (tier.id === "free") return null;
@@ -177,6 +178,8 @@ function Header({
   onSkip?: () => void;
 }) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   return (
     <View style={styles.headerContainer}>
       <TouchableOpacity
@@ -222,6 +225,8 @@ function PersonaChooser({
   isRestoring: boolean;
 }) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const choices = [
     {
       id: "self",
@@ -333,6 +338,7 @@ function CadenceToggle({
   onChange: (value: BillingCycle) => void;
 }) {
   const t = useT();
+  const styles = useStyles();
   return (
     <View style={styles.cadenceToggle} accessibilityRole="tablist">
       {(["monthly", "yearly"] as const).map((cadence) => (
@@ -368,12 +374,14 @@ function CadenceToggle({
 
 /** The plan cards' suite line, in plain words with the product names. */
 function SuiteLine({ included }: { included: boolean }) {
+  const styles = useStyles();
+  const { color } = usePalette();
   return (
     <View style={styles.suiteLine}>
       <Ionicons
         name={included ? "sparkles-outline" : "close"}
         size={14}
-        color={included ? color.$gold : color.$text4}
+        color={included ? color.$goldText : color.$text4}
       />
       <Text style={included ? styles.suiteIncluded : styles.suiteExcluded}>
         {t(
@@ -400,6 +408,8 @@ function PaidCta({
   onPress: () => void;
 }) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   if (isCurrentPlan) {
     return (
       <View
@@ -409,7 +419,11 @@ function PaidCta({
           plan: planName(tier.id as SubscriptionTierName),
         })}
       >
-        <Ionicons name="checkmark-circle" size={17} color={color.$success} />
+        <Ionicons
+          name="checkmark-circle"
+          size={17}
+          color={color.$successText}
+        />
         <Text style={styles.currentPlanCtaText}>
           {t("account:plan.flow.currentPlan")}
         </Text>
@@ -517,6 +531,8 @@ function TierCard({
   compact?: boolean;
 }) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const saving = annualSaving(pricing);
   const equivalent = monthlyEquivalent(pricing);
   const annual = cadence === "annual" && pricing.annual !== null;
@@ -563,7 +579,11 @@ function TierCard({
           })}
           testID={`subscription-card-${tier.id}-current`}
         >
-          <Ionicons name="checkmark-circle" size={14} color={color.$success} />
+          <Ionicons
+            name="checkmark-circle"
+            size={14}
+            color={color.$successText}
+          />
           <Text style={styles.currentPlanPillText}>
             {t("account:plan.flow.currentTier")}
           </Text>
@@ -637,7 +657,9 @@ function TierCard({
                 <Ionicons
                   name="checkmark"
                   size={15}
-                  color={trainer ? color.$accentTrainer : color.$primary}
+                  color={
+                    trainer ? color.$accentTrainerText : color.$primaryText
+                  }
                 />
                 <Text style={styles.featureText}>{feature}</Text>
               </View>
@@ -651,7 +673,11 @@ function TierCard({
           style={styles.introOfferBanner}
           testID={`intro-offer-banner-${tier.id}`}
         >
-          <Ionicons name="pricetag-outline" size={15} color={color.$primary} />
+          <Ionicons
+            name="pricetag-outline"
+            size={15}
+            color={color.$primaryText}
+          />
           <View style={styles.introOfferTextWrap}>
             <Text style={styles.introOfferPriceText}>
               {t("account:plan.flow.intro", {
@@ -668,7 +694,11 @@ function TierCard({
         showTrial &&
         trialDays !== null && (
           <View style={styles.trialBanner} testID={`trial-banner-${tier.id}`}>
-            <Ionicons name="gift-outline" size={15} color={color.$primary} />
+            <Ionicons
+              name="gift-outline"
+              size={15}
+              color={color.$primaryText}
+            />
             <Text style={styles.trialBannerText}>
               {t("account:plan.flow.trialDays", { count: trialDays })}
             </Text>
@@ -703,6 +733,8 @@ function TierCard({
 
 function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const trainer = props.selectedRole === "trainer";
   const cadence: BillingCadence =
     props.billingCycle === "yearly" ? "annual" : "monthly";
@@ -828,7 +860,7 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
               <Ionicons
                 name="people-outline"
                 size={17}
-                color={color.$accentTrainer}
+                color={color.$accentTrainerText}
               />
               <Text style={styles.coachExplainerTitle}>
                 {t("account:plan.flow.capacity")}
@@ -836,7 +868,11 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
               <Text style={styles.coachExplainerText}>5 → 15 → 30</Text>
             </View>
             <View style={styles.coachExplainerColumn}>
-              <Ionicons name="sparkles-outline" size={17} color={color.$gold} />
+              <Ionicons
+                name="sparkles-outline"
+                size={17}
+                color={color.$goldText}
+              />
               <Text style={styles.coachExplainerTitle}>
                 {t("account:plan.flow.adaptive")}
               </Text>
@@ -938,6 +974,8 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
 
 function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const tier = SUBSCRIPTION_CATALOG.find(
     (candidate) => candidate.id === (props.currentTier as CatalogTierId),
   );
@@ -1109,6 +1147,8 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
 }
 
 export function IOSPurchaseFlowPresenter(props: IOSPurchaseFlowPresenterProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   if (props.isLoading) {
     return (
       <SafeAreaView style={styles.safeArea} testID="ios-purchase-loading">
@@ -1126,7 +1166,7 @@ export function IOSPurchaseFlowPresenter(props: IOSPurchaseFlowPresenterProps) {
     return (
       <SafeAreaView style={styles.safeArea} testID="ios-purchase-error">
         <View style={styles.centeredContainer}>
-          <Ionicons name="warning" size={48} color={color.$error} />
+          <Ionicons name="warning" size={48} color={color.$errorText} />
           <Text style={styles.errorTitle}>
             {t("account:plan.flow.loadFailed")}
           </Text>
@@ -1193,7 +1233,7 @@ export function IOSPurchaseFlowPresenter(props: IOSPurchaseFlowPresenterProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, edge, pick }) => ({
   presenterRoot: { flex: 1 },
   safeArea: { flex: 1 },
   centeredContainer: {
@@ -1234,7 +1274,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerSkipText: { color: color.$primary, fontSize: 14, fontWeight: "700" },
+  headerSkipText: {
+    color: color.$primaryText,
+    fontSize: 14,
+    fontWeight: "700",
+  },
   scrollView: { flex: 1 },
   scrollContent: { paddingHorizontal: 16, paddingBottom: 28 },
   personaContent: { padding: 22, paddingBottom: 48 },
@@ -1271,7 +1315,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.$surface,
   },
   personaChoiceBoth: {
-    borderColor: color.$accentTrainerDim,
+    borderColor: pick(color.$accentTrainerDim, edge("accentTrainer", 0.22)),
     backgroundColor: color.$accentTrainerDim,
   },
   personaIcon: {
@@ -1343,7 +1387,7 @@ const styles = StyleSheet.create({
   cadenceButtonActive: { backgroundColor: color.$surface4 },
   cadenceText: { color: color.$text3, fontSize: 13, fontWeight: "600" },
   cadenceTextActive: { color: color.$text },
-  saveText: { marginLeft: 6, color: color.$success, fontSize: 10 },
+  saveText: { marginLeft: 6, color: color.$successText, fontSize: 10 },
   noticeCard: {
     marginTop: 8,
     padding: 12,
@@ -1383,7 +1427,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   onboardingOtherPlansText: {
-    color: color.$primary,
+    color: color.$primaryText,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -1415,7 +1459,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.$surface,
   },
   tierCardCompact: { paddingVertical: 14 },
-  tierCardRecommended: { borderColor: color.$primary, borderWidth: 2 },
+  tierCardRecommended: { borderColor: color.$primaryLine, borderWidth: 2 },
   compactFeatures: {
     color: color.$text2,
     fontSize: 12,
@@ -1423,12 +1467,14 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   tierCardHighlight: {
-    borderColor: color.$goldDim,
-    backgroundColor: color.$goldDim,
+    borderColor: pick(color.$goldDim, color.$primaryLine),
+    backgroundColor: pick(color.$goldDim, color.$surface),
   },
-  tierCardTrainer: { borderColor: color.$accentTrainerDim },
+  tierCardTrainer: {
+    borderColor: pick(color.$accentTrainerDim, edge("accentTrainer", 0.22)),
+  },
   tierCardCurrent: {
-    borderColor: color.$success,
+    borderColor: color.$successLine,
     backgroundColor: color.$successDim,
   },
   recommendedPill: {
@@ -1442,6 +1488,9 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
     backgroundColor: color.$gold,
+    outlineWidth: 1,
+    outlineColor: color.$goldEdge,
+    outlineOffset: -1,
   },
   recommendedText: { color: color.$goldInk, fontSize: 8.5, fontWeight: "800" },
   tierHeader: {
@@ -1472,9 +1521,13 @@ const styles = StyleSheet.create({
   },
   priceUnit: { marginLeft: 3, color: color.$text3, fontSize: 10.5 },
   equivalentRow: { flexDirection: "row", alignItems: "center", marginTop: 3 },
-  equivalentPrice: { color: color.$text4, fontSize: 9.5, letterSpacing: 0 },
-  equivalentUnit: { color: color.$text4, fontSize: 9.5 },
-  equivalentText: { marginTop: 3, color: color.$text4, fontSize: 9.5 },
+  equivalentPrice: {
+    color: color.$placeholder,
+    fontSize: 9.5,
+    letterSpacing: 0,
+  },
+  equivalentUnit: { color: color.$placeholder, fontSize: 9.5 },
+  equivalentText: { marginTop: 3, color: color.$placeholder, fontSize: 9.5 },
   clientRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1491,7 +1544,7 @@ const styles = StyleSheet.create({
   clientBarFill: {
     height: "100%",
     borderRadius: 3,
-    backgroundColor: color.$accentTrainer,
+    backgroundColor: color.$accentTrainerLine,
   },
   clientText: { color: color.$text2, fontSize: 11, fontWeight: "600" },
   suiteLine: {
@@ -1518,7 +1571,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.$primaryDim,
   },
   trialBannerText: {
-    color: color.$primary,
+    color: color.$primaryText,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1534,7 +1587,7 @@ const styles = StyleSheet.create({
   },
   introOfferTextWrap: { flex: 1 },
   introOfferPriceText: {
-    color: color.$primary,
+    color: color.$primaryText,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1559,7 +1612,7 @@ const styles = StyleSheet.create({
   },
   comingSoonText: { color: color.$text3, fontSize: 14, fontWeight: "700" },
   purchaseCta: {
-    borderColor: color.$primary,
+    borderColor: color.$primaryLine,
     backgroundColor: color.$primary,
   },
   purchaseCtaText: {
@@ -1576,22 +1629,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: color.$success,
+    borderColor: color.$successLine,
     borderRadius: 999,
     backgroundColor: color.$successDim,
   },
   currentPlanPillText: {
-    color: color.$success,
+    color: color.$successText,
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 0.7,
   },
   currentPlanCta: {
-    borderColor: color.$success,
+    borderColor: color.$successLine,
     backgroundColor: color.$successDim,
   },
   currentPlanCtaText: {
-    color: color.$success,
+    color: color.$successText,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -1601,7 +1654,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "rgba(8, 10, 15, 0.82)",
+    backgroundColor: pick("rgba(8, 10, 15, 0.82)", color.$scrim),
   },
   processingCard: {
     width: "100%",
@@ -1636,6 +1689,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 13,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
   },
   continueFreeText: {
     color: color.$primaryInk,
@@ -1644,17 +1700,21 @@ const styles = StyleSheet.create({
   },
   provisionalFootnote: {
     marginTop: 12,
-    color: color.$text4,
+    color: color.$placeholder,
     fontSize: 10,
     textAlign: "center",
   },
   restoreButton: { alignItems: "center", padding: 16, marginTop: 10 },
-  restoreButtonText: { color: color.$primary, fontSize: 13, fontWeight: "600" },
+  restoreButtonText: {
+    color: color.$primaryText,
+    fontSize: 13,
+    fontWeight: "600",
+  },
   manageContent: { padding: 18, paddingBottom: 40 },
   manageHero: {
     padding: 18,
     borderWidth: 1,
-    borderColor: color.$goldDim,
+    borderColor: pick(color.$goldDim, color.$goldGlow),
     borderRadius: 18,
     backgroundColor: color.$goldDim,
   },
@@ -1669,7 +1729,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: "hidden",
     backgroundColor: color.$successDim,
-    color: color.$success,
+    color: color.$successText,
     fontSize: 9,
     fontWeight: "700",
   },
@@ -1694,7 +1754,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "right",
   },
-  manageTrial: { color: color.$ember, fontWeight: "700" },
+  manageTrial: { color: color.$emberText, fontWeight: "700" },
   manageActions: {
     overflow: "hidden",
     marginTop: 18,
@@ -1719,4 +1779,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   manageRowDetail: { color: color.$text3, fontSize: 11 },
-});
+}));
