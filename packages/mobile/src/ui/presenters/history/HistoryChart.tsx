@@ -30,7 +30,7 @@ import {
   type XTick,
   type YDomain,
 } from "@/domain/services/historyChart";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 export type HistoryBar = {
@@ -68,8 +68,6 @@ export const HISTORY_CHART_HEIGHT = 188;
 const X_AXIS = 20;
 const TOP = 10;
 const RIGHT = 10;
-const GRID = "rgba(255,255,255,0.07)";
-const BAR = "rgba(34,211,238,0.45)";
 const LABEL_W = 64;
 const TOOLTIP_W = 140;
 /** Hold this long before a drag scrubs, so a scroll or swipe still works. */
@@ -88,6 +86,11 @@ export const SCRUB_HOLD_MS = 250;
  */
 export function HistoryChart(p: HistoryChartProps) {
   const t = useT();
+  const { color, line, edge, pick } = usePalette();
+  const grid = line(0.07);
+  const bar = edge("primary", 0.45);
+  // A point is cut out of the line by a ring in the colour behind it.
+  const ring = pick(color.$bg, color.$cardRaised);
   const [width, setWidth] = useState(320);
   const onLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
@@ -200,8 +203,12 @@ export function HistoryChart(p: HistoryChartProps) {
         >
           <Defs>
             <LinearGradient id="historyFill" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={color.$primary} stopOpacity={0.28} />
-              <Stop offset="1" stopColor={color.$primary} stopOpacity={0} />
+              <Stop
+                offset="0"
+                stopColor={color.$primaryLine}
+                stopOpacity={0.28}
+              />
+              <Stop offset="1" stopColor={color.$primaryLine} stopOpacity={0} />
             </LinearGradient>
           </Defs>
           {p.domain.ticks.map((v) => (
@@ -211,7 +218,7 @@ export function HistoryChart(p: HistoryChartProps) {
               x2={plot.left + plot.width}
               y1={y(v)}
               y2={y(v)}
-              stroke={GRID}
+              stroke={grid}
               strokeWidth={1}
             />
           ))}
@@ -225,7 +232,7 @@ export function HistoryChart(p: HistoryChartProps) {
                 y={y(b.value)}
                 height={Math.max(1, baseY - y(b.value))}
                 rx={1.5}
-                fill={b.highlight ? color.$primary : BAR}
+                fill={b.highlight ? color.$primaryLine : bar}
               />
             ) : null,
           )}
@@ -245,7 +252,7 @@ export function HistoryChart(p: HistoryChartProps) {
                 testID="history-chart-line"
                 d={smoothPath(run)}
                 fill="none"
-                stroke={color.$primary}
+                stroke={color.$primaryLine}
                 strokeWidth={2.5}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -262,7 +269,7 @@ export function HistoryChart(p: HistoryChartProps) {
                 cx={cx}
                 cy={cy}
                 r={2.75}
-                fill={color.$primary}
+                fill={color.$primaryLine}
               />
             ))}
           {last ? (
@@ -271,8 +278,8 @@ export function HistoryChart(p: HistoryChartProps) {
               cx={last[0]}
               cy={last[1]}
               r={4.5}
-              fill={color.$primary}
-              stroke={color.$bg}
+              fill={color.$primaryLine}
+              stroke={ring}
               strokeWidth={2}
             />
           ) : null}
@@ -318,7 +325,7 @@ export function HistoryChart(p: HistoryChartProps) {
               cy={y(target.value)}
               r={5.5}
               fill={color.$primaryBright}
-              stroke={color.$bg}
+              stroke={ring}
               strokeWidth={2}
             />
           ) : null}

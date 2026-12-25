@@ -8,6 +8,7 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 
+import { usePalette } from "@/ui/theme/ColourMode";
 import { toneTokens } from "./tones";
 
 /**
@@ -131,7 +132,17 @@ export function Segmented({
   testID,
 }: SegmentedProps) {
   const spec = SIZE_SPEC[size];
-  const accentDim = toneTokens(accent).dim;
+  const { color, isDark } = usePalette();
+  const accentDim = toneTokens(accent)[isDark ? "dim" : "glow"];
+  // Light lifts the chosen option off the track, where dark brightens it.
+  const lift = isDark
+    ? undefined
+    : {
+        shadowColor: color.$shadow,
+        shadowOpacity: 0.18,
+        shadowRadius: 1.5,
+        shadowOffset: { width: 0, height: 1 },
+      };
   /** Tappable room above and below the drawn track. */
   const inset = touch ? (TOUCH - spec.height) / 2 : 0;
 
@@ -226,9 +237,10 @@ export function Segmented({
           borderRadius={9}
           alignItems="center"
           justifyContent="center"
-          backgroundColor={isActive ? "$surface4" : "transparent"}
+          backgroundColor={isActive ? "$segmentOn" : "transparent"}
           borderColor={isActive ? accentDim : "transparent"}
           borderWidth={1}
+          style={isActive ? lift : undefined}
         >
           <Text
             fontFamily="$display"
@@ -260,7 +272,7 @@ export function Segmented({
         : {
             padding: spec.padding,
             borderRadius: 12,
-            backgroundColor: "$surface2",
+            backgroundColor: "$segment",
             borderColor: "$border",
             borderWidth: 1,
           })}
@@ -273,7 +285,7 @@ export function Segmented({
           left={0}
           right={0}
           borderRadius={12}
-          backgroundColor="$surface2"
+          backgroundColor="$segment"
           borderColor="$border"
           borderWidth={1}
           pointerEvents="none"

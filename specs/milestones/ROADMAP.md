@@ -148,7 +148,7 @@ Each spec's `tasks.md` lists its phases + per-PR scope. Implementation picks a p
 ## Section 4 — Scope boundaries (deliberately not on this roadmap)
 
 - **Design-port milestone briefs** — not authored. The rewritten spec triplets are the execution contract; each `tasks.md` is the phased work plan. Future agents pick a phase per spec, open PRs, cite spec sections in commits.
-- **Light theme** — out of scope for v1. Multiple specs explicitly defer this. v2 consideration.
+- **Light theme** — was out of scope for v1. **Revised 2026-12-25:** ships in release 1.4.0 (PER-261).
 - **Localisation** — English-only for v1.
 - **AI-classify exercise feature (former M5 mention)** — **not** post-launch new; the classification path is already supported by the legacy backend. V2 work is a small port wiring the existing capability into the `04-workout-management` Create Exercise sheet, gated per cross-cuts § 4. Scoped in `03-exercise-library/design.md § Revised 2026-05-28 > POST /exercises/classify`. Can land as an independent follow-up PR once `04` ships.
 - **Social features (friends, feed, comments)** — `09-notifications-social` keeps the slot name but social is post-launch.

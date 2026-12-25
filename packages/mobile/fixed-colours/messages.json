@@ -1,0 +1,18 @@
+{
+  "src/domain/services/chat.service.ts": 10,
+  "src/ui/components/notifications/NotificationPreferenceRow/NotificationPreferenceRow.tsx": 5,
+  "src/ui/components/notifications/NotificationRow/NotificationRow.tsx": 7,
+  "src/ui/presenters/NotificationPreferencesPresenter.tsx": 3,
+  "src/ui/presenters/NotificationsListPresenter.tsx": 2,
+  "src/ui/presenters/athleteForms/CoachFormsSection.tsx": 2,
+  "src/ui/presenters/athleteForms/FormFillPresenter.tsx": 2,
+  "src/ui/presenters/athleteForms/JoiningFormsPresenter.tsx": 6,
+  "src/ui/presenters/athleteForms/PastFormResponsePresenter.tsx": 5,
+  "src/ui/presenters/athleteForms/QuestionInput.tsx": 17,
+  "src/ui/presenters/chat/AskWorkoutSheetPresenter.tsx": 2,
+  "src/ui/presenters/chat/ChatInboxPresenter.tsx": 7,
+  "src/ui/presenters/chat/ChatLinkPickerPresenter.tsx": 2,
+  "src/ui/presenters/chat/ChatNewMessagePresenter.tsx": 2,
+  "src/ui/presenters/chat/ChatThreadPresenter.tsx": 32,
+  "src/ui/presenters/chat/ChatTranslationSheet.tsx": 5
+}

@@ -1,0 +1,146 @@
+import "@persistence/i18n/mobile";
+import { loadLanguage, setCurrentLanguage } from "@persistence/i18n";
+import { TamaguiProvider, Theme } from "@tamagui/core";
+import { type ComponentType, Fragment, type ReactNode } from "react";
+import { View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+// @ts-expect-error -- the website's copy: the app doesn't install react-dom.
+import { createRoot } from "react-dom/client";
+
+import config from "@/../tamagui.config";
+import * as theme from "@/ui/theme";
+import { ScreenGlow } from "@/ui/components/foundation/ScreenGlow";
+import { scenes } from "./scenes";
+
+type Mode = "dark" | "light";
+
+const query = new URLSearchParams(location.search);
+const mode = (query.get("mode") ?? "dark") as Mode;
+const scene = scenes[query.get("scene") ?? ""];
+
+/** A base from before light mode has no `ColourMode`: it is always dark. */
+const ColourMode: ComponentType<{ mode: Mode; children: ReactNode }> =
+  (theme as Partial<typeof theme>).ColourMode ??
+  (({ children }) => <Fragment>{children}</Fragment>);
+
+const metrics = {
+  frame: { x: 0, y: 0, width: 402, height: 874 },
+  insets: { top: 54, left: 0, right: 0, bottom: 34 },
+};
+
+function App() {
+  return (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <TamaguiProvider config={config} defaultTheme={mode}>
+        <Theme name={mode}>
+          <ColourMode mode={mode}>
+            <View style={{ height: innerHeight, backgroundColor: page() }}>
+              {scene ? (
+                <>
+                  <ScreenGlow tone={scene.coach ? "coach" : "athlete"} />
+                  {scene.render()}
+                </>
+              ) : null}
+            </View>
+          </ColourMode>
+        </Theme>
+      </TamaguiProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const page = () => (mode === "light" ? "#F4F5F9" : "#0A0B12");
+
+/** Every colour on the page, element by element. */
+function colours() {
+  const PROPS = [
+    "color",
+    "backgroundColor",
+    "backgroundImage",
+    "borderTopColor",
+    "borderRightColor",
+    "borderBottomColor",
+    "borderLeftColor",
+    "boxShadow",
+    "textShadow",
+    "fill",
+    "stroke",
+    "stopColor",
+    "stopOpacity",
+    "fillOpacity",
+    "strokeOpacity",
+    "opacity",
+  ] as const;
+  return [...document.querySelectorAll("#root *")].flatMap((el) => {
+    const style = getComputedStyle(el);
+    // Theme wrappers: they draw nothing, and one more or fewer isn't a change.
+    if (style.display === "contents") return [];
+    const svg = el instanceof SVGElement;
+    const field = el.tagName === "INPUT" || el.tagName === "TEXTAREA";
+    const parent = el.closest("[data-testid]")?.getAttribute("data-testid");
+    const text = [...el.childNodes]
+      .filter((n) => n.nodeType === 3)
+      .map((n) => n.textContent)
+      .join("");
+    const found: Record<string, string> = {};
+    for (const p of PROPS) {
+      const side = /^border(\w+)Color$/.exec(p)?.[1];
+      // A border nobody sees still computes to the text colour.
+      if (
+        side &&
+        style.getPropertyValue(`border-${side}-width`.toLowerCase()) === "0px"
+      )
+        continue;
+      if (/^(fill|stroke|stop)/.test(p) && !svg) continue;
+      if (p === "color" && !svg && !field && text === "") continue;
+      found[p] = style[p];
+    }
+    if (field) found.placeholder = getComputedStyle(el, "::placeholder").color;
+    return [{ tag: el.tagName, in: parent ?? "", text, svg, colours: found }];
+  });
+}
+
+/** Dark values that light never uses, as the browser writes them. */
+function darkOnly() {
+  const both = theme as Partial<typeof theme>;
+  const values = (t: object = {}) => {
+    const probe = document.createElement("i");
+    return Object.values(t).map((value: string) => {
+      probe.style.color = "";
+      probe.style.color = value;
+      document.body.append(probe);
+      const seen = getComputedStyle(probe).color;
+      probe.remove();
+      return seen;
+    });
+  };
+  // Nothing at all, and what an unset svg fill reads as, aren't leftovers.
+  const light = new Set([
+    ...values(both.lightTheme),
+    "rgba(0, 0, 0, 0)",
+    "rgb(0, 0, 0)",
+  ]);
+  return values(both.darkTheme).filter((value) => !light.has(value));
+}
+
+async function start() {
+  if (query.has("de")) {
+    await loadLanguage("de");
+    setCurrentLanguage("de");
+  }
+  createRoot(document.getElementById("root")!).render(<App />);
+  await document.fonts.ready;
+  await new Promise((done) => setTimeout(done, 350));
+  for (const id of query.get("press")?.split(",") ?? []) {
+    document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.click();
+    await new Promise((done) => setTimeout(done, 150));
+  }
+  await document.fonts.ready;
+  Object.assign(window, {
+    __colours: colours,
+    __darkOnly: darkOnly(),
+    __scenes: Object.keys(scenes),
+    __ready: scene != null,
+  });
+}
+void start();

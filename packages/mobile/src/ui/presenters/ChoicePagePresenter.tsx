@@ -4,10 +4,8 @@ import { Pressable, ScrollView } from "react-native";
 
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { type IconBasket, IconWifiOff } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { TogetherToast } from "./TogetherToast";
-
-const HAIRLINE = "rgba(255,255,255,0.08)";
 
 export type ChoicePagePresenterProps<Id extends string> = {
   title: string;
@@ -43,6 +41,7 @@ export function ChoicePagePresenter<Id extends string>({
   children,
   testID,
 }: ChoicePagePresenterProps<Id>) {
+  const { color, edge } = usePalette();
   return (
     <ScreenShell
       template="pushed"
@@ -55,9 +54,13 @@ export function ChoicePagePresenter<Id extends string>({
       >
         {warning ? (
           <Note
-            borderColor="rgba(251,146,60,0.35)"
+            borderColor={edge("ember", 0.35)}
             icon={
-              <IconWifiOff size={16} color={color.$ember} strokeWidth={1.75} />
+              <IconWifiOff
+                size={16}
+                color={color.$emberText}
+                strokeWidth={1.75}
+              />
             }
             testID={`${testID}-offline`}
           >
@@ -81,7 +84,7 @@ export function ChoicePagePresenter<Id extends string>({
                 paddingVertical={12}
                 minHeight={52}
                 borderTopWidth={i === 0 ? 0 : 1}
-                borderColor={HAIRLINE}
+                borderColor="$hairline"
               >
                 <View flex={1} gap={2}>
                   <Text
@@ -109,8 +112,10 @@ export function ChoicePagePresenter<Id extends string>({
         </View>
         {note && Icon ? (
           <Note
-            borderColor={HAIRLINE}
-            icon={<Icon size={16} color={color.$primary} strokeWidth={1.75} />}
+            borderColor="$hairline"
+            icon={
+              <Icon size={16} color={color.$primaryText} strokeWidth={1.75} />
+            }
           >
             {note}
           </Note>
@@ -126,7 +131,7 @@ export function ChoicePagePresenter<Id extends string>({
         </Text>
         {children}
       </ScrollView>
-      <TogetherToast message={toast} borderHex="rgba(52,211,153,0.35)" />
+      <TogetherToast message={toast} borderHex={edge("success", 0.35)} />
     </ScreenShell>
   );
 }
@@ -138,7 +143,7 @@ function Radio({ on }: { on: boolean }) {
       height={22}
       borderRadius={11}
       borderWidth={1.5}
-      borderColor={on ? "$primary" : "$text4"}
+      borderColor={on ? "$primaryLine" : "$controlLine"}
       alignItems="center"
       justifyContent="center"
     >
@@ -147,7 +152,7 @@ function Radio({ on }: { on: boolean }) {
           width={10}
           height={10}
           borderRadius={5}
-          backgroundColor="$primary"
+          backgroundColor="$primaryLine"
         />
       ) : null}
     </View>

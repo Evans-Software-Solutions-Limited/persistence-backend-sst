@@ -1,0 +1,7 @@
+{
+  "src/adapters/notifications/expo-notifications.adapter.ts": "The app's colour on an Android notification. Android draws it, not us.",
+  "src/ui/presenters/TogetherInvitationQr.tsx": "A QR code scans best black on white.",
+  "src/ui/presenters/coachPhotos/PanZoomPhoto.tsx": "Photo compare stays dark.",
+  "src/ui/presenters/coachPhotos/PhotoComparePresenter.tsx": "Photo compare stays dark.",
+  "src/ui/presenters/progressPhotos/ProgressPhotoViewerPresenter.tsx": "The photo viewer stays dark."
+}

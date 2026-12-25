@@ -5,15 +5,18 @@ import {
   type RenderResult,
 } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { processColor, StyleSheet, type ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import config from "../tamagui.config";
 import { screenBackgroundLayout } from "../src/ui/components/ScreenBackground";
 import {
-  SCREEN_GLOW_TONES,
+  screenGlowTones,
   type ScreenGlowTone,
 } from "../src/ui/components/foundation/ScreenGlow";
+import { ColourMode } from "../src/ui/theme/ColourMode";
+import { PALETTES } from "../src/ui/theme/palette";
+import { darkTheme, lightTheme } from "../src/ui/theme/themes";
 import { color } from "../src/ui/theme/tokens";
 
 const initialSafeAreaMetrics = {
@@ -98,9 +101,10 @@ export function expectOneVisibleGlow(view: RenderResult, tone: ScreenGlowTone) {
   const first = glows[0]!.findAll(
     (n) => n.props.offset === "0" && n.props.stopColor !== undefined,
   )[0]!;
+  const glow = screenGlowTones(PALETTES.dark)[tone];
   expect([first.props.stopColor, first.props.stopOpacity]).toEqual([
-    SCREEN_GLOW_TONES[tone].stopColor,
-    SCREEN_GLOW_TONES[tone].stopOpacity,
+    glow.stopColor,
+    glow.stopOpacity,
   ]);
   expect(opaqueScreenFills(view).map((n) => n.props.testID ?? n.type)).toEqual(
     [],
@@ -134,3 +138,58 @@ export {
   fireEvent,
   waitFor,
 } from "@testing-library/react-native";
+
+/** Renders in light mode, the way the app will. */
+export function renderInLight(ui: ReactElement) {
+  return renderWithTheme(<ColourMode mode="light">{ui}</ColourMode>);
+}
+
+const written = (value: string) => value.toLowerCase().replace(/\s/g, "");
+
+/** Every dark value light has no use for, as text and as react-native-svg's number. */
+const DARK_ONLY: ReadonlyMap<string | number, string> = (() => {
+  const light = new Set(Object.values(lightTheme).map(written));
+  const dark = new Map<string | number, string>();
+  for (const [name, value] of Object.entries(darkTheme)) {
+    // No colour, and the shadow black that an unset svg fill also reads as.
+    if (light.has(written(value)) || /^(transparent|#000000)$/.test(value))
+      continue;
+    dark.set(written(value), `$${name} ${value}`);
+    const number = processColor(value);
+    if (typeof number === "number") dark.set(number, `$${name} ${value}`);
+  }
+  return dark;
+})();
+
+/**
+ * Colours on the screen that only dark mode should have. A converted screen
+ * rendered with {@link renderInLight} gives an empty list.
+ */
+export function darkColoursIn(view: RenderResult): string[] {
+  const found: string[] = [];
+  const read = (value: unknown, where: string): void => {
+    if (typeof value === "string" || typeof value === "number") {
+      const dark = DARK_ONLY.get(
+        typeof value === "string" ? written(value) : value,
+      );
+      if (dark) found.push(`${where}: ${dark}`);
+    } else if (Array.isArray(value)) {
+      value.forEach((item) => read(item, where));
+    } else if (value && typeof value === "object") {
+      for (const [key, item] of Object.entries(value))
+        read(item, `${where}.${key}`);
+    }
+  };
+  type Drawn = ReturnType<RenderResult["toJSON"]> | string;
+  const walk = (node: Drawn, inside: string): void => {
+    if (!node || typeof node === "string") return;
+    if (Array.isArray(node)) return node.forEach((n) => walk(n, inside));
+    const id = (node.props.testID as string | undefined) ?? inside;
+    for (const [prop, value] of Object.entries(node.props))
+      if (/style|color|fill|stroke|gradient/i.test(prop))
+        read(value, `${node.type} in ${id}, ${prop}`);
+    node.children?.forEach((child) => walk(child as Drawn, id));
+  };
+  walk(view.toJSON(), "the screen");
+  return found;
+}
