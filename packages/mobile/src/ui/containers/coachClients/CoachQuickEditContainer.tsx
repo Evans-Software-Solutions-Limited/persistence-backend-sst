@@ -288,10 +288,12 @@ export function CoachQuickEditContainer() {
   const loadLatest = useCallback(() => {
     if (!userId || !clientId || !read) return again();
     isKept.current = false;
+    // What's on screen is out of date from here on: nothing to edit or start.
+    setLoaded({ status: "loading" });
     // Dropped first, or the read would bring the old change back.
     void keptClientWorkouts
       .drop(userId, clientId, workoutIds(read))
-      .then(again);
+      .then(again, again);
   }, [userId, clientId, read, again]);
 
   const [mode, setMode] = useState<Mode>("list");

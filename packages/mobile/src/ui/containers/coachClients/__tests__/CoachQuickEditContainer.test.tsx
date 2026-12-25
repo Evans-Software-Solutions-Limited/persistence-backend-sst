@@ -1049,6 +1049,72 @@ describe("the client's own version (C14f)", () => {
     expect(view.getByTestId("quick-edit-sheet")).toBeTruthy();
   });
 
+  /** Holds the next drop open until told how it ends. */
+  function holdDrop() {
+    const drop = keptClientWorkouts.drop;
+    let end = (_: "done" | "failed") => {};
+    jest
+      .spyOn(keptClientWorkouts, "drop")
+      .mockImplementationOnce(async (...args) => {
+        const how = await new Promise((resolve) => (end = resolve));
+        if (how === "failed") throw new Error("storage");
+        return drop(...args);
+      });
+    return (how: "done" | "failed") => act(async () => end(how));
+  }
+  const expectNothingToPress = (view: View) => {
+    for (const id of ["row-1-open", "row-1-swap", "add", "start"])
+      expect(view.queryByTestId(`coach-quick-edit-${id}`)).toBeNull();
+    expect(view.queryByTestId("coach-quick-edit-back-to-library")).toBeNull();
+    expect(view.queryByTestId("coach-quick-edit-banner-action")).toBeNull();
+  };
+
+  it("the removed version is gone from the screen before the next one loads", async () => {
+    const { api, view } = setup(openTheirs());
+    await view.findByText("Cable curl");
+    const end = holdDrop();
+    await press(view, "coach-quick-edit-back-to-library");
+    libraryAgain(api);
+    await answer(alert, "Go back to the Library copy");
+    expect(api.removeClientWorkoutVersionCalls).toHaveLength(1);
+    expectNothingToPress(view);
+    await end("done");
+    expect(await view.findByText("Bench press")).toBeTruthy();
+    expect(view.getByTestId("coach-quick-edit-start")).toBeTruthy();
+    expect(api.removeClientWorkoutVersionCalls).toHaveLength(1);
+  });
+
+  it("load latest shows nothing to edit while the old change is dropped", async () => {
+    const { api, view } = setup();
+    await swapCurl(view);
+    api.clientWorkoutSaveFailures = [
+      { kind: "api", code: "conflict", message: "", status: 409 } as never,
+    ];
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-save");
+    const end = holdDrop();
+    await press(view, "coach-quick-edit-banner-action");
+    expectNothingToPress(view);
+    await end("done");
+    expect(await view.findByText("Cable curl")).toBeTruthy();
+  });
+
+  it("a drop and a read that both fail end in Try again, not loading", async () => {
+    const { api, view } = setup(openTheirs());
+    await view.findByText("Cable curl");
+    const end = holdDrop();
+    await press(view, "coach-quick-edit-back-to-library");
+    libraryAgain(api);
+    await answer(alert, "Go back to the Library copy");
+    api.clientWorkoutFailures = [
+      { kind: "api", code: "server", message: "", status: 500 } as never,
+    ];
+    await end("failed");
+    expect(await view.findByTestId("coach-quick-edit-problem")).toBeTruthy();
+    await press(view, "coach-quick-edit-problem-action");
+    expect(await view.findByText("Bench press")).toBeTruthy();
+  });
+
   it("a failed way back says so and stays; a 409 asks for the latest", async () => {
     const { api, view } = setup({ read: theirs() });
     await view.findByText("Cable curl");

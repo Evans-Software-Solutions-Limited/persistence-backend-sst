@@ -57,7 +57,8 @@ const isFor = (
 let queue: Promise<unknown> = Promise.resolve();
 function inTurn<T>(run: () => Promise<T>): Promise<T> {
   const next = queue.then(run);
-  queue = next;
+  // One that fails doesn't stop the ones after it.
+  queue = next.catch(() => {});
   return next;
 }
 

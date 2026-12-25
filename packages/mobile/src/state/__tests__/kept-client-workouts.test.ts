@@ -110,6 +110,16 @@ describe("changes kept offline (PER-262)", () => {
     ).not.toBeNull();
   });
 
+  it("one that fails doesn't stop the next", async () => {
+    await keptClientWorkouts.keep("coach", kept("sam"));
+    await expect(
+      keptClientWorkouts.keep("coach", { clientId: "sam" } as never),
+    ).rejects.toThrow();
+    expect(
+      await keptClientWorkouts.read("coach", "sam", ["w-sam"]),
+    ).not.toBeNull();
+  });
+
   it("reads anything it can't use as nothing kept", async () => {
     await keptClientWorkouts.keep("coach", { clientId: "sam" } as never);
     expect(await keptClientWorkouts.read("coach", "sam", ["w-sam"])).toBeNull();
