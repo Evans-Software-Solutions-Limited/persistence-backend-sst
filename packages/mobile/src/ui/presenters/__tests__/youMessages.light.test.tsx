@@ -252,6 +252,10 @@ describe("the lines that show what's chosen, or what to tap", () => {
     const { dark, light } = both(name);
     expect(borders(dark)).toContain(faintEdge);
     expect(borders(light)).toContain(lightColours.$accentTrainerLine);
+    // Half strength is too faint in light, wherever it's drawn.
+    expect(borders(light).filter((c) => /,0\.5\)$/.test(String(c)))).toEqual(
+      [],
+    );
   });
 
   it("outlines the days a habit isn't set for", () => {
