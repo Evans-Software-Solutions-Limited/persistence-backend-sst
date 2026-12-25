@@ -8,6 +8,10 @@ import {
   type CoachTabPresenterProps,
 } from "@/ui/presenters/CoachTabPresenter";
 import {
+  CoachPlanHeader,
+  type CoachPlanHeaderProps,
+} from "@/ui/presenters/plan/CoachPlanHeader";
+import {
   CoachYouPresenter,
   type CoachYouPresenterProps,
 } from "@/ui/presenters/CoachYouPresenter";
@@ -375,6 +379,40 @@ const coachRow = {
   messages: true,
 };
 
+const lastMessage = {
+  preview: "Great week. Squat looked strong, so add 2.5 kg on Lower A.",
+  time: "09:12",
+};
+type Chat = NonNullable<CoachPlanHeaderProps["messages"]>;
+const chatOf = (over: Partial<Chat> = {}): Chat => ({
+  latest: lastMessage,
+  unread: 0,
+  onOpen: noop,
+  ...over,
+});
+/** Chat, at the top of Train › Plan, for each coach's name given. */
+const planChat = (
+  messages: CoachPlanHeaderProps["messages"],
+  ...names: string[]
+): Scene =>
+  coach(
+    <View style={{ padding: 16, gap: 32 }}>
+      {names.map((firstName) => (
+        <CoachPlanHeader
+          key={firstName}
+          coach={{
+            firstName,
+            initials: firstName.slice(0, 1) || "?",
+            subtitle: "Coaching you since October · Lean bulk",
+          }}
+          messages={messages}
+        />
+      ))}
+    </View>,
+  );
+/** A short name, a long one, and a coach with none. */
+const NAMES = ["Sam", "Maximiliane-Alexandra", ""];
+
 const coachTab: CoachTabPresenterProps = {
   coaches: [
     coachRow,
@@ -391,7 +429,7 @@ const coachTab: CoachTabPresenterProps = {
   isRefreshing: false,
   onSelect: noop,
   onRefresh: noop,
-  messages: { latest: null, unread: true, onOpen: noop },
+  messages: { latest: null, unread: 0, onOpen: noop },
   planNote: <PlanNote note="Keep two reps in reserve this week." />,
   sessions: (
     <CoachSessionsSection
@@ -584,6 +622,15 @@ export const coachTodayScenes: Record<string, Scene> = {
     />,
   ),
   "coach-tab": coach(<CoachTabPresenter {...coachTab} />),
+  "coach-chat-unread": planChat(chatOf({ unread: 3 }), ...NAMES),
+  "coach-chat-many": planChat(
+    chatOf({ latest: { ...lastMessage, preview: "Hi" }, unread: 120 }),
+    ...NAMES,
+  ),
+  "coach-chat-read": planChat(chatOf(), ...NAMES),
+  "coach-chat-none": planChat(chatOf({ latest: null }), ...NAMES),
+  "coach-chat-not-ready": planChat(chatOf({ onOpen: null }), ...NAMES),
+  "coach-chat-off": planChat(null, ...NAMES),
   "coach-tab-loading": coach(
     <>
       <CoachTabPresenter {...coachTab} coaches={[]} selected={null} isLoading />

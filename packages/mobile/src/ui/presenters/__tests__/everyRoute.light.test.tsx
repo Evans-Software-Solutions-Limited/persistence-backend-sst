@@ -50,15 +50,15 @@ describe("faint marks in light", () => {
       <CoachPlanHeader
         coach={{ firstName: "Ellie", initials: "EH", subtitle: "" }}
         messages={{
-          latest: { preview: "Hi", time: "Now", quoted: true },
-          unread: true,
+          latest: { preview: "Hi", time: "Now" },
+          unread: 1,
           onOpen: noop,
         }}
       />,
     );
     expect(
       styleOf(header.getByTestId("coach-tab-messages-unread")).backgroundColor,
-    ).toBe(colours.$primaryLine);
+    ).toBe(colours.$primary);
     header.unmount();
 
     const reps = render(<RepRange min={5} max={8} onMin={noop} onMax={noop} />);
