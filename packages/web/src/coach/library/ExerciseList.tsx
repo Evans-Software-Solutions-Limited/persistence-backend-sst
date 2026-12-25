@@ -173,8 +173,14 @@ function ExerciseCard(
   const name = shownName(ex);
   const was = p.forClient?.wasName(ex) ?? null;
   const noteId = useId();
-  const [noting, setNoting] = useState(false);
+  // Once shown, the note stays while it's emptied and written again.
+  const [noting, setNoting] = useState(!!ex.notes);
+  const [justAdded, setJustAdded] = useState(false);
   const showNote = !!p.forClient && (noting || !!ex.notes);
+  // C13g: exact numbers have − and +; ranges keep their two fields. Settled
+  // when the card is first drawn: half-typed, a range can read as one number.
+  const [ranged] = useState(() => reps.some((r) => r.min !== r.max));
+  const exact = !!p.forClient && !ranged;
 
   function onGripKey(e: KeyboardEvent) {
     if (e.key === "ArrowUp" && index > 0) {
@@ -331,8 +337,6 @@ function ExerciseCard(
           style={{ marginTop: 8 }}
         >
           {reps.map((r, si) => {
-            // C13g: an exact number has − and +; a range keeps its two fields.
-            const exact = !!p.forClient && r.min === r.max;
             return (
               <div
                 key={si}
@@ -485,7 +489,10 @@ function ExerciseCard(
                 <button
                   type="button"
                   className="chip"
-                  onClick={() => setNoting(true)}
+                  onClick={() => {
+                    setNoting(true);
+                    setJustAdded(true);
+                  }}
                 >
                   <IconPencil size={14} />
                   {t("webCoachTools:clientWorkout.addNote")}
@@ -535,7 +542,8 @@ function ExerciseCard(
                 className="fld"
                 rows={2}
                 maxLength={MAX_NOTE}
-                autoFocus={noting}
+                autoFocus={justAdded}
+                onBlur={() => setJustAdded(false)}
                 value={ex.notes ?? ""}
                 onChange={(e) =>
                   change({ ...ex, notes: e.target.value || null })

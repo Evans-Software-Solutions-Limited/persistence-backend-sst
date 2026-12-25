@@ -319,16 +319,24 @@ function LastTime(
             .filter((ex) => ex.notes)
             .map((ex, i) => (
               <p key={i} className="cw-said">
-                {t("webCoachTools:clientWorkout.noteOn", {
-                  name,
-                  exercise: ex.name,
-                  text: ex.notes!,
-                })}
+                {/* Logged by a coach, the notes are the coach's own. */}
+                {s.loggedBy === "client"
+                  ? t("webCoachTools:clientWorkout.noteOn", {
+                      name,
+                      exercise: ex.name,
+                      text: ex.notes!,
+                    })
+                  : t("webCoachTools:clientWorkout.said", {
+                      name: ex.name,
+                      text: ex.notes!,
+                    })}
               </p>
             ))}
           {s.notes && (
             <p className="cw-said">
-              {t("webCoachTools:clientWorkout.said", { name, text: s.notes })}
+              {s.loggedBy === "client"
+                ? t("webCoachTools:clientWorkout.said", { name, text: s.notes })
+                : t("webCoachTools:clientWorkout.quote", { text: s.notes })}
             </p>
           )}
         </>

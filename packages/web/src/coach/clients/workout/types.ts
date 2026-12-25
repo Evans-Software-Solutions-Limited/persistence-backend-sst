@@ -107,8 +107,8 @@ export interface ClientWorkoutDetail {
     session: FinishedWorkout | null;
   };
   /**
-   * The exercises the client has done before (C13c). Asked for on 25 Dec
-   * 2026 and not in the contract yet: absent shows no tag.
+   * The exercises the client has done before (C13c), from version 2 of the
+   * contract. Absent or empty shows no tag.
    */
   doneExerciseIds?: string[];
 }

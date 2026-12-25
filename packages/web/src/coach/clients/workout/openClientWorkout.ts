@@ -50,12 +50,17 @@ export interface OpenFinishedWorkout extends OpenContext {
  */
 export type ChangeScope = "client" | "next" | "everyone" | "library";
 
+/** The id finds the name in the client's language; the name is the coach's. */
+export interface ChangedExercise {
+  exerciseId: string;
+  name: string;
+}
+
+/** The same shape as the app's. */
 export type ExerciseChange =
-  | { kind: "swapped"; from: string; to: string }
-  | { kind: "added"; name: string }
-  | { kind: "removed"; name: string }
-  /** Sets, reps, rest or a note. */
-  | { kind: "edited"; name: string }
+  | { kind: "swapped"; from: ChangedExercise; to: ChangedExercise }
+  /** `edited` is sets, reps, rest or a note. */
+  | ({ kind: "added" | "removed" | "edited" } & ChangedExercise)
   | { kind: "reordered" };
 
 /** What a save changed, handed to `returnTo` as router state. */

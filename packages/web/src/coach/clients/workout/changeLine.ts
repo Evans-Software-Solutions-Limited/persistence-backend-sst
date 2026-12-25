@@ -22,10 +22,14 @@ export function changeLine(c: WorkoutChange): string {
 export function handedBack(c: WorkoutChange): ExerciseChange {
   switch (c.kind) {
     case "swapped":
-      return { kind: "swapped", from: c.fromName, to: c.toName };
+      return {
+        kind: "swapped",
+        from: { exerciseId: c.fromExerciseId, name: c.fromName },
+        to: { exerciseId: c.toExerciseId, name: c.toName },
+      };
     case "reordered":
       return { kind: "reordered" };
     default:
-      return { kind: c.kind, name: c.name };
+      return { kind: c.kind, exerciseId: c.exerciseId, name: c.name };
   }
 }

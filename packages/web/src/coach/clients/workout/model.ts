@@ -32,7 +32,9 @@ function prescription(ex: BuilderExercise): string {
     showInOwnerLibrary: false,
     exercises: [ex],
   }).exercises;
-  return JSON.stringify({ ...input, supersetGroup: null });
+  // The server compares trimmed notes: a stray space isn't a change.
+  const notes = ex.notes?.trim() || null;
+  return JSON.stringify({ ...input, notes, supersetGroup: null });
 }
 
 /**
@@ -277,10 +279,11 @@ export function dayAndTime(iso: string, now = new Date()): string {
 
 /**
  * "Weekly check-in" after a name reads "Sam's weekly check-in". Only in
- * English, and never a title that starts in capitals ("PAR-Q").
+ * English, and only for words like that: "Monday" and "PAR-Q" keep theirs.
  */
 export function titleAfterName(title: string): string {
-  return currentLanguage() === "en" && /^[A-Z][a-z]/.test(title)
+  return currentLanguage() === "en" &&
+    /^(Daily|Weekly|Fortnightly|Monthly)\b/.test(title)
     ? title[0]!.toLowerCase() + title.slice(1)
     : title;
 }

@@ -76,6 +76,15 @@ describe("changes", () => {
     ]);
   });
 
+  it("a stray space in a note isn't a change, as the server sees it", () => {
+    const noted = [{ ...base[0]!, notes: "Slow" }];
+    expect(draftChanges(noted, [{ ...noted[0]!, notes: "Slow " }])).toEqual([]);
+    expect(draftChanges([base[0]!], [{ ...base[0]!, notes: " " }])).toEqual([]);
+    expect(draftChanges(noted, [{ ...noted[0]!, notes: null }])).toHaveLength(
+      1,
+    );
+  });
+
   it("each kind in words, and as handed back", () => {
     const all: WorkoutChange[] = [
       swapped,
@@ -89,10 +98,14 @@ describe("changes", () => {
     expect(lines[4]).toBe("Exercises reordered");
     expect(new Set(lines).size).toBe(5);
     expect(all.map(handedBack)).toEqual([
-      { kind: "swapped", from: "Cable curl", to: "Incline DB curl" },
-      { kind: "added", name: "Dips" },
-      { kind: "removed", name: "Dips" },
-      { kind: "edited", name: "Dips" },
+      {
+        kind: "swapped",
+        from: { exerciseId: "a", name: "Cable curl" },
+        to: { exerciseId: "b", name: "Incline DB curl" },
+      },
+      { kind: "added", exerciseId: "x", name: "Dips" },
+      { kind: "removed", exerciseId: "x", name: "Dips" },
+      { kind: "edited", exerciseId: "x", name: "Dips" },
       { kind: "reordered" },
     ]);
   });
@@ -186,6 +199,7 @@ describe("words and figures", () => {
   it("a check-in's title after a name", () => {
     expect(titleAfterName("Weekly check-in")).toBe("weekly check-in");
     expect(titleAfterName("PAR-Q")).toBe("PAR-Q");
+    expect(titleAfterName("Monday check-in")).toBe("Monday check-in");
     act(() => setCurrentLanguage("de"));
     expect(titleAfterName("Wöchentlicher Check-in")).toBe(
       "Wöchentlicher Check-in",

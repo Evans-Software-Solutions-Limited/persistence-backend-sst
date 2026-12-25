@@ -14,6 +14,7 @@ import {
   clientWorkoutLink,
 } from "../clients/workout/openClientWorkout";
 import { refusal } from "../clients/workout/refusal";
+import { useStillHere } from "../clients/workout/useLeaveGuard";
 import { SavedChangeToast } from "../clients/workout/SavedChangeToast";
 import {
   COACH_NETWORK_MODE,
@@ -114,6 +115,7 @@ function Review({
 }) {
   const t = useT();
   const navigate = useNavigate();
+  const here = useStillHere();
   const queryClient = useQueryClient();
   const name = firstName(client.name);
   const review = useReviewResponse(client.id);
@@ -143,7 +145,8 @@ function Review({
     try {
       await review(response.id, reply);
       queryClient.removeQueries({ queryKey: draftKey(response.id) });
-      void navigate(checkInsPath(client.id));
+      // Opened a workout while it sent: leave the coach there.
+      if (here.current) void navigate(checkInsPath(client.id));
     } catch (e) {
       const onField = applyServerErrors(e, form.setError, {
         replyText: {

@@ -307,7 +307,9 @@ describe("C13h a finished workout", () => {
     expect(screen.queryByText("Effort")).toBeNull();
     expect(screen.queryByText("Orange")).toBeNull();
     expect(screen.getByText("Weights are in kg.")).toBeTruthy();
-    expect(screen.getByText("Sam: “Felt strong”")).toBeTruthy();
+    // A coach's own notes aren't put in the client's mouth.
+    expect(screen.getByText("“Felt strong”")).toBeTruthy();
+    expect(screen.getByText("“Elbow sore”")).toBeTruthy();
     expect(screen.queryByText(/^Planned/)).toBeNull();
     expect(
       screen.queryByRole("link", { name: "Change this workout" }),
@@ -438,6 +440,27 @@ describe("C13i a check-in, with the client's training beside it", () => {
     await waitFor(() =>
       expect(currentPath()).toBe(`/coach/clients/${SAM}/check-ins`),
     );
+  });
+
+  it("a workout opened while the reply sends stays open", async () => {
+    let sent!: (r: unknown) => void;
+    const reviewResponse = vi.fn(
+      () => new Promise((resolve) => (sent = resolve)),
+    );
+    visit(CHECK_IN, {
+      api: fakeApi({ reviewResponse }),
+      clientWorkouts: withRows(),
+    });
+    fireEvent.change(await screen.findByLabelText("Your reply"), {
+      target: { value: "Hi" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Send and mark reviewed" }),
+    );
+    await waitFor(() => expect(reviewResponse).toHaveBeenCalled());
+    fireEvent.click(await screen.findByRole("link", { name: /^Upper A/ }));
+    await act(async () => sent(response({ replyText: "Hi" })));
+    expect(currentPath()).toBe(`${TRAINING}/workouts/w-upper-a`);
   });
 
   it("the reply stays when it can't be sent, and says why", async () => {

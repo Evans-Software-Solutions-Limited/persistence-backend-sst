@@ -219,6 +219,104 @@ describe("C13b a workout, open for one client", () => {
     });
   });
 
+  it("adds and removes a set, down to one (PER-232)", async () => {
+    const api = open();
+    await ready();
+    press(/^Bench press/);
+    press("Remove set 4");
+    expect(screen.queryByLabelText("Reps, set 4")).toBeNull();
+    expect(screen.getByText("1 change")).toBeTruthy();
+    press("Add set");
+    press("Remove set 4");
+    press("Remove set 3");
+    press("Remove set 2");
+    // The last one stays: an exercise with no sets isn't one.
+    expect(screen.queryByRole("button", { name: /^Remove set/ })).toBeNull();
+    press("Save");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Save for Sam" }),
+    );
+    await waitFor(() => expect(api.save).toHaveBeenCalled());
+    expect(api.save.mock.calls[0]![2].exercises[0].setTargets).toHaveLength(1);
+  });
+
+  it("a range keeps both fields while it's typed over", async () => {
+    const { workout: w } = opened();
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockResolvedValue(
+          opened({
+            workout: {
+              ...w,
+              exercises: [
+                {
+                  ...w.exercises[0]!,
+                  setTargets: [{ reps: 8, repsMax: 10 }, { reps: 8 }],
+                },
+                w.exercises[1]!,
+              ],
+            },
+          }),
+        ),
+      }),
+    );
+    await ready();
+    press(/^Bench press/);
+    const top = screen.getAllByRole("spinbutton")[1] as HTMLInputElement;
+    expect(top.value).toBe("10");
+    top.focus();
+    fireEvent.change(top, { target: { value: "" } });
+    expect(document.activeElement).toBe(top);
+    fireEvent.change(top, { target: { value: "12" } });
+    expect(document.activeElement).toBe(top);
+    expect(screen.getByText(/8–12/)).toBeTruthy();
+  });
+
+  it("a note can be emptied and written again", async () => {
+    const { workout: w } = opened();
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockResolvedValue(
+          opened({
+            workout: {
+              ...w,
+              exercises: [
+                { ...w.exercises[0]!, notes: "Slow" },
+                ...w.exercises.slice(1),
+              ],
+            },
+          }),
+        ),
+      }),
+    );
+    await ready();
+    press(/^Bench press/);
+    const note = screen.getByLabelText<HTMLTextAreaElement>("Note");
+    fireEvent.change(note, { target: { value: "" } });
+    expect(screen.getByLabelText("Note")).toBe(note);
+    fireEvent.change(note, { target: { value: "Pause" } });
+    expect(note.value).toBe("Pause");
+  });
+
+  it("a coach's own notes from last time aren't the client's words", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi.fn().mockResolvedValue(
+          opened({
+            lastTime: {
+              status: "done",
+              session: finished({ loggedBy: "coach", notes: "Good pace" }),
+            },
+          }),
+        ),
+      }),
+    );
+    await ready();
+    expect(screen.getByText("“Good pace”")).toBeTruthy();
+    expect(screen.getByText("Cable curl: “Elbow sore”")).toBeTruthy();
+    expect(screen.queryByText(/^Sam’s note/)).toBeNull();
+  });
+
   it("adds an exercise from the Library's picker", async () => {
     open();
     await ready();
@@ -283,7 +381,11 @@ describe("what the client asked stays in view", () => {
       workoutName: "Upper B",
       scope: "client",
       changes: [
-        { kind: "swapped", from: "Cable curl", to: "Incline DB press" },
+        {
+          kind: "swapped",
+          from: { exerciseId: "ex-Cable curl", name: "Cable curl" },
+          to: { exerciseId: "ex-incline", name: "Incline DB press" },
+        },
       ],
       clientsChanged: 1,
     });
@@ -395,6 +497,23 @@ describe("C13c swap an exercise", () => {
     inDialog("Swap exercise");
     expect(screen.queryByText("1 change")).toBeNull();
   });
+
+  it.each([undefined, []])(
+    "no tag when nothing says they've done it (%j)",
+    async (doneExerciseIds) => {
+      open(
+        fakeClientWorkoutApi({
+          open: vi.fn().mockResolvedValue(opened({ doneExerciseIds })),
+        }),
+        {},
+        library(),
+      );
+      await ready();
+      press("Swap Cable curl");
+      await within(dialog()).findByRole("radio", { name: /^Chin-up/ });
+      expect(within(dialog()).queryByText("Sam did this before")).toBeNull();
+    },
+  );
 
   it("search looks through all exercises, and a pick searched away is off", async () => {
     const lib = library({
@@ -784,6 +903,34 @@ describe("the states", () => {
     inDialog("Leave");
     expect(currentPath()).toBe(BACK);
     expect(readSavedChange(currentState())).toBeNull();
+  });
+
+  it("S4: the site's menu and closing the tab ask too", async () => {
+    open();
+    const menu = document.createElement("a");
+    menu.href = "/coach/library";
+    document.body.append(menu);
+    const unload = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    try {
+      await ready();
+      expect(unload()).toBe(false);
+      await swapCurl();
+      expect(unload()).toBe(true);
+      // A new tab leaves this one as it is.
+      menu.addEventListener("click", (e) => e.preventDefault());
+      fireEvent.click(menu, { metaKey: true });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(menu);
+      inDialog("Leave");
+      expect(currentPath()).toBe("/coach/library");
+      expect(unload()).toBe(false);
+    } finally {
+      menu.remove();
+    }
   });
 
   it("S4: nothing changed, Cancel just goes", async () => {

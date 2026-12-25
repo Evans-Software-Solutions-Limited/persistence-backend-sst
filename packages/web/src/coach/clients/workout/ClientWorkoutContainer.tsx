@@ -61,6 +61,7 @@ import {
   type SaveValues,
 } from "./saveForm";
 import type { ClientWorkoutDetail, SavedClientWorkout } from "./types";
+import { useLeaveGuard, useStillHere } from "./useLeaveGuard";
 import { useSwapExercise } from "./useSwapExercise";
 
 /**
@@ -252,6 +253,9 @@ function Editor({
   const onLeave = (to: string, state?: unknown) =>
     ask(() => void navigate(to, { state }));
 
+  useLeaveGuard(dirty, (to) => void onLeave(to));
+  const here = useStillHere();
+
   const strip = context.ask && (
     <Asked
       client={client}
@@ -295,17 +299,19 @@ function Editor({
   ].filter((s): s is string => !!s);
 
   function finish(saved: SavedClientWorkout, scope: ChangeScope) {
-    void navigate(context.returnTo ?? training, {
-      state: savedChangeState({
-        changeId: saved.changeId,
-        clientId: client.id,
-        workoutId: saved.workoutId,
-        workoutName: saved.name,
-        scope,
-        changes: saved.changes.map(handedBack),
-        clientsChanged: saved.clientsChanged.length,
-      }),
-    });
+    // Gone elsewhere while it saved: don't pull the coach back.
+    if (here.current)
+      void navigate(context.returnTo ?? training, {
+        state: savedChangeState({
+          changeId: saved.changeId,
+          clientId: client.id,
+          workoutId: saved.workoutId,
+          workoutName: saved.name,
+          scope,
+          changes: saved.changes.map(handedBack),
+          clientsChanged: saved.clientsChanged.length,
+        }),
+      });
     void refreshClientWorkouts(queryClient, client.id);
   }
 

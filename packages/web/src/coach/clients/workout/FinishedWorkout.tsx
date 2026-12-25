@@ -79,12 +79,17 @@ export function FinishedWorkoutView(p: FinishedWorkoutViewProps) {
       </div>
       {w.notes && (
         <p className="cw-said">
-          {t("webCoachTools:clientWorkout.said", { name, text: w.notes })}
+          <Said by={w.loggedBy} name={name} text={w.notes} />
         </p>
       )}
       <ul className="cw-done">
         {w.exercises.map((ex, i) => (
-          <Exercise key={`${ex.exerciseId}-${i}`} ex={ex} name={name} />
+          <Exercise
+            key={`${ex.exerciseId}-${i}`}
+            ex={ex}
+            by={w.loggedBy}
+            name={name}
+          />
         ))}
       </ul>
       <p className="hint">
@@ -102,7 +107,31 @@ export function FinishedWorkoutView(p: FinishedWorkoutViewProps) {
   );
 }
 
-function Exercise({ ex, name }: { ex: FinishedExercise; name: string }) {
+/** A note, as the client's words only when the client wrote it. */
+function Said({
+  by,
+  name,
+  text,
+}: {
+  by: Finished["loggedBy"];
+  name: string;
+  text: string;
+}) {
+  const t = useT();
+  return by === "client"
+    ? t("webCoachTools:clientWorkout.said", { name, text })
+    : t("webCoachTools:clientWorkout.quote", { text });
+}
+
+function Exercise({
+  ex,
+  by,
+  name,
+}: {
+  ex: FinishedExercise;
+  by: Finished["loggedBy"];
+  name: string;
+}) {
   const t = useT();
   const planned = plannedText(ex.planned);
   return (
@@ -154,7 +183,7 @@ function Exercise({ ex, name }: { ex: FinishedExercise; name: string }) {
       </div>
       {ex.notes && (
         <p className="cw-said">
-          {t("webCoachTools:clientWorkout.said", { name, text: ex.notes })}
+          <Said by={by} name={name} text={ex.notes} />
         </p>
       )}
     </li>
