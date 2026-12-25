@@ -21,8 +21,7 @@ import {
   type UpdatePage,
 } from "@/adapters/appUpdate/policy";
 import { workoutInProgress } from "@/state/workout-in-progress";
-import { ThemeProvider } from "@/ui/theme";
-import { color } from "@/ui/theme/tokens";
+import { ThemeProvider, usePalette } from "@/ui/theme";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { t } from "@persistence/i18n";
 
@@ -213,8 +212,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
     };
   }, [release]);
   if (screen === "app") return children;
-  if (screen === "blocked")
-    return <View style={styles.blocked} testID="app-update-required" />;
+  if (screen === "blocked") return <Blocked />;
   return (
     <ThemeProvider>
       {/* Nothing above this fills the screen yet, so the loader gets its
@@ -226,7 +224,17 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
   );
 }
 
+/** Plain page colour under the update alert. */
+function Blocked() {
+  const { color } = usePalette();
+  return (
+    <View
+      style={{ flex: 1, backgroundColor: color.$bg }}
+      testID="app-update-required"
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   checking: { flex: 1, alignItems: "center", justifyContent: "center" },
-  blocked: { flex: 1, backgroundColor: color.$bg },
 });

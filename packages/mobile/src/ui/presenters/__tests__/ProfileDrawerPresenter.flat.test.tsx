@@ -28,6 +28,7 @@ const props: ProfileDrawerPresenterProps = {
   },
   healthConnected: true,
   mode: "coach",
+  appearance: "dark" as const,
   isTrainerEligible: true,
   onSwitchMode: jest.fn(),
   onOpenProfile: jest.fn(),

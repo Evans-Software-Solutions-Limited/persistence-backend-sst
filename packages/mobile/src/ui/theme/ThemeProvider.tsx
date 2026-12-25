@@ -1,76 +1,39 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { TamaguiProvider } from "@tamagui/core";
-import {
-  type ReactNode,
-  createContext,
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
-import { useColorScheme } from "react-native";
+import { type ReactNode, createContext } from "react";
 
 import config from "../../../tamagui.config";
+import { chooseAppearance, useAppearance, useAppMode } from "./appearance";
 import { ColourMode } from "./ColourMode";
-import type {
-  EffectiveTheme,
-  ThemeContextValue,
-  ThemePreference,
-} from "./theme.types";
+import type { ThemeContextValue } from "./theme.types";
 import { useAppFonts } from "./useAppFonts";
-
-const STORAGE_KEY = "@persistence/theme-preference";
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function resolveTheme(
-  preference: ThemePreference,
-  systemScheme: string | null | undefined,
-): EffectiveTheme {
-  if (preference === "system") {
-    return systemScheme === "light" ? "light" : "dark";
-  }
-  return preference;
-}
-
+/** Needs `<AppMode>` above it, which reads the saved Appearance. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const systemScheme = useColorScheme();
-  const [themePreference, setThemePreferenceState] =
-    useState<ThemePreference>("dark");
+  const effectiveTheme = useAppMode();
+  const { preference, isLoaded } = useAppearance();
 
   // Load Geist + Geist Mono before first paint so numerics render in the mono
   // typeface from the start (STORY-002 AC 2.1). On load failure we still
   // render — Tamagui falls back to the system font rather than hanging.
   const [fontsLoaded, fontError] = useAppFonts();
 
-  useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((stored) => {
-        if (stored === "dark" || stored === "light" || stored === "system") {
-          setThemePreferenceState(stored);
-        }
-      })
-      .catch(() => {
-        // Fall back to system theme if storage read fails
-      });
-  }, []);
-
-  const setThemePreference = useCallback((preference: ThemePreference) => {
-    setThemePreferenceState(preference);
-    void AsyncStorage.setItem(STORAGE_KEY, preference);
-  }, []);
-
-  const effectiveTheme = resolveTheme(themePreference, systemScheme);
-  const isDark = effectiveTheme === "dark";
-
-  // Hold first paint until fonts resolve (or error out). Returning null keeps
-  // the native splash visible; never block indefinitely on a font failure.
-  if (!fontsLoaded && !fontError) {
+  // Hold first paint until fonts resolve (or error out) and the saved
+  // Appearance is known. Returning null keeps the native splash visible;
+  // neither wait can last: fonts report an error, and Appearance gives up.
+  if ((!fontsLoaded && !fontError) || !isLoaded) {
     return null;
   }
 
   return (
     <ThemeContext.Provider
-      value={{ themePreference, setThemePreference, effectiveTheme, isDark }}
+      value={{
+        themePreference: preference,
+        setThemePreference: chooseAppearance,
+        effectiveTheme,
+        isDark: effectiveTheme === "dark",
+      }}
     >
       <TamaguiProvider config={config} defaultTheme={effectiveTheme}>
         <ColourMode mode={effectiveTheme}>{children}</ColourMode>

@@ -186,6 +186,8 @@ jest.mock("../../src/ui/hooks/useChatDeviceRelease", () => ({
 // eslint-disable-next-line import/first
 import { render, waitFor } from "@testing-library/react-native";
 // eslint-disable-next-line import/first
+import { useAppearance } from "../../src/ui/theme/appearance";
+// eslint-disable-next-line import/first
 import RootLayout from "../_layout";
 // eslint-disable-next-line import/first
 import { usePendingInvite } from "../../src/state/pending-invite";
@@ -209,6 +211,7 @@ const SIGNED_IN_SESSION = {
 describe("AuthGate", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    useAppearance.setState({ isLoaded: true });
     mockUseSegments.mockReturnValue([]);
     mockUseGlobalSearchParams.mockReturnValue({});
     mockUseProfilePage.mockReturnValue({
