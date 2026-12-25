@@ -11,6 +11,7 @@ import {
 import { displayLocale } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <AddToMealPresenter> — "Add to a meal" as a full page (PER-132; Brad,
@@ -76,6 +77,7 @@ function PickRow({
   row: PickRowVM;
   onToggle: (key: string) => void;
 }) {
+  const { color } = usePalette();
   // Re-renders the kcal format when the language changes.
   const t = useT();
   return (
@@ -104,10 +106,16 @@ function PickRow({
           alignItems="center"
           justifyContent="center"
           backgroundColor={row.selected ? "$primary" : "transparent"}
+          outlineWidth={row.selected ? 1 : 0}
+          outlineStyle="solid"
+          outlineOffset={-1}
+          outlineColor="$primaryEdge"
           borderWidth={row.selected ? 0 : 1.5}
-          borderColor="$text4"
+          borderColor="$controlLine"
         >
-          {row.selected ? <IconCheck size={14} color="#042F39" /> : null}
+          {row.selected ? (
+            <IconCheck size={14} color={color.$primaryInk} />
+          ) : null}
         </View>
         <View flex={1} gap={2}>
           <Text
@@ -155,6 +163,7 @@ export function AddToMealPresenter({
   onAdd,
   testID = "add-to-meal",
 }: AddToMealProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const rows = tab === "saved" ? savedRows : recipeRows;
@@ -188,7 +197,7 @@ export function AddToMealPresenter({
           padding={3}
           marginTop={20}
           borderRadius={9999}
-          backgroundColor="$surface"
+          backgroundColor={pick(color.$surface, color.$surface3)}
           borderWidth={1}
           borderColor="$border"
           alignSelf="flex-start"
@@ -209,7 +218,9 @@ export function AddToMealPresenter({
                   paddingHorizontal={14}
                   borderRadius={9999}
                   justifyContent="center"
-                  backgroundColor={on ? "$surface4" : "transparent"}
+                  backgroundColor={
+                    on ? pick(color.$surface4, color.$surface) : "transparent"
+                  }
                 >
                   <Text
                     fontFamily="$body"
@@ -266,7 +277,7 @@ export function AddToMealPresenter({
                       fontFamily="$body"
                       fontSize={12}
                       fontWeight="600"
-                      color="$primary"
+                      color="$primaryText"
                     >
                       {t("fuel:mealsAdd.addAll")}
                     </Text>

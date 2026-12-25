@@ -263,7 +263,7 @@ function Editor({
     ask(() => void navigate(to, { state }));
 
   useLeaveGuard(rule, (to) => void onLeave(to));
-  const here = useStillHere();
+  const stillHere = useStillHere();
 
   const strip = context.ask && (
     <Asked
@@ -309,7 +309,7 @@ function Editor({
 
   function finish(saved: SavedClientWorkout, scope: ChangeScope) {
     // Gone elsewhere while it saved: don't pull the coach back.
-    if (here.current)
+    if (stillHere())
       void navigate(context.returnTo ?? training, {
         state: savedChangeState({
           changeId: saved.changeId,

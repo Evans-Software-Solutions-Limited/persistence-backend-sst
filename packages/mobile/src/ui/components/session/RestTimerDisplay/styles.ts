@@ -1,44 +1,44 @@
-import { color } from "@/ui/theme/tokens";
+import { themedStyles } from "@/ui/theme/ColourMode";
 
-export const styles = {
+export const useStyles = themedStyles(({ color }) => ({
   container: {
-    position: "absolute" as const,
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
     backgroundColor: color.$bg,
-    justifyContent: "center" as const,
-    alignItems: "center" as const,
+    justifyContent: "center",
+    alignItems: "center",
     zIndex: 2000,
     elevation: 20,
   },
   content: {
-    alignItems: "center" as const,
-    width: "100%" as const,
+    alignItems: "center",
+    width: "100%",
     paddingHorizontal: 32,
   },
   timerContainer: {
-    alignItems: "center" as const,
+    alignItems: "center",
     marginBottom: 32 * 2,
   },
   timerText: {
     fontSize: 72,
-    fontWeight: "700" as const,
-    color: color.$primary,
+    fontWeight: "700",
+    color: color.$primaryText,
     marginVertical: 24,
-    fontVariant: ["tabular-nums" as const],
+    fontVariant: ["tabular-nums"],
   },
   timerLabel: {
     fontSize: 16,
-    fontWeight: "400" as const,
+    fontWeight: "400",
     lineHeight: 24,
     color: color.$text2,
-    textTransform: "uppercase" as const,
+    textTransform: "uppercase",
     letterSpacing: 1,
   },
   buttonContainer: {
-    width: "100%" as const,
+    width: "100%",
     maxWidth: 300,
   },
   stopButton: {
@@ -48,13 +48,13 @@ export const styles = {
     backgroundColor: color.$surface2,
     borderWidth: 1,
     borderColor: color.$surface3,
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
+    alignItems: "center",
+    justifyContent: "center",
   },
   stopButtonText: {
     fontSize: 16,
     lineHeight: 24,
     color: color.$text,
-    fontWeight: "600" as const,
+    fontWeight: "600",
   },
-};
+}));

@@ -3,12 +3,11 @@ import { Text, View } from "@tamagui/core";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Btn, IconBtn } from "@/ui/components/foundation";
 import { IconBack } from "@/ui/components/icons";
-import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
-import { color } from "@/ui/theme/tokens";
 import type { FoodMacros } from "@/domain/services/foodView.service";
 import { MacroRing } from "./fuel/FoodViewPresenter";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <AiAmountEditorPresenter> — Brad, 15 Dec: what a Snap review row's
@@ -40,10 +39,6 @@ export type AiAmountEditorProps = {
   testID?: string;
 };
 
-const ON_BORDER = "rgba(34,211,238,0.55)";
-const ON_BG = "rgba(34,211,238,0.10)";
-const CYAN = NEUTRAL_HEX.primary;
-
 function Choice({
   label,
   on,
@@ -57,6 +52,7 @@ function Choice({
   accessibilityLabel?: string;
   testID: string;
 }) {
+  const { edge, wash } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -71,8 +67,8 @@ function Choice({
         paddingHorizontal={12}
         borderRadius={9999}
         borderWidth={1}
-        borderColor={on ? ON_BORDER : "rgba(255,255,255,0.10)"}
-        backgroundColor={on ? ON_BG : "$surface"}
+        borderColor={on ? edge("primary", 0.55) : "$border2"}
+        backgroundColor={on ? wash("primary", 0.1) : "$surface"}
         alignItems="center"
         justifyContent="center"
       >
@@ -80,7 +76,7 @@ function Choice({
           fontFamily="$body"
           fontSize={13}
           fontWeight="600"
-          color={on ? CYAN : "$text2"}
+          color={on ? "$primaryText" : "$text2"}
         >
           {label}
         </Text>
@@ -104,6 +100,7 @@ export function AiAmountEditorPresenter({
   onCancel,
   testID = "ai-amount",
 }: AiAmountEditorProps) {
+  const { color, edge } = usePalette();
   const t = useT();
   const unitLabel = units.find((u) => u.key === unitKey)?.label ?? "";
   return (
@@ -138,7 +135,7 @@ export function AiAmountEditorPresenter({
           borderRadius={12}
           backgroundColor="$surface2"
           borderWidth={1}
-          borderColor={ON_BORDER}
+          borderColor={edge("primary", 0.55)}
           flexDirection="row"
           alignItems="center"
           gap={8}

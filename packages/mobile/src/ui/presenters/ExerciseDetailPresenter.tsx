@@ -19,7 +19,7 @@ import {
   exerciseMedia,
   type ExerciseMedia,
 } from "@/domain/services/exerciseMedia.service";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import type { ApiError } from "@/shared/errors";
 import { referenceName } from "@/shared/utils";
 import { Skeleton } from "@/ui/components/Skeleton";
@@ -90,6 +90,7 @@ export function ExerciseDetailPresenter({
   isFocused,
   onViewHistory,
 }: ExerciseDetailProps) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <ScreenShell
@@ -130,7 +131,7 @@ export function ExerciseDetailPresenter({
           gap={10}
           testID="exercise-detail-error"
         >
-          <IconAlert size={24} color={color.$ember} />
+          <IconAlert size={24} color={color.$emberText} />
           <Text
             fontFamily="$display"
             fontWeight="700"
@@ -235,11 +236,11 @@ export function ExerciseDetailPresenter({
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={14}
-                color="$primary"
+                color="$primaryText"
               >
                 {t("train:exercise.history.viewAll")}
               </Text>
-              <IconChevronR size={16} color={color.$primary} />
+              <IconChevronR size={16} color={color.$primaryText} />
             </Pressable>
           </View>
 
@@ -338,6 +339,7 @@ function Demonstration({
   name: string;
   onOpenVideo: () => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const { imageUrl, videoUrl } = media;
   if (!imageUrl && !videoUrl) {
@@ -406,6 +408,11 @@ function Demonstration({
           height={52}
           borderRadius={9999}
           backgroundColor="$primary"
+          style={{
+            outlineWidth: 1,
+            outlineColor: color.$primaryEdge,
+            outlineOffset: -1,
+          }}
           alignItems="center"
           justifyContent="center"
         >

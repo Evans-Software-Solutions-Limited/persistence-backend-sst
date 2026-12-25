@@ -1,16 +1,16 @@
 import { Text, View } from "@tamagui/core";
 import { CalendarCheck, SearchX } from "lucide-react-native";
 import { Btn } from "@/ui/components/foundation";
-import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
 import {
   IconBolt,
   IconClock,
   IconTarget,
   IconWifiOff,
 } from "@/ui/components/icons";
-import { AMBER, BigIcon, MealprintPage } from "./MealprintChrome";
+import { BigIcon, MealprintPage } from "./MealprintChrome";
 import { t } from "@persistence/i18n";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <MealprintStatePresenter> — canvas N27 (PER-134): one layout for offline,
@@ -133,7 +133,10 @@ export type MealprintStateProps = {
 };
 
 function StateIcon({ state }: { state: MealprintState }) {
-  const colour = MEALPRINT_STATE_COPY[state].amber ? AMBER : NEUTRAL_HEX.text2;
+  const { color } = usePalette();
+  const colour = MEALPRINT_STATE_COPY[state].amber
+    ? color.$warningText
+    : color.$text2;
   switch (state) {
     case "offline":
       return <IconWifiOff size={36} color={colour} />;

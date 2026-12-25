@@ -112,30 +112,26 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
         >
           <View
             style={
-              [
-                {
-                  "alignItems": "center",
-                  "borderBottomLeftRadius": 12,
-                  "borderBottomRightRadius": 12,
-                  "borderBottomWidth": 1,
-                  "borderLeftWidth": 1,
-                  "borderRightWidth": 1,
-                  "borderStyle": "solid",
-                  "borderTopLeftRadius": 12,
-                  "borderTopRightRadius": 12,
-                  "borderTopWidth": 1,
-                  "height": 44,
-                  "justifyContent": "center",
-                  "width": 44,
-                },
-                {
-                  "backgroundColor": "#1A1D29",
-                  "borderBottomColor": "rgba(255,255,255,0.06)",
-                  "borderLeftColor": "rgba(255,255,255,0.06)",
-                  "borderRightColor": "rgba(255,255,255,0.06)",
-                  "borderTopColor": "rgba(255,255,255,0.06)",
-                },
-              ]
+              {
+                "alignItems": "center",
+                "backgroundColor": "#1A1D29",
+                "borderBottomColor": "rgba(255,255,255,0.06)",
+                "borderBottomLeftRadius": 12,
+                "borderBottomRightRadius": 12,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "rgba(255,255,255,0.06)",
+                "borderLeftWidth": 1,
+                "borderRightColor": "rgba(255,255,255,0.06)",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "rgba(255,255,255,0.06)",
+                "borderTopLeftRadius": 12,
+                "borderTopRightRadius": 12,
+                "borderTopWidth": 1,
+                "height": 44,
+                "justifyContent": "center",
+                "width": 44,
+              }
             }
           >
             <View>
@@ -206,18 +202,14 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
           <View>
             <Text
               style={
-                [
-                  {
-                    "fontFamily": "Geist_600SemiBold",
-                    "fontSize": 11,
-                    "letterSpacing": 2.6,
-                    "lineHeight": 14,
-                    "textTransform": "uppercase",
-                  },
-                  {
-                    "color": "#A78BFA",
-                  },
-                ]
+                {
+                  "color": "#A78BFA",
+                  "fontFamily": "Geist_600SemiBold",
+                  "fontSize": 11,
+                  "letterSpacing": 2.6,
+                  "lineHeight": 14,
+                  "textTransform": "uppercase",
+                }
               }
               testID="form-response-eyebrow"
             >
@@ -226,38 +218,28 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
             <Text
               accessibilityRole="header"
               style={
-                [
-                  {
-                    "fontFamily": "Geist_800ExtraBold",
-                    "fontSize": 28,
-                    "letterSpacing": -1,
-                    "lineHeight": 34,
-                    "marginTop": 4,
-                  },
-                  {
-                    "color": "#F4F4F8",
-                  },
-                ]
+                {
+                  "color": "#F4F4F8",
+                  "fontFamily": "Geist_800ExtraBold",
+                  "fontSize": 28,
+                  "letterSpacing": -1,
+                  "lineHeight": 34,
+                  "marginTop": 4,
+                }
               }
             >
               Sam Patel
             </Text>
             <View
               style={
-                [
-                  {
-                    "gap": 0,
-                  },
-                  {
-                    "borderBottomWidth": 1,
-                    "borderStyle": "solid",
-                    "paddingBottom": 10,
-                    "paddingTop": 10,
-                  },
-                  {
-                    "borderBottomColor": "rgba(255,255,255,0.06)",
-                  },
-                ]
+                {
+                  "borderBottomColor": "rgba(255,255,255,0.06)",
+                  "borderBottomWidth": 1,
+                  "borderStyle": "solid",
+                  "gap": 0,
+                  "paddingBottom": 10,
+                  "paddingTop": 10,
+                }
               }
               testID="form-response-row-sleep"
             >
@@ -280,32 +262,24 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
                 >
                   <Text
                     style={
-                      [
-                        {
-                          "fontFamily": "Geist",
-                          "fontSize": 12,
-                          "lineHeight": 16,
-                        },
-                        {
-                          "color": "#8A8A98",
-                        },
-                      ]
+                      {
+                        "color": "#8A8A98",
+                        "fontFamily": "Geist",
+                        "fontSize": 12,
+                        "lineHeight": 16,
+                      }
                     }
                   >
                     Sleep?
                   </Text>
                   <Text
                     style={
-                      [
-                        {
-                          "fontFamily": "Geist_500Medium",
-                          "fontSize": 15,
-                          "lineHeight": 20,
-                        },
-                        {
-                          "color": "#F4F4F8",
-                        },
-                      ]
+                      {
+                        "color": "#F4F4F8",
+                        "fontFamily": "Geist_500Medium",
+                        "fontSize": 15,
+                        "lineHeight": 20,
+                      }
                     }
                   >
                     “Schlecht geschlafen”
@@ -313,18 +287,14 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
                 </View>
                 <Text
                   style={
-                    [
-                      {
-                        "fontFamily": "Geist",
-                        "fontSize": 12,
-                        "lineHeight": 18,
-                        "maxWidth": "40%",
-                        "textAlign": "right",
-                      },
-                      {
-                        "color": "#8A8A98",
-                      },
-                    ]
+                    {
+                      "color": "#8A8A98",
+                      "fontFamily": "Geist",
+                      "fontSize": 12,
+                      "lineHeight": 18,
+                      "maxWidth": "40%",
+                      "textAlign": "right",
+                    }
                   }
                 >
                   “Gut geschlafen”
@@ -333,20 +303,14 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
             </View>
             <View
               style={
-                [
-                  {
-                    "gap": 0,
-                  },
-                  {
-                    "borderBottomWidth": 1,
-                    "borderStyle": "solid",
-                    "paddingBottom": 10,
-                    "paddingTop": 10,
-                  },
-                  {
-                    "borderBottomColor": "rgba(255,255,255,0.06)",
-                  },
-                ]
+                {
+                  "borderBottomColor": "rgba(255,255,255,0.06)",
+                  "borderBottomWidth": 1,
+                  "borderStyle": "solid",
+                  "gap": 0,
+                  "paddingBottom": 10,
+                  "paddingTop": 10,
+                }
               }
               testID="form-response-row-pain"
             >
@@ -369,32 +333,24 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
                 >
                   <Text
                     style={
-                      [
-                        {
-                          "fontFamily": "Geist",
-                          "fontSize": 12,
-                          "lineHeight": 16,
-                        },
-                        {
-                          "color": "#8A8A98",
-                        },
-                      ]
+                      {
+                        "color": "#8A8A98",
+                        "fontFamily": "Geist",
+                        "fontSize": 12,
+                        "lineHeight": 16,
+                      }
                     }
                   >
                     Any pain?
                   </Text>
                   <Text
                     style={
-                      [
-                        {
-                          "fontFamily": "Geist_500Medium",
-                          "fontSize": 15,
-                          "lineHeight": 20,
-                        },
-                        {
-                          "color": "#F4F4F8",
-                        },
-                      ]
+                      {
+                        "color": "#F4F4F8",
+                        "fontFamily": "Geist_500Medium",
+                        "fontSize": 15,
+                        "lineHeight": 20,
+                      }
                     }
                   >
                     Yes · Linkes Knie
@@ -402,18 +358,14 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
                 </View>
                 <Text
                   style={
-                    [
-                      {
-                        "fontFamily": "Geist",
-                        "fontSize": 12,
-                        "lineHeight": 18,
-                        "maxWidth": "40%",
-                        "textAlign": "right",
-                      },
-                      {
-                        "color": "#8A8A98",
-                      },
-                    ]
+                    {
+                      "color": "#8A8A98",
+                      "fontFamily": "Geist",
+                      "fontSize": 12,
+                      "lineHeight": 18,
+                      "maxWidth": "40%",
+                      "textAlign": "right",
+                    }
                   }
                 >
                   Yes · Rücken
@@ -422,20 +374,14 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
             </View>
             <View
               style={
-                [
-                  {
-                    "gap": 0,
-                  },
-                  {
-                    "borderBottomWidth": 1,
-                    "borderStyle": "solid",
-                    "paddingBottom": 10,
-                    "paddingTop": 10,
-                  },
-                  {
-                    "borderBottomColor": "rgba(255,255,255,0.06)",
-                  },
-                ]
+                {
+                  "borderBottomColor": "rgba(255,255,255,0.06)",
+                  "borderBottomWidth": 1,
+                  "borderStyle": "solid",
+                  "gap": 0,
+                  "paddingBottom": 10,
+                  "paddingTop": 10,
+                }
               }
               testID="form-response-row-mood"
             >
@@ -458,32 +404,24 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
                 >
                   <Text
                     style={
-                      [
-                        {
-                          "fontFamily": "Geist",
-                          "fontSize": 12,
-                          "lineHeight": 16,
-                        },
-                        {
-                          "color": "#8A8A98",
-                        },
-                      ]
+                      {
+                        "color": "#8A8A98",
+                        "fontFamily": "Geist",
+                        "fontSize": 12,
+                        "lineHeight": 16,
+                      }
                     }
                   >
                     Wie war dein Schlaf?
                   </Text>
                   <Text
                     style={
-                      [
-                        {
-                          "fontFamily": "Geist_500Medium",
-                          "fontSize": 15,
-                          "lineHeight": 20,
-                        },
-                        {
-                          "color": "#F4F4F8",
-                        },
-                      ]
+                      {
+                        "color": "#F4F4F8",
+                        "fontFamily": "Geist_500Medium",
+                        "fontSize": 15,
+                        "lineHeight": 20,
+                      }
                     }
                   >
                     Gut
@@ -491,18 +429,14 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
                 </View>
                 <Text
                   style={
-                    [
-                      {
-                        "fontFamily": "Geist",
-                        "fontSize": 12,
-                        "lineHeight": 18,
-                        "maxWidth": "40%",
-                        "textAlign": "right",
-                      },
-                      {
-                        "color": "#8A8A98",
-                      },
-                    ]
+                    {
+                      "color": "#8A8A98",
+                      "fontFamily": "Geist",
+                      "fontSize": 12,
+                      "lineHeight": 18,
+                      "maxWidth": "40%",
+                      "textAlign": "right",
+                    }
                   }
                 >
                   Gut
@@ -511,20 +445,14 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
             </View>
             <View
               style={
-                [
-                  {
-                    "gap": 0,
-                  },
-                  {
-                    "borderBottomWidth": 1,
-                    "borderStyle": "solid",
-                    "paddingBottom": 10,
-                    "paddingTop": 10,
-                  },
-                  {
-                    "borderBottomColor": "rgba(255,255,255,0.06)",
-                  },
-                ]
+                {
+                  "borderBottomColor": "rgba(255,255,255,0.06)",
+                  "borderBottomWidth": 1,
+                  "borderStyle": "solid",
+                  "gap": 0,
+                  "paddingBottom": 10,
+                  "paddingTop": 10,
+                }
               }
               testID="form-response-row-kg"
             >
@@ -547,32 +475,24 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
                 >
                   <Text
                     style={
-                      [
-                        {
-                          "fontFamily": "Geist",
-                          "fontSize": 12,
-                          "lineHeight": 16,
-                        },
-                        {
-                          "color": "#8A8A98",
-                        },
-                      ]
+                      {
+                        "color": "#8A8A98",
+                        "fontFamily": "Geist",
+                        "fontSize": 12,
+                        "lineHeight": 16,
+                      }
                     }
                   >
                     Weight
                   </Text>
                   <Text
                     style={
-                      [
-                        {
-                          "fontFamily": "Geist_500Medium",
-                          "fontSize": 15,
-                          "lineHeight": 20,
-                        },
-                        {
-                          "color": "#F4F4F8",
-                        },
-                      ]
+                      {
+                        "color": "#F4F4F8",
+                        "fontFamily": "Geist_500Medium",
+                        "fontSize": 15,
+                        "lineHeight": 20,
+                      }
                     }
                   >
                     61
@@ -580,18 +500,14 @@ exports[`Check-in answer, read by the coach: off, it is exactly as before 1`] = 
                 </View>
                 <Text
                   style={
-                    [
-                      {
-                        "fontFamily": "Geist",
-                        "fontSize": 12,
-                        "lineHeight": 18,
-                        "maxWidth": "40%",
-                        "textAlign": "right",
-                      },
-                      {
-                        "color": "#8A8A98",
-                      },
-                    ]
+                    {
+                      "color": "#8A8A98",
+                      "fontFamily": "Geist",
+                      "fontSize": 12,
+                      "lineHeight": 18,
+                      "maxWidth": "40%",
+                      "textAlign": "right",
+                    }
                   }
                 >
                   61
@@ -757,19 +673,15 @@ exports[`Form question: off, it is exactly as before 1`] = `
         }
       }
       style={
-        [
-          {
-            "borderBottomLeftRadius": 9999,
-            "borderBottomRightRadius": 9999,
-            "borderTopLeftRadius": 9999,
-            "borderTopRightRadius": 9999,
-            "height": 4,
-            "marginBottom": 18,
-          },
-          {
-            "backgroundColor": "#232735",
-          },
-        ]
+        {
+          "backgroundColor": "#232735",
+          "borderBottomLeftRadius": 9999,
+          "borderBottomRightRadius": 9999,
+          "borderTopLeftRadius": 9999,
+          "borderTopRightRadius": 9999,
+          "height": 4,
+          "marginBottom": 18,
+        }
       }
     >
       <View
@@ -789,18 +701,14 @@ exports[`Form question: off, it is exactly as before 1`] = `
     </View>
     <Text
       style={
-        [
-          {
-            "fontFamily": "Geist_600SemiBold",
-            "fontSize": 11,
-            "letterSpacing": 2.6,
-            "lineHeight": 14,
-            "textTransform": "uppercase",
-          },
-          {
-            "color": "#A78BFA",
-          },
-        ]
+        {
+          "color": "#A78BFA",
+          "fontFamily": "Geist_600SemiBold",
+          "fontSize": 11,
+          "letterSpacing": 2.6,
+          "lineHeight": 14,
+          "textTransform": "uppercase",
+        }
       }
       testID="form-fill-eyebrow"
     >
@@ -816,19 +724,15 @@ exports[`Form question: off, it is exactly as before 1`] = `
     >
       <Text
         style={
-          [
-            {
-              "fontFamily": "Geist_600SemiBold",
-              "fontSize": 11,
-              "letterSpacing": 2.6,
-              "lineHeight": 14,
-              "marginBottom": 8,
-              "textTransform": "uppercase",
-            },
-            {
-              "color": "#8A8A98",
-            },
-          ]
+          {
+            "color": "#8A8A98",
+            "fontFamily": "Geist_600SemiBold",
+            "fontSize": 11,
+            "letterSpacing": 2.6,
+            "lineHeight": 14,
+            "marginBottom": 8,
+            "textTransform": "uppercase",
+          }
         }
       >
         Filled for you
@@ -869,54 +773,42 @@ exports[`Form question: off, it is exactly as before 1`] = `
       >
         <View
           style={
-            [
-              {
-                "borderBottomWidth": 1,
-                "borderStyle": "solid",
-                "flexDirection": "row",
-                "gap": 12,
-                "justifyContent": "space-between",
-                "paddingBottom": 8,
-                "paddingTop": 8,
-              },
-              {
-                "borderBottomColor": "rgba(255,255,255,0.06)",
-              },
-            ]
+            {
+              "borderBottomColor": "rgba(255,255,255,0.06)",
+              "borderBottomWidth": 1,
+              "borderStyle": "solid",
+              "flexDirection": "row",
+              "gap": 12,
+              "justifyContent": "space-between",
+              "paddingBottom": 8,
+              "paddingTop": 8,
+            }
           }
           testID="form-fill-filled-row-0"
         >
           <Text
             style={
-              [
-                {
-                  "flexShrink": 1,
-                  "fontFamily": "Geist",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                },
-                {
-                  "color": "#8A8A98",
-                },
-              ]
+              {
+                "color": "#8A8A98",
+                "flexShrink": 1,
+                "fontFamily": "Geist",
+                "fontSize": 13,
+                "lineHeight": 18,
+              }
             }
           >
             Wie war dein Schlaf?
           </Text>
           <Text
             style={
-              [
-                {
-                  "flexShrink": 1,
-                  "fontFamily": "GeistMono_600SemiBold",
-                  "fontSize": 13,
-                  "lineHeight": 18,
-                  "textAlign": "right",
-                },
-                {
-                  "color": "#67E8F9",
-                },
-              ]
+              {
+                "color": "#67E8F9",
+                "flexShrink": 1,
+                "fontFamily": "GeistMono_600SemiBold",
+                "fontSize": 13,
+                "lineHeight": 18,
+                "textAlign": "right",
+              }
             }
             testID="form-fill-filled-value-0"
           >
@@ -937,34 +829,26 @@ exports[`Form question: off, it is exactly as before 1`] = `
       <Text
         accessibilityRole="header"
         style={
-          [
-            {
-              "fontFamily": "Geist_800ExtraBold",
-              "fontSize": 20,
-              "letterSpacing": -0.4,
-              "lineHeight": 26,
-              "marginBottom": 4,
-            },
-            {
-              "color": "#F4F4F8",
-            },
-          ]
+          {
+            "color": "#F4F4F8",
+            "fontFamily": "Geist_800ExtraBold",
+            "fontSize": 20,
+            "letterSpacing": -0.4,
+            "lineHeight": 26,
+            "marginBottom": 4,
+          }
         }
       >
         Wie war dein Schlaf?
       </Text>
       <Text
         style={
-          [
-            {
-              "fontFamily": "Geist",
-              "fontSize": 13.5,
-              "lineHeight": 19,
-            },
-            {
-              "color": "#C2C2CE",
-            },
-          ]
+          {
+            "color": "#C2C2CE",
+            "fontFamily": "Geist",
+            "fontSize": 13.5,
+            "lineHeight": 19,
+          }
         }
       >
         Denk an die ganze Woche.
@@ -1081,16 +965,12 @@ exports[`Form question: off, it is exactly as before 1`] = `
               </View>
               <Text
                 style={
-                  [
-                    {
-                      "flex": 1,
-                      "fontFamily": "Geist",
-                      "fontSize": 15,
-                    },
-                    {
-                      "color": "#F4F4F8",
-                    },
-                  ]
+                  {
+                    "color": "#F4F4F8",
+                    "flex": 1,
+                    "fontFamily": "Geist",
+                    "fontSize": 15,
+                  }
                 }
               >
                 Gut
@@ -1183,16 +1063,12 @@ exports[`Form question: off, it is exactly as before 1`] = `
               />
               <Text
                 style={
-                  [
-                    {
-                      "flex": 1,
-                      "fontFamily": "Geist",
-                      "fontSize": 15,
-                    },
-                    {
-                      "color": "#F4F4F8",
-                    },
-                  ]
+                  {
+                    "color": "#F4F4F8",
+                    "flex": 1,
+                    "fontFamily": "Geist",
+                    "fontSize": 15,
+                  }
                 }
               >
                 Schlecht
@@ -1222,16 +1098,12 @@ exports[`Meal plan note: off, it is exactly as before 1`] = `
 >
   <Text
     style={
-      [
-        {
-          "fontFamily": "Geist",
-          "fontSize": 14,
-          "lineHeight": 20,
-        },
-        {
-          "color": "#C2C2CE",
-        },
-      ]
+      {
+        "color": "#C2C2CE",
+        "fontFamily": "Geist",
+        "fontSize": 14,
+        "lineHeight": 20,
+      }
     }
   >
     “Iss vor dem Training.”
@@ -1253,18 +1125,14 @@ exports[`Past form answer: off, it is exactly as before 1`] = `
   <View>
     <Text
       style={
-        [
-          {
-            "fontFamily": "Geist_600SemiBold",
-            "fontSize": 11,
-            "letterSpacing": 2.6,
-            "lineHeight": 14,
-            "textTransform": "uppercase",
-          },
-          {
-            "color": "#A78BFA",
-          },
-        ]
+        {
+          "color": "#A78BFA",
+          "fontFamily": "Geist_600SemiBold",
+          "fontSize": 11,
+          "letterSpacing": 2.6,
+          "lineHeight": 14,
+          "textTransform": "uppercase",
+        }
       }
       testID="past-response-sent"
     >
@@ -1273,18 +1141,14 @@ exports[`Past form answer: off, it is exactly as before 1`] = `
     <Text
       accessibilityRole="header"
       style={
-        [
-          {
-            "fontFamily": "Geist_800ExtraBold",
-            "fontSize": 26,
-            "letterSpacing": -0.6,
-            "lineHeight": 32,
-            "marginTop": 8,
-          },
-          {
-            "color": "#F4F4F8",
-          },
-        ]
+        {
+          "color": "#F4F4F8",
+          "fontFamily": "Geist_800ExtraBold",
+          "fontSize": 26,
+          "letterSpacing": -0.6,
+          "lineHeight": 32,
+          "marginTop": 8,
+        }
       }
     >
       Wochen-Check-in
@@ -1318,31 +1182,23 @@ exports[`Past form answer: off, it is exactly as before 1`] = `
     >
       <Text
         style={
-          [
-            {
-              "fontFamily": "Geist_600SemiBold",
-              "fontSize": 12.5,
-            },
-            {
-              "color": "#A78BFA",
-            },
-          ]
+          {
+            "color": "#A78BFA",
+            "fontFamily": "Geist_600SemiBold",
+            "fontSize": 12.5,
+          }
         }
       >
         Jordan replied
       </Text>
       <Text
         style={
-          [
-            {
-              "fontFamily": "Geist",
-              "fontSize": 15,
-              "lineHeight": 21,
-            },
-            {
-              "color": "#F4F4F8",
-            },
-          ]
+          {
+            "color": "#F4F4F8",
+            "fontFamily": "Geist",
+            "fontSize": 15,
+            "lineHeight": 21,
+          }
         }
       >
         Weiter so.
@@ -1357,56 +1213,41 @@ exports[`Past form answer: off, it is exactly as before 1`] = `
     >
       <View
         style={
-          [
-            {
-              "borderBottomWidth": 1,
-              "borderStyle": "solid",
-              "gap": 6,
-              "paddingBottom": 14,
-              "paddingTop": 14,
-            },
-            {
-              "borderBottomColor": "rgba(255,255,255,0.06)",
-              "borderLeftColor": "rgba(255,255,255,0.06)",
-              "borderRightColor": "rgba(255,255,255,0.06)",
-              "borderTopColor": "rgba(255,255,255,0.06)",
-            },
-            {
-              "borderStyle": "solid",
-              "borderTopWidth": 1,
-            },
-          ]
+          {
+            "borderBottomColor": "rgba(255,255,255,0.06)",
+            "borderBottomWidth": 1,
+            "borderLeftColor": "rgba(255,255,255,0.06)",
+            "borderRightColor": "rgba(255,255,255,0.06)",
+            "borderStyle": "solid",
+            "borderTopColor": "rgba(255,255,255,0.06)",
+            "borderTopWidth": 1,
+            "gap": 6,
+            "paddingBottom": 14,
+            "paddingTop": 14,
+          }
         }
         testID="past-answer-0"
       >
         <Text
           style={
-            [
-              {
-                "fontFamily": "Geist",
-                "fontSize": 12.5,
-                "lineHeight": 17,
-              },
-              {
-                "color": "#8A8A98",
-              },
-            ]
+            {
+              "color": "#8A8A98",
+              "fontFamily": "Geist",
+              "fontSize": 12.5,
+              "lineHeight": 17,
+            }
           }
         >
           Wie war dein Schlaf?
         </Text>
         <Text
           style={
-            [
-              {
-                "fontFamily": "Geist_500Medium",
-                "fontSize": 15,
-                "lineHeight": 21,
-              },
-              {
-                "color": "#F4F4F8",
-              },
-            ]
+            {
+              "color": "#F4F4F8",
+              "fontFamily": "Geist_500Medium",
+              "fontSize": 15,
+              "lineHeight": 21,
+            }
           }
         >
           Gut
@@ -1439,33 +1280,25 @@ exports[`Plan note: off, it is exactly as before 1`] = `
     <Text
       accessibilityRole="header"
       style={
-        [
-          {
-            "flex": 1,
-            "fontFamily": "Geist_700Bold",
-            "fontSize": 18,
-            "letterSpacing": -0.3,
-            "lineHeight": 22,
-          },
-          {
-            "color": "#F4F4F8",
-          },
-        ]
+        {
+          "color": "#F4F4F8",
+          "flex": 1,
+          "fontFamily": "Geist_700Bold",
+          "fontSize": 18,
+          "letterSpacing": -0.3,
+          "lineHeight": 22,
+        }
       }
     >
       Notes from Jordan
       <Text
         style={
-          [
-            {
-              "fontFamily": "GeistMono_500Medium",
-              "fontSize": 12,
-              "letterSpacing": 0,
-            },
-            {
-              "color": "#8A8A98",
-            },
-          ]
+          {
+            "color": "#8A8A98",
+            "fontFamily": "GeistMono_500Medium",
+            "fontSize": 12,
+            "letterSpacing": 0,
+          }
         }
       >
          1
@@ -1473,7 +1306,7 @@ exports[`Plan note: off, it is exactly as before 1`] = `
     </Text>
   </View>
   <View
-    style={[]}
+    style={{}}
   >
     <View
       style={
@@ -1730,18 +1563,14 @@ exports[`Programme: off, it is exactly as before 1`] = `
           >
             <Text
               style={
-                [
-                  {
-                    "fontFamily": "Geist_600SemiBold",
-                    "fontSize": 10.5,
-                    "letterSpacing": 1.7,
-                    "marginBottom": 4,
-                    "textTransform": "uppercase",
-                  },
-                  {
-                    "color": "#8A8A98",
-                  },
-                ]
+                {
+                  "color": "#8A8A98",
+                  "fontFamily": "Geist_600SemiBold",
+                  "fontSize": 10.5,
+                  "letterSpacing": 1.7,
+                  "marginBottom": 4,
+                  "textTransform": "uppercase",
+                }
               }
             >
               Active programme
@@ -1763,44 +1592,32 @@ exports[`Programme: off, it is exactly as before 1`] = `
         </View>
         <View
           style={
-            [
-              {
-                "alignItems": "center",
-                "flexDirection": "row",
-                "gap": 8,
-              },
-              {
-                "marginBottom": 6,
-              },
-            ]
+            {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "gap": 8,
+              "marginBottom": 6,
+            }
           }
         >
           <Text
             style={
-              [
-                {
-                  "fontFamily": "Geist Mono",
-                  "fontSize": 12,
-                },
-                {
-                  "color": "#C2C2CE",
-                },
-              ]
+              {
+                "color": "#C2C2CE",
+                "fontFamily": "Geist Mono",
+                "fontSize": 12,
+              }
             }
           >
             Week 2 / 8
           </Text>
           <Text
             style={
-              [
-                {
-                  "fontFamily": "Geist Mono",
-                  "fontSize": 12,
-                },
-                {
-                  "color": "#8A8A98",
-                },
-              ]
+              {
+                "color": "#8A8A98",
+                "fontFamily": "Geist Mono",
+                "fontSize": 12,
+              }
             }
           >
             · 6 weeks remaining
@@ -1931,40 +1748,32 @@ exports[`Programme: off, it is exactly as before 1`] = `
       </View>
       <Text
         style={
-          [
-            {
-              "fontFamily": "Geist",
-              "fontSize": 13.5,
-              "lineHeight": 20,
-            },
-            {
-              "color": "#C2C2CE",
-            },
-          ]
+          {
+            "color": "#C2C2CE",
+            "fontFamily": "Geist",
+            "fontSize": 13.5,
+            "lineHeight": 20,
+          }
         }
         testID="athlete-program-description"
       >
         Acht Wochen, vier Tage.
       </Text>
       <View
-        style={[]}
+        style={{}}
       >
         <Text
           style={
-            [
-              {
-                "fontFamily": "Geist_600SemiBold",
-                "fontSize": 10.5,
-                "letterSpacing": 1.7,
-                "marginBottom": 10,
-                "paddingLeft": 2,
-                "paddingRight": 2,
-                "textTransform": "uppercase",
-              },
-              {
-                "color": "#8A8A98",
-              },
-            ]
+            {
+              "color": "#8A8A98",
+              "fontFamily": "Geist_600SemiBold",
+              "fontSize": 10.5,
+              "letterSpacing": 1.7,
+              "marginBottom": 10,
+              "paddingLeft": 2,
+              "paddingRight": 2,
+              "textTransform": "uppercase",
+            }
           }
         >
           Workouts in this plan
@@ -2044,27 +1853,21 @@ exports[`Programme: off, it is exactly as before 1`] = `
           >
             <View
               style={
-                [
-                  {
-                    "alignItems": "center",
-                    "flexDirection": "row",
-                    "gap": 12,
-                    "paddingBottom": 14,
-                    "paddingLeft": 16,
-                    "paddingRight": 16,
-                    "paddingTop": 14,
-                  },
-                  {
-                    "borderBottomColor": "rgba(255,255,255,0.06)",
-                    "borderLeftColor": "rgba(255,255,255,0.06)",
-                    "borderRightColor": "rgba(255,255,255,0.06)",
-                    "borderTopColor": "rgba(255,255,255,0.06)",
-                  },
-                  {
-                    "borderStyle": "solid",
-                    "borderTopWidth": 0,
-                  },
-                ]
+                {
+                  "alignItems": "center",
+                  "borderBottomColor": "rgba(255,255,255,0.06)",
+                  "borderLeftColor": "rgba(255,255,255,0.06)",
+                  "borderRightColor": "rgba(255,255,255,0.06)",
+                  "borderStyle": "solid",
+                  "borderTopColor": "rgba(255,255,255,0.06)",
+                  "borderTopWidth": 0,
+                  "flexDirection": "row",
+                  "gap": 12,
+                  "paddingBottom": 14,
+                  "paddingLeft": 16,
+                  "paddingRight": 16,
+                  "paddingTop": 14,
+                }
               }
             >
               <View>
@@ -2161,15 +1964,11 @@ exports[`Programme: off, it is exactly as before 1`] = `
                   </View>
                   <Text
                     style={
-                      [
-                        {
-                          "fontFamily": "Geist",
-                          "fontSize": 11.5,
-                        },
-                        {
-                          "color": "#8A8A98",
-                        },
-                      ]
+                      {
+                        "color": "#8A8A98",
+                        "fontFamily": "Geist",
+                        "fontSize": 11.5,
+                      }
                     }
                   >
                     45 min
@@ -2354,14 +2153,11 @@ exports[`Workout: off, it is exactly as before 1`] = `
   >
     <View
       style={
-        [
-          {
-            "flex": 1,
-            "gap": 4,
-            "minWidth": 0,
-          },
-          false,
-        ]
+        {
+          "flex": 1,
+          "gap": 4,
+          "minWidth": 0,
+        }
       }
     >
       <View
@@ -2423,18 +2219,14 @@ exports[`Workout: off, it is exactly as before 1`] = `
     </View>
     <View
       style={
-        [
-          {
-            "flex": 1,
-            "gap": 4,
-            "minWidth": 0,
-          },
-          {
-            "borderLeftColor": "rgba(255,255,255,0.10)",
-            "borderLeftWidth": 1,
-            "paddingLeft": 14,
-          },
-        ]
+        {
+          "borderLeftColor": "rgba(255,255,255,0.10)",
+          "borderLeftWidth": 1,
+          "flex": 1,
+          "gap": 4,
+          "minWidth": 0,
+          "paddingLeft": 14,
+        }
       }
     >
       <View
@@ -2484,18 +2276,14 @@ exports[`Workout: off, it is exactly as before 1`] = `
     </View>
     <View
       style={
-        [
-          {
-            "flex": 1,
-            "gap": 4,
-            "minWidth": 0,
-          },
-          {
-            "borderLeftColor": "rgba(255,255,255,0.10)",
-            "borderLeftWidth": 1,
-            "paddingLeft": 14,
-          },
-        ]
+        {
+          "borderLeftColor": "rgba(255,255,255,0.10)",
+          "borderLeftWidth": 1,
+          "flex": 1,
+          "gap": 4,
+          "minWidth": 0,
+          "paddingLeft": 14,
+        }
       }
     >
       <View

@@ -3,6 +3,7 @@ import { Text, View } from "@tamagui/core";
 import { IconBasket, IconChevronR } from "@/ui/components/icons";
 import { t } from "@persistence/i18n";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <ShoppingListEntryPresenter> — the always-there way into the shopping list
@@ -56,6 +57,7 @@ export function ShoppingListEntryPresenter({
   onPress,
   testID = "shopping-entry",
 }: ShoppingListEntryProps) {
+  const { color, line, pick, wash } = usePalette();
   // Re-renders on a language change; the text above reads it when called.
   const t = useT();
   const sub = shoppingEntrySub(entry);
@@ -76,18 +78,18 @@ export function ShoppingListEntryPresenter({
         paddingVertical={10}
         borderRadius={16}
         borderWidth={1}
-        borderColor="rgba(255,255,255,0.08)"
-        backgroundColor="rgba(255,255,255,0.04)"
+        borderColor="$hairline"
+        backgroundColor={pick(line(0.04), color.$cardRaised)}
       >
         <View
           width={36}
           height={36}
           borderRadius={9999}
-          backgroundColor="rgba(52,211,153,0.12)"
+          backgroundColor={wash("success", 0.12)}
           alignItems="center"
           justifyContent="center"
         >
-          <IconBasket size={18} color="#34D399" strokeWidth={1.75} />
+          <IconBasket size={18} color={color.$successText} strokeWidth={1.75} />
         </View>
         <View flex={1} gap={2}>
           <Text fontFamily="$body" fontSize={15} fontWeight="600" color="$text">
@@ -110,6 +112,10 @@ export function ShoppingListEntryPresenter({
             paddingHorizontal={8}
             borderRadius={9999}
             backgroundColor="$success"
+            outlineWidth={1}
+            outlineStyle="solid"
+            outlineOffset={-1}
+            outlineColor="$successEdge"
             alignItems="center"
             justifyContent="center"
             testID={`${testID}-count`}
@@ -118,13 +124,13 @@ export function ShoppingListEntryPresenter({
               fontFamily="$mono"
               fontSize={12}
               fontWeight="700"
-              color="#04261A"
+              color={pick("#04261A", color.$ink)}
             >
               {badge}
             </Text>
           </View>
         ) : null}
-        <IconChevronR size={16} color="#8A8A98" />
+        <IconChevronR size={16} color={color.$text3} />
       </View>
     </Pressable>
   );

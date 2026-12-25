@@ -1,10 +1,10 @@
 import { Text, View } from "@tamagui/core";
 import { Pressable } from "react-native";
 import { Card, IconBtn, Stat } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { IconDroplet, IconMinus, IconPlus } from "@/ui/components/icons";
 import { cupsToLitres, formatLitres, type VolumeUnit } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <WaterTrackerPresenter> — cups grid vs goal (nutrition.jsx:178–214). Tap a cup
@@ -28,8 +28,6 @@ import { useT } from "@/ui/hooks/useT";
  *             specs/milestones/GO-LIVE-FINAL/BRIEF-7-device-qa-bugs.md § QA-5/QA-7
  */
 
-const PRIMARY = toneHex("primary").base;
-
 export type WaterTrackerProps = {
   cups: number;
   goal: number;
@@ -48,6 +46,7 @@ export function WaterTrackerPresenter({
   volumeUnit = "l",
   testID = "fuel-water",
 }: WaterTrackerProps) {
+  const { color } = usePalette();
   const t = useT();
   const safeGoal = Math.max(1, goal);
   const isCups = volumeUnit === "cups";
@@ -69,7 +68,7 @@ export function WaterTrackerPresenter({
             fontWeight="600"
             letterSpacing={1.5}
             textTransform="uppercase"
-            color="$primary"
+            color="$primaryText"
           >
             {t("fuel:water.tracker.title")}
           </Text>
@@ -137,9 +136,12 @@ export function WaterTrackerPresenter({
                 justifyContent="center"
                 backgroundColor={filled ? "$primaryDim" : "$surface3"}
                 borderWidth={1}
-                borderColor={filled ? "$primary" : "$border"}
+                borderColor={filled ? "$primaryLine" : "$border"}
               >
-                <IconDroplet size={14} color={filled ? PRIMARY : "#5C5C68"} />
+                <IconDroplet
+                  size={14}
+                  color={filled ? color.$primaryText : color.$text4}
+                />
               </View>
             </Pressable>
           );

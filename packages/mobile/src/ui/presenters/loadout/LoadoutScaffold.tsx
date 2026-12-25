@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
 } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { ScreenShell } from "@/ui/components/ScreenShell";
-import { color, space } from "@/ui/theme/tokens";
+import { themedStyles } from "@/ui/theme/ColourMode";
+import { space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -70,6 +71,7 @@ export function LoadoutScaffold({
   children,
   testID,
 }: LoadoutScaffoldProps) {
+  const styles = useStyles();
   const t = useT();
   const label = backLabel ?? t("back");
   const shell = {
@@ -122,7 +124,7 @@ export function LoadoutScaffold({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: space.$base,
@@ -141,4 +143,4 @@ const styles = StyleSheet.create({
     borderTopColor: color.$border,
     backgroundColor: color.$surface,
   },
-});
+}));

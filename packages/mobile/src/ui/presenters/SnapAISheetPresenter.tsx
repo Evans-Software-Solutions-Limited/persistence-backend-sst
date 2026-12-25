@@ -10,7 +10,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { BottomSheet, Btn, IconBtn } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import {
   IconBack,
@@ -34,6 +33,7 @@ import {
 } from "./AiAmountEditorPresenter";
 import { plainNumber } from "@/shared/utils/locale";
 import { useT } from "@/ui/hooks/useT";
+import { ColourMode, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <SnapAISheetPresenter> — M9.5 Tier B AI photo recognition sheet
@@ -143,6 +143,7 @@ export type SnapAISheetProps = {
 };
 
 function RecognizingOverlay() {
+  const { color, pick } = usePalette();
   const t = useT();
   const pulse = useSharedValue(0);
 
@@ -159,19 +160,19 @@ function RecognizingOverlay() {
     <View
       position="absolute"
       inset={0}
-      backgroundColor="rgba(0,0,0,0.4)"
+      backgroundColor={pick("rgba(0,0,0,0.4)", "$scrim")}
       alignItems="center"
       justifyContent="center"
       gap={10}
       testID="snap-recognizing"
     >
       <View flexDirection="row" alignItems="center" gap={6}>
-        <IconSparkles size={18} color={toneHex("primary").base} />
+        <IconSparkles size={18} color={color.$primaryText} />
         <Text
           fontFamily="$display"
           fontWeight="700"
           fontSize={14}
-          color="$primary"
+          color="$primaryText"
         >
           {t("fuel:snap.recognizing")}
         </Text>
@@ -185,7 +186,7 @@ function RecognizingOverlay() {
                 width: 6,
                 height: 6,
                 borderRadius: 3,
-                backgroundColor: toneHex("primary").base,
+                backgroundColor: color.$primary,
               },
               dotStyle,
             ]}
@@ -289,86 +290,87 @@ function SnapPhotoPanel({
   const aspect =
     photo.width && photo.height ? photo.width / photo.height : 4 / 3;
   const width = Math.min(frameWidth, PHOTO_MAX_HEIGHT * aspect);
-  const cyan = toneHex("primary").base;
   return (
-    <View
-      onLayout={(e) => setFrameWidth(e.nativeEvent.layout.width)}
-      borderRadius={16}
-      overflow="hidden"
-      backgroundColor="$bg"
-      alignItems="center"
-      minHeight={width > 0 ? undefined : PHOTO_MAX_HEIGHT}
-      testID="snap-photo"
-    >
-      {width > 0 ? (
-        <View
-          width={width}
-          height={width / aspect}
-          position="relative"
-          testID="snap-photo-frame"
-        >
-          <Image
-            source={{ uri: photo.uri }}
-            contentFit="fill"
-            style={{ width: "100%", height: "100%" }}
-            accessibilityLabel={t("fuel:snap.photoLabel")}
-          />
-          {recognizing
-            ? null
-            : items.map((item, i) =>
-                item.box && isFoundItem(item) ? (
-                  <View
-                    key={`${item.name}-${i}`}
-                    position="absolute"
-                    borderWidth={2}
-                    borderColor={cyan}
-                    borderRadius={10}
-                    opacity={item.on ? 1 : 0.3}
-                    style={boxStyle(item.box)}
-                    testID={`snap-photo-box-${i}`}
-                  >
+    <ColourMode mode="dark">
+      <View
+        onLayout={(e) => setFrameWidth(e.nativeEvent.layout.width)}
+        borderRadius={16}
+        overflow="hidden"
+        backgroundColor="$bg"
+        alignItems="center"
+        minHeight={width > 0 ? undefined : PHOTO_MAX_HEIGHT}
+        testID="snap-photo"
+      >
+        {width > 0 ? (
+          <View
+            width={width}
+            height={width / aspect}
+            position="relative"
+            testID="snap-photo-frame"
+          >
+            <Image
+              source={{ uri: photo.uri }}
+              contentFit="fill"
+              style={{ width: "100%", height: "100%" }}
+              accessibilityLabel={t("fuel:snap.photoLabel")}
+            />
+            {recognizing
+              ? null
+              : items.map((item, i) =>
+                  item.box && isFoundItem(item) ? (
                     <View
+                      key={`${item.name}-${i}`}
                       position="absolute"
-                      style={tagPosition(
-                        item.box,
-                        width,
-                        width / aspect,
-                        (frameWidth - width) / 2,
-                      )}
-                      paddingHorizontal={8}
-                      paddingVertical={2}
-                      borderRadius={6}
-                      backgroundColor={cyan}
-                      testID={`snap-photo-box-${i}-tag`}
+                      borderWidth={2}
+                      borderColor="$primaryLine"
+                      borderRadius={10}
+                      opacity={item.on ? 1 : 0.3}
+                      style={boxStyle(item.box)}
+                      testID={`snap-photo-box-${i}`}
                     >
-                      <Text
-                        fontFamily="$body"
-                        fontWeight="600"
-                        fontSize={11}
-                        lineHeight={15}
-                        color="#042F39"
-                        numberOfLines={1}
-                        testID={`snap-photo-box-${i}-label`}
+                      <View
+                        position="absolute"
+                        style={tagPosition(
+                          item.box,
+                          width,
+                          width / aspect,
+                          (frameWidth - width) / 2,
+                        )}
+                        paddingHorizontal={8}
+                        paddingVertical={2}
+                        borderRadius={6}
+                        backgroundColor="$primary"
+                        testID={`snap-photo-box-${i}-tag`}
                       >
-                        {item.name}
-                      </Text>
+                        <Text
+                          fontFamily="$body"
+                          fontWeight="600"
+                          fontSize={11}
+                          lineHeight={15}
+                          color="$primaryInk"
+                          numberOfLines={1}
+                          testID={`snap-photo-box-${i}-label`}
+                        >
+                          {item.name}
+                        </Text>
+                      </View>
                     </View>
-                  </View>
-                ) : null,
-              )}
+                  ) : null,
+                )}
+          </View>
+        ) : null}
+        {recognizing ? <RecognizingOverlay /> : null}
+        <View position="absolute" top={12} left={12}>
+          <IconBtn
+            icon={<IconX size={18} />}
+            tone="neutral"
+            onPress={onClose}
+            testID="snap-photo-close"
+            accessibilityLabel={t("close")}
+          />
         </View>
-      ) : null}
-      {recognizing ? <RecognizingOverlay /> : null}
-      <View position="absolute" top={12} left={12}>
-        <IconBtn
-          icon={<IconX size={18} />}
-          tone="neutral"
-          onPress={onClose}
-          testID="snap-photo-close"
-          accessibilityLabel={t("close")}
-        />
       </View>
-    </View>
+    </ColourMode>
   );
 }
 
@@ -432,7 +434,7 @@ function SnapHeader({ title }: { title: string }) {
         lineHeight={14}
         letterSpacing={2.6}
         textTransform="uppercase"
-        color="$gold"
+        color="$goldText"
         testID="snap-premium-eyebrow"
       >
         {t("fuel:snap.eyebrow")}
@@ -465,6 +467,7 @@ function SearchResultRow({
   onPick: (food: Food) => void;
   replacing: boolean;
 }) {
+  const { color } = usePalette();
   const t = useT();
   // PER-100: the food's own serving, as Quick add's search shows it.
   const serving = foodOwnServing(food);
@@ -485,7 +488,7 @@ function SearchResultRow({
         gap={12}
         paddingVertical={10}
         borderBottomWidth={1}
-        borderColor="rgba(255,255,255,0.06)"
+        borderColor="$border"
       >
         <View flex={1} minWidth={0} gap={2}>
           <Text
@@ -502,9 +505,9 @@ function SearchResultRow({
           </Text>
         </View>
         {replacing ? (
-          <IconSwap size={16} color={toneHex("primary").base} />
+          <IconSwap size={16} color={color.$primaryText} />
         ) : (
-          <IconPlus size={16} color={toneHex("primary").base} />
+          <IconPlus size={16} color={color.$primaryText} />
         )}
       </View>
     </Pressable>
@@ -721,16 +724,18 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
         />
       ) : stage === "recognizing" ? (
         showPhoto ? null : (
-          <View
-            borderRadius={16}
-            overflow="hidden"
-            backgroundColor="$bg"
-            borderColor="$border2"
-            borderWidth={1}
-            style={{ aspectRatio: 4 / 3, position: "relative" }}
-          >
-            <RecognizingOverlay />
-          </View>
+          <ColourMode mode="dark">
+            <View
+              borderRadius={16}
+              overflow="hidden"
+              backgroundColor="$bg"
+              borderColor="$border2"
+              borderWidth={1}
+              style={{ aspectRatio: 4 / 3, position: "relative" }}
+            >
+              <RecognizingOverlay />
+            </View>
+          </ColourMode>
         )
       ) : stage === "search" ? (
         <SearchStage

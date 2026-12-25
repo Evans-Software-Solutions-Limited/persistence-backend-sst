@@ -61,7 +61,6 @@ import { Text, View } from "@tamagui/core";
 
 import { Btn } from "@/ui/components/foundation";
 import { EffortRadio } from "./MealprintHomePresenter";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { IconAlert, IconCheck, IconX } from "@/ui/components/icons";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import {
@@ -78,9 +77,7 @@ import {
   type EffortLevel,
 } from "@/domain/models/mealprint";
 import { useT } from "@/ui/hooks/useT";
-
-const AMBER = toneHex("gold");
-const PRIMARY = toneHex("primary");
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type MealprintPreferencesMode = "wizard" | "editor";
 
@@ -204,6 +201,7 @@ export function MealprintPreferencesPresenter({
   dismissLabel,
   testID = "mealprint-preferences-screen",
 }: MealprintPreferencesProps) {
+  const { color, pick, wash } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const isWizard = mode === "wizard";
@@ -255,7 +253,7 @@ export function MealprintPreferencesPresenter({
           gap={12}
           testID="mealprint-preferences-load-failed"
         >
-          <IconAlert size={22} color={AMBER.base} />
+          <IconAlert size={22} color={color.$goldText} />
           <Text
             fontFamily="$display"
             fontWeight="700"
@@ -355,15 +353,15 @@ export function MealprintPreferencesPresenter({
               paddingHorizontal={14}
               paddingVertical={10}
               borderRadius={12}
-              backgroundColor="$errorDim"
+              backgroundColor={pick(color.$errorDim, wash("error", 0.08))}
               borderWidth={1}
-              borderColor="$error"
+              borderColor="$errorLine"
               testID="mealprint-preferences-error"
             >
               <Text
                 fontFamily="$body"
                 fontSize={13}
-                color="$error"
+                color="$errorText"
                 textAlign="center"
               >
                 {errorMessage}
@@ -510,7 +508,7 @@ export function MealprintPreferencesPresenter({
                   fontFamily="$body"
                   fontSize={13}
                   fontWeight="600"
-                  color="$primary"
+                  color="$primaryText"
                 >
                   {t("fuel:mealprintHome.edit")}
                 </Text>
@@ -617,6 +615,7 @@ function Section({
   children: React.ReactNode;
   testID?: string;
 }) {
+  const { color } = usePalette();
   return (
     <View gap={10} testID={testID}>
       <View
@@ -630,7 +629,7 @@ function Section({
         // its own line; `flexShrink` on the sub lets it wrap rather than push.
         flexWrap="wrap"
       >
-        {safety ? <IconAlert size={15} color={AMBER.base} /> : null}
+        {safety ? <IconAlert size={15} color={color.$goldText} /> : null}
         <Text
           fontFamily="$display"
           fontWeight="700"
@@ -643,7 +642,7 @@ function Section({
           <Text
             fontFamily="$body"
             fontSize={11.5}
-            color={safety ? "$gold" : "$text3"}
+            color={safety ? "$goldText" : "$text3"}
             flexShrink={1}
           >
             {sub}
@@ -674,6 +673,7 @@ function ToggleChip({
   onPress: () => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -689,16 +689,16 @@ function ToggleChip({
         height={38}
         paddingHorizontal={13}
         borderRadius={19}
-        backgroundColor={selected ? "$primaryDim" : "$surface2"}
+        backgroundColor={selected ? "$primaryDim" : "$cardRaised"}
         borderWidth={1}
-        borderColor={selected ? "$primary" : "$border2"}
+        borderColor={selected ? "$primaryLine" : "$border2"}
       >
-        {selected ? <IconCheck size={14} color={PRIMARY.base} /> : null}
+        {selected ? <IconCheck size={14} color={color.$primaryText} /> : null}
         <Text
           fontFamily="$display"
           fontWeight="600"
           fontSize={13}
-          color={selected ? "$primary" : "$text2"}
+          color={selected ? "$primaryText" : "$text2"}
         >
           {label}
         </Text>
@@ -727,6 +727,7 @@ function AllergenChip({
   onPress: () => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <Pressable
@@ -750,16 +751,16 @@ function AllergenChip({
         // difference survives greyscale and colour-blindness, which a hue
         // difference alone does not.
         borderRadius={8}
-        backgroundColor={selected ? "$goldDim" : "$surface2"}
+        backgroundColor={selected ? "$goldDim" : "$cardRaised"}
         borderWidth={1}
-        borderColor={selected ? "$gold" : "$border2"}
+        borderColor={selected ? "$goldLine" : "$border2"}
       >
-        {selected ? <IconAlert size={14} color={AMBER.base} /> : null}
+        {selected ? <IconAlert size={14} color={color.$goldText} /> : null}
         <Text
           fontFamily="$display"
           fontWeight="600"
           fontSize={13}
-          color={selected ? "$gold" : "$text2"}
+          color={selected ? "$goldText" : "$text2"}
         >
           {label}
         </Text>
@@ -770,6 +771,7 @@ function AllergenChip({
 
 /** An amber note — the label-check disclaimer and the halal/kosher caveat. */
 function Caveat({ text, testID }: { text: string; testID: string }) {
+  const { color } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -783,7 +785,7 @@ function Caveat({ text, testID }: { text: string; testID: string }) {
       testID={testID}
     >
       <View paddingTop={1}>
-        <IconAlert size={14} color={AMBER.base} />
+        <IconAlert size={14} color={color.$goldText} />
       </View>
       <Text
         fontFamily="$body"
@@ -811,6 +813,7 @@ function Caveat({ text, testID }: { text: string; testID: string }) {
  * they render, never what they say.
  */
 function PersistentDisclaimer() {
+  const { color, pick } = usePalette();
   const t = useT();
   return (
     <View
@@ -825,7 +828,7 @@ function PersistentDisclaimer() {
       testID="mealprint-label-check-disclaimer"
     >
       <View paddingTop={1}>
-        <IconAlert size={15} color={AMBER.base} />
+        <IconAlert size={15} color={color.$goldText} />
       </View>
       <View flex={1} gap={4}>
         <Text fontFamily="$body" fontSize={12} lineHeight={17.5} color="$text2">
@@ -835,7 +838,7 @@ function PersistentDisclaimer() {
           fontFamily="$body"
           fontSize={11.5}
           lineHeight={17}
-          color="$text4"
+          color={pick(color.$text4, color.$text3)}
           testID="mealprint-medical-scope"
         >
           {t("fuel:safety.medicalScope")}
@@ -877,6 +880,7 @@ function FreeTextSection({
   idPrefix: string;
   footnote?: string;
 }) {
+  const { color, pick } = usePalette();
   const t = useT();
   const full = values.length >= MAX_FREE_TEXT_ITEMS;
   const canAdd = !full && draft.trim().length > 0;
@@ -888,7 +892,7 @@ function FreeTextSection({
           height={44}
           paddingHorizontal={12}
           borderRadius={12}
-          backgroundColor="$surface3"
+          backgroundColor={pick(color.$surface3, color.$surface2)}
           borderWidth={1}
           borderColor="$border2"
           justifyContent="center"
@@ -901,7 +905,7 @@ function FreeTextSection({
             }}
             editable={!full}
             placeholder={full ? t("fuel:mealprintPrefs.maximum") : placeholder}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             maxLength={MAX_FREE_TEXT_LENGTH}
             returnKeyType="done"
             autoCapitalize="none"
@@ -909,7 +913,7 @@ function FreeTextSection({
             accessibilityLabel={title}
             testID={`${idPrefix}-input`}
             style={{
-              color: "#F4F4F8",
+              color: color.$text,
               fontFamily: "Geist",
               fontSize: 14,
               padding: 0,
@@ -948,14 +952,14 @@ function FreeTextSection({
                 paddingLeft={12}
                 paddingRight={9}
                 borderRadius={17}
-                backgroundColor="$surface3"
+                backgroundColor={pick(color.$surface3, color.$surface2)}
                 borderWidth={1}
                 borderColor="$border2"
               >
                 <Text fontFamily="$body" fontSize={13} color="$text2">
                   {value}
                 </Text>
-                <IconX size={13} color="#8A8A98" />
+                <IconX size={13} color={color.$text3} />
               </View>
             </Pressable>
           ))}

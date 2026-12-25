@@ -17,7 +17,8 @@ function shades({ color, pick }: Palette) {
     color.$primaryLine,
   ] as const;
 }
-const useShades = themed(shades);
+/** Faintest to strongest, for anything drawn beside the body map too. */
+export const useMuscleShades = themed(shades);
 
 const ALL_PARTS = [
   "abs",
@@ -67,7 +68,7 @@ export function MuscleMap(p: {
   testID?: string;
 }) {
   const { color } = usePalette();
-  const cyan = useShades();
+  const cyan = useMuscleShades();
   const scale = (p.height ?? 280) / 400;
   // The library's own parts carry a grey; every region not worked is set to
   // the canvas idle fill, the head a step lighter.

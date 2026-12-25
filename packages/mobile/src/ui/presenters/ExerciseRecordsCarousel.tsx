@@ -11,19 +11,25 @@ import {
 import { IconMedal } from "@/ui/components/icons";
 import { useSelfMotion } from "@/ui/hooks/useSelfMotion";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme/tokens";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 import type { ExerciseRecordCard } from "./exerciseRecordCards";
 
 /** How long each card stays before the next one rolls in. */
 export const RECORD_ROLL_MS = 5000;
 const GAP = 10;
 
+const useGoldWash = themed(
+  ({ color, wash }) => [color.$goldDim, wash("gold", 0)] as const,
+);
+
 /** Home's gold record look (`PRCard`), with a medal to suit a shorter card. */
 function GoldWash() {
+  const { color } = usePalette();
+  const wash = useGoldWash();
   return (
     <>
       <LinearGradient
-        colors={[color.$goldDim, "rgba(245,197,24,0)"]}
+        colors={wash}
         locations={[0, 0.8]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -36,7 +42,7 @@ function GoldWash() {
         opacity={0.18}
         pointerEvents="none"
       >
-        <IconMedal size={56} color={color.$gold} strokeWidth={1.75} />
+        <IconMedal size={56} color={color.$goldLine} strokeWidth={1.75} />
       </View>
     </>
   );
@@ -160,7 +166,7 @@ function RecordCard({
       borderRadius={16}
       borderWidth={1}
       borderColor={card.isEstimate ? "$border" : "$goldDim"}
-      backgroundColor="$surface2"
+      backgroundColor={card.isEstimate ? "$surface2" : "$cardRaised"}
       overflow="hidden"
       accessible
       accessibilityLabel={t("train:exercise.records.card", {
@@ -207,7 +213,7 @@ function RecordCard({
           fontFamily="$mono"
           fontWeight="600"
           fontSize={24}
-          color={card.isEstimate ? "$text" : "$gold"}
+          color={card.isEstimate ? "$text" : "$goldText"}
         >
           {card.isEstimate ? `≈ ${card.value}` : card.value}
         </Text>

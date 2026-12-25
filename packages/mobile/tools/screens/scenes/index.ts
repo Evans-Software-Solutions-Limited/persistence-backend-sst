@@ -7,8 +7,13 @@ import { coachPartsScenes } from "./coachParts";
 import { coachTodayScenes } from "./coachToday";
 import { coachWorkScenes } from "./coachWork";
 import { componentsScenes } from "./components";
+import { finishScenes } from "./finish";
 import { frameScenes } from "./frame";
+import { fuelScenes } from "./fuel";
+import { fuelPlansScenes } from "./fuelPlans";
+import { gymScenes } from "./gyms";
 import { historyScenes } from "./history";
+import { loggingScenes } from "./logging";
 import { messagesScenes } from "./messages";
 import { partsScenes } from "./parts";
 import { settingsScenes } from "./settings";
@@ -32,8 +37,13 @@ export const scenes: Readonly<Record<string, Scene>> = {
   ...coachTodayScenes,
   ...coachWorkScenes,
   ...componentsScenes,
+  ...finishScenes,
   ...frameScenes,
+  ...fuelScenes,
+  ...fuelPlansScenes,
+  ...gymScenes,
   ...historyScenes,
+  ...loggingScenes,
   ...messagesScenes,
   ...partsScenes,
   ...settingsScenes,

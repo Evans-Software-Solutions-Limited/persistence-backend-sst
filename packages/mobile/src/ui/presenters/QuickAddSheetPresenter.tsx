@@ -11,7 +11,6 @@ import {
   Pill,
 } from "@/ui/components/foundation";
 import { SearchBar } from "@/ui/components/composite";
-import { toneHex } from "@/ui/components/foundation/tones";
 import {
   IconBack,
   IconBarcode,
@@ -26,7 +25,6 @@ import {
 } from "@/ui/components/icons";
 import type { Food } from "@/domain/models/nutrition";
 import { foodOwnServing, scaleFoodMacros } from "@/domain/services";
-import { color } from "@/ui/theme/tokens";
 import { displayLocale } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
 import {
@@ -39,6 +37,7 @@ import {
   type MealChoice,
 } from "./MealPickerPresenter";
 import { PortionStepperPresenter } from "./PortionStepperPresenter";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <QuickAddSheetPresenter> — the Search drawer. PER-174 (canvas N30, "the
@@ -133,9 +132,6 @@ export type QuickAddSheetProps = {
   testID?: string;
 };
 
-const PRIMARY = toneHex("primary").base;
-const GOLD = toneHex("gold").base;
-
 const TABS = [
   { key: "all", textKey: "fuel:quickAdd.tab.all" },
   { key: "meals", textKey: "fuel:quickAdd.tab.meals" },
@@ -158,6 +154,7 @@ function MealTitle({
   QuickAddSheetProps,
   "mealLabel" | "meals" | "mealKey" | "onMealChange"
 >) {
+  const { color } = usePalette();
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
@@ -279,6 +276,7 @@ function ListRow({
   row: QuickAddRowVM;
   onToggle: (key: string) => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View
@@ -323,13 +321,13 @@ function ListRow({
           alignItems="center"
           justifyContent="center"
           borderWidth={1}
-          borderColor={row.selected ? PRIMARY : "$border2"}
-          backgroundColor={row.selected ? PRIMARY : "$surface2"}
+          borderColor={row.selected ? "$primaryLine" : "$border2"}
+          backgroundColor={row.selected ? "$primary" : "$surface2"}
         >
           {row.selected ? (
-            <IconCheck size={16} color="#042F39" />
+            <IconCheck size={16} color={color.$primaryInk} />
           ) : (
-            <IconPlus size={16} color={PRIMARY} />
+            <IconPlus size={16} color={color.$primaryText} />
           )}
         </View>
       </Pressable>
@@ -338,6 +336,7 @@ function ListRow({
 }
 
 function MenuStage(props: QuickAddSheetProps) {
+  const { color, wash } = usePalette();
   const t = useT();
   const {
     dayContext,
@@ -371,10 +370,10 @@ function MenuStage(props: QuickAddSheetProps) {
           paddingHorizontal={16}
           borderRadius={9999}
           borderWidth={1}
-          borderColor="rgba(255,255,255,0.08)"
+          borderColor="$hairline"
           backgroundColor="$surface"
         >
-          <IconSearch size={18} color="#8A8A98" />
+          <IconSearch size={18} color={color.$text3} />
           <Text fontFamily="$body" fontSize={15} color="$text3">
             {t("fuel:quickAdd.searchFood")}
           </Text>
@@ -421,13 +420,18 @@ function MenuStage(props: QuickAddSheetProps) {
       <View flexDirection="row" gap={8}>
         <Tile
           testID="quick-add-tile-scan"
-          icon={<IconBarcode size={20} color={PRIMARY} />}
+          icon={<IconBarcode size={20} color={color.$primaryText} />}
           label={t("fuel:quickAdd.tile.scan")}
           onPress={onScan}
         />
         <Tile
           testID="quick-add-tile-snap"
-          icon={<IconCamera size={20} color={snapLocked ? GOLD : PRIMARY} />}
+          icon={
+            <IconCamera
+              size={20}
+              color={snapLocked ? color.$goldText : color.$primaryText}
+            />
+          }
           label={t("fuel:quickAdd.tile.photo")}
           onPress={onSnap}
           locked={snapLocked}
@@ -438,7 +442,7 @@ function MenuStage(props: QuickAddSheetProps) {
         />
         <Tile
           testID="quick-add-tile-quick-log"
-          icon={<IconPlus size={20} color={PRIMARY} />}
+          icon={<IconPlus size={20} color={color.$primaryText} />}
           label={t("fuel:quickAdd.tile.quickLog")}
           onPress={onQuickLog}
         />
@@ -452,17 +456,17 @@ function MenuStage(props: QuickAddSheetProps) {
           paddingVertical={10}
           paddingHorizontal={12}
           borderRadius={12}
-          backgroundColor="rgba(34,211,238,0.06)"
+          backgroundColor={wash("primary", 0.06)}
           testID="quick-add-day-note"
         >
-          <IconCalendar size={14} color={PRIMARY} />
+          <IconCalendar size={14} color={color.$primaryText} />
           <Text
             flex={1}
             fontFamily="$body"
             fontSize={12.5}
             lineHeight={18}
             fontWeight="500"
-            color="$primary"
+            color="$primaryText"
           >
             {t("fuel:quickAdd.pastDay", { day: dayContext })}
           </Text>
@@ -486,12 +490,12 @@ function MenuStage(props: QuickAddSheetProps) {
           })}
         >
           <View flexDirection="row" alignItems="center" gap={8}>
-            <IconSparkles size={14} color={PRIMARY} />
+            <IconSparkles size={14} color={color.$primaryText} />
             <Text
               fontFamily="$body"
               fontSize={13}
               fontWeight="500"
-              color="$primary"
+              color="$primaryText"
             >
               {t("fuel:quickAdd.describeCta")}
             </Text>
@@ -779,6 +783,7 @@ function SearchStage(props: QuickAddSheetProps) {
 }
 
 function DescribeStage(props: QuickAddSheetProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   const {
     describeText,
@@ -816,7 +821,7 @@ function DescribeStage(props: QuickAddSheetProps) {
         value={describeText}
         onChangeText={onDescribeTextChange}
         placeholder={t("fuel:quickAdd.describePlaceholder")}
-        placeholderTextColor="#8A8A98"
+        placeholderTextColor={color.$text3}
         multiline
         editable={!isEstimatingText}
         maxLength={1000}
@@ -826,10 +831,10 @@ function DescribeStage(props: QuickAddSheetProps) {
           minHeight: 90,
           borderRadius: 12,
           borderWidth: 1,
-          borderColor: "#232735",
-          backgroundColor: "#181B26",
+          borderColor: color.$surface3,
+          backgroundColor: pick("#181B26", color.$surface2),
           padding: 14,
-          color: "#F4F4F8",
+          color: color.$text,
           fontFamily: "Geist",
           fontSize: 15,
           textAlignVertical: "top",
@@ -847,7 +852,7 @@ function DescribeStage(props: QuickAddSheetProps) {
         <Text
           fontFamily="$body"
           fontSize={13}
-          color="$gold"
+          color="$goldText"
           testID="quick-add-describe-error"
         >
           {describeError}

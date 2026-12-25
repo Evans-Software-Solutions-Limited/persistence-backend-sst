@@ -4,6 +4,7 @@ import { Skeleton } from "@/ui/components/Skeleton";
 import { IconSparkles } from "@/ui/components/icons";
 import { BigIcon, MealprintPage } from "./MealprintChrome";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <MealprintWorkingPresenter> — canvas N16 "Working out what fits…"
@@ -27,6 +28,7 @@ export function MealprintWorkingPresenter({
   onCancel,
   testID = "mealprint-working",
 }: MealprintWorkingProps) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <MealprintPage
@@ -50,7 +52,7 @@ export function MealprintWorkingPresenter({
     >
       <View alignItems="center" accessibilityState={{ busy: true }}>
         <BigIcon marginTop={70}>
-          <IconSparkles size={36} color="#22D3EE" />
+          <IconSparkles size={36} color={color.$primaryText} />
         </BigIcon>
         <Text
           marginTop={28}

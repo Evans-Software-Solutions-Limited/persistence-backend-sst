@@ -1,10 +1,10 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCheck, IconX } from "@/ui/components/icons";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <AddToPlanSheetPresenter> — N13's "Add to plan" (PER-133): pick one of your
@@ -35,9 +35,6 @@ export type AddToPlanSheetProps = {
   testID?: string;
 };
 
-const CYAN = "$primary";
-const CYAN_HEX = toneHex("primary").base;
-
 function Eyebrow({ children }: { children: string }) {
   return (
     <Text
@@ -64,6 +61,7 @@ function ChoiceRow({
   onPress: () => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -84,12 +82,12 @@ function ChoiceRow({
           fontFamily="$body"
           fontSize={15}
           fontWeight="500"
-          color={on ? CYAN : "$text"}
+          color={on ? "$primaryText" : "$text"}
           numberOfLines={1}
         >
           {choice.name}
         </Text>
-        {on ? <IconCheck size={16} color={CYAN_HEX} /> : null}
+        {on ? <IconCheck size={16} color={color.$primaryText} /> : null}
       </View>
     </Pressable>
   );
@@ -112,6 +110,7 @@ export function AddToPlanSheetPresenter({
   onAdd,
   testID = "add-to-plan-sheet",
 }: AddToPlanSheetProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   return (
     <BottomSheet
@@ -166,11 +165,11 @@ export function AddToPlanSheetPresenter({
               borderRadius={9999}
               alignItems="center"
               justifyContent="center"
-              backgroundColor="rgba(255,255,255,0.06)"
+              backgroundColor={pick(color.$border, color.$surface2)}
               borderWidth={1}
               borderColor="$border"
             >
-              <IconX size={20} color="#F4F4F8" />
+              <IconX size={20} color={color.$text} />
             </View>
           </Pressable>
         </View>

@@ -56,6 +56,8 @@ export async function bundle(root, out, { minify = false } = {}) {
       });
       on(/async-storage/, () => stub("async-storage.js"));
       on(/^react-native-reanimated$/, () => stub("reanimated.jsx"));
+      on(/^@expo\/vector-icons/, () => stub("icons.jsx"));
+      on(/^react-native-reanimated-carousel$/, () => stub("carousel.jsx"));
       on(
         /^@gorhom|^moti|^react-native-(reanimated|gesture|worklets|keyboard)/,
         () => stub("any.js"),
@@ -69,6 +71,7 @@ export async function bundle(root, out, { minify = false } = {}) {
       on(/assets-registry/, () => stub("any.js"));
       on(/^@shopify\/flash-list$/, () => stub("flash-list.jsx"));
       on(/^expo-router/, () => stub("router.js"));
+      on(/^expo-image$/, () => stub("image.jsx"));
       on(/^expo-linear-gradient$/, () => stub("linear-gradient.jsx"));
       on(/foundation\/TextInput$|^\.\/TextInput$/, () => stub("input.js"));
       on(/BottomSheet$/, () => stub("sheet.jsx"));
