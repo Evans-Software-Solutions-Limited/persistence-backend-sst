@@ -36,7 +36,7 @@ import {
   type TimedValue,
 } from "@/domain/services/historyChart";
 import type { ApiError } from "@/shared/errors";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   AddPhotosButton,
   EmptyPhotoRow,
@@ -50,8 +50,8 @@ import {
   LiftRow,
   NavRow,
   SectionHead,
-  SHADE_SWATCHES,
   Strip,
+  useShadeFills,
   type LiftRowData,
 } from "./you/youKit";
 import { useT } from "@/ui/hooks/useT";
@@ -165,6 +165,7 @@ export type YouPresenterProps = {
 
 export function YouPresenter(p: YouPresenterProps) {
   const t = useT();
+  const { color } = usePalette();
   const shell = (children: ReactNode) => (
     <ScreenShell
       template="tab"
@@ -287,7 +288,7 @@ export function YouPresenter(p: YouPresenterProps) {
       <View marginTop={22}>
         <NavRow
           borderTop
-          leading={<IconCalendar size={20} color={color.$primary} />}
+          leading={<IconCalendar size={20} color={color.$primaryText} />}
           title={t("train:you.historyTitle")}
           subtitle={t("train:you.historySubtitle")}
           onPress={p.onOpenHistory}
@@ -317,6 +318,9 @@ export function YouPresenter(p: YouPresenterProps) {
           height={52}
           borderRadius={14}
           backgroundColor="$primary"
+          outlineWidth={1}
+          outlineColor="$primaryEdge"
+          outlineOffset={-1}
           flexDirection="row"
           alignItems="center"
           justifyContent="center"
@@ -369,7 +373,7 @@ function Coaching(p: YouPresenterProps) {
                   fontFamily="$display"
                   fontWeight="700"
                   fontSize={13}
-                  color="$accentTrainer"
+                  color="$accentTrainerText"
                 >
                   {c.initials}
                 </Text>
@@ -400,6 +404,7 @@ function Coaching(p: YouPresenterProps) {
 
 /** Canvas `.chip` in the coach colour, 36pt tall. */
 function Chip(p: { label: string; onPress(): void; testID?: string }) {
+  const { edge } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -412,7 +417,7 @@ function Chip(p: { label: string; onPress(): void; testID?: string }) {
         paddingHorizontal={12}
         borderRadius={999}
         borderWidth={1}
-        borderColor="rgba(167,139,250,0.45)"
+        borderColor={edge("accentTrainer", 0.45)}
         backgroundColor="$surface"
         alignItems="center"
         justifyContent="center"
@@ -421,7 +426,7 @@ function Chip(p: { label: string; onPress(): void; testID?: string }) {
           fontFamily="$display"
           fontWeight="600"
           fontSize={12}
-          color="$accentTrainer"
+          color="$accentTrainerText"
         >
           {p.label}
         </Text>
@@ -487,8 +492,11 @@ const BADGE_ICON: Record<YouBadge["icon"], typeof IconFlame> = {
 
 function Badge({ badge }: { badge: YouBadge }) {
   const t = useT();
+  const { color, edge, pick, wash } = usePalette();
   const Icon = BADGE_ICON[badge.icon];
-  const tint = badge.earned ? color.$ember : color.$surface5;
+  const tint = badge.earned
+    ? color.$emberText
+    : pick(color.$surface5, color.$text4);
   return (
     <View
       flex={1}
@@ -497,9 +505,9 @@ function Badge({ badge }: { badge: YouBadge }) {
       alignItems="center"
       justifyContent="center"
       gap={6}
-      backgroundColor={badge.earned ? "rgba(251,146,60,0.12)" : "$surface"}
+      backgroundColor={badge.earned ? wash("ember", 0.12) : "$surface"}
       borderWidth={1}
-      borderColor={badge.earned ? "rgba(251,146,60,0.35)" : "$border"}
+      borderColor={badge.earned ? edge("ember", 0.35) : "$border"}
       accessible
       accessibilityLabel={t(
         badge.earned ? "train:you.badgeEarned" : "train:you.badgeNotYet",
@@ -525,7 +533,7 @@ function Badge({ badge }: { badge: YouBadge }) {
           width={7}
           height={7}
           borderRadius={999}
-          backgroundColor="$ember"
+          backgroundColor="$emberLine"
         />
       )}
     </View>
@@ -534,6 +542,7 @@ function Badge({ badge }: { badge: YouBadge }) {
 
 function Muscles({ muscles }: { muscles: YouMuscles }) {
   const t = useT();
+  const shades = useShadeFills();
   return (
     <View
       flexDirection="row"
@@ -561,7 +570,7 @@ function Muscles({ muscles }: { muscles: YouMuscles }) {
         {muscles.rest && (
           <MuscleGroup
             label={t("train:you.rest")}
-            labelColor="$primary"
+            labelColor="$primaryText"
             group={muscles.rest}
             testID="you-rest"
           />
@@ -581,7 +590,7 @@ function Muscles({ muscles }: { muscles: YouMuscles }) {
           >
             {t("train:you.legendTrain")}
           </Text>
-          {SHADE_SWATCHES.map((c) => (
+          {shades.map((c) => (
             <View
               key={c}
               width={12}
@@ -702,8 +711,8 @@ function TileValue(p: { value: string | null; unit: string }) {
 }
 
 const TILE_TONE: Record<ChangeView["tone"], string> = {
-  good: "$success",
-  bad: "$ember",
+  good: "$successText",
+  bad: "$emberText",
   neutral: "$text2",
 };
 
@@ -774,6 +783,7 @@ const MINI_H = 34;
  * low–high (not from zero) so a kilo shows, with the latest marked.
  */
 function MiniChart({ series }: { series: readonly TimedValue[] }) {
+  const { color } = usePalette();
   // Each tile's gradient gets its own id so two tiles never share a fill.
   const fillId = `tileFill${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const chart = miniChart(series, { w: MINI_W, h: MINI_H });
@@ -788,15 +798,19 @@ function MiniChart({ series }: { series: readonly TimedValue[] }) {
       <Svg width="100%" height={MINI_H} viewBox={`0 0 ${MINI_W} ${MINI_H}`}>
         <Defs>
           <LinearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={color.$primary} stopOpacity={0.25} />
-            <Stop offset="1" stopColor={color.$primary} stopOpacity={0} />
+            <Stop
+              offset="0"
+              stopColor={color.$primaryLine}
+              stopOpacity={0.25}
+            />
+            <Stop offset="1" stopColor={color.$primaryLine} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Path d={chart.area} fill={`url(#${fillId})`} />
         <Path
           d={chart.line}
           fill="none"
-          stroke={color.$primary}
+          stroke={color.$primaryLine}
           strokeWidth={2}
           strokeLinecap="round"
         />
@@ -805,7 +819,7 @@ function MiniChart({ series }: { series: readonly TimedValue[] }) {
           cx={chart.last[0]}
           cy={chart.last[1]}
           r={3.5}
-          fill={color.$primary}
+          fill={color.$primaryLine}
           stroke={color.$surface}
           strokeWidth={1.5}
         />
@@ -816,6 +830,7 @@ function MiniChart({ series }: { series: readonly TimedValue[] }) {
 
 function StepsTile({ steps, onPress }: { steps: YouSteps; onPress(): void }) {
   const t = useT();
+  const { edge } = usePalette();
   const max = Math.max(1, ...steps.days.map((d) => d ?? 0));
   return (
     <View marginTop={8}>
@@ -879,8 +894,8 @@ function StepsTile({ steps, onPress }: { steps: YouSteps; onPress(): void }) {
               borderBottomRightRadius={2}
               backgroundColor={
                 i === steps.days.length - 1
-                  ? "$primary"
-                  : "rgba(34,211,238,0.45)"
+                  ? "$primaryLine"
+                  : edge("primary", 0.45)
               }
             />
           ))}

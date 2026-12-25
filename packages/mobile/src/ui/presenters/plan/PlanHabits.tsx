@@ -6,7 +6,10 @@ import {
   formatTarget,
   type HabitConfig,
 } from "@/domain/models/habit-config";
-import { FLAT_HAIRLINE, SectionHeading } from "@/ui/components/composite/Flat";
+import {
+  SectionHeading,
+  useFlatHairline,
+} from "@/ui/components/composite/Flat";
 import { toneTokens } from "@/ui/components/foundation/tones";
 
 /**
@@ -105,10 +108,11 @@ function HabitBar(p: {
   first: boolean;
 }) {
   const t = useT();
+  const hairline = useFlatHairline();
   const { habit, hits } = p;
   const name = t(`reference:habit.${habit.category}`);
   const meta = HABIT_CATEGORY_META[habit.category];
-  const colour = toneTokens(meta.tone).base;
+  const colour = toneTokens(meta.tone).line;
   const of = habitWeekTarget(habit);
   const footer = hits === null ? null : weekLine(habit, hits, of);
   return (
@@ -116,7 +120,7 @@ function HabitBar(p: {
       gap={6}
       paddingVertical={11}
       borderTopWidth={p.first ? 0 : 1}
-      style={{ borderTopColor: FLAT_HAIRLINE }}
+      style={{ borderTopColor: hairline }}
       accessible
       accessibilityLabel={[name, habitTargetLabel(habit), footer]
         .filter(Boolean)

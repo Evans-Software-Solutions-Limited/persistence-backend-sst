@@ -1,10 +1,10 @@
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Btn } from "@/ui/components/foundation";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 // [08-profile-settings shell refresh 2026]
@@ -47,6 +47,8 @@ export function ContactSupportPresenter({
   onBack,
 }: ContactSupportPresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   return (
     <ScreenShell
       template="pushed"
@@ -136,7 +138,7 @@ export function ContactSupportPresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ pick, color }) => ({
   content: {
     flex: 1,
     padding: 16,
@@ -158,7 +160,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   input: {
-    backgroundColor: color.$surface3,
+    backgroundColor: pick(color.$surface3, color.$surface2),
     borderRadius: 12,
     padding: 16,
     fontSize: 16,
@@ -166,7 +168,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: color.$text,
     borderWidth: 1,
-    borderColor: color.$surface3,
+    borderColor: pick(color.$surface3, color.$border2),
   },
   textArea: {
     minHeight: 120,
@@ -175,7 +177,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   link: {
-    color: color.$primary,
+    color: color.$primaryText,
     textDecorationLine: "underline",
   },
-});
+}));

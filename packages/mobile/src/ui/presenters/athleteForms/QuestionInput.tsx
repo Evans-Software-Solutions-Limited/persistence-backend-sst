@@ -15,6 +15,7 @@ import {
   type ProgressPhotoPose,
 } from "@/domain/models/progressPhotos";
 import { useT } from "@/ui/hooks/useT";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-130 (C4f): one question's answer control. Pure: the value comes in,
@@ -34,18 +35,20 @@ export type QuestionInputProps = {
   testID?: string;
 };
 
-const INPUT_STYLE = {
-  minHeight: 52,
-  borderRadius: 14,
-  borderWidth: 1,
-  borderColor: "rgba(255,255,255,0.10)",
-  backgroundColor: "#12141D",
-  color: "#F4F4F8",
-  paddingHorizontal: 14,
-  paddingVertical: 14,
-  fontSize: 16,
-  fontFamily: "Geist",
-} as const;
+const useStyles = themedStyles(({ color }) => ({
+  input: {
+    minHeight: 52,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: color.$border2,
+    backgroundColor: color.$surface,
+    color: color.$text,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    fontSize: 16,
+    fontFamily: "Geist",
+  },
+}));
 
 function Choice(p: {
   label: string;
@@ -54,6 +57,7 @@ function Choice(p: {
   onPress(): void;
   testID?: string;
 }) {
+  const { color, edge, pick, wash } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -72,20 +76,24 @@ function Choice(p: {
         paddingHorizontal={14}
         borderRadius={14}
         borderWidth={1}
-        borderColor={p.selected ? "rgba(167,139,250,0.5)" : "$border2"}
-        backgroundColor={p.selected ? "rgba(167,139,250,0.14)" : "$surface"}
+        borderColor={p.selected ? edge("accentTrainer", 0.5) : "$border2"}
+        backgroundColor={p.selected ? wash("accentTrainer", 0.14) : "$surface"}
       >
         <View
           width={20}
           height={20}
           borderRadius={p.multi ? 6 : 9999}
           borderWidth={1.5}
-          borderColor={p.selected ? "$accentTrainer" : "$border3"}
+          borderColor={
+            p.selected ? "$accentTrainerLine" : pick("$border3", "$controlLine")
+          }
           backgroundColor={p.selected ? "$accentTrainer" : "transparent"}
           alignItems="center"
           justifyContent="center"
         >
-          {p.selected ? <IconCheck size={13} color="#1E1B4B" /> : null}
+          {p.selected ? (
+            <IconCheck size={13} color={color.$accentTrainerInk} />
+          ) : null}
         </View>
         <Text flex={1} fontFamily="$body" fontSize={15} color="$text">
           {p.label}
@@ -102,6 +110,7 @@ function Seg(p: {
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const { edge, wash } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -115,8 +124,8 @@ function Seg(p: {
         height={52}
         borderRadius={14}
         borderWidth={1}
-        borderColor={p.selected ? "rgba(167,139,250,0.5)" : "$border2"}
-        backgroundColor={p.selected ? "rgba(167,139,250,0.14)" : "$surface"}
+        borderColor={p.selected ? edge("accentTrainer", 0.5) : "$border2"}
+        backgroundColor={p.selected ? wash("accentTrainer", 0.14) : "$surface"}
         alignItems="center"
         justifyContent="center"
       >
@@ -135,6 +144,7 @@ function Seg(p: {
 
 function PhotoSlot(p: { value: PhotoAnswer; onAdd(): void; testID?: string }) {
   const t = useT();
+  const { color, edge } = usePalette();
   if (p.value.uri) {
     return (
       <View flexDirection="row" alignItems="flex-end" gap={12}>
@@ -156,7 +166,7 @@ function PhotoSlot(p: { value: PhotoAnswer; onAdd(): void; testID?: string }) {
             fontFamily="$body"
             fontWeight="600"
             fontSize={13}
-            color="$accentTrainer"
+            color="$accentTrainerText"
           >
             {t("train:forms.input.retake")}
           </Text>
@@ -177,12 +187,12 @@ function PhotoSlot(p: { value: PhotoAnswer; onAdd(): void; testID?: string }) {
         borderRadius={12}
         borderWidth={1.5}
         borderStyle="dashed"
-        borderColor="rgba(167,139,250,0.6)"
+        borderColor={edge("accentTrainer", 0.6)}
         alignItems="center"
         justifyContent="center"
         gap={6}
       >
-        <IconCamera size={20} color="#C4B5FD" />
+        <IconCamera size={20} color={color.$accentTrainerBright} />
         <Text
           fontFamily="$body"
           fontWeight="600"
@@ -221,6 +231,7 @@ function ProgressSlots(p: {
   testID?: string;
 }) {
   const t = useT();
+  const { color, edge } = usePalette();
   return (
     <View flexDirection="row" gap={10} testID={p.testID}>
       {PROGRESS_PHOTO_POSES.map((pose) => {
@@ -258,11 +269,11 @@ function ProgressSlots(p: {
                   borderRadius={12}
                   borderWidth={1.5}
                   borderStyle="dashed"
-                  borderColor="rgba(167,139,250,0.6)"
+                  borderColor={edge("accentTrainer", 0.6)}
                   alignItems="center"
                   justifyContent="center"
                 >
-                  <IconCamera size={20} color="#C4B5FD" />
+                  <IconCamera size={20} color={color.$accentTrainerBright} />
                 </View>
               )}
               <Text
@@ -284,6 +295,8 @@ function ProgressSlots(p: {
 
 export function QuestionInput(p: QuestionInputProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const q = p.question;
   const id = p.testID ?? "question";
   switch (q.type) {
@@ -295,10 +308,10 @@ export function QuestionInput(p: QuestionInputProps) {
           onChangeText={(text) => p.onChange(text)}
           multiline={q.type === "long_text"}
           placeholder={t("train:forms.input.yourAnswer")}
-          placeholderTextColor="#5C5C68"
+          placeholderTextColor={color.$placeholder}
           accessibilityLabel={q.prompt}
           style={[
-            INPUT_STYLE,
+            styles.input,
             q.type === "long_text"
               ? { minHeight: 140, textAlignVertical: "top" }
               : null,
@@ -314,9 +327,9 @@ export function QuestionInput(p: QuestionInputProps) {
             onChangeText={(text) => p.onChange(text)}
             keyboardType="decimal-pad"
             placeholder="0"
-            placeholderTextColor="#5C5C68"
+            placeholderTextColor={color.$placeholder}
             accessibilityLabel={q.unit ? `${q.prompt} (${q.unit})` : q.prompt}
-            style={[INPUT_STYLE, { flex: 1, fontFamily: "Geist Mono" }]}
+            style={[styles.input, { flex: 1, fontFamily: "Geist Mono" }]}
             testID={`${id}-number`}
           />
           {q.unit ? (
@@ -405,10 +418,10 @@ export function QuestionInput(p: QuestionInputProps) {
               onChangeText={(text) => p.onChange({ ...v, details: text })}
               multiline
               placeholder={t("train:forms.input.tellMore")}
-              placeholderTextColor="#5C5C68"
+              placeholderTextColor={color.$placeholder}
               accessibilityLabel={t("train:forms.input.details")}
               style={[
-                INPUT_STYLE,
+                styles.input,
                 { minHeight: 100, textAlignVertical: "top" },
               ]}
               testID={`${id}-details`}

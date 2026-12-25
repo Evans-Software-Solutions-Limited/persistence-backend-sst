@@ -1,14 +1,8 @@
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { IconChevronR, IconMail } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -84,6 +78,8 @@ export function HelpCenterPresenter({
   onContactSupport,
 }: HelpCenterPresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   return (
     <ScreenShell
       template="pushed"
@@ -114,7 +110,7 @@ export function HelpCenterPresenter({
             onPress={onContactSupport}
             testID="help-center-contact-support"
           >
-            <IconMail size={20} color={color.$primary} />
+            <IconMail size={20} color={color.$primaryText} />
             <Text style={styles.actionButtonText}>
               {t("account:support.title")}
             </Text>
@@ -126,7 +122,7 @@ export function HelpCenterPresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, shadowOpacity }) => ({
   content: {
     flex: 1,
     padding: 16,
@@ -146,9 +142,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 8,
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: shadowOpacity(0.1),
     shadowRadius: 4,
     elevation: 2,
   },
@@ -172,9 +168,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: shadowOpacity(0.1),
     shadowRadius: 4,
     elevation: 2,
   },
@@ -185,4 +181,4 @@ const styles = StyleSheet.create({
     color: color.$text,
     flex: 1,
   },
-});
+}));

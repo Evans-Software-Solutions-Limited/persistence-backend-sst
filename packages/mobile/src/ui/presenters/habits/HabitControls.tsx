@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 
 import { type HabitTone } from "@/ui/components/composite";
-import { toneHex, toneTokens } from "@/ui/components/foundation/tones";
+import { toneTokens, useToneColours } from "@/ui/components/foundation/tones";
 import { IconMinus, IconPlus } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Habit-setup inline control primitives (18-habit-setup, Phase 18.7 — T-18.7.7),
@@ -31,6 +32,7 @@ export function Switch({
   testID?: string;
   accessibilityLabel?: string;
 }) {
+  const { pick } = usePalette();
   const colors = toneTokens(tone);
   return (
     <Pressable
@@ -48,8 +50,12 @@ export function Switch({
         height={28}
         borderRadius={999}
         borderWidth={1}
-        backgroundColor={on ? colors.base : "$surface3"}
-        borderColor={on ? colors.base : "$border2"}
+        backgroundColor={
+          on
+            ? pick(colors.base, colors.line)
+            : pick("$surface3", "$controlLine")
+        }
+        borderColor={on ? colors.line : pick("$border2", "$controlLine")}
         position="relative"
         style={{ flexShrink: 0 }}
       >
@@ -60,7 +66,9 @@ export function Switch({
           width={22}
           height={22}
           borderRadius={9999}
-          backgroundColor={on ? "$bg" : "$text3"}
+          backgroundColor={
+            on ? pick("$bg", "$surface") : pick("$text3", "$surface")
+          }
         />
       </View>
     </Pressable>
@@ -90,6 +98,8 @@ export function Stepper({
   testID?: string;
 }) {
   const t = useT();
+  const { color, pick } = usePalette();
+  const tones = useToneColours();
   const colors = toneTokens(tone);
   const btn = (disabled: boolean, accent: boolean) => ({
     width: 32,
@@ -102,7 +112,11 @@ export function Stepper({
     borderColor: disabled ? "$border" : accent ? colors.dim : "$border2",
   });
   const iconColor = (disabled: boolean, accent: boolean) =>
-    disabled ? "#5A5A66" : accent ? toneHex(tone).base : "#F4F4F8";
+    disabled
+      ? pick("#5A5A66", color.$text4)
+      : accent
+        ? tones[tone].text
+        : color.$text;
 
   return (
     <View flexDirection="row" alignItems="center" gap={9} testID={testID}>
@@ -134,7 +148,7 @@ export function Stepper({
           fontFamily="$mono"
           fontWeight="500"
           fontSize={19}
-          color={colors.base}
+          color={colors.text}
           testID={testID ? `${testID}-value` : undefined}
         >
           {format(value)}
@@ -201,7 +215,7 @@ export function WeekFreq({
                 borderRadius={4}
                 borderWidth={1}
                 backgroundColor={active ? colors.base : "$surface3"}
-                borderColor={active ? colors.base : "$border2"}
+                borderColor={active ? colors.line : "$border2"}
               />
             </Pressable>
           );
@@ -216,7 +230,7 @@ export function WeekFreq({
         <Text fontFamily="$mono" fontSize={13} color="$text2">
           {value}
         </Text>
-        <Text fontFamily="$mono" fontSize={11} color="$text4">
+        <Text fontFamily="$mono" fontSize={11} color="$placeholder">
           /7
         </Text>
       </View>

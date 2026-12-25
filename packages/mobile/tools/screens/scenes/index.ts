@@ -4,10 +4,12 @@ import { coachPartsScenes } from "./coachParts";
 import { componentsScenes } from "./components";
 import { frameScenes } from "./frame";
 import { historyScenes } from "./history";
+import { messagesScenes } from "./messages";
 import { partsScenes } from "./parts";
 import { settingsScenes } from "./settings";
 import { sharedScenes } from "./shared";
 import { trainScenes } from "./train";
+import { youScenes } from "./you";
 
 export type Scene = {
   render: () => ReactElement;
@@ -21,8 +23,10 @@ export const scenes: Readonly<Record<string, Scene>> = {
   ...componentsScenes,
   ...frameScenes,
   ...historyScenes,
+  ...messagesScenes,
   ...partsScenes,
   ...settingsScenes,
   ...sharedScenes,
   ...trainScenes,
+  ...youScenes,
 };

@@ -26,7 +26,8 @@ import {
   IconWifiOff,
   IconX,
 } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { tint } from "@/ui/theme/tint";
 import {
   NotTranslatedLine,
   TranslationLine,
@@ -212,6 +213,7 @@ function WorkoutCard(p: {
   nameOf: ExerciseNameOf;
   onPress(): void;
 }) {
+  const { color, line: veil } = usePalette();
   const line =
     workoutLine(p.link, p.role, p.nameOf) ?? linkKindLabel(p.link.kind);
   return (
@@ -225,7 +227,7 @@ function WorkoutCard(p: {
       <WorkoutSummary
         link={p.link}
         line={line}
-        tile={p.own ? "rgba(4,47,57,0.14)" : "rgba(255,255,255,0.07)"}
+        tile={p.own ? tint(color.$primaryInk, 0.14) : veil(0.07)}
         icon={
           !p.own
             ? color.$accentTrainerBright
@@ -246,6 +248,7 @@ function WorkoutCard(p: {
 }
 
 function LinkCard(p: { link: ChatLink; own: boolean; onPress(): void }) {
+  const { color } = usePalette();
   const Icon = LINK_ICON[p.link.kind];
   return (
     <Pressable
@@ -259,11 +262,14 @@ function LinkCard(p: { link: ChatLink; own: boolean; onPress(): void }) {
           width={30}
           height={30}
           borderRadius={8}
-          backgroundColor={p.own ? "rgba(0,0,0,0.12)" : "$surface3"}
+          backgroundColor={p.own ? tint(color.$shadow, 0.12) : "$surface3"}
           alignItems="center"
           justifyContent="center"
         >
-          <Icon size={16} color={p.own ? "#1E1B4B" : "#A78BFA"} />
+          <Icon
+            size={16}
+            color={p.own ? color.$accentTrainerInk : color.$accentTrainerText}
+          />
         </View>
         <View flexShrink={1}>
           <Text
@@ -314,6 +320,7 @@ function Bubble(p: {
   onOptions(): void;
 }) {
   const t = useT();
+  const { edge } = usePalette();
   const { message } = p.item;
   if (message.system) {
     return (
@@ -337,6 +344,7 @@ function Bubble(p: {
     );
   }
   const ownBg = p.role === "coach" ? "$accentTrainer" : "$primary";
+  const ownEdge = p.role === "coach" ? "$accentTrainerEdge" : "$primaryEdge";
   const ownInk = p.role === "coach" ? "$accentTrainerInk" : "$primaryInk";
   const otherBg = "$surface2";
   const failed = p.item.status === "failed";
@@ -365,6 +373,9 @@ function Bubble(p: {
       borderBottomRightRadius={p.own ? 6 : 18}
       borderBottomLeftRadius={p.own ? 18 : 6}
       backgroundColor={p.own ? ownBg : otherBg}
+      outlineWidth={1}
+      outlineColor={p.own ? ownEdge : "transparent"}
+      outlineOffset={-1}
       testID={`chat-bubble-${message.id}`}
       opacity={p.item.status === "sent" ? 1 : 0.75}
       gap={8}
@@ -433,6 +444,9 @@ function Bubble(p: {
             paddingVertical={8}
             borderRadius={14}
             backgroundColor={ownBg}
+            outlineWidth={1}
+            outlineColor={ownEdge}
+            outlineOffset={-1}
             alignItems="center"
             justifyContent="center"
           >
@@ -478,9 +492,7 @@ function Bubble(p: {
           <View
             borderWidth={1.5}
             borderStyle="dashed"
-            borderColor={
-              showsOriginal ? "rgba(34,211,238,0.45)" : "transparent"
-            }
+            borderColor={showsOriginal ? edge("primary", 0.45) : "transparent"}
             borderRadius={21.5}
             borderBottomLeftRadius={9.5}
             padding={2}
@@ -508,7 +520,7 @@ function Bubble(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={12}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {t("retry")}
             </Text>
@@ -522,7 +534,7 @@ function Bubble(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={12}
-              color="$error"
+              color="$errorText"
             >
               {t("delete")}
             </Text>
@@ -535,6 +547,7 @@ function Bubble(p: {
 
 function Attachment(p: { label: string; onRemove(): void; testID: string }) {
   const t = useT();
+  const { color } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -559,7 +572,7 @@ function Attachment(p: { label: string; onRemove(): void; testID: string }) {
         hitSlop={8}
         testID={`${p.testID}-remove`}
       >
-        <IconX size={14} color="#8A8A98" />
+        <IconX size={14} color={color.$text3} />
       </Pressable>
     </View>
   );
@@ -573,6 +586,7 @@ function DraftWorkout(p: {
   onRemove(): void;
 }) {
   const t = useT();
+  const { color, wash } = usePalette();
   const coach = p.role === "coach";
   return (
     <View
@@ -587,8 +601,8 @@ function DraftWorkout(p: {
           line={
             workoutLine(p.link, p.role, p.nameOf) ?? linkKindLabel(p.link.kind)
           }
-          tile={coach ? "rgba(167,139,250,0.14)" : "rgba(34,211,238,0.12)"}
-          icon={coach ? color.$accentTrainer : color.$primary}
+          tile={coach ? wash("accentTrainer", 0.14) : wash("primary", 0.12)}
+          icon={coach ? color.$accentTrainerText : color.$primaryText}
           ink="$text"
         />
       </View>
@@ -608,7 +622,7 @@ function DraftWorkout(p: {
           alignItems="center"
           justifyContent="center"
         >
-          <IconX size={16} color="#C2C2CE" />
+          <IconX size={16} color={color.$text2} />
         </View>
       </Pressable>
     </View>
@@ -621,6 +635,7 @@ function WorkoutAction(p: {
   onPress(): void;
   testID: string;
 }) {
+  const { color } = usePalette();
   const Icon = p.icon;
   return (
     <Pressable onPress={p.onPress} accessibilityRole="button" testID={p.testID}>
@@ -636,7 +651,7 @@ function WorkoutAction(p: {
         alignItems="center"
         justifyContent="center"
       >
-        <Icon size={16} color={color.$primary} />
+        <Icon size={16} color={color.$primaryText} />
         <Text fontFamily="$body" fontWeight="600" fontSize={13} color="$text2">
           {p.label}
         </Text>
@@ -647,6 +662,8 @@ function WorkoutAction(p: {
 
 export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
   const t = useT();
+  const { color, pick, wash } = usePalette();
+  const noteInk = pick("#FDE68A", color.$warningText);
   const nameOf = p.exerciseNameOf ?? NO_NAMES;
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollViewInstance>(null);
@@ -720,16 +737,16 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             paddingVertical={waiting ? 11 : 8}
             paddingHorizontal={12}
             borderRadius={12}
-            backgroundColor={waiting ? "rgba(251,191,36,0.10)" : "$surface"}
+            backgroundColor={waiting ? wash("warning", 0.1) : "$surface"}
             accessibilityLiveRegion={waiting ? "polite" : undefined}
             testID="chat-thread-connection"
           >
-            <IconWifiOff size={14} color={waiting ? "#FDE68A" : "#8A8A98"} />
+            <IconWifiOff size={14} color={waiting ? noteInk : color.$text3} />
             <Text
               flex={1}
               fontFamily="$body"
               fontSize={waiting ? 13.5 : 12}
-              color={waiting ? "#FDE68A" : "$text2"}
+              color={waiting ? noteInk : "$text2"}
             >
               {p.connectionNote}
             </Text>
@@ -936,7 +953,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                 <Text
                   fontFamily="$body"
                   fontSize={12}
-                  color="$error"
+                  color="$errorText"
                   testID="chat-composer-error"
                 >
                   {c.error}
@@ -959,7 +976,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                     alignItems="center"
                     justifyContent="center"
                   >
-                    <IconPlus size={18} color="#F4F4F8" />
+                    <IconPlus size={18} color={color.$text} />
                   </View>
                 </Pressable>
                 <View
@@ -977,11 +994,11 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                     value={c.text}
                     onChangeText={c.onChangeText}
                     placeholder={c.placeholder}
-                    placeholderTextColor="#8A8A98"
+                    placeholderTextColor={color.$text3}
                     accessibilityLabel={c.placeholder}
                     multiline
                     style={{
-                      color: "#F4F4F8",
+                      color: color.$text,
                       fontSize: 14,
                       maxHeight: 120,
                       paddingVertical: 10,
@@ -1003,13 +1020,22 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                     borderRadius={9999}
                     backgroundColor={
                       !canSend
-                        ? "rgba(255,255,255,0.06)"
+                        ? "$border"
                         : p.role === "coach"
                           ? "$accentTrainer"
                           : "$primary"
                     }
                     borderWidth={canSend ? 0 : 1}
                     borderColor="$border2"
+                    outlineWidth={1}
+                    outlineColor={
+                      !canSend
+                        ? "transparent"
+                        : p.role === "coach"
+                          ? "$accentTrainerEdge"
+                          : "$primaryEdge"
+                    }
+                    outlineOffset={-1}
                     alignItems="center"
                     justifyContent="center"
                     opacity={canSend ? 1 : 0.4}
@@ -1020,11 +1046,11 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                       color={
                         p.role === "coach"
                           ? canSend
-                            ? "#1E1B4B"
-                            : "#C4B5FD"
+                            ? color.$accentTrainerInk
+                            : color.$accentTrainerBright
                           : canSend
-                            ? "#042F39"
-                            : "#67E8F9"
+                            ? color.$primaryInk
+                            : color.$primaryBright
                       }
                     />
                   </View>

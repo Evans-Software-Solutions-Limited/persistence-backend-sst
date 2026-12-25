@@ -36,6 +36,7 @@ import {
   type AssignProgramValues,
 } from "@/ui/forms/assignProgramForms";
 import { useT } from "@/ui/hooks/useT";
+import { useAvatarColours } from "@/ui/presenters/chat/avatarColours";
 
 /** Concrete track colour for the visibility Switches (RN consumer, not Tamagui). */
 const SWITCH_ON = toneHex("trainer").base;
@@ -195,7 +196,7 @@ function CheckRow({
   onPress: () => void;
 }) {
   const t = useT();
-  const tone = avatarTone(id);
+  const tone = useAvatarColours()[avatarTone(id)];
   const on = checked || locked;
   return (
     <Pressable

@@ -5,6 +5,7 @@ import { BottomSheet } from "@/ui/components/foundation";
 import { IconChevronR } from "@/ui/components/icons";
 import type { ChatExercise } from "@/domain/models/chat";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type AskWorkoutRow = {
   key: string;
@@ -81,6 +82,9 @@ function PrimaryButton(p: { label: string; onPress(): void; testID: string }) {
         paddingVertical={10}
         borderRadius={14}
         backgroundColor="$primary"
+        outlineWidth={1}
+        outlineColor="$primaryEdge"
+        outlineOffset={-1}
         alignItems="center"
         justifyContent="center"
       >
@@ -126,7 +130,7 @@ function ExerciseOption(p: {
           height={22}
           borderRadius={9999}
           borderWidth={2}
-          borderColor={p.selected ? "$primary" : "$text4"}
+          borderColor={p.selected ? "$primaryLine" : "$controlLine"}
           alignItems="center"
           justifyContent="center"
         >
@@ -135,7 +139,7 @@ function ExerciseOption(p: {
               width={10}
               height={10}
               borderRadius={9999}
-              backgroundColor="$primary"
+              backgroundColor="$primaryLine"
             />
           ) : null}
         </View>
@@ -161,6 +165,7 @@ function ExerciseOption(p: {
  */
 export function AskWorkoutSheetPresenter(p: AskWorkoutSheetPresenterProps) {
   const t = useT();
+  const { color } = usePalette();
   const { step } = p;
   return (
     <BottomSheet
@@ -261,7 +266,7 @@ export function AskWorkoutSheetPresenter(p: AskWorkoutSheetPresenterProps) {
                         </Text>
                       ) : null}
                     </View>
-                    <IconChevronR size={18} color="#8A8A98" />
+                    <IconChevronR size={18} color={color.$text3} />
                   </View>
                 </Pressable>
               ))}

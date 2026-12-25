@@ -5,6 +5,7 @@ import { Text, View } from "@tamagui/core";
 import { IconX } from "@/ui/components/icons";
 import type { ChatLink, ChatLinkKind } from "@/domain/models/chat";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-136: pick a workout, meal plan or form to link in a message (the
@@ -27,6 +28,7 @@ export type ChatLinkPickerPresenterProps = {
 
 export function ChatLinkPickerPresenter(p: ChatLinkPickerPresenterProps) {
   const t = useT();
+  const { color, pick } = usePalette();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -37,7 +39,7 @@ export function ChatLinkPickerPresenter(p: ChatLinkPickerPresenterProps) {
     >
       <View
         flex={1}
-        backgroundColor="rgba(5,6,10,0.62)"
+        backgroundColor={pick("rgba(5,6,10,0.62)", color.$scrim)}
         justifyContent="flex-end"
       >
         <View
@@ -68,7 +70,7 @@ export function ChatLinkPickerPresenter(p: ChatLinkPickerPresenterProps) {
               hitSlop={8}
               testID="chat-link-picker-close"
             >
-              <IconX size={18} color="#C2C2CE" />
+              <IconX size={18} color={color.$text2} />
             </Pressable>
           </View>
           <ScrollView>

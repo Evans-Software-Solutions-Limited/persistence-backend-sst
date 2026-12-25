@@ -211,7 +211,7 @@ function QuestionBlock(p: {
           fontFamily="$body"
           fontSize={12.5}
           lineHeight={17}
-          color="$error"
+          color="$errorText"
           marginTop={8}
           accessibilityRole="alert"
           testID={`form-fill-error-${index}`}
@@ -322,7 +322,7 @@ function FormPage(p: FormFillPresenterProps) {
           <View
             height={4}
             borderRadius={9999}
-            backgroundColor="$accentTrainer"
+            backgroundColor="$accentTrainerLine"
             width={`${Math.round(progress * 100)}%`}
             testID="form-fill-progress"
           />
@@ -334,7 +334,7 @@ function FormPage(p: FormFillPresenterProps) {
           lineHeight={14}
           letterSpacing={2.6}
           textTransform="uppercase"
-          color="$accentTrainer"
+          color="$accentTrainerText"
           testID="form-fill-eyebrow"
         >
           {t("train:forms.fill.progress", {

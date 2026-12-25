@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Card, Btn } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { IconMinus, IconPlus, IconCheck } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
 import { currentLanguage } from "@persistence/i18n";
@@ -50,6 +50,7 @@ export function SleepLogSheetPresenter({
   testID = "sleep-log-sheet",
 }: SleepLogSheetProps) {
   const t = useT();
+  const { color } = usePalette();
   const defaultTotal = defaultDurationMinutes ?? 8 * 60;
   const [hours, setHours] = useState<number>(Math.floor(defaultTotal / 60));
   const [minutes, setMinutes] = useState<number>(
@@ -103,7 +104,7 @@ export function SleepLogSheetPresenter({
             fontSize={10.5}
             fontWeight="600"
             letterSpacing={1.5}
-            color="$success"
+            color="$successText"
             textAlign="center"
             marginBottom={12}
           >
@@ -127,7 +128,7 @@ export function SleepLogSheetPresenter({
                   onPress={() => adjustHours(-1)}
                   accessibilityLabel={t("train:body.sleep.decreaseHours")}
                 >
-                  <IconMinus size={16} color={toneHex("success").base} />
+                  <IconMinus size={16} color={color.$successText} />
                 </View>
                 <Text
                   fontFamily="$mono"
@@ -150,7 +151,7 @@ export function SleepLogSheetPresenter({
                   onPress={() => adjustHours(1)}
                   accessibilityLabel={t("train:body.sleep.increaseHours")}
                 >
-                  <IconPlus size={16} color={toneHex("success").base} />
+                  <IconPlus size={16} color={color.$successText} />
                 </View>
               </View>
               <Text fontFamily="$mono" color="$text3" fontSize={12}>
@@ -170,7 +171,7 @@ export function SleepLogSheetPresenter({
                   onPress={() => adjustMinutes(-1)}
                   accessibilityLabel={t("train:body.sleep.decreaseMinutes")}
                 >
-                  <IconMinus size={16} color={toneHex("success").base} />
+                  <IconMinus size={16} color={color.$successText} />
                 </View>
                 <Text
                   fontFamily="$mono"
@@ -193,7 +194,7 @@ export function SleepLogSheetPresenter({
                   onPress={() => adjustMinutes(1)}
                   accessibilityLabel={t("train:body.sleep.increaseMinutes")}
                 >
-                  <IconPlus size={16} color={toneHex("success").base} />
+                  <IconPlus size={16} color={color.$successText} />
                 </View>
               </View>
               <Text fontFamily="$mono" color="$text3" fontSize={12}>
@@ -209,7 +210,7 @@ export function SleepLogSheetPresenter({
           tone="success"
           size="lg"
           disabled={saving || !canSave}
-          icon={<IconCheck size={16} color={toneHex("success").ink} />}
+          icon={<IconCheck size={16} color={color.$ink} />}
           onPress={() => onSave({ durationMinutes })}
         >
           {saving

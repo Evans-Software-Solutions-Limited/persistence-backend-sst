@@ -6,6 +6,7 @@ import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconClipboard, IconLock, IconTimer } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-130 — canvas C10q: every "when they join" form from one coach, in the
@@ -44,7 +45,7 @@ function Stat(p: {
       gap={3}
       paddingLeft={p.first ? 0 : 14}
       borderLeftWidth={p.first ? 0 : 1}
-      borderLeftColor="rgba(255,255,255,0.08)"
+      borderLeftColor="$hairline"
     >
       <Text
         fontFamily="$mono"
@@ -83,6 +84,7 @@ function Stat(p: {
 
 export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
   const t = useT();
+  const { color } = usePalette();
   const insets = useSafeAreaInsets();
   return (
     <ScreenShell
@@ -104,7 +106,7 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
           fontFamily="$body"
           fontWeight="600"
           fontSize={12.5}
-          color="$accentTrainer"
+          color="$accentTrainerText"
         >
           {t("train:forms.join.from", { name: p.coachFirstName })}
         </Text>
@@ -161,7 +163,7 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
             borderBottomColor="$border"
             testID={`joining-row-${row.requestId}`}
           >
-            <IconClipboard size={20} color="#A78BFA" />
+            <IconClipboard size={20} color={color.$accentTrainerText} />
             <View flex={1} minWidth={0} gap={2}>
               <Text
                 fontFamily="$body"
@@ -185,12 +187,12 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
               height={22}
               paddingHorizontal={8}
               borderRadius={9999}
-              backgroundColor="rgba(255,255,255,0.06)"
+              backgroundColor="$border"
               flexDirection="row"
               alignItems="center"
               gap={4}
             >
-              <IconTimer size={12} color="#C2C2CE" />
+              <IconTimer size={12} color={color.$text2} />
               <Text
                 fontFamily="$body"
                 fontWeight="600"
@@ -203,7 +205,7 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
           </View>
         ))}
         <View flexDirection="row" gap={10} marginTop={14}>
-          <IconLock size={16} color="#C2C2CE" />
+          <IconLock size={16} color={color.$text2} />
           <Text
             flex={1}
             fontFamily="$body"
