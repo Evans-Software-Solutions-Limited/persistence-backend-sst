@@ -983,9 +983,13 @@ describe("a workout from a coach (PER-262, C15g, C15h)", () => {
       coached?: boolean;
       thread?: "active" | "frozen" | null;
       doneAt?: string;
+      from?: string;
     } = {},
   ) => {
-    mockUseLocalSearchParams.mockReturnValue({ id: "w-1" });
+    mockUseLocalSearchParams.mockReturnValue({
+      id: "w-1",
+      ...(o.from ? { from: o.from } : {}),
+    });
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
     const workout = buildWorkout({ createdBy: COACH, ...o.workout });
@@ -1061,6 +1065,7 @@ describe("a workout from a coach (PER-262, C15g, C15h)", () => {
     ["a coach who no longer coaches them", { coached: false }],
     ["an ended thread", { thread: "frozen" as const }],
     ["no thread yet", { thread: null }],
+    ["a workout opened from that chat", { from: "chat" }],
   ])("not for %s", async (_, o) => {
     const v = await open(o);
     expect(v.queryByTestId("workout-detail-ask-coach")).toBeNull();

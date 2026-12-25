@@ -22,7 +22,7 @@ import {
   IconLanguage,
   IconPlus,
   IconSend,
-  IconShareUp,
+  IconCheck,
   IconWifiOff,
   IconX,
 } from "@/ui/components/icons";
@@ -636,7 +636,7 @@ function WorkoutAction(p: {
         alignItems="center"
         justifyContent="center"
       >
-        <Icon size={15} color="#C2C2CE" />
+        <Icon size={16} color={color.$primary} />
         <Text fontFamily="$body" fontWeight="600" fontSize={13} color="$text2">
           {p.label}
         </Text>
@@ -715,8 +715,9 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             flexDirection="row"
             alignItems="center"
             gap={8}
+            marginTop={waiting ? 12 : 0}
             marginHorizontal={20}
-            paddingVertical={8}
+            paddingVertical={waiting ? 11 : 8}
             paddingHorizontal={12}
             borderRadius={12}
             backgroundColor={waiting ? "rgba(251,191,36,0.10)" : "$surface"}
@@ -848,7 +849,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                   testID="chat-ask-workout"
                 />
                 <WorkoutAction
-                  icon={IconShareUp}
+                  icon={IconCheck}
                   label={t("together:chat.workout.share")}
                   onPress={p.workoutActions.onShare}
                   testID="chat-share-workout"
@@ -861,7 +862,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                 showsHorizontalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{
-                  gap: 6,
+                  gap: 8,
                   paddingHorizontal: 16,
                   paddingBottom: 8,
                 }}
@@ -872,11 +873,10 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                     key={r.testID}
                     onPress={r.onPress}
                     accessibilityRole="button"
-                    hitSlop={{ top: 7, bottom: 7 }}
                     testID={r.testID}
                   >
                     <View
-                      height={30}
+                      minHeight={44}
                       paddingHorizontal={13}
                       borderRadius={9999}
                       borderWidth={1}
@@ -942,7 +942,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                   {c.error}
                 </Text>
               ) : null}
-              <View flexDirection="row" alignItems="center" gap={8}>
+              <View flexDirection="row" alignItems="flex-end" gap={8}>
                 <Pressable
                   onPress={c.onAttach}
                   accessibilityRole="button"

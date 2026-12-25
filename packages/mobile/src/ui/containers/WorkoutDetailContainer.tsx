@@ -318,7 +318,8 @@ export function WorkoutDetailContainer() {
         loadoutVariations={loadoutGate.allowed ? variations.variations : []}
         onOpenLoadout={onOpenLoadout}
         onOpenVariation={isLoadoutWorkout ? undefined : onOpenVariation}
-        askCoach={workout ? fromCoach.ask : null}
+        // C15g: opened from the chat, going back is how to ask.
+        askCoach={workout && !openedFromChat ? fromCoach.ask : null}
         changedBy={fromCoach.changedBy}
       />
       {/* The upsell belongs to, and is layered within, its owning screen. */}

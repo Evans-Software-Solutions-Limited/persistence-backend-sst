@@ -240,10 +240,10 @@ export function AskWorkoutSheetPresenter(p: AskWorkoutSheetPresenterProps) {
                     borderBottomWidth={1}
                     borderBottomColor="$border"
                   >
-                    <View flex={1}>
+                    <View flex={1} gap={2}>
                       <Text
                         fontFamily="$body"
-                        fontWeight="600"
+                        fontWeight="500"
                         fontSize={15}
                         lineHeight={20}
                         color="$text"
@@ -253,8 +253,8 @@ export function AskWorkoutSheetPresenter(p: AskWorkoutSheetPresenterProps) {
                       {row.line ? (
                         <Text
                           fontFamily="$body"
-                          fontSize={12.5}
-                          lineHeight={17}
+                          fontSize={12}
+                          lineHeight={16}
                           color={row.isNext ? "$primaryBright" : "$text3"}
                         >
                           {row.line}
