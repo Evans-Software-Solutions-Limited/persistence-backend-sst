@@ -5,6 +5,21 @@ import {
   serverErrorText,
   t,
 } from "@persistence/i18n";
+import type {
+  ClientWorkout,
+  ClientWorkoutError,
+  ClientWorkouts,
+  FinishedWorkout,
+  SaveClientWorkoutInput,
+  SavedClientWorkout,
+} from "@/domain/models/clientWorkout";
+import {
+  clientWorkoutFromWire,
+  saveBody,
+  savedWorkoutFromWire,
+  type WireClientWorkout,
+  type WireSavedClientWorkout,
+} from "./clientWorkoutWire";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import { uploadBody } from "@/shared/utils/localFile";
 import { createOnePhoneApi } from "@/adapters/onePhone/onePhoneApi";
@@ -169,8 +184,6 @@ import type {
   SentClientBrief,
   CoachClientAssignment,
   SwapWorkoutInput,
-  SwapProgrammeWorkoutInput,
-  SwapProgrammeWorkoutResult,
 } from "@/domain/ports/api.port";
 import type {
   AssignProgramInput,
@@ -4197,16 +4210,99 @@ export class SSTApiAdapter implements ApiPort {
     );
   }
 
-  // -- PER-214: coach iPhone Quick edit --
+  // -- PER-262: a client's workouts, opened and changed by their coach --
 
-  async swapClientProgrammeWorkout(
+  /** Keeps the server's code and what it names, for the form. */
+  private async requestClientWorkout<T>(
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<Result<T, ClientWorkoutError>> {
+    const result = await this.requestRaw<
+      { data: T } | { code?: unknown; index?: unknown; exerciseIds?: unknown }
+    >(path, options);
+    if (!result.ok) return fail<ClientWorkoutError>(result.error);
+    const { status, json } = result.value;
+    if (status >= 200 && status < 300 && json !== null && "data" in json) {
+      return ok(json.data);
+    }
+    const body = json !== null && !("data" in json) ? json : {};
+    return fail<ClientWorkoutError>({
+      ...mapHttpErrorToApiError(status, "", json),
+      ...(typeof body.code === "string" ? { serverCode: body.code } : {}),
+      ...(typeof body.index === "number" ? { index: body.index } : {}),
+      ...(Array.isArray(body.exerciseIds)
+        ? {
+            exerciseIds: body.exerciseIds.filter(
+              (id): id is string => typeof id === "string",
+            ),
+          }
+        : {}),
+    });
+  }
+
+  private clientWorkoutsPath(clientId: string, workoutId?: string): string {
+    const base = `/trainers/me/clients/${encodeURIComponent(clientId)}/workouts`;
+    return workoutId ? `${base}/${encodeURIComponent(workoutId)}` : base;
+  }
+
+  async getClientWorkouts(
     clientId: string,
-    programAssignmentId: string,
-    input: SwapProgrammeWorkoutInput,
-  ): Promise<Result<SwapProgrammeWorkoutResult, ProgramApiError>> {
-    return this.requestProgramWrite<SwapProgrammeWorkoutResult>(
-      `/trainers/me/clients/${encodeURIComponent(clientId)}/program-assignments/${encodeURIComponent(programAssignmentId)}/workouts`,
-      { method: "PATCH", body: input },
+  ): Promise<Result<ClientWorkouts, ClientWorkoutError>> {
+    return this.requestClientWorkout<ClientWorkouts>(
+      this.clientWorkoutsPath(clientId),
+      { params: langParam() },
+    );
+  }
+
+  async getClientWorkout(
+    clientId: string,
+    workoutId: string,
+  ): Promise<Result<ClientWorkout, ClientWorkoutError>> {
+    const r = await this.requestClientWorkout<WireClientWorkout>(
+      this.clientWorkoutsPath(clientId, workoutId),
+      { params: langParam() },
+    );
+    return r.ok ? ok(clientWorkoutFromWire(r.value)) : r;
+  }
+
+  async saveClientWorkout(
+    clientId: string,
+    workoutId: string,
+    input: SaveClientWorkoutInput,
+  ): Promise<Result<SavedClientWorkout, ClientWorkoutError>> {
+    const r = await this.requestClientWorkout<WireSavedClientWorkout>(
+      this.clientWorkoutsPath(clientId, workoutId),
+      { method: "PUT", params: langParam(), body: saveBody(input) },
+    );
+    return r.ok ? ok(savedWorkoutFromWire(r.value)) : r;
+  }
+
+  async removeClientWorkoutVersion(
+    clientId: string,
+    workoutId: string,
+    input: { revision: string; replyFollows?: boolean },
+  ): Promise<Result<SavedClientWorkout, ClientWorkoutError>> {
+    const r = await this.requestClientWorkout<WireSavedClientWorkout>(
+      `${this.clientWorkoutsPath(clientId, workoutId)}/version`,
+      {
+        method: "DELETE",
+        params: {
+          ...langParam(),
+          revision: input.revision,
+          ...(input.replyFollows ? { replyFollows: "true" } : {}),
+        },
+      },
+    );
+    return r.ok ? ok(savedWorkoutFromWire(r.value)) : r;
+  }
+
+  async getClientFinishedWorkout(
+    clientId: string,
+    sessionId: string,
+  ): Promise<Result<FinishedWorkout, ClientWorkoutError>> {
+    return this.requestClientWorkout<FinishedWorkout>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/sessions/${encodeURIComponent(sessionId)}`,
+      { params: langParam() },
     );
   }
 

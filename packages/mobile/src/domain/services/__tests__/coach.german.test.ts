@@ -1,7 +1,6 @@
 import { setCurrentLanguage } from "@persistence/i18n";
 import type { CoachPractice } from "@/domain/models/coachPractice";
 import type { NutritionPlan } from "@/domain/models/nutritionPlans";
-import { quickEditResolver } from "@/ui/forms/quickEditForms";
 import { NOTE_MAX, coachNoteResolver } from "@/ui/forms/coachPlanForms";
 import {
   calorieFigure,
@@ -33,7 +32,6 @@ import {
   TODAY_FILTERS,
   quietSummary,
 } from "../coachNotifications.service";
-import { quickEditErrorCopy, restNotice } from "../coachQuickEdit.service";
 import { monthName, practiceDelta } from "../coachYou.service";
 
 /** PER-246: the coach's words in German, plurals and dates included. */
@@ -98,30 +96,6 @@ describe("coach services in German", () => {
     expect(assignedLabel()).not.toBe("Assigned");
   });
 
-  it("a partly saved change says what stayed, for one and for many", () => {
-    const said = (
-      name: string | null,
-      nextKept: boolean,
-      keptDifferent: number,
-    ) => restNotice(name, { nextKept, keptDifferent });
-    expect(said("Sam Patel", false, 1)).toBe(
-      "Gespeichert. 1 spätere Einheit im Programm von Sam hat eine andere Version und wurde nicht geändert.",
-    );
-    expect(said(null, false, 2)).toBe(
-      "Gespeichert. 2 spätere Einheiten im Programm haben eine andere Version und wurden nicht geändert.",
-    );
-    expect(said("Sam Patel", true, 0)).toMatch(
-      /^Für den Rest des Programms von Sam/,
-    );
-    expect(said(null, true, 0)).toMatch(
-      /^Für den Rest des Programms gespeichert/,
-    );
-    expect(said("Sam Patel", true, 1)).toMatch(/1 spätere Einheit hat/);
-    expect(said(null, true, 3)).toMatch(/3 spätere Einheiten haben/);
-    expect(said("Sam Patel", false, 0)).toBeNull();
-    expect(quickEditErrorCopy(undefined)).not.toMatch(/Couldn't|couldn't/);
-  });
-
   it("the practice's change on last month, up and down", () => {
     const delta = (change: number) =>
       practiceDelta({
@@ -154,25 +128,6 @@ describe("coach services in German", () => {
     expect((await check()).note?.message).toBe(
       `Die Notiz darf höchstens ${NOTE_MAX} Zeichen haben.`,
     );
-    const edited = async (over: object) =>
-      JSON.stringify(
-        (
-          await quickEditResolver(
-            {
-              exerciseId: "e",
-              exerciseName: "",
-              reps: [8],
-              scope: "rest",
-              ...over,
-            } as never,
-            undefined,
-            { fields: {}, shouldUseNativeValidation: false } as never,
-          )
-        ).errors,
-      );
-    expect(await edited({ exerciseId: "" })).toContain("Wähle eine Übung");
-    expect(await edited({ reps: [0] })).toContain("Wdh.");
-    expect(await edited({ reps: [] })).toContain("Sätze");
     setCurrentLanguage("en");
     expect((await check()).note?.message).toBe(
       `Keep the note under ${NOTE_MAX} characters.`,

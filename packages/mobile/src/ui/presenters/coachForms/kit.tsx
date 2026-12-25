@@ -510,6 +510,8 @@ export function FieldInput(p: {
   placeholder?: string;
   accessibilityLabel: string;
   multiline?: boolean;
+  /** Round ends, as C14h draws the pinned reply. */
+  pill?: boolean;
   keyboardType?:
     | "default"
     | "numeric"
@@ -547,7 +549,9 @@ export function FieldInput(p: {
       testID={p.testID}
       style={{
         minHeight: 44,
-        borderRadius: 12,
+        // Pinned under the page, so a long reply scrolls instead of growing.
+        maxHeight: p.pill ? 132 : undefined,
+        borderRadius: p.pill ? 22 : 12,
         backgroundColor: "#1A1D29",
         borderWidth: 1,
         borderColor: "rgba(255,255,255,0.10)",

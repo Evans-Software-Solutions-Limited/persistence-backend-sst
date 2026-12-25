@@ -1,4 +1,4 @@
-import { useLanguage } from "@/ui/hooks/useT";
+import { useLanguage, useT } from "@/ui/hooks/useT";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useGetPrograms } from "@/ui/hooks/useGetPrograms";
@@ -6,6 +6,8 @@ import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
 import type { ProgramDetail } from "@/domain/models/program";
 import type { ActiveProgramme } from "@/domain/models/progress";
 import type { CoachClientAssignment } from "@/domain/ports/api.port";
+import type { ClientWorkoutRow } from "@/domain/models/clientWorkout";
+import { firstNameOf } from "@/ui/containers/coachPhotos/coachPhotoViews";
 import {
   clientProgrammes,
   recordSlots,
@@ -33,6 +35,7 @@ import { programmeLine } from "@/ui/presenters/coach/ClientTrainingPresenter";
  */
 export function ClientProgrammesContainer({
   clientId,
+  clientName,
   activeProgramme,
   refreshKey,
   onAssignProgramme,
@@ -40,8 +43,10 @@ export function ClientProgrammesContainer({
   onStartSession,
   onSwap,
   onQuickEdit,
+  onOpenWorkout,
 }: {
   clientId: string;
+  clientName: string | null;
   activeProgramme: ActiveProgramme | null;
   refreshKey: number;
   onAssignProgramme: () => void;
@@ -51,7 +56,10 @@ export function ClientProgrammesContainer({
   onSwap?: (assignment: CoachClientAssignment) => void;
   /** PER-214 (K3b): Quick edit on the Next hero; no handler, no hero. */
   onQuickEdit?: (next: NextSession) => void;
+  /** PER-262 (C14a): open a workout to change it. */
+  onOpenWorkout: (workout: { workoutId: string; name: string }) => void;
 }) {
+  const t = useT();
   const { api } = useAdapters();
   const programs = useGetPrograms(true);
   // PER-191: "Done · record" from the last 7 days' sessions that completed
@@ -131,6 +139,19 @@ export function ClientProgrammesContainer({
     });
   }, [api, clientId, refreshKey, retry, focus]);
 
+  // PER-262: which workouts are the client's own version, and when each was
+  // last done. The rows open without it, so a failure isn't shown.
+  const [rows, setRows] = useState<ClientWorkoutRow[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void api.getClientWorkouts(clientId).then((r) => {
+      if (alive && r.ok) setRows(r.value.workouts);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [api, clientId, refreshKey, retry, focus]);
+
   const onRetry = useCallback(() => {
     setFailed(false);
     setSinglesFailed(false);
@@ -190,12 +211,17 @@ export function ClientProgrammesContainer({
     <ClientProgrammesPresenter
       hero={hero}
       status={status}
-      programmes={details ? clientProgrammes(details, clientId) : []}
+      programmes={details ? clientProgrammes(details, clientId, rows) : []}
       singles={singleWorkouts(singles ?? [])}
       fallbackLine={programmeLine(activeProgramme)}
       onAssignProgramme={onAssignProgramme}
       onAssignWorkout={onAssignWorkout}
       onStartSession={onStartSession}
+      onOpenWorkout={onOpenWorkout}
+      versionLabel={t("coach:clientWorkout.version", {
+        name: firstNameOf(clientName),
+      })}
+      heroAssignmentId={next?.programmeAssignmentId ?? null}
       onSwap={onSwap}
       onRetry={onRetry}
       recordSlots={records}

@@ -50,6 +50,10 @@ import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosC
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
+import {
+  clientSessionHref,
+  useOpenClientWorkout,
+} from "@/ui/hooks/useOpenClientWorkout";
 import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
 import { useWeeklySummaryView } from "@/ui/containers/coachClients/ClientWeeklySummaryContainer";
 import { ClientWeeklySummaryPresenter } from "@/ui/presenters/coach/ClientWeeklySummaryPresenter";
@@ -137,6 +141,7 @@ export function ClientDetailContainer({
   const openAssignGoalEdit = useAssignGoalSheet((s) => s.openForEdit);
   const openNoteCreate = useCoachNoteSheet((s) => s.openForCreate);
   const openNoteEdit = useCoachNoteSheet((s) => s.openForEdit);
+  const { openWorkout, openFinished } = useOpenClientWorkout();
   const openSwap = useSwapWorkoutSheet((s) => s.openSheet);
   const openEditTargets = useEditNutritionTargetsSheet((s) => s.openSheet);
   const openSendBrief = useSendBriefSheet((s) => s.openSheet);
@@ -372,18 +377,35 @@ export function ClientDetailContainer({
 
   // PER-214 (K3b → C5d): Quick edit of the client's Next workout.
   const onQuickEdit = useCallback(
-    (next: { programmeId: string }) => {
-      if (!id) return;
-      router.push({
-        pathname: "/(app)/clients/[id]/quick-edit",
-        params: {
-          id,
-          programId: next.programmeId,
-          ...(name ? { name } : {}),
-        },
-      } as never);
+    (next: { workoutId: string; workoutName: string }) => {
+      if (id)
+        openWorkout({
+          clientId: id,
+          clientName,
+          workoutId: next.workoutId,
+          workoutName: next.workoutName,
+        });
     },
-    [router, id, name],
+    [openWorkout, id, clientName],
+  );
+  // PER-262 (C14a): a programme's workout, a single one or a finished one.
+  const onOpenWorkout = useCallback(
+    (w: { workoutId: string; name: string }) => {
+      if (id)
+        openWorkout({
+          clientId: id,
+          clientName,
+          workoutId: w.workoutId,
+          workoutName: w.name,
+        });
+    },
+    [openWorkout, id, clientName],
+  );
+  const onOpenSession = useCallback(
+    (sessionId: string) => {
+      if (id) openFinished({ clientId: id, clientName, sessionId });
+    },
+    [openFinished, id, clientName],
   );
 
   // PER-190: the Notes row (until the C3.8 Notes tab).
@@ -425,17 +447,15 @@ export function ClientDetailContainer({
   const onStartSession = useCallback(
     (assignment: { workoutId: string }) => {
       if (!id) return;
-      const clientInitials =
-        detail.data?.client.initials ?? (name ? initialsOf(name) : "?");
-      router.push({
-        pathname: "/(app)/session",
-        params: {
+      router.push(
+        clientSessionHref({
           workoutId: assignment.workoutId,
           clientId: id,
-          clientName: name ?? "",
-          clientInitials,
-        },
-      } as never);
+          clientName: name,
+          clientInitials:
+            detail.data?.client.initials ?? (name ? initialsOf(name) : "?"),
+        }),
+      );
     },
     [id, name, detail.data, router],
   );
@@ -620,6 +640,7 @@ export function ClientDetailContainer({
           // PER-151: the C3.1 frame; PER-159 fills Last 7 days, Records and
           // Coach changes; PER-142 fills muscles; PER-140 programmes.
           <ClientTrainingContainer
+            onOpenSession={onOpenSession}
             clientId={id}
             clientName={clientName}
             activeProgramme={activeProgramme}
@@ -643,6 +664,8 @@ export function ClientDetailContainer({
               // PER-140: programmes in order with Next, single workouts.
               <ClientProgrammesContainer
                 clientId={id}
+                clientName={clientName}
+                onOpenWorkout={onOpenWorkout}
                 activeProgramme={activeProgramme}
                 refreshKey={tabRefreshKey}
                 onAssignProgramme={() =>

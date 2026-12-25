@@ -8,6 +8,7 @@ import { StubNotificationsAdapter } from "@/adapters/notifications";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { clientWorkoutRow } from "@/domain/models/__tests__/clientWorkoutFixtures";
 import type { ProgramDetail, ProgramSummary } from "@/domain/models/program";
 import type { ApiError, Result } from "@/shared/errors";
 import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
@@ -127,11 +128,13 @@ function renderIt(adapters: Adapters, refreshKey = 0) {
     onAssignProgramme: jest.fn(),
     onAssignWorkout: jest.fn(),
     onStartSession: jest.fn(),
+    onOpenWorkout: jest.fn(),
   };
   const utils = renderWithTheme(
     <AdapterProvider adapters={adapters}>
       <ClientProgrammesContainer
         clientId="c-sam"
+        clientName="Sam Patel"
         activeProgramme={null}
         refreshKey={refreshKey}
         {...handlers}
@@ -149,8 +152,42 @@ describe("ClientProgrammesContainer (PER-140)", () => {
       await findByText("Week 2 of 12 · 4 a week · 2 workouts"),
     ).toBeTruthy();
     expect(getProgram.mock.calls.map((c) => c[0])).toEqual(["p-lean"]);
-    expect(getByText("~50 min · Done")).toBeTruthy();
-    expect(getByText("~60 min · Next")).toBeTruthy();
+    expect(getByText("Done")).toBeTruthy();
+    expect(getByText("Next")).toBeTruthy();
+  });
+
+  it("PER-262: marks the client's own version and opens it", async () => {
+    const { adapters, api } = setup();
+    api.clientWorkouts.set("c-sam", {
+      workouts: [
+        clientWorkoutRow({
+          workoutId: "w-la-sam",
+          libraryWorkoutId: "w-la",
+          name: "Lower A",
+          version: "ongoing",
+        }),
+      ],
+      sharing: { workouts: true },
+    });
+    const view = renderIt(adapters);
+    expect(await view.findByText("Sam’s version")).toBeTruthy();
+    fireEvent.press(view.getByLabelText(/^Lower A, Sam’s version/));
+    expect(view.onOpenWorkout.mock.calls[0]![0]).toMatchObject({
+      workoutId: "w-la-sam",
+      name: "Lower A",
+    });
+  });
+
+  it("PER-262: the rows still open when that read fails", async () => {
+    const { adapters, api } = setup();
+    api.clientWorkoutFailures = [
+      { kind: "api", code: "server", message: "", status: 500 } as never,
+    ];
+    const view = renderIt(adapters);
+    fireEvent.press(await view.findByLabelText(/^Lower A/));
+    expect(view.onOpenWorkout.mock.calls[0]![0]).toMatchObject({
+      workoutId: "w-la",
+    });
   });
 
   it("PER-191: Done · record follows the session that completed this round's slot", async () => {
@@ -185,15 +222,15 @@ describe("ClientProgrammesContainer (PER-140)", () => {
       week([session(2, false), session(0, true)]),
     );
     const first = renderIt(adapters);
-    expect(await first.findByText("~50 min · Done")).toBeTruthy();
+    expect(await first.findByText("Done")).toBeTruthy();
     await waitFor(() => expect(api.coachTrainingWeekCalls).toContain("c-sam"));
     await act(async () => {});
-    expect(first.queryByText("~50 min · Done · record")).toBeNull();
+    expect(first.queryByText("Done · record")).toBeNull();
     first.unmount();
 
     api.coachTrainingWeeks.set("c-sam", week([session(2, true)]));
     const second = renderIt(adapters);
-    expect(await second.findByText("~50 min · Done · record")).toBeTruthy();
+    expect(await second.findByText("Done · record")).toBeTruthy();
   });
 
   it("a programme deleted meanwhile is skipped; other failures show the error", async () => {
@@ -233,11 +270,13 @@ describe("ClientProgrammesContainer (PER-140)", () => {
       <AdapterProvider adapters={adapters}>
         <ClientProgrammesContainer
           clientId="c-sam"
+          clientName="Sam Patel"
           activeProgramme={null}
           refreshKey={1}
           onAssignProgramme={jest.fn()}
           onAssignWorkout={jest.fn()}
           onStartSession={jest.fn()}
+          onOpenWorkout={jest.fn()}
         />
       </AdapterProvider>,
     );
@@ -404,11 +443,13 @@ describe("ClientProgrammesContainer — Next hero (PER-214, K3b)", () => {
       <AdapterProvider adapters={adapters}>
         <ClientProgrammesContainer
           clientId="c-sam"
+          clientName="Sam Patel"
           activeProgramme={null}
           refreshKey={0}
           onAssignProgramme={jest.fn()}
           onAssignWorkout={jest.fn()}
           onStartSession={onStartSession}
+          onOpenWorkout={jest.fn()}
           onQuickEdit={onQuickEdit}
         />
       </AdapterProvider>,
@@ -416,7 +457,7 @@ describe("ClientProgrammesContainer — Next hero (PER-214, K3b)", () => {
     return { ...utils, onQuickEdit, onStartSession };
   }
 
-  it("shows Next (no date) with the exercise count, and folds the programmes", async () => {
+  it("shows Next (no date) with the exercise count, over its open programme", async () => {
     const { adapters, api } = setup();
     api.workouts = [lowerA(7)];
     const view = renderHero(adapters);
@@ -430,10 +471,12 @@ describe("ClientProgrammesContainer — Next hero (PER-214, K3b)", () => {
     expect(
       await view.findByText("Lean bulk · week 2 · 7 exercises"),
     ).toBeTruthy();
-    // K3b draws the programmes folded under the hero.
-    expect(view.queryByText("~60 min · Next")).toBeNull();
-    fireEvent.press(view.getByTestId("client-programme-pa-1-toggle"));
-    expect(view.getByText("~60 min · Next")).toBeTruthy();
+    // C14a draws the programme open under the hero, which starts its Next.
+    expect(view.getByTestId("client-programme-workout-pw-1")).toBeTruthy();
+    expect(view.queryByText("Start session")).toBeTruthy();
+    expect(
+      view.queryByTestId("client-programme-workout-pw-1-start"),
+    ).toBeNull();
   });
 
   it("Start session runs Next's own workout; Quick edit passes Next on", async () => {
