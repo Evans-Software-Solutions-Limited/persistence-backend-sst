@@ -771,17 +771,43 @@ describe("the client's own version (C14f)", () => {
       ],
     });
 
+  /** Opened by the version's own id, which only the server's answer replaces. */
+  const openTheirs = (): Setup => {
+    const read = theirs();
+    return {
+      read: null,
+      params: { workoutId: "w-sam" },
+      before: (a) => {
+        a.clientWorkoutDetails.set("w-sam", {
+          ...read,
+          workout: { ...read.workout, id: "w-sam" },
+          library: { ...read.library!, workoutId: "w-ub" },
+        });
+        a.savedClientWorkout = { workoutId: "w-ub", name: "Upper B" };
+      },
+    };
+  };
+  const libraryAgain = (api: InMemoryApiAdapter) => {
+    api.clientWorkoutDetails.delete("w-sam");
+    api.clientWorkoutDetails.set("w-ub", clientWorkout());
+  };
+
   it("says how it differs, and goes back to the Library copy once confirmed", async () => {
-    const { api, view, editKey } = setup({ read: theirs(), context: {} });
+    // Their version and the Library copy have ids of their own, and the old one
+    // isn't on the plan once it's removed.
+    const { api, view, editKey } = setup({
+      ...openTheirs(),
+      context: {},
+    });
     await view.findByText("Cable curl");
     expect(view.getByText("Sam’s version")).toBeTruthy();
     expect(say(view, "coach-quick-edit-row-0-detail")).toBe("Was Fly");
     await press(view, "coach-quick-edit-back-to-library");
     expect(api.removeClientWorkoutVersionCalls).toEqual([]);
-    api.clientWorkoutDetails.set("w-ub", clientWorkout());
+    libraryAgain(api);
     await answer(alert, "Go back to the Library copy");
     expect(api.removeClientWorkoutVersionCalls).toEqual([
-      { clientId: "c-sam", workoutId: "w-ub", input: { revision: "rev-1" } },
+      { clientId: "c-sam", workoutId: "w-sam", input: { revision: "rev-1" } },
     ]);
     await waitFor(() =>
       expect(view.queryByTestId("coach-quick-edit-version")).toBeNull(),
@@ -789,7 +815,61 @@ describe("the client's own version (C14f)", () => {
     expect(await view.findByText("Bench press")).toBeTruthy();
     await settle();
     expect(mockRouter.back).not.toHaveBeenCalled();
-    expect(takeResult(editKey!)?.changeId).toBe("change-1");
+    expect(view.queryByTestId("coach-quick-edit-problem")).toBeNull();
+    // One read of each: nothing asks for the old one again.
+    expect(api.clientWorkoutCalls).toEqual([
+      "open:c-sam:w-sam",
+      "open:c-sam:w-ub",
+    ]);
+    expect(takeResult(editKey!)).toMatchObject({
+      changeId: "change-1",
+      workoutId: "w-ub",
+    });
+  });
+
+  it("from a check-in, going back also loads the Library copy", async () => {
+    const { api, view } = setup({
+      ...openTheirs(),
+      context: {
+        origin: "checkIns",
+        ask: { kind: "checkIn", answers: [] } as never,
+      },
+    });
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-back-to-library");
+    libraryAgain(api);
+    await answer(alert, "Go back to the Library copy");
+    await waitFor(() =>
+      expect(view.queryByTestId("coach-quick-edit-version")).toBeNull(),
+    );
+    expect(await view.findByText("Bench press")).toBeTruthy();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it("an edit kept after going back is found from a list with the old id", async () => {
+    const first = setup(openTheirs());
+    await first.view.findByText("Cable curl");
+    await press(first.view, "coach-quick-edit-back-to-library");
+    libraryAgain(first.api);
+    await answer(alert, "Go back to the Library copy");
+    await waitFor(() =>
+      expect(first.view.queryByTestId("coach-quick-edit-version")).toBeNull(),
+    );
+    await first.view.findByText("Cable curl");
+    act(() => first.netInfo.setConnected(false));
+    await swapCurl(first.view);
+    first.view.unmount();
+
+    const { view } = setup({
+      online: false,
+      params: { workoutId: "w-sam" },
+      before: (a) => {
+        a.clientWorkoutFailures = [
+          { kind: "api", code: "network", message: "" } as never,
+        ];
+      },
+    });
+    expect(await view.findByText("Incline DB curl")).toBeTruthy();
   });
 
   it("from a message, going back is the one change the reply is about", async () => {
@@ -925,6 +1005,31 @@ describe("no signal (C14l)", () => {
         ids: ["w-ub", "w-sam"],
       }),
     ).toBeNull();
+  });
+
+  it("is still found when their version was removed meanwhile", async () => {
+    const read = clientWorkout();
+    const [bench, curl, ...rest] = draftOf(read.workout);
+    await keptClientWorkouts.keep("coach-1", {
+      clientId: "c-sam",
+      read: {
+        ...read,
+        revision: "rev-0",
+        version: "ongoing",
+        workout: { ...read.workout, id: "w-sam" },
+        library: { ...read.library!, workoutId: "w-ub" },
+      },
+      week: 6,
+      exercises: [bench!, stepRest(curl!, 1), ...rest],
+    });
+    const { view } = setup();
+    expect(await view.findByText("12, 12 · Rest 1:15")).toBeTruthy();
+    expect(canSave(view)).toBe(false);
+    await press(view, "coach-quick-edit-banner-action");
+    await waitFor(() =>
+      expect(view.queryByTestId("coach-quick-edit-banner")).toBeNull(),
+    );
+    expect(view.queryByText("12, 12 · Rest 1:15")).toBeNull();
   });
 
   it("a change undone after a failed read is forgotten, signal or not", async () => {

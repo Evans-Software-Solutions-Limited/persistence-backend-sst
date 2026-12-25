@@ -139,6 +139,9 @@ export function CoachQuickEditContainer() {
 
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
   const [reload, setReload] = useState(0);
+  // The Library copy's id once the client is back on it: the route still has
+  // their version's, which is no longer theirs.
+  const [libraryId, setLibraryId] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -174,7 +177,7 @@ export function CoachQuickEditContainer() {
     const mine = ++request.current;
     const stale = () => mine !== request.current;
     void (async () => {
-      let opening = workoutId;
+      let opening = libraryId ?? workoutId;
       if (!opening) {
         const all = await api.getClientWorkouts(clientId);
         if (stale()) return;
@@ -233,7 +236,7 @@ export function CoachQuickEditContainer() {
     return () => {
       requests.current++;
     };
-  }, [api, clientId, workoutId, userId, reload, show]);
+  }, [api, clientId, workoutId, libraryId, userId, reload, show]);
 
   const ready = loaded.status === "ready" ? loaded : null;
   const read = ready?.read ?? null;
@@ -249,8 +252,14 @@ export function CoachQuickEditContainer() {
   const keep = useCallback(() => {
     if (!userId || !clientId || !read) return;
     isKept.current = true;
-    void keptClientWorkouts.keep(userId, { clientId, read, week, exercises });
-  }, [userId, clientId, read, week, exercises]);
+    void keptClientWorkouts.keep(userId, {
+      clientId,
+      openedId: workoutId,
+      read,
+      week,
+      exercises,
+    });
+  }, [userId, clientId, workoutId, read, week, exercises]);
   const drop = useCallback(() => {
     isKept.current = false;
     if (userId && clientId && read)
@@ -267,14 +276,21 @@ export function CoachQuickEditContainer() {
     setFailed(false);
     setReload((n) => n + 1);
   }, []);
-  const loadLatest = useCallback(() => {
-    if (!userId || !clientId || !read) return again();
-    isKept.current = false;
-    // Dropped first, or the read would bring the old change back.
-    void keptClientWorkouts
-      .drop(userId, clientId, workoutRef(read))
-      .then(again);
-  }, [userId, clientId, read, again]);
+  const loadLatest = useCallback(
+    (first?: () => void) => {
+      const load = () => {
+        first?.();
+        again();
+      };
+      if (!userId || !clientId || !read) return load();
+      isKept.current = false;
+      // Dropped first, or the read would bring the old change back.
+      void keptClientWorkouts
+        .drop(userId, clientId, workoutRef(read))
+        .then(load);
+    },
+    [userId, clientId, read, again],
+  );
 
   const [mode, setMode] = useState<Mode>("list");
   const [editing, setEditing] = useState<string | null>(null);
@@ -448,7 +464,9 @@ export function CoachQuickEditContainer() {
       drop();
       return leaveAfterSave(goBack);
     }
-    loadLatest();
+    // With the reload, not before it: a read in between would bring back a
+    // change that's still being dropped.
+    loadLatest(() => setLibraryId(result.value.workoutId));
   };
   const onBackToLibrary = () =>
     Alert.alert(
@@ -543,7 +561,7 @@ export function CoachQuickEditContainer() {
           text: t("coach:clientWorkout.conflict"),
           action: {
             label: t("coach:clientWorkout.loadLatest"),
-            onPress: loadLatest,
+            onPress: () => loadLatest(),
           },
         }
       : !online && dirty

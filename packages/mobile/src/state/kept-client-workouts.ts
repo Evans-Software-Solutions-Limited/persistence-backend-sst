@@ -9,6 +9,11 @@ import { accountSlot } from "./account-slot";
  */
 export type KeptClientWorkout = {
   clientId: string;
+  /**
+   * The id the screen was opened with. After going back to the Library copy
+   * it's the removed version's, which a list read before then still has.
+   */
+  openedId?: string;
   /** The workout as it was read, with the revision the change was made on. */
   read: ClientWorkout;
   week: number | null;
@@ -55,7 +60,7 @@ function isFor(k: KeptClientWorkout, clientId: string, ref: WorkoutRef) {
   if (k.read.workout.id === ref.ids[0]) return true;
   const own = workoutRef(k.read);
   return (
-    own.ids.some((id) => ref.ids.includes(id)) &&
+    [...own.ids, k.openedId].some((id) => id && ref.ids.includes(id)) &&
     (ref.programmeAssignmentId === undefined ||
       ref.programmeAssignmentId === own.programmeAssignmentId)
   );
