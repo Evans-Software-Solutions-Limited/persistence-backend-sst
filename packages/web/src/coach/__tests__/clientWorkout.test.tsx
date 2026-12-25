@@ -905,6 +905,26 @@ describe("C13g the client's own version, later", () => {
     await waitFor(() => expect(currentPath()).toBe(TRAINING));
   });
 
+  it("a picker left open can't add to a workout that's going back", async () => {
+    let fail!: (e: unknown) => void;
+    open(
+      own({
+        dropVersion: vi.fn(() => new Promise((_, reject) => (fail = reject))),
+      }),
+    );
+    await ready();
+    press("Add exercise");
+    fireEvent.click(
+      await within(dialog()).findByRole("checkbox", { name: /Dips/ }),
+    );
+    // Reached by keyboard, behind the picker.
+    press("Go back to the Library copy");
+    inDialog(/^Add/);
+    await act(async () => fail(apiError(500, null)));
+    expect(screen.queryByRole("button", { name: "Swap Dips" })).toBeNull();
+    expect(screen.queryByText("1 change")).toBeNull();
+  });
+
   it("a one-time copy isn't called their version", async () => {
     open(
       own({ open: vi.fn().mockResolvedValue(ownVersion({ version: "once" })) }),

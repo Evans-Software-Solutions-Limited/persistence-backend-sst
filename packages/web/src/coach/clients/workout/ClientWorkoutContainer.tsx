@@ -232,6 +232,8 @@ function Editor({
   const choice = saveForm.watch();
 
   function set(exercises: WorkoutValues["exercises"]) {
+    // The answer replaces the workout, so a dialog left open can't change it.
+    if (busy) return;
     form.clearErrors("exercises");
     form.setValue("exercises", exercises, { shouldDirty: true });
   }
