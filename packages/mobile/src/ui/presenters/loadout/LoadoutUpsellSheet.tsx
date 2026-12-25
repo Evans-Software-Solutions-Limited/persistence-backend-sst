@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { BottomSheet } from "@/ui/components/foundation";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { fixedNumber, plainNumber } from "@/shared/utils/locale";
 import { t } from "@persistence/i18n";
@@ -55,6 +56,8 @@ export function LoadoutUpsellSheet({
   priceMonthly,
   onUpgrade,
 }: LoadoutUpsellSheetProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   return (
     <BottomSheet
@@ -69,7 +72,7 @@ export function LoadoutUpsellSheet({
       <View style={styles.body}>
         <View style={styles.headRow}>
           <View style={styles.icon}>
-            <Ionicons name="sparkles" size={20} color={color.$primary} />
+            <Ionicons name="sparkles" size={20} color={color.$primaryText} />
           </View>
           <View style={styles.headText}>
             <Text style={styles.headTitle}>
@@ -84,7 +87,7 @@ export function LoadoutUpsellSheet({
         <View style={styles.benefits}>
           {BENEFITS.map((benefit) => (
             <View key={benefit} style={styles.benefitRow}>
-              <Ionicons name="checkmark" size={16} color={color.$primary} />
+              <Ionicons name="checkmark" size={16} color={color.$primaryText} />
               <Text style={styles.benefitText}>{t(benefit)}</Text>
             </View>
           ))}
@@ -114,7 +117,7 @@ export function LoadoutUpsellSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   body: {
     paddingHorizontal: space.$lg,
     paddingBottom: space.$xl,
@@ -146,8 +149,11 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: radius.$lg,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     alignItems: "center",
     justifyContent: "center",
   },
   ctaText: { fontSize: 15, fontWeight: "700", color: color.$primaryInk },
-});
+}));

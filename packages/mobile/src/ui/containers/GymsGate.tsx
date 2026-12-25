@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { GymsLoader } from "@/ui/presenters/loadout/GymsLoader";
 import { GymsLockedPanel } from "@/ui/presenters/loadout/GymsLockedPanel";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -53,6 +54,7 @@ import { useT } from "@/ui/hooks/useT";
 const RESOLVE_TIMEOUT_MS = 8000;
 
 export function GymsGate({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   const t = useT();
   const gate = useLoadoutGate();
   const [stalled, setStalled] = useState(false);
@@ -100,7 +102,7 @@ export function GymsGate({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   centred: {
     flex: 1,
     alignItems: "center",
@@ -125,4 +127,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   retryText: { fontSize: 13.5, fontWeight: "700", color: color.$text },
-});
+}));

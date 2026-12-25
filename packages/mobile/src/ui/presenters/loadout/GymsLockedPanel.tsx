@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { Text, TouchableOpacity, View } from "react-native";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { buttonHeight } from "@/shared/utils/fitWord";
 
@@ -25,11 +26,17 @@ export type GymsLockedPanelProps = {
 };
 
 export function GymsLockedPanel({ onUpgrade }: GymsLockedPanelProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   return (
     <View style={styles.root} testID="gyms-locked">
       <View style={styles.icon}>
-        <Ionicons name="location-outline" size={22} color={color.$primary} />
+        <Ionicons
+          name="location-outline"
+          size={22}
+          color={color.$primaryText}
+        />
       </View>
 
       <Text style={styles.title}>{t("account:gym.locked")}</Text>
@@ -51,12 +58,12 @@ export function GymsLockedPanel({ onUpgrade }: GymsLockedPanelProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   root: {
     margin: space.$base,
     padding: space.$lg,
     borderRadius: radius.$xl,
-    backgroundColor: color.$surface2,
+    backgroundColor: color.$cardRaised,
     borderWidth: 1,
     borderColor: color.$border,
     alignItems: "center",
@@ -92,7 +99,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 0.8,
-    color: color.$primary,
+    color: color.$primaryText,
   },
   cta: {
     alignSelf: "stretch",
@@ -100,8 +107,11 @@ const styles = StyleSheet.create({
     marginTop: space.$xs,
     borderRadius: radius.$lg,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     alignItems: "center",
     justifyContent: "center",
   },
   ctaText: { fontSize: 14.5, fontWeight: "700", color: color.$primaryInk },
-});
+}));

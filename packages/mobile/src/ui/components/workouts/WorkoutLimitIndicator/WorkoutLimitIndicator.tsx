@@ -1,8 +1,8 @@
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { useT } from "@/ui/hooks/useT";
 
 interface WorkoutLimitIndicatorProps {
@@ -16,6 +16,8 @@ export function WorkoutLimitIndicator({
   isLoadingUserRole,
   onUpgrade,
 }: WorkoutLimitIndicatorProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   return (
     <View style={styles.container}>

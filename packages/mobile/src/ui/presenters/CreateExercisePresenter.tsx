@@ -15,10 +15,10 @@ import {
   type LevelLabel,
   type NewExerciseInput,
 } from "@/ui/components/exercises/ExerciseFormFields";
-import { Btn, Pill, toneHex } from "@/ui/components/foundation";
+import { Btn, Pill } from "@/ui/components/foundation";
 import type { PillTone } from "@/ui/components/foundation";
 import { IconCheck } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import {
   EQUIPMENT_TEXT_KEYS,
@@ -69,6 +69,7 @@ export function CreateExercisePresenter({
   onClose,
   onSave,
 }: CreateExerciseProps) {
+  const { color } = usePalette();
   const t = useT();
   const [value, setValue] = useState<NewExerciseInput>(EMPTY_NEW_EXERCISE);
   const [saving, setSaving] = useState(false);
@@ -154,7 +155,7 @@ export function CreateExercisePresenter({
 
           {/* Live preview chip */}
           <LinearGradient
-            colors={[toneHex("primary").dim, color.$surface2]}
+            colors={[color.$primaryDim, color.$cardRaised]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={{ borderRadius: 12 }}
@@ -172,7 +173,7 @@ export function CreateExercisePresenter({
                 fontWeight="600"
                 letterSpacing={1.7}
                 textTransform="uppercase"
-                color="$primary"
+                color="$primaryText"
                 marginBottom={6}
               >
                 {t("train:exercise.create.preview")}

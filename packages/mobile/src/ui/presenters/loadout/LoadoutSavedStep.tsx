@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { fillSlots, slots } from "./textSlots";
 import { buttonHeight } from "@/shared/utils/fitWord";
@@ -39,6 +40,8 @@ export function LoadoutSavedStep({
   replaced = false,
   onDone,
 }: LoadoutSavedStepProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
 
@@ -93,7 +96,7 @@ export function LoadoutSavedStep({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   root: { flex: 1 },
   body: {
     flex: 1,
@@ -107,6 +110,9 @@ const styles = StyleSheet.create({
     height: 76,
     borderRadius: 22,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -128,9 +134,12 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: radius.$lg,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     alignItems: "center",
     justifyContent: "center",
     marginTop: space.$md,
   },
   ctaText: { fontSize: 15, fontWeight: "700", color: color.$primaryInk },
-});
+}));

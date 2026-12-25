@@ -5,13 +5,13 @@ import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import type { ApiError } from "@/shared/errors";
 import type { WorkoutFormState } from "@/ui/hooks/useWorkoutForm";
 import { Btn } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { IconAlert } from "@/ui/components/icons";
 import {
   WorkoutFormBody,
   type WorkoutSetEditorProps,
 } from "@/ui/presenters/WorkoutFormBody";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <WorkoutEditorPresenter> — v3 restyle onto the foundation kit + prototype
@@ -62,6 +62,7 @@ export function WorkoutEditorPresenter({
   onGoBackFromError,
   ...rest
 }: WorkoutEditorPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   if (isLoading) {
     return (
@@ -106,7 +107,7 @@ export function WorkoutEditorPresenter({
           gap={8}
           testID="editor-error"
         >
-          <IconAlert size={48} color={toneHex("error").base} />
+          <IconAlert size={48} color={color.$errorText} />
           <Text
             fontFamily="$display"
             fontWeight="700"

@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import type { Exercise } from "@/domain/models/exercise";
 import type { ExerciseSet, SessionExercise } from "@/domain/models/session";
 import { ActiveSessionPresenter } from "@/ui/presenters/ActiveSessionPresenter";
@@ -36,7 +37,12 @@ export const loggingExercises = (count: number) =>
     exercise(i, i === 1 || i === 2 ? 1 : null),
   );
 
-export function Logging({ exercises }: { exercises: SessionExercise[] }) {
+export function Logging({
+  exercises,
+  ...rest
+}: { exercises: SessionExercise[] } & Partial<
+  ComponentProps<typeof ActiveSessionPresenter>
+>) {
   return (
     <ActiveSessionPresenter
       sessionName="Push day"
@@ -68,6 +74,7 @@ export function Logging({ exercises }: { exercises: SessionExercise[] }) {
       onMinimize={noop}
       onDiscard={noop}
       onFinish={noop}
+      {...rest}
     />
   );
 }

@@ -3,7 +3,6 @@ import { Text, View } from "@tamagui/core";
 import { Card, Pill } from "@/ui/components/foundation";
 import { Section } from "@/ui/components/composite";
 import { EmptyState, ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { IconMedal } from "@/ui/components/icons";
 import type { ApiError } from "@/shared/errors";
 import type { Achievement } from "@/domain/models/achievement";
@@ -16,6 +15,7 @@ import {
 import { PRHistoryPresenter } from "./PRHistoryPresenter";
 import { useT } from "@/ui/hooks/useT";
 import { currentLanguage, t as translate } from "@persistence/i18n";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <AchievementsPresenter> — the go-live "Achievements" screen (drawer
@@ -77,6 +77,7 @@ export function AchievementsPresenter({
   error,
   onRefresh,
 }: AchievementsPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const hasAny =
     milestones.some((m) => m.earned) ||
@@ -164,7 +165,7 @@ export function AchievementsPresenter({
                         alignItems="center"
                         justifyContent="center"
                       >
-                        <IconMedal size={20} color={toneHex("gold").base} />
+                        <IconMedal size={20} color={color.$goldText} />
                       </View>
                       <View flex={1} gap={4}>
                         <View
