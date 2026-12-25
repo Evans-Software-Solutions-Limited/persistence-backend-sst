@@ -1654,6 +1654,33 @@ describe("what the server refuses", () => {
     ).toBeTruthy();
   });
 
+  it("the same with nothing changed: the newer copy waits to be loaded", async () => {
+    open(
+      fakeClientWorkoutApi({
+        open: vi
+          .fn()
+          .mockResolvedValueOnce(ownVersion())
+          .mockResolvedValue(
+            ownVersion({
+              revision: "r-newer",
+              workout: { ...opened().workout, name: "Upper B2" },
+            }),
+          ),
+        dropVersion: vi
+          .fn()
+          .mockRejectedValue(apiError(409, { code: "reach_unavailable" })),
+      }),
+    );
+    await ready();
+    press("Go back to the Library copy");
+    await screen.findByText(/This workout changed on another device/);
+    const title = () => screen.getByRole("heading", { level: 1 }).textContent;
+    expect(title()).toContain("Upper B");
+    expect(title()).not.toContain("Upper B2");
+    press("Load latest");
+    await waitFor(() => expect(title()).toContain("Upper B2"));
+  });
+
   it("422 invalid_also_swap: the changes stay, without the workout that's gone", async () => {
     const other = {
       workoutId: "w-upper-a",
@@ -1806,26 +1833,27 @@ it("a newer copy opens by itself when nothing was changed", async () => {
 });
 
 describe("the save dialog's other wordings", () => {
+  const dialogWith = (over: Partial<SaveChangeDialogProps>) => (
+    <SaveChangeDialog
+      clientFirst="Sam"
+      workoutName="Upper B"
+      summary="Upper B"
+      options={["from_now_on", "next_time", "everyone"]}
+      reach="everyone"
+      everyone={{ changes: [], keepsOwn: [] }}
+      also={[]}
+      ticked={[]}
+      error={null}
+      busy={false}
+      onReach={() => {}}
+      onAlso={() => {}}
+      onSave={() => {}}
+      onBack={() => {}}
+      {...over}
+    />
+  );
   const show = (over: Partial<SaveChangeDialogProps> = {}) =>
-    render(
-      <SaveChangeDialog
-        clientFirst="Sam"
-        workoutName="Upper B"
-        summary="Upper B"
-        options={["from_now_on", "next_time", "everyone"]}
-        reach="everyone"
-        everyone={{ changes: [], keepsOwn: [] }}
-        also={[]}
-        ticked={[]}
-        error={null}
-        busy={false}
-        onReach={() => {}}
-        onAlso={() => {}}
-        onSave={() => {}}
-        onBack={() => {}}
-        {...over}
-      />,
-    );
+    render(dialogWith(over));
   const jade = { clientId: "c-jade", name: "Jade Okafor" };
 
   it("everyone is one client, and two keep their own", () => {
@@ -1845,6 +1873,13 @@ describe("the save dialog's other wordings", () => {
     // The one who hears about it is named.
     expect(screen.getByText(/^Jade gets a notification\./)).toBeTruthy();
     expect(button("Change for 1 client")).toBeTruthy();
+  });
+
+  it("refused and still open, the keyboard is back on Save", () => {
+    const view = show({ busy: true });
+    expect(document.activeElement).not.toBe(button("Saving…"));
+    view.rerender(dialogWith({ busy: false, error: "Pick again" }));
+    expect(document.activeElement).toBe(button(/^Change for/));
   });
 
   it("nobody else has it, a problem with the choice, and saving", () => {

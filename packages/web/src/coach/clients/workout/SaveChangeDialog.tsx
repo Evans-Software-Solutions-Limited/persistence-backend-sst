@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useT } from "@/lib/useT";
 import { IconCheck } from "../../ui/icons";
 import { ModalDialog } from "./ModalDialog";
@@ -28,6 +29,14 @@ export function SaveChangeDialog(p: SaveChangeDialogProps) {
   const name = p.clientFirst;
   const workout = p.workoutName;
   const { changes, keepsOwn } = p.everyone;
+  // Save is disabled while it's out, which drops the keyboard's focus from the
+  // dialog. Refused and still open, it goes back.
+  const save = useRef<HTMLButtonElement>(null);
+  const wasBusy = useRef(p.busy);
+  useEffect(() => {
+    if (wasBusy.current && !p.busy) save.current?.focus();
+    wasBusy.current = p.busy;
+  }, [p.busy]);
   const all = [...changes, ...keepsOwn];
   const words: Record<SaveReach, [string, string]> = {
     from_now_on: [
@@ -142,7 +151,12 @@ export function SaveChangeDialog(p: SaveChangeDialogProps) {
           >
             {t("webCoachTools:clientWorkout.back")}
           </button>
-          <button type="submit" className="btn v sm" disabled={p.busy}>
+          <button
+            ref={save}
+            type="submit"
+            className="btn v sm"
+            disabled={p.busy}
+          >
             {p.busy
               ? t("webCoachTools:say.saving")
               : forAll
