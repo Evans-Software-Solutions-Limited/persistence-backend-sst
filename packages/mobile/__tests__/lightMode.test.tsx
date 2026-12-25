@@ -113,7 +113,13 @@ describe("darkColoursIn", () => {
     ])
       expect(draw(ink)).toEqual([]);
     const ring = darkColours.$bg;
-    for (const fill of [$primary, $primaryLine, "rgba(10,125,155,0.5)"])
+    for (const fill of [
+      $primary,
+      $primaryLine,
+      "rgba(10,125,155,0.5)",
+      "url(#g)",
+      { type: 1, brushRef: "g" } as never,
+    ])
       expect(draw(<Circle r={4} fill={fill} stroke={ring} />)).toEqual([
         "View in the screen, stroke: $bg #0A0B12",
       ]);

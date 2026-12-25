@@ -1,5 +1,6 @@
 import {
   type NodePath,
+  types,
   parseSync,
   traverse,
   type types as t,
@@ -58,6 +59,14 @@ const isMember = (
   node?.type === "MemberExpression" ||
   node?.type === "OptionalMemberExpression";
 
+/** `a!`, `a as B` and `a satisfies B` are all `a`. */
+const isTyped = (
+  node: t.Node | null | undefined,
+): node is t.TSNonNullExpression | t.TSAsExpression | t.TSSatisfiesExpression =>
+  node?.type === "TSNonNullExpression" ||
+  node?.type === "TSAsExpression" ||
+  node?.type === "TSSatisfiesExpression";
+
 const isPick = (callee: t.Node) =>
   (callee.type === "Identifier" && callee.name === "pick") ||
   (isMember(callee) &&
@@ -71,10 +80,29 @@ const nameOf = (node: t.Node | null | undefined): string =>
       ? node.value
       : isMember(node)
         ? nameOf(node.property)
-        : node?.type === "TSNonNullExpression" ||
-            node?.type === "TSAsExpression"
+        : isTyped(node)
           ? nameOf(node.expression)
           : "";
+
+/** The palette's name for a theme's: `primary` is `$primary`. */
+const tokenOf = (name: string) => (name.startsWith("$") ? name : `$${name}`);
+
+/** Tamagui's theme: `useTheme()`, a variable set to it, or one called `theme`. */
+function isTheme(node: t.Node | null | undefined, path: NodePath): boolean {
+  if (isTyped(node)) return isTheme(node.expression, path);
+  if (node?.type === "CallExpression")
+    return nameOf(node.callee) === "useTheme";
+  const name = nameOf(node);
+  if (/theme$/i.test(name)) return !DARK_TABLES.has(name);
+  if (node?.type !== "Identifier") return false;
+  const set = path.scope.getBinding(name)?.path;
+  return Boolean(
+    set?.isVariableDeclarator() &&
+    set.node.id.type === "Identifier" &&
+    set.node.init !== node &&
+    isTheme(set.node.init, set),
+  );
+}
 
 /**
  * The names of where this value ends up, nearest first: a prop or style key,
@@ -191,23 +219,31 @@ export function findFixedColours(source: string, file: string): FixedColour[] {
     "MemberExpression|OptionalMemberExpression"(path: NodePath) {
       if (!isMember(path.node)) return;
       const { object, property, computed } = path.node;
-      if (computed || property.type !== "Identifier") return;
-      const { name } = property;
-      if (isRole(name) || (readsTones && name === "base")) role(path, name);
-      // Tamagui's own ways in: `theme.primary.val` and `theme.primary.get()`.
-      if (name === "val" || (name === "get" && object.type !== "Identifier")) {
-        const token = `$${nameOf(object)}`;
-        if (isRole(token)) role(path, token);
-      }
+      if (computed && property.type !== "StringLiteral") return;
+      const name = nameOf(property);
+      if (isTheme(object, path) && isRole(tokenOf(name)))
+        role(path, tokenOf(name));
+      // `color["$gold"]` is counted as the text it is.
+      else if (!computed && (isRole(name) || (readsTones && name === "base")))
+        role(path, name);
     },
     ObjectPattern(path) {
+      const { parent } = path;
+      const fromTheme =
+        parent.type === "VariableDeclarator"
+          ? isTheme(parent.init, path)
+          : parent.type === "ObjectProperty" && isTheme(parent.key, path);
       for (const property of path.node.properties) {
         if (property.type !== "ObjectProperty") continue;
-        const name = nameOf(property.key);
+        const key = nameOf(property.key);
+        const name = fromTheme ? tokenOf(key) : key;
         if (!isRole(name) && !(readsTones && name === "base")) continue;
-        const uses =
-          path.scope.getBinding(nameOf(property.value))?.referencePaths ?? [];
-        for (const use of uses) role(use, name);
+        // One name, or several: `{ primary: { val } }`.
+        for (const bound of Object.keys(
+          types.getBindingIdentifiers(property.value),
+        ))
+          for (const use of path.scope.getBinding(bound)?.referencePaths ?? [])
+            role(use, name);
       }
     },
     ImportDeclaration(path) {

@@ -232,7 +232,13 @@ export function darkColoursIn(view: RenderResult): string[] {
    * with no fill, or with its own; a fill nobody set is missing, or black.
    */
   const isRing = ({ fill, stroke }: Record<string, unknown>) => {
-    const point = svgColour(fill);
+    const isGradient =
+      typeof fill === "string"
+        ? fill.startsWith("url(")
+        : Boolean(
+            (fill as { brushRef?: unknown } | null | undefined)?.brushRef,
+          );
+    const point = isGradient ? "a gradient" : svgColour(fill);
     const ring = svgColour(stroke);
     return (
       ring === processColor(darkTheme.bg) &&

@@ -1,4 +1,10 @@
-import { type Lists, listProblems, lowered, renamesIn } from "../compareLists";
+import {
+  type Lists,
+  listProblems,
+  lowered,
+  renamed,
+  renamesIn,
+} from "../compareLists";
 
 const problems = (over: Partial<Lists>) =>
   listProblems({
@@ -197,6 +203,13 @@ describe("listProblems", () => {
           sameInBothBefore: {},
         }),
       ).toEqual(["new can't join same-in-both.json: only a new file can."]);
+    });
+
+    it("is renamed in same-in-both.json by --write, with its count", () => {
+      expect(renamed({ old: why(2), other: why(1) }, renames)).toEqual({
+        new: why(2),
+        other: why(1),
+      });
     });
 
     it("is renamed on its list by --write, which only lowers", () => {

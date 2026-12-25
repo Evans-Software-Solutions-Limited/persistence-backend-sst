@@ -149,6 +149,31 @@ describe("findFixedColours", () => {
       "const { primary } = useTheme(); <Icon color={primary?.val} />;",
       "color: $primary",
     ],
+    [
+      "const { primary } = useTheme(); <Icon color={primary.get()} />;",
+      "color: $primary",
+    ],
+    [
+      "const { primary: accent } = useTheme(); <Icon color={accent.val} />;",
+      "color: $primary",
+    ],
+    [
+      "const { primary: { val } } = useTheme(); <Icon color={val} />;",
+      "color: $primary",
+    ],
+    [
+      "function A({ theme: { gold } }) { return <Icon color={gold.val} />; }",
+      "color: $gold",
+    ],
+    [
+      "const t = useTheme(); const { val } = t.primary; <Icon color={val} />;",
+      "$primary",
+    ],
+    ["const p = useTheme().primary; <Icon color={p?.val} />;", "p: $primary"],
+    ['<Icon color={theme.primary["val"]} />', "color: $primary"],
+    ["<Icon color={(theme.primary satisfies X).val} />", "color: $primary"],
+    ["<Icon color={(theme.primary ?? theme.text).val} />", "color: $primary"],
+    ["<Icon color={props.theme.primary.val} />", "color: $primary"],
     ["<Icon color={color?.$primary} />", "color: $primary"],
     ["<Icon color={palette?.color?.$gold} />", "color: $gold"],
     ['<Icon color={color?.["$gold"]} />', "color: $gold"],
@@ -229,6 +254,10 @@ describe("findFixedColours", () => {
     'const s = { borderColor: palette?.pick("#00D4FF", x) };',
     'const on = ["$primary"]?.includes(tone);',
     'const a = { color: params?.get("x") };',
+    'const said = params.error?.get("message");',
+    'const c = response.info.get("x"); check(error.val);',
+    "const { error, info } = useQuery(); show(error.val, info.get());",
+    "const { primary } = useTheme(); <View backgroundColor={primary.get()} />;",
   ])("leaves optional access alone when it's right: %s", (source) => {
     expect(found(source)).toEqual([]);
   });

@@ -49,11 +49,15 @@ export function darkLeftovers(
   const isPage = (el: Drawn, p: string) =>
     /^(backgroundColor|stopColor|border\w+Color)$/.test(p) ||
     // A ring around a point of another colour. An icon is a stroke with no
-    // fill, or with its own; a fill nobody set reads as black.
+    // fill, a clear one or its own; a fill nobody set reads as black.
     (p === "stroke" &&
-      ![undefined, "none", "rgb(0, 0, 0)", el.colours.stroke].includes(
-        el.colours.fill,
-      ));
+      ![
+        undefined,
+        "none",
+        "rgb(0, 0, 0)",
+        "rgba(0, 0, 0, 0)",
+        el.colours.stroke,
+      ].includes(el.colours.fill));
   return colours.flatMap((el) =>
     Object.entries(el.colours)
       .filter(

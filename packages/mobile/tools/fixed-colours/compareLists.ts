@@ -33,6 +33,17 @@ export function renamesIn(nameStatus: string): ReadonlyMap<string, string> {
   return renames;
 }
 
+/** same-in-both.json with its renamed files under their new names. */
+export function renamed(
+  list: SameInBoth,
+  renames: ReadonlyMap<string, string>,
+): SameInBoth {
+  const nameNow = new Map([...renames].map(([to, from]) => [from, to]));
+  return Object.fromEntries(
+    Object.entries(list).map(([file, why]) => [nameNow.get(file) ?? file, why]),
+  );
+}
+
 /**
  * A list brought down to what's left. A renamed file stays on its list under
  * its new name; a file that isn't on one never joins.

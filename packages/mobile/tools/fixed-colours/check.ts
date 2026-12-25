@@ -18,6 +18,7 @@ import {
   type SameInBoth,
   listProblems,
   lowered,
+  renamed,
   renamesIn,
 } from "./compareLists";
 import { findFixedColours } from "./findFixedColours";
@@ -68,7 +69,7 @@ const lists = Object.fromEntries(
     .filter((name) => name.endsWith(".json") && name !== SAME)
     .map((name) => [name, JSON.parse(read(`${LISTS}/${name}`)) as Counts]),
 );
-const sameInBoth = JSON.parse(read(`${LISTS}/${SAME}`)) as SameInBoth;
+let sameInBoth = JSON.parse(read(`${LISTS}/${SAME}`)) as SameInBoth;
 
 const git = (...rest: string[]) =>
   execFileSync("git", rest, {
@@ -94,14 +95,38 @@ const renames = renamesIn(
   ),
 );
 
-if (args[0] === "--write")
-  for (const [name, list] of Object.entries(lists)) {
-    lists[name] = lowered(list, found, renames);
+if (args[0] === "--write") {
+  const kept = new Set(renames.values());
+  const gone = [...Object.values(lists), sameInBoth]
+    .flatMap((list) => Object.keys(list))
+    .filter((file) => !kept.has(file) && !existsSync(path.join(mobile, file)));
+  const unknown = git(
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "src",
+    "app",
+  )
+    .split("\n")
+    .filter(isSource);
+  // Git can't tell a rename until it knows the new file, and a number taken
+  // off a list can't go back on.
+  if (gone.length && unknown.length) {
+    console.error(
+      `${gone.join(", ")} has gone, and git doesn't know ${unknown.join(", ")} yet. \`git add\` both, in case one became the other, then run this again.`,
+    );
+    process.exit(1);
+  }
+  const save = (name: string, list: object) =>
     writeFileSync(
       path.join(mobile, LISTS, name),
-      `${JSON.stringify(lists[name], null, 2)}\n`,
+      `${JSON.stringify(list, null, 2)}\n`,
     );
-  }
+  for (const [name, list] of Object.entries(lists))
+    save(name, (lists[name] = lowered(list, found, renames)));
+  sameInBoth = renamed(sameInBoth, renames);
+  save(SAME, sameInBoth);
+}
 
 const then = (file: string) =>
   JSON.parse(git("show", `${mergeBase}:./${file}`)) as Counts;
