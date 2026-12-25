@@ -532,7 +532,7 @@ function TierCard({
 }) {
   const t = useT();
   const styles = useStyles();
-  const { color } = usePalette();
+  const { color, pick } = usePalette();
   const saving = annualSaving(pricing);
   const equivalent = monthlyEquivalent(pricing);
   const annual = cadence === "annual" && pricing.annual !== null;
@@ -657,9 +657,10 @@ function TierCard({
                 <Ionicons
                   name="checkmark"
                   size={15}
-                  color={
-                    trainer ? color.$accentTrainerText : color.$primaryText
-                  }
+                  color={pick(
+                    trainer ? color.$accentTrainerText : color.$primaryText,
+                    color.$successText,
+                  )}
                 />
                 <Text style={styles.featureText}>{feature}</Text>
               </View>

@@ -45,7 +45,7 @@ export function SubscriptionCard({
 }: SubscriptionCardProps) {
   const t = useT();
   const styles = useStyles();
-  const { color } = usePalette();
+  const { color, pick } = usePalette();
   // A tier without a configured yearly Stripe price can't be sold on the
   // yearly cycle. Compute an explicit unavailability flag so we don't
   // fall back to £0 — that path painted a fake-free card with a red
@@ -126,7 +126,7 @@ export function SubscriptionCard({
                 <Ionicons
                   name="checkmark"
                   size={18}
-                  color={color.$primaryText}
+                  color={pick(color.$primaryText, color.$successText)}
                 />
                 <Text style={styles.featureText}>{feature}</Text>
               </View>

@@ -68,7 +68,7 @@ export function TrainerSubscriptionCard({
 }: TrainerSubscriptionCardProps) {
   const t = useT();
   const styles = useStyles();
-  const { color } = usePalette();
+  const { color, pick } = usePalette();
   if (!standardTier && !proTier) {
     return null;
   }
@@ -135,7 +135,11 @@ export function TrainerSubscriptionCard({
         <Text style={styles.sectionTitle}>{t("coach:plan.includes")}</Text>
         <View style={styles.features}>
           <View style={styles.feature}>
-            <Ionicons name="checkmark" size={18} color={color.$primaryText} />
+            <Ionicons
+              name="checkmark"
+              size={18}
+              color={pick(color.$primaryText, color.$successText)}
+            />
             <Text style={styles.featureText}>
               {t("coach:plan.slots", { count: clientSlots })}
             </Text>
@@ -157,7 +161,11 @@ export function TrainerSubscriptionCard({
           </Text>
           <View style={styles.proFeatures}>
             <View style={styles.proFeature}>
-              <Ionicons name="checkmark" size={18} color={color.$primaryText} />
+              <Ionicons
+                name="checkmark"
+                size={18}
+                color={pick(color.$primaryText, color.$successText)}
+              />
               <Text style={styles.proFeatureText}>
                 {t("coach:plan.reporting")}
               </Text>
