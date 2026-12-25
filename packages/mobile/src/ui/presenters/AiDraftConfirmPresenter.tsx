@@ -3,9 +3,7 @@ import { Pressable } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
-import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
 import { IconCheck, IconChevronD, IconSearch } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
 import type { AiFoodItem } from "@/domain/models/nutrition";
 import { MealPickerPresenter, type MealChoice } from "./MealPickerPresenter";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
@@ -13,6 +11,7 @@ import { currentLanguage, t } from "@persistence/i18n";
 import { displayLocale, plainNumber } from "@/shared/utils/locale";
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <AiDraftConfirmPresenter> — the shared AI review step used by BOTH the Snap
@@ -156,8 +155,6 @@ export type AiDraftConfirmProps = {
 /** At or above this the AI is "likely" right; below it, "check this". */
 const LIKELY = 0.7;
 
-const HAIRLINE = "rgba(255,255,255,0.06)";
-
 const intl = (n: number) =>
   Math.round(n).toLocaleString(displayLocale("en-US"));
 
@@ -182,6 +179,7 @@ function PortionChip({
   onChange: (amount: number) => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   // The raw text while the field is being edited, so "1." keeps its point
   // and "1.5" isn't rounded away mid-typing. Null shows the draft's value.
   const [editing, setEditing] = useState<string | null>(null);
@@ -203,7 +201,7 @@ function PortionChip({
       gap={4}
       borderRadius={9999}
       borderWidth={1}
-      borderColor="rgba(255,255,255,0.10)"
+      borderColor="$border2"
       backgroundColor="$surface"
       testID={`${testID}-chip`}
     >
@@ -228,7 +226,7 @@ function PortionChip({
           // without this the chip stretches across the row.
           width: Math.max(2, shown.length) * 8 + 2,
           padding: 0,
-          color: NEUTRAL_HEX.text2,
+          color: color.$text2,
           fontFamily: "Geist",
           fontWeight: "600",
           fontSize: 12,
@@ -258,6 +256,7 @@ function PortionButton({
   disabled: boolean;
   testID: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const shown = formatPortion(value, unit);
   return (
@@ -281,7 +280,7 @@ function PortionButton({
         gap={4}
         borderRadius={9999}
         borderWidth={1}
-        borderColor="rgba(255,255,255,0.10)"
+        borderColor="$border2"
         backgroundColor="$surface"
         testID={`${testID}-chip`}
       >
@@ -294,7 +293,7 @@ function PortionButton({
         >
           {`${shown} ${unit}`}
         </Text>
-        <IconChevronD size={14} color={NEUTRAL_HEX.text2} />
+        <IconChevronD size={14} color={color.$text2} />
       </View>
     </Pressable>
   );
@@ -314,6 +313,7 @@ function RowTick({
   disabled: boolean;
   testID: string;
 }) {
+  const { color, line } = usePalette();
   const t = useT();
   return (
     <Pressable
@@ -330,13 +330,13 @@ function RowTick({
         height={24}
         borderRadius={7}
         borderWidth={1.5}
-        borderColor={ticked ? color.$primary : "rgba(255,255,255,0.28)"}
-        backgroundColor={ticked ? color.$primary : "transparent"}
+        borderColor={ticked ? "$primaryLine" : line(0.28)}
+        backgroundColor={ticked ? "$primary" : "transparent"}
         alignItems="center"
         justifyContent="center"
       >
         {ticked ? (
-          <IconCheck size={15} strokeWidth={3} color="#042F39" />
+          <IconCheck size={15} strokeWidth={3} color={color.$primaryInk} />
         ) : null}
       </View>
     </Pressable>
@@ -365,6 +365,7 @@ export function AiDraftConfirmPresenter({
   confirming = false,
   testID = "ai-draft-confirm",
 }: AiDraftConfirmProps) {
+  const { color } = usePalette();
   const t = useT();
   const keptCount = items.filter((i) => i.on).length;
 
@@ -426,7 +427,7 @@ export function AiDraftConfirmPresenter({
               gap={12}
               paddingVertical={10}
               borderBottomWidth={1}
-              borderColor={HAIRLINE}
+              borderColor="$border"
               testID={`${testID}-item-${i}`}
             >
               {onToggle ? (
@@ -493,7 +494,9 @@ export function AiDraftConfirmPresenter({
                       fontSize={12}
                       lineHeight={16}
                       color={
-                        item.confidence >= LIKELY ? "$success" : "$warning"
+                        item.confidence >= LIKELY
+                          ? "$successText"
+                          : "$warningText"
                       }
                       testID={`${testID}-item-${i}-confidence`}
                     >
@@ -562,7 +565,7 @@ export function AiDraftConfirmPresenter({
               height={52}
               borderRadius={14}
               borderWidth={1}
-              borderColor="rgba(255,255,255,0.16)"
+              borderColor="$border3"
             >
               <IconSearch size={16} color={color.$text} />
               <Text

@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { act, fireEvent } from "@testing-library/react-native";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { processColor, StyleSheet, type ViewStyle } from "react-native";
 
 import { renderWithTheme } from "../../../__tests__/test-utils";
 import { scenes } from "../scenes";
@@ -45,6 +45,10 @@ const settled = (value: unknown): unknown => {
   );
 };
 
+/** `#fff` and `#FFFFFF`, or `0.10` and `0.1`, are drawn as one colour. */
+const asDrawn = (_name: string, value: unknown): unknown =>
+  typeof value === "string" ? (processColor(value) ?? value) : value;
+
 const walk = (node: Node | string, path: string): void => {
   if (typeof node === "string") return void lines.push(`${path} "${node}"`);
   const drawn = Object.entries(node.props)
@@ -58,7 +62,7 @@ const walk = (node: Node | string, path: string): void => {
       /style/i.test(prop) ? settled(value) : value,
     ]);
   // `rgba(…,0.10)` and `rgba(…,0.1)` are one colour.
-  const text = JSON.stringify(Object.fromEntries(drawn));
+  const text = JSON.stringify(Object.fromEntries(drawn), asDrawn);
   lines.push(
     `${path} ${node.type} ${text.replace(/(0\.\d*[1-9])0+\)/g, "$1)")}`,
   );

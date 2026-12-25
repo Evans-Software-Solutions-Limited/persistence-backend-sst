@@ -20,6 +20,7 @@ import { Chip, Eyebrow, SheetTitle } from "./PlanChrome";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlanAddFoodPresenter> — canvas N30 "Add to a meal" in plan mode
@@ -151,6 +152,7 @@ export function PlanAddFoodPresenter({
   onAdd,
   testID = "plan-add",
 }: PlanAddFoodProps) {
+  const { color, wash } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   return (
@@ -179,7 +181,7 @@ export function PlanAddFoodPresenter({
             >
               {displayDefaultName(mealName)}
             </Text>
-            <IconChevronD size={16} color="#8A8A98" />
+            <IconChevronD size={16} color={color.$text3} />
           </View>
         </Pressable>
       }
@@ -204,18 +206,18 @@ export function PlanAddFoodPresenter({
           paddingHorizontal={16}
           backgroundColor="$surface"
           borderWidth={1}
-          borderColor="rgba(255,255,255,0.08)"
+          borderColor="$hairline"
         >
-          <IconSearch size={16} color="#8A8A98" />
+          <IconSearch size={16} color={color.$text3} />
           <TextInput
             value={query}
             onChangeText={onQuery}
             placeholder={t("fuel:planAdd.search")}
-            placeholderTextColor="#5C5C68"
+            placeholderTextColor={color.$placeholder}
             returnKeyType="search"
             accessibilityLabel={t("fuel:planAdd.search")}
             testID={`${testID}-search`}
-            style={{ flex: 1, color: "#F4F4F8", fontSize: 15, height: 46 }}
+            style={{ flex: 1, color: color.$text, fontSize: 15, height: 46 }}
           />
         </View>
 
@@ -224,7 +226,7 @@ export function PlanAddFoodPresenter({
           gap={22}
           marginTop={14}
           borderBottomWidth={1}
-          borderColor="rgba(255,255,255,0.08)"
+          borderColor="$hairline"
           accessibilityRole="tablist"
         >
           {TABS.map((entry) => {
@@ -260,19 +262,19 @@ export function PlanAddFoodPresenter({
         <View flexDirection="row" gap={8} marginTop={14}>
           <Tile
             label={t("fuel:planAdd.barcode")}
-            icon={<IconBarcode size={20} color="#22D3EE" />}
+            icon={<IconBarcode size={20} color={color.$primaryText} />}
             disabled
             testID={`${testID}-scan`}
           />
           <Tile
             label={t("fuel:planAdd.photo")}
-            icon={<IconCamera size={20} color="#22D3EE" />}
+            icon={<IconCamera size={20} color={color.$primaryText} />}
             disabled
             testID={`${testID}-photo`}
           />
           <Tile
             label={t("fuel:planAdd.quickLog")}
-            icon={<IconPlus size={20} color="#22D3EE" />}
+            icon={<IconPlus size={20} color={color.$primaryText} />}
             onPress={onQuickLog}
             testID={`${testID}-quick`}
           />
@@ -283,18 +285,18 @@ export function PlanAddFoodPresenter({
           paddingVertical={10}
           paddingHorizontal={12}
           borderRadius={12}
-          backgroundColor="rgba(34,211,238,0.06)"
+          backgroundColor={wash("primary", 0.06)}
           flexDirection="row"
           alignItems="center"
           gap={6}
         >
-          <IconCalendar size={14} color="#22D3EE" />
+          <IconCalendar size={14} color={color.$primaryText} />
           <Text
             flex={1}
             fontFamily="$body"
             fontSize={12.5}
             fontWeight="500"
-            color="$primary"
+            color="$primaryText"
             testID={`${testID}-note`}
           >
             {t("fuel:planAdd.note", { name: planName })}
@@ -365,14 +367,14 @@ export function PlanAddFoodPresenter({
                   borderRadius={10}
                   backgroundColor={r.picked ? "$primary" : "$surface2"}
                   borderWidth={1}
-                  borderColor={r.picked ? "$primary" : "rgba(255,255,255,0.08)"}
+                  borderColor={r.picked ? "$primaryLine" : "$hairline"}
                   alignItems="center"
                   justifyContent="center"
                 >
                   {r.picked ? (
-                    <IconCheck size={16} color="#042F39" />
+                    <IconCheck size={16} color={color.$primaryInk} />
                   ) : (
-                    <IconPlus size={16} color="#22D3EE" />
+                    <IconPlus size={16} color={color.$primaryText} />
                   )}
                 </View>
               </Pressable>

@@ -3,6 +3,7 @@ import Svg, { Circle, G } from "react-native-svg";
 import { Text, View } from "@tamagui/core";
 import { darkColours } from "@/ui/theme/colours";
 import { themed, usePalette } from "@/ui/theme/ColourMode";
+import { layered } from "@/ui/theme/tint";
 import { displayLocale } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
 
@@ -26,21 +27,36 @@ export const MACRO_HEX = {
   fat: darkColours.$ember,
 } as const;
 
-type MacroColours = Record<keyof typeof MACRO_HEX, string>;
+export type MacroColours = Record<keyof typeof MACRO_HEX, string>;
 
-/** The macro colours in the current mode: `text` for words, `line` for arcs and bars. */
-export const useMacroColours = themed(({ color }) => ({
-  text: {
-    protein: color.$successText,
-    carbs: color.$primaryText,
-    fat: color.$emberText,
-  } as MacroColours,
-  line: {
-    protein: color.$successLine,
-    carbs: color.$primaryLine,
-    fat: color.$emberLine,
-  } as MacroColours,
-}));
+/**
+ * The macro colours in the current mode: `text` for words, `line` for
+ * arcs and bars, `chip` behind the words in a pill. Light's chips are solid, as
+ * a see-through one is too dark for its words over the page's glow.
+ */
+export const useMacroColours = themed(({ color, isDark, wash }) => {
+  const chip = (accent: "success" | "primary" | "ember") => {
+    const veil = wash(accent, 0.12);
+    return isDark ? veil : layered(color.$surface, veil);
+  };
+  return {
+    text: {
+      protein: color.$successText,
+      carbs: color.$primaryText,
+      fat: color.$emberText,
+    } as MacroColours,
+    line: {
+      protein: color.$successLine,
+      carbs: color.$primaryLine,
+      fat: color.$emberLine,
+    } as MacroColours,
+    chip: {
+      protein: chip("success"),
+      carbs: chip("primary"),
+      fat: chip("ember"),
+    } as MacroColours,
+  };
+});
 
 export type MacroColumnVM = {
   label: "Protein" | "Carbs" | "Fat";

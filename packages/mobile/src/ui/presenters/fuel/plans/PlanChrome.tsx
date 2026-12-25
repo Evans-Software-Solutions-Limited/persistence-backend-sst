@@ -3,6 +3,7 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconX } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /** Shared pieces of the plan sheets and pages (PER-133). Pure. */
 
@@ -17,6 +18,7 @@ function RoundIconBtn({
   children: ReactNode;
   testID?: string;
 }) {
+  const { color, pick } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -28,9 +30,9 @@ function RoundIconBtn({
         width={44}
         height={44}
         borderRadius={9999}
-        backgroundColor="rgba(255,255,255,0.06)"
+        backgroundColor={pick(color.$border, color.$surface2)}
         borderWidth={1}
-        borderColor="rgba(255,255,255,0.08)"
+        borderColor="$hairline"
         alignItems="center"
         justifyContent="center"
       >
@@ -47,10 +49,11 @@ export function CloseBtn({
   onPress: () => void;
   testID?: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <RoundIconBtn label={t("close")} onPress={onPress} testID={testID}>
-      <IconX size={20} color="#F4F4F8" />
+      <IconX size={20} color={color.$text} />
     </RoundIconBtn>
   );
 }
@@ -72,6 +75,7 @@ export function Chip({
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const { edge, wash } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -85,8 +89,8 @@ export function Chip({
         paddingHorizontal={12}
         borderRadius={9999}
         borderWidth={1}
-        borderColor={selected ? "rgba(34,211,238,0.55)" : "$border2"}
-        backgroundColor={selected ? "rgba(34,211,238,0.10)" : "$surface"}
+        borderColor={selected ? edge("primary", 0.55) : "$border2"}
+        backgroundColor={selected ? wash("primary", 0.1) : "$surface"}
         flexDirection="row"
         alignItems="center"
         gap={6}
@@ -96,7 +100,7 @@ export function Chip({
           fontFamily="$body"
           fontSize={12}
           fontWeight="600"
-          color={selected ? "$primary" : "$text2"}
+          color={selected ? "$primaryText" : "$text2"}
         >
           {label}
         </Text>

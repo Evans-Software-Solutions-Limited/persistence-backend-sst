@@ -11,7 +11,6 @@ import {
   IconCheck,
   IconChevronD,
 } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
 import { displayLocale } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
 import type {
@@ -19,8 +18,9 @@ import type {
   FoodSourceKind,
 } from "@/domain/services/foodView.service";
 import { formatGrams } from "@/domain/services/foodView.service";
-import { MACRO_HEX, ringSegments } from "./FuelLogSummaryPresenter";
+import { ringSegments, useMacroColours } from "./FuelLogSummaryPresenter";
 import { macroShares } from "./FoodDetailParts";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <FoodViewPresenter> — canvas N3 "Food quick view", the one view for every
@@ -70,31 +70,25 @@ export type FoodViewProps = {
   testID?: string;
 };
 
-const CYAN = MACRO_HEX.carbs;
 const FIELD_BG = "$surface2";
-const FIELD_BORDER = "rgba(255,255,255,0.08)";
-const ROW_BORDER = "rgba(255,255,255,0.06)";
-const ON_BORDER = "rgba(34,211,238,0.55)";
-const ON_BG = "rgba(34,211,238,0.10)";
-const RED = "$error";
-
 const kcalText = (n: number) =>
   Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 function SourceIcon({ kind }: { kind: FoodSourceKind }) {
-  if (kind === "scanned") return <IconBarcode size={14} color="#C2C2CE" />;
+  const { color } = usePalette();
+  if (kind === "scanned") return <IconBarcode size={14} color={color.$text2} />;
   if (kind === "database")
     return (
-      <ShieldCheck size={14} color={MACRO_HEX.protein} strokeWidth={1.75} />
+      <ShieldCheck size={14} color={color.$successText} strokeWidth={1.75} />
     );
   if (kind === "estimate" || kind === "quick")
-    return <IconCamera size={14} color="#8A8A98" />;
-  return <Utensils size={14} color="#C2C2CE" strokeWidth={1.75} />;
+    return <IconCamera size={14} color={color.$text3} />;
+  return <Utensils size={14} color={color.$text2} strokeWidth={1.75} />;
 }
 
 const SOURCE_COLOUR: Record<FoodSourceKind, string> = {
   scanned: "$text2",
-  database: MACRO_HEX.protein,
+  database: "$successText",
   custom: "$text2",
   recipe: "$text2",
   meal: "$text2",
@@ -110,7 +104,7 @@ function FieldRow({ children }: { children: ReactNode }) {
       justifyContent="space-between"
       paddingVertical={10}
       borderBottomWidth={1}
-      borderColor={ROW_BORDER}
+      borderColor="$border"
     >
       {children}
     </View>
@@ -141,6 +135,7 @@ function SelectField({
   onSelect?: (key: string) => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   const [open, setOpen] = useState(false);
   const canChange = onSelect !== undefined && choices.length > 1;
   const pill = (
@@ -151,7 +146,7 @@ function SelectField({
       borderRadius={12}
       backgroundColor={FIELD_BG}
       borderWidth={1}
-      borderColor={FIELD_BORDER}
+      borderColor="$hairline"
       flexDirection="row"
       alignItems="center"
       justifyContent="flex-end"
@@ -166,7 +161,7 @@ function SelectField({
       >
         {value}
       </Text>
-      {canChange ? <IconChevronD size={14} color="#F4F4F8" /> : null}
+      {canChange ? <IconChevronD size={14} color={color.$text} /> : null}
     </View>
   );
   return (
@@ -228,21 +223,22 @@ function Chip({
   on: boolean;
   height: number;
 }) {
+  const { edge, wash } = usePalette();
   return (
     <View
       height={height}
       paddingHorizontal={12}
       borderRadius={9999}
       borderWidth={1}
-      borderColor={on ? ON_BORDER : "rgba(255,255,255,0.10)"}
-      backgroundColor={on ? ON_BG : "$surface"}
+      borderColor={on ? edge("primary", 0.55) : "$border2"}
+      backgroundColor={on ? wash("primary", 0.1) : "$surface"}
       justifyContent="center"
     >
       <Text
         fontFamily="$body"
         fontSize={12}
         fontWeight="600"
-        color={on ? CYAN : "$text2"}
+        color={on ? "$primaryText" : "$text2"}
       >
         {label}
       </Text>
@@ -263,8 +259,16 @@ export function MacroRing({
   macros: FoodMacros;
   testID: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
-  const segs = ringSegments(macros.carbsG, macros.fatG, macros.proteinG, 1);
+  const macroColours = useMacroColours();
+  const segs = ringSegments(
+    macros.carbsG,
+    macros.fatG,
+    macros.proteinG,
+    1,
+    macroColours.line,
+  );
   const shares = macroShares(macros.carbsG, macros.fatG, macros.proteinG);
   const ringLabel = shares
     ? t("fuel:food.ringLabel", {
@@ -279,19 +283,19 @@ export function MacroRing({
       key: "carbs",
       label: t("fuel:food.carbsShort"),
       g: macros.carbsG,
-      hex: MACRO_HEX.carbs,
+      hex: macroColours.text.carbs,
     },
     {
       key: "fat",
       label: t("fuel:macro.fat"),
       g: macros.fatG,
-      hex: MACRO_HEX.fat,
+      hex: macroColours.text.fat,
     },
     {
       key: "protein",
       label: t("fuel:macro.protein"),
       g: macros.proteinG,
-      hex: MACRO_HEX.protein,
+      hex: macroColours.text.protein,
     },
   ] as const;
   return (
@@ -420,6 +424,7 @@ function Facts({
   per100Unit: string;
   testID: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const [showPer100, setShowPer100] = useState(false);
   const shown = showPer100 && per100 ? per100 : macros;
@@ -478,7 +483,7 @@ function Facts({
               fontSize={12}
               lineHeight={16}
               fontWeight="500"
-              color={CYAN}
+              color={color.$primaryText}
             >
               {showPer100
                 ? t("fuel:food.forAmount", { amount: factsFor })
@@ -494,7 +499,7 @@ function Facts({
           justifyContent="space-between"
           paddingVertical={7}
           borderBottomWidth={1}
-          borderColor={ROW_BORDER}
+          borderColor="$border"
         >
           <Text
             fontFamily="$body"
@@ -545,6 +550,7 @@ export function FoodViewPresenter({
   canConfirm,
   testID = "food-view",
 }: FoodViewProps) {
+  const { color, edge, pick } = usePalette();
   const t = useT();
   const servingLabel =
     servings.find((s) => s.key === servingKey)?.label ??
@@ -599,13 +605,13 @@ export function FoodViewPresenter({
             width={44}
             height={44}
             borderRadius={9999}
-            backgroundColor="rgba(255,255,255,0.06)"
+            backgroundColor={pick(color.$border, color.$surface2)}
             borderWidth={1}
-            borderColor={FIELD_BORDER}
+            borderColor="$hairline"
             alignItems="center"
             justifyContent="center"
           >
-            <IconCheck size={20} color={CYAN} />
+            <IconCheck size={20} color={color.$primaryText} />
           </View>
         </Pressable>
       </View>
@@ -638,7 +644,7 @@ export function FoodViewPresenter({
             borderRadius={12}
             backgroundColor={FIELD_BG}
             borderWidth={1}
-            borderColor={ON_BORDER}
+            borderColor={edge("primary", 0.55)}
             flexDirection="row"
             alignItems="center"
             justifyContent="flex-end"
@@ -656,7 +662,7 @@ export function FoodViewPresenter({
               testID={`${testID}-amount`}
               style={{
                 width: 56,
-                color: "#F4F4F8",
+                color: color.$text,
                 fontSize: 15,
                 fontWeight: "600",
                 textAlign: "right",
@@ -727,6 +733,7 @@ export function FoodViewLogActions({
   onQuickLog: () => void;
   testID?: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View gap={4}>
@@ -755,8 +762,13 @@ export function FoodViewLogActions({
           opacity: pressed ? 0.7 : 1,
         })}
       >
-        <IconCamera size={14} color={CYAN} />
-        <Text fontFamily="$body" fontSize={12} fontWeight="600" color={CYAN}>
+        <IconCamera size={14} color={color.$primaryText} />
+        <Text
+          fontFamily="$body"
+          fontSize={12}
+          fontWeight="600"
+          color={color.$primaryText}
+        >
           {t("fuel:food.numbersWrong")}
         </Text>
       </Pressable>
@@ -774,6 +786,7 @@ export function FoodViewRemoveAction({
   onRemove: () => void;
   testID?: string;
 }) {
+  const { edge } = usePalette();
   const t = useT();
   return (
     <Pressable
@@ -784,13 +797,18 @@ export function FoodViewRemoveAction({
         height: 44,
         borderRadius: 14,
         borderWidth: 1,
-        borderColor: "rgba(248,113,113,0.35)",
+        borderColor: edge("error", 0.35),
         alignItems: "center",
         justifyContent: "center",
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Text fontFamily="$body" fontSize={15} fontWeight="600" color={RED}>
+      <Text
+        fontFamily="$body"
+        fontSize={15}
+        fontWeight="600"
+        color="$errorText"
+      >
         {t("fuel:food.removeFrom", { meal: mealLabel })}
       </Text>
     </Pressable>

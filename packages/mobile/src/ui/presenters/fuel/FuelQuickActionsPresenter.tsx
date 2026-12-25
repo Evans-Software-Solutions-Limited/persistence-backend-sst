@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { toneHex } from "@/ui/components/foundation/tones";
 import {
   IconBarcode,
   IconCamera,
@@ -11,6 +10,7 @@ import {
   IconSparkles,
 } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <FuelQuickActionsPresenter> — the five quick buttons (PER-132; canvas N1,
@@ -35,9 +35,6 @@ export type FuelQuickActionsProps = {
   testID?: string;
 };
 
-const INK = toneHex("primary").base;
-const GOLD = toneHex("gold").base;
-
 function QuickAction({
   icon,
   label,
@@ -57,6 +54,7 @@ function QuickAction({
   accessibilityLabel?: string;
   testID: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <Pressable
@@ -108,7 +106,10 @@ function QuickAction({
             backgroundColor={lockTone === "gold" ? "$goldDim" : "$surface3"}
             testID={`${testID}-lock`}
           >
-            <IconLock size={8} color={lockTone === "gold" ? GOLD : "#8A8A98"} />
+            <IconLock
+              size={8}
+              color={lockTone === "gold" ? color.$goldText : color.$text3}
+            />
           </View>
         ) : null}
       </View>
@@ -127,19 +128,25 @@ export function FuelQuickActionsPresenter({
   onSuggest,
   testID = "fuel-quick-actions",
 }: FuelQuickActionsProps) {
+  const { color } = usePalette();
   const t = useT();
   const snapLocked = aiLocked || snapOffline;
   return (
     <View flexDirection="row" gap={6} testID={testID}>
       <QuickAction
         testID={`${testID}-scan`}
-        icon={<IconBarcode size={20} color={INK} />}
+        icon={<IconBarcode size={20} color={color.$primaryText} />}
         label={t("fuel:diary.quick.scan")}
         onPress={onScan}
       />
       <QuickAction
         testID={`${testID}-snap`}
-        icon={<IconCamera size={20} color={snapLocked ? GOLD : INK} />}
+        icon={
+          <IconCamera
+            size={20}
+            color={snapLocked ? color.$goldText : color.$primaryText}
+          />
+        }
         label={t("fuel:diary.quick.snap")}
         onPress={onSnap}
         locked={snapLocked}
@@ -151,19 +158,24 @@ export function FuelQuickActionsPresenter({
       />
       <QuickAction
         testID={`${testID}-search`}
-        icon={<IconSearch size={20} color={INK} />}
+        icon={<IconSearch size={20} color={color.$primaryText} />}
         label={t("fuel:diary.quick.search")}
         onPress={onSearch}
       />
       <QuickAction
         testID={`${testID}-quick-log`}
-        icon={<IconPlus size={20} color={INK} />}
+        icon={<IconPlus size={20} color={color.$primaryText} />}
         label={t("fuel:diary.quick.quickLog")}
         onPress={onQuickLog}
       />
       <QuickAction
         testID={`${testID}-suggest`}
-        icon={<IconSparkles size={20} color={suggestLocked ? GOLD : INK} />}
+        icon={
+          <IconSparkles
+            size={20}
+            color={suggestLocked ? color.$goldText : color.$primaryText}
+          />
+        }
         label={t("fuel:diary.quick.suggest")}
         onPress={onSuggest}
         locked={suggestLocked}

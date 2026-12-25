@@ -4,10 +4,10 @@ import { Pressable } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { EmptyState } from "@/ui/components";
 import { IconCheck, IconInfo } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <SaveMealPresenter> — "Save a meal" quick-save form (recipes.jsx
@@ -49,8 +49,8 @@ export function SaveMealPresenter({
   onBack,
   testID = "save-meal-screen",
 }: SaveMealPresenterProps) {
+  const { color, pick } = usePalette();
   const t = useT();
-  const primaryInk = toneHex("primary").base;
 
   return (
     <ScreenShell
@@ -92,7 +92,7 @@ export function SaveMealPresenter({
             value={name}
             onChangeText={onNameChange}
             placeholder={t("fuel:mealsSave.namePlaceholder")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             editable={!isSaving}
             accessibilityLabel={t("fuel:mealsSave.nameLabel")}
             testID="save-meal-name-input"
@@ -100,10 +100,10 @@ export function SaveMealPresenter({
               height: 44,
               borderRadius: 10,
               borderWidth: 1,
-              borderColor: "#232735",
-              backgroundColor: "#181B26",
+              borderColor: color.$surface3,
+              backgroundColor: pick("#181B26", color.$surface2),
               paddingHorizontal: 12,
-              color: "#F4F4F8",
+              color: color.$text,
               fontFamily: "Geist",
               fontSize: 13,
             }}
@@ -124,7 +124,7 @@ export function SaveMealPresenter({
 
           {rows.length === 0 ? (
             <EmptyState
-              icon={<IconInfo size={24} color="#8A8A98" />}
+              icon={<IconInfo size={24} color={color.$text3} />}
               title={t("fuel:mealsSave.emptyTitle")}
               description={t("fuel:mealsSave.emptyBody")}
               testID="save-meal-empty"
@@ -133,7 +133,7 @@ export function SaveMealPresenter({
             <View
               borderWidth={1}
               borderColor="$border"
-              backgroundColor="$surface2"
+              backgroundColor="$cardRaised"
               borderRadius={14}
               padding={14}
               gap={6}
@@ -157,7 +157,7 @@ export function SaveMealPresenter({
                     flexDirection="row"
                     alignItems="center"
                     gap={10}
-                    backgroundColor="$surface3"
+                    backgroundColor={pick(color.$surface3, color.$surface2)}
                     borderWidth={1}
                     borderColor="$border2"
                     borderRadius={10}
@@ -176,7 +176,7 @@ export function SaveMealPresenter({
                       borderColor="$border2"
                     >
                       {row.selected ? (
-                        <IconCheck size={13} color={primaryInk} />
+                        <IconCheck size={13} color={color.$primaryText} />
                       ) : null}
                     </View>
                     <Text

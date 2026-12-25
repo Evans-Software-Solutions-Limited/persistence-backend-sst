@@ -10,8 +10,9 @@ import {
 } from "@/domain/services/nutritionPlans.service";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { PlanTargetSummaryPresenter } from "./plans/PlanTargetSummaryPresenter";
-import { COACH_VIOLET, PLAN_CYAN } from "./PlanTabPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { useToneColours } from "@/ui/components/foundation/tones";
 
 /**
  * The Plan tab's two sheets (PER-133), root-mounted like the other Fuel
@@ -75,7 +76,7 @@ function OutlineBtn({
         height={52}
         borderRadius={14}
         borderWidth={1}
-        borderColor="rgba(255,255,255,0.16)"
+        borderColor="$border3"
         flexDirection="row"
         alignItems="center"
         justifyContent="center"
@@ -114,6 +115,8 @@ export function PlanSwitchSheetPresenter({
   onMealprint,
   testID = "plan-switch-sheet",
 }: PlanSwitchSheetProps) {
+  const tones = useToneColours();
+  const { color } = usePalette();
   const t = useT();
   return (
     <BottomSheet
@@ -139,10 +142,10 @@ export function PlanSwitchSheetPresenter({
           <View key={g.key} gap={4} testID={`${testID}-group-${g.key}`}>
             <Eyebrow
               text={g.title}
-              color={g.coach ? COACH_VIOLET : "#8A8A98"}
+              color={g.coach ? color.$accentTrainerText : color.$text3}
             />
             {g.rows.map((r) => {
-              const accent = g.coach ? COACH_VIOLET : PLAN_CYAN;
+              const accent = g.coach ? tones.trainer : tones.primary;
               return (
                 <Pressable
                   key={r.id}
@@ -158,7 +161,7 @@ export function PlanSwitchSheetPresenter({
                     gap={12}
                     paddingVertical={10}
                     borderBottomWidth={1}
-                    borderBottomColor="rgba(255,255,255,0.06)"
+                    borderBottomColor="$border"
                   >
                     <View
                       width={30}
@@ -166,7 +169,7 @@ export function PlanSwitchSheetPresenter({
                       borderRadius={9999}
                       backgroundColor="$bg"
                       borderWidth={1.5}
-                      borderColor={accent}
+                      borderColor={accent.line}
                       alignItems="center"
                       justifyContent="center"
                     >
@@ -174,7 +177,7 @@ export function PlanSwitchSheetPresenter({
                         fontFamily="$body"
                         fontSize={12}
                         fontWeight="600"
-                        color={accent}
+                        color={accent.text}
                       >
                         {r.initial}
                       </Text>
@@ -193,7 +196,7 @@ export function PlanSwitchSheetPresenter({
                       </Text>
                     </View>
                     {r.selected ? (
-                      <IconCheck size={18} color={PLAN_CYAN} />
+                      <IconCheck size={18} color={color.$primaryText} />
                     ) : null}
                   </View>
                 </Pressable>
@@ -204,7 +207,7 @@ export function PlanSwitchSheetPresenter({
         <View flexDirection="row" gap={10}>
           <View flex={1}>
             <OutlineBtn
-              icon={<IconPlus size={16} color="#F4F4F8" />}
+              icon={<IconPlus size={16} color={color.$text} />}
               onPress={onNewPlan}
               testID={`${testID}-new`}
               label={t("fuel:planSheets.newPlan")}
@@ -212,7 +215,7 @@ export function PlanSwitchSheetPresenter({
           </View>
           <View flex={1}>
             <OutlineBtn
-              icon={<IconSparkles size={16} color="#F5C518" />}
+              icon={<IconSparkles size={16} color={color.$goldText} />}
               onPress={onMealprint}
               testID={`${testID}-mealprint`}
               label={t("fuel:planUnit.mealprint")}
@@ -243,6 +246,7 @@ export type CoachPlanSheetProps = {
 };
 
 export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
+  const { color, wash } = usePalette();
   const t = useT();
   const testID = p.testID ?? "coach-plan-sheet";
   const note = useCoachText()({
@@ -268,7 +272,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
             width={44}
             height={44}
             borderRadius={9999}
-            backgroundColor="rgba(167,139,250,0.16)"
+            backgroundColor={wash("accentTrainer", 0.16)}
             alignItems="center"
             justifyContent="center"
           >
@@ -276,7 +280,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
               fontFamily="$body"
               fontSize={14}
               fontWeight="600"
-              color={COACH_VIOLET}
+              color="$accentTrainerText"
             >
               {p.coachInitials}
             </Text>
@@ -284,7 +288,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
           <View flex={1}>
             <Eyebrow
               text={t("fuel:planSheets.fromCoach", { name: p.coachName })}
-              color={COACH_VIOLET}
+              color={color.$accentTrainerText}
             />
             <Text
               marginTop={2}
@@ -302,7 +306,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
         {p.note ? (
           <View
             borderLeftWidth={2}
-            borderLeftColor={COACH_VIOLET}
+            borderLeftColor="$accentTrainerLine"
             paddingLeft={12}
             paddingVertical={2}
             testID={`${testID}-note`}
@@ -334,7 +338,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
               gap={12}
               paddingVertical={8}
               borderBottomWidth={1}
-              borderBottomColor="rgba(255,255,255,0.06)"
+              borderBottomColor="$border"
             >
               <View flex={1} gap={2}>
                 <Text

@@ -14,6 +14,7 @@ import { IconChevronR, IconX } from "@/ui/components/icons";
 import { PLAN_NAME_MAX } from "@/domain/models/nutritionPlans";
 import { SheetTitle } from "./PlanChrome";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlanOptionsSheetPresenter> — canvas N34 (PER-133): the edit screen's ⋯
@@ -80,7 +81,7 @@ function Option({
             fontFamily="$body"
             fontSize={15}
             fontWeight="500"
-            color={destructive ? "$error" : "$text"}
+            color={destructive ? "$errorText" : "$text"}
           >
             {title}
           </Text>
@@ -111,6 +112,7 @@ export function PlanOptionsSheetPresenter({
   onDelete,
   testID = "plan-options",
 }: PlanOptionsSheetProps) {
+  const { color, edge } = usePalette();
   const t = useT();
   // Rename is a react-hook-form (PER-147): Save is on while the schema
   // accepts the name, and saving goes through the resolver.
@@ -153,10 +155,10 @@ export function PlanOptionsSheetPresenter({
                 height: 48,
                 paddingHorizontal: 14,
                 borderRadius: 12,
-                backgroundColor: "#1A1D29",
+                backgroundColor: color.$surface2,
                 borderWidth: 1,
-                borderColor: "rgba(34,211,238,0.55)",
-                color: "#F4F4F8",
+                borderColor: edge("primary", 0.55),
+                color: color.$text,
                 fontSize: 15,
                 fontWeight: "600",
               }}
@@ -191,7 +193,7 @@ export function PlanOptionsSheetPresenter({
                   <Text fontFamily="$mono" fontSize={14} color="$text">
                     {targetValue}
                   </Text>
-                  <IconChevronR size={16} color="#5C5C68" />
+                  <IconChevronR size={16} color={color.$text4} />
                 </View>
               }
             />
@@ -203,13 +205,13 @@ export function PlanOptionsSheetPresenter({
             />
             <Option
               title={t("fuel:planOptions.duplicate")}
-              icon={<Copy size={20} color="#22D3EE" />}
+              icon={<Copy size={20} color={color.$primaryText} />}
               onPress={onDuplicate}
               testID={`${testID}-duplicate`}
             />
             <Option
               title={t("fuel:planOptions.deletePlan")}
-              icon={<IconX size={20} color="#F87171" />}
+              icon={<IconX size={20} color={color.$errorText} />}
               destructive
               last
               onPress={onAskDelete}

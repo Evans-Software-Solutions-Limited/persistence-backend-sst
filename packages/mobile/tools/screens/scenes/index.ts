@@ -9,6 +9,8 @@ import { coachWorkScenes } from "./coachWork";
 import { componentsScenes } from "./components";
 import { finishScenes } from "./finish";
 import { frameScenes } from "./frame";
+import { fuelScenes } from "./fuel";
+import { fuelPlansScenes } from "./fuelPlans";
 import { gymScenes } from "./gyms";
 import { historyScenes } from "./history";
 import { loggingScenes } from "./logging";
@@ -35,6 +37,8 @@ export const scenes: Readonly<Record<string, Scene>> = {
   ...componentsScenes,
   ...finishScenes,
   ...frameScenes,
+  ...fuelScenes,
+  ...fuelPlansScenes,
   ...gymScenes,
   ...historyScenes,
   ...loggingScenes,

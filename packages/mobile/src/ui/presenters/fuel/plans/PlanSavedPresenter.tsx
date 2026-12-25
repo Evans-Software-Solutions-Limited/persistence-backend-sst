@@ -5,6 +5,7 @@ import { Btn } from "@/ui/components/foundation";
 import { IconBasket, IconCalendar } from "@/ui/components/icons";
 import { displayLocale } from "@/shared/utils/locale";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlanSavedPresenter> — canvas N33 "Saved" (PER-133): "Saved to your
@@ -76,6 +77,7 @@ export function PlanSavedPresenter({
   addingToList,
   testID = "plan-saved",
 }: PlanSavedProps) {
+  const { color } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   return (
@@ -97,7 +99,7 @@ export function PlanSavedPresenter({
           justifyContent="center"
           backgroundColor="$primaryDim"
         >
-          <IconCalendar size={38} color="#22D3EE" />
+          <IconCalendar size={38} color={color.$primaryText} />
         </View>
         <Text
           marginTop={24}
@@ -140,7 +142,7 @@ export function PlanSavedPresenter({
             borderRadius={12}
             backgroundColor="$surface2"
             borderWidth={1}
-            borderColor="rgba(255,255,255,0.08)"
+            borderColor="$hairline"
             justifyContent="center"
           >
             <Text
@@ -172,7 +174,7 @@ export function PlanSavedPresenter({
           <Cell
             value={t("fuel:unit.grams", { number: fmt(proteinG) })}
             label={t("fuel:macro.protein")}
-            colour="$success"
+            colour={color.$successText}
           />
         </View>
       </View>
@@ -192,7 +194,7 @@ export function PlanSavedPresenter({
           tone="primary"
           size="lg"
           full
-          icon={<IconBasket size={16} color="#F4F4F8" />}
+          icon={<IconBasket size={16} color={color.$text} />}
           disabled={addingToList}
           onPress={onShoppingList}
           testID={`${testID}-shopping`}
