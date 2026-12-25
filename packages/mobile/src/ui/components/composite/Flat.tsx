@@ -3,7 +3,6 @@ import { Pressable, View as NativeView } from "react-native";
 import { Text, View } from "@tamagui/core";
 
 import { themed, usePalette } from "@/ui/theme/ColourMode";
-import { PALETTES } from "@/ui/theme/palette";
 import { IconChevronR, IconPlay } from "../icons";
 import { buttonHeight, fitWord } from "@/shared/utils/fitWord";
 import { useSwipeRowAccessibility } from "./SwipeToRemove";
@@ -51,8 +50,6 @@ const useFill = themed(
   }),
 );
 
-/** For files not converted to light yet; the others use the hook. */
-export const FLAT_HAIRLINE = PALETTES.dark.line(0.07);
 export const useFlatHairline = themed(({ line }) => line(0.07));
 
 /** Canvas `.fh`: heading, optional count or note, optional link. */

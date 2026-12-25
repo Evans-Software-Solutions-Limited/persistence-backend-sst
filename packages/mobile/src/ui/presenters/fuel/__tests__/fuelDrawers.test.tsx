@@ -10,7 +10,7 @@ import {
   QuickLogSheetPresenter,
   type QuickLogSheetProps,
 } from "../QuickLogSheetPresenter";
-import { ringSegments, MACRO_HEX } from "../FuelLogSummaryPresenter";
+import { ringSegments } from "../FuelLogSummaryPresenter";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 
 // react-hook-form validates with an async resolver (PER-147). Under a busy CI
@@ -432,14 +432,15 @@ describe("QuickLogSheetPresenter (N2e / N2d)", () => {
 
 describe("ringSegments", () => {
   it("splits the filled arc by each macro's calories, in canvas order", () => {
-    const segs = ringSegments(50, 10, 25, 0.5);
+    const colours = { protein: "green", carbs: "blue", fat: "orange" };
+    const segs = ringSegments(50, 10, 25, 0.5, colours);
     expect(segs.map((s) => s.color)).toEqual([
-      MACRO_HEX.carbs,
-      MACRO_HEX.fat,
-      MACRO_HEX.protein,
+      colours.carbs,
+      colours.fat,
+      colours.protein,
     ]);
     expect(segs[0]!.offset).toBeCloseTo(0);
     expect(segs[1]!.offset).toBeLessThan(0);
-    expect(ringSegments(0, 0, 0, 0)).toEqual([]);
+    expect(ringSegments(0, 0, 0, 0, colours)).toEqual([]);
   });
 });

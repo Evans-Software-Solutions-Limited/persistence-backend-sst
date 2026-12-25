@@ -1,14 +1,11 @@
 import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
 import { IconBtn } from "@/ui/components/foundation/IconBtn";
-import {
-  toneHex,
-  toneTokens,
-  type Tone,
-} from "@/ui/components/foundation/tones";
+import { toneTokens, type Tone } from "@/ui/components/foundation/tones";
 import { IconX } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
+import { darkColours } from "@/ui/theme/colours";
 
 /**
  * <AdherenceLegend> — the "HOW ADHERENCE IS SCORED" explainer card.
@@ -79,7 +76,7 @@ export function AdherenceLegend({ onClose, testID }: AdherenceLegendProps) {
       testID={testID}
       style={{
         borderLeftWidth: 3,
-        borderLeftColor: toneHex("trainer").base,
+        borderLeftColor: darkColours.$accentTrainer,
       }}
     >
       <View

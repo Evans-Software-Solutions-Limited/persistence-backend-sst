@@ -5,7 +5,7 @@ import {
   inScreenLayout,
   renderWithTheme,
 } from "../../../../__tests__/test-utils";
-import { MACRO_HEX } from "../fuel/FuelLogSummaryPresenter";
+import { darkColours } from "@/ui/theme/colours";
 import { HERO_HEIGHT, macroShares } from "../fuel/FoodDetailParts";
 import {
   MealDetailPresenter,
@@ -108,15 +108,10 @@ describe("MealDetailPresenter (N13)", () => {
       "21g",
       "34g",
     ]);
-    expect(flat(carbs.props.style).color).toBe(MACRO_HEX.carbs);
-    expect(flat(fat.props.style).color).toBe(MACRO_HEX.fat);
-    expect(flat(protein.props.style).color).toBe(MACRO_HEX.protein);
     // Protein green, carbs cyan, fat ember (nn2).
-    expect(MACRO_HEX).toEqual({
-      protein: "#34D399",
-      carbs: "#22D3EE",
-      fat: "#FB923C",
-    });
+    expect(flat(carbs.props.style).color).toBe(darkColours.$primary);
+    expect(flat(fat.props.style).color).toBe(darkColours.$ember);
+    expect(flat(protein.props.style).color).toBe(darkColours.$success);
     expect(getByText("Carbs · 37%")).toBeTruthy();
     expect(getByText("Fat · 37%")).toBeTruthy();
     expect(getByText("Protein · 26%")).toBeTruthy();

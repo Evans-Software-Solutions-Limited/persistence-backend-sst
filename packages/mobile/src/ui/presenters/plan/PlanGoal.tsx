@@ -82,7 +82,7 @@ export function PlanGoal(p: { goal: Goal; now?: Date }) {
             <View
               height={4}
               borderRadius={9999}
-              backgroundColor="$primary"
+              backgroundColor="$primaryLine"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </View>

@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { Card, Stat, Bar } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { darkColours } from "@/ui/theme/colours";
 import type { VolumeStats } from "@/domain/models/progress";
 import {
   displayLocale,
@@ -116,7 +116,7 @@ export function VolumeStatsPresenter({
               {referenceName("muscleGroup", m.muscle, cap(m.muscle))}
             </Text>
             <View flex={1}>
-              <Bar pct={m.pct} color={toneHex("primary").base} height={5} />
+              <Bar pct={m.pct} color={darkColours.$primaryLine} height={5} />
             </View>
             <Text
               fontFamily="$mono"

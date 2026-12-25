@@ -60,13 +60,7 @@ export { Stepper } from "./Stepper";
 export type { StepperProps } from "./Stepper";
 export { RepRange } from "./RepRange";
 export type { RepRangeProps } from "./RepRange";
-export {
-  toneTokens,
-  TONE_TOKENS,
-  toneHex,
-  TONE_HEX,
-  NEUTRAL_HEX,
-} from "./tones";
+export { toneTokens, TONE_TOKENS } from "./tones";
 export type { Tone, PillTone } from "./tones";
 export {
   SheetPresenceContext,

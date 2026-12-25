@@ -88,7 +88,6 @@ because a bright fill can't be read as words on white.
 | `$bg` for words on a solid fill           | `$ink`                                    |
 | A black shadow                            | `color.$shadow` with `shadowOpacity(0.4)` |
 | A dim layer behind a sheet                | `$scrim`                                  |
-| `toneHex`, `TONE_HEX`, `NEUTRAL_HEX`      | `useToneColours()`                        |
 | A dark value that isn't in the table      | `pick("#00D4FF", color.$primaryLine)`     |
 
 `line`, `wash`, `edge` and `shadowOpacity` take today's dark strength and work

@@ -439,9 +439,9 @@
       "save": "Could not save this workout. Your changes are still here. Check your connection and try again.",
       "confirm": "Could not confirm that. Check your connection and try again."
     },
-    "savedWith_one": "Saved with {{count}} sets",
+    "savedWith_one": "Saved with {{count}} set",
     "savedWith_other": "Saved with {{count}} sets",
-    "completed_one": "{{count}} completed sets · {{volume}} {{unit}}",
+    "completed_one": "{{count}} completed set · {{volume}} {{unit}}",
     "completed_other": "{{count}} completed sets · {{volume}} {{unit}}",
     "setLine": "Set {{number}} · {{reps}} reps · {{weight}} {{unit}}",
     "rule": {

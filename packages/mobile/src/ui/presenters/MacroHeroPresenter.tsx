@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { Bar, Btn, Card, Ring, Stat } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { darkColours } from "@/ui/theme/colours";
 import { IconEdit, IconPlus } from "@/ui/components/icons";
 import { displayLocale } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
@@ -20,7 +20,7 @@ import { useT } from "@/ui/hooks/useT";
  * Implements: specs/milestones/M9-nutrition/FRONTEND_BRIEF.md § <MacroHeroPresenter>
  */
 
-const GOLD = toneHex("gold").base;
+const GOLD = darkColours.$goldLine;
 
 export type MacroLineVM = {
   label: string;

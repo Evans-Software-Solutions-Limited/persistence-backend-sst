@@ -28,13 +28,10 @@ const DARK_TABLES = new Set([
   "darkTheme",
   "lightColours",
   "lightTheme",
-  "NEUTRAL_HEX",
   "SCREEN_GLOW_TONES",
   "shadow",
   "themes",
   "tokens",
-  "TONE_HEX",
-  "toneHex",
 ]);
 const FROM_THEME =
   /(?:^|\/)(?:theme|themes|theme\/index|tokens|colours|palette|tones|foundation|IconBtn)$/;

@@ -7,7 +7,7 @@ import Svg, {
 } from "react-native-svg";
 import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { darkColours } from "@/ui/theme/colours";
 import { computePath } from "./charts";
 import { useT } from "@/ui/hooks/useT";
 import { fixedNumber } from "@/shared/utils";
@@ -36,7 +36,7 @@ export type BodyTrendProps = {
 
 const W = 320;
 const H = 80;
-const PRIMARY = toneHex("primary").base;
+const PRIMARY = darkColours.$primaryLine;
 
 function TrendHeader({
   label,

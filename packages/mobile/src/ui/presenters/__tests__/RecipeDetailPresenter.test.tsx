@@ -5,7 +5,7 @@ import {
   inScreenLayout,
   renderWithTheme,
 } from "../../../../__tests__/test-utils";
-import { MACRO_HEX } from "../fuel/FuelLogSummaryPresenter";
+import { darkColours } from "@/ui/theme/colours";
 import {
   RecipeDetailPresenter,
   type RecipeDetailPresenterProps,
@@ -90,13 +90,13 @@ describe("RecipeDetailPresenter (N13 pattern)", () => {
     expect(getByTestId("recipe-detail-kcal").props.children).toBe("640");
     expect(getByText("kcal per serving")).toBeTruthy();
     expect(flat(getByTestId("recipe-detail-carbs").props.style).color).toBe(
-      MACRO_HEX.carbs,
+      darkColours.$primary,
     );
     expect(flat(getByTestId("recipe-detail-fat").props.style).color).toBe(
-      MACRO_HEX.fat,
+      darkColours.$ember,
     );
     expect(flat(getByTestId("recipe-detail-protein").props.style).color).toBe(
-      MACRO_HEX.protein,
+      darkColours.$success,
     );
     expect(getByTestId("recipe-detail-protein").props.children).toBe("55g");
   });

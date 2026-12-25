@@ -10,7 +10,6 @@ import { IconDumbbell, IconPlus } from "../../icons";
 import { darkColours, lightColours } from "../../../theme/colours";
 import { CoachAttribution } from "../CoachAttribution";
 import {
-  FLAT_HAIRLINE,
   FlatRow,
   type FlatTone,
   InitialsDisc,
@@ -126,10 +125,9 @@ describe("shared composite parts in light", () => {
     expect(outlines(renderWithTheme(button))).toEqual([]);
   });
 
-  it("keeps the old hairline and gives converted code one that follows", () => {
-    expect(FLAT_HAIRLINE).toBe("rgba(255,255,255,0.07)");
+  it("keeps dark's hairline", () => {
     const { result } = renderHook(() => useFlatHairline());
-    expect(result.current).toBe(FLAT_HAIRLINE);
+    expect(result.current).toBe("rgba(255,255,255,0.07)");
   });
 
   it("draws every habit tile with no dark colours", () => {

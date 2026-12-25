@@ -43,10 +43,10 @@ describe("findFixedColours", () => {
     ).toEqual(["color", "color"]);
     expect(
       found(`
-        import { toneHex, NEUTRAL_HEX as grey } from "./tones";
-        const a = [toneHex("gold"), grey.text2];
+        import { shadow, darkColours as dark } from "./tokens";
+        const a = [shadow.card, dark.$text2];
       `),
-    ).toEqual(["toneHex", "NEUTRAL_HEX"]);
+    ).toEqual(["shadow", "darkColours"]);
     expect(found('import { color } from "d3"; color("x");')).toEqual([]);
   });
 

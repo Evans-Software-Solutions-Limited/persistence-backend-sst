@@ -94,7 +94,7 @@ export function CoachPlanHeader({ coach, messages }: CoachPlanHeaderProps) {
               width={8}
               height={8}
               borderRadius={9999}
-              backgroundColor="$primary"
+              backgroundColor="$primaryLine"
               testID="coach-tab-messages-unread"
             />
           ) : null}
