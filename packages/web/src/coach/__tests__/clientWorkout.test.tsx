@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { Link } from "react-router";
 import { focusManager } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -61,6 +62,7 @@ const ASK = {
 const CHAT = `/coach/clients/${SAM}/messages`;
 /** Any page of the coach site, so the chat needn't be mounted. */
 const BACK = "/coach/messages";
+const MENU = "/coach/library";
 
 function open(
   clientWorkouts: FakeClientWorkoutApi = fakeClientWorkoutApi(),
@@ -72,7 +74,16 @@ function open(
     workoutId: "w-upper-b",
     ...context,
   });
-  renderCoach(CLIENT_ROUTES, {
+  const ui = (
+    <>
+      {/* The site's menu: a router link outside the page's <main>. */}
+      <nav>
+        <Link to={MENU}>Library menu</Link>
+      </nav>
+      {CLIENT_ROUTES}
+    </>
+  );
+  renderCoach(ui, {
     route: UPPER_B,
     path: "/coach/*",
     api: fakeApi(),
@@ -1235,6 +1246,124 @@ describe("the states", () => {
     await waitFor(() =>
       expect((button("Save") as HTMLButtonElement).disabled).toBe(false),
     );
+  });
+});
+
+describe("the ways out of the editor", () => {
+  const never = () => new Promise<never>(() => {});
+  const drop = async () => {
+    press("Go back to the Library copy");
+    inDialog("Leave");
+  };
+
+  /** Each situation, from opening the workout, with its last request still out. */
+  const situations: Record<string, () => Promise<unknown>> = {
+    "nothing changed": async () => {
+      open();
+      await ready();
+    },
+    "with changes": async () => {
+      open();
+      await swapCurl();
+    },
+    saving: async () => {
+      const api = open(fakeClientWorkoutApi({ save: vi.fn(never) }));
+      await toSave();
+      inDialog("Save for Sam");
+      await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
+    },
+    "trying a save again": async () => {
+      const save = vi.fn(never).mockRejectedValueOnce(apiError(500, null));
+      open(fakeClientWorkoutApi({ save }));
+      await toSave();
+      inDialog("Save for Sam");
+      fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+      await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    },
+    "going back to the Library copy": async () => {
+      const dropVersion = vi.fn(never);
+      open(
+        fakeClientWorkoutApi({
+          open: vi.fn().mockResolvedValue(ownVersion()),
+          dropVersion,
+        }),
+      );
+      await ready();
+      press("Remove Lateral raise");
+      await drop();
+      await waitFor(() => expect(dropVersion).toHaveBeenCalledTimes(1));
+    },
+    "trying to go back again": async () => {
+      const dropVersion = vi
+        .fn(never)
+        .mockRejectedValueOnce(apiError(500, null));
+      open(
+        fakeClientWorkoutApi({
+          open: vi.fn().mockResolvedValue(ownVersion()),
+          dropVersion,
+        }),
+      );
+      await ready();
+      press("Remove Lateral raise");
+      await drop();
+      fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+      await waitFor(() => expect(dropVersion).toHaveBeenCalledTimes(2));
+    },
+    "loading the latest": async () => {
+      const read = vi.fn(never).mockResolvedValueOnce(opened() as never);
+      open(
+        fakeClientWorkoutApi({
+          open: read,
+          save: vi
+            .fn()
+            .mockRejectedValue(apiError(409, { code: "workout_changed" })),
+        }),
+      );
+      await toSave();
+      inDialog("Save for Sam");
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Load latest" }),
+      );
+      await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    },
+  };
+
+  /** What a link does, then whether closing the tab warns. */
+  const rules: [string, "leaves" | "asks" | "waits", "warns" | "closes"][] = [
+    ["nothing changed", "leaves", "closes"],
+    ["with changes", "asks", "warns"],
+    ["saving", "waits", "warns"],
+    ["trying a save again", "waits", "warns"],
+    ["going back to the Library copy", "leaves", "closes"],
+    ["trying to go back again", "leaves", "closes"],
+    ["loading the latest", "asks", "warns"],
+  ];
+
+  const LEAVE = "Leave without saving?";
+  const outcome = (to: string) =>
+    currentPath() === to
+      ? "leaves"
+      : screen.queryByRole("dialog", { name: LEAVE })
+        ? "asks"
+        : within(dialog()).getByText("Saving…") && "waits";
+
+  it.each(rules)("%s: a link in the page %s", async (at, link) => {
+    await situations[at]!();
+    fireEvent.click(screen.getByRole("link", { name: "Sam’s training" }));
+    expect(outcome(TRAINING)).toBe(link);
+  });
+
+  it.each(rules)("%s: a link in the site's menu %s", async (at, link) => {
+    await situations[at]!();
+    fireEvent.click(screen.getByRole("link", { name: "Library menu" }));
+    expect(outcome(MENU)).toBe(link);
+  });
+
+  it.each(rules)("%s: closing the tab (links: %s) %s", async (at, _, tab) => {
+    await situations[at]!();
+    const e = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(e);
+    expect(e.defaultPrevented ? "warns" : "closes").toBe(tab);
   });
 });
 

@@ -1,17 +1,36 @@
 import { useEffect, useRef } from "react";
 
+/** What the editor has out: a save, going back to the Library copy, a reload. */
+export type EditorRequest = "save" | "drop" | "load";
+
+/** Leave now, ask first (S4), or wait for the save to finish. */
+export type LeaveRule = "go" | "ask" | "hold";
+
+/** The one rule for every way out: the page's links, the menu, the tab. */
+export function leaveRule(
+  dirty: boolean,
+  request: EditorRequest | null,
+): LeaveRule {
+  // Nothing is being lost, and the save's dialog says "Saving…".
+  if (request === "save") return "hold";
+  // The coach has already let the changes go.
+  if (request === "drop") return "go";
+  return dirty ? "ask" : "go";
+}
+
 /**
  * S4 for the ways out that aren't on the page itself: the site's own menu,
  * and closing or reloading the tab. The page's links ask for themselves.
  * The browser's Back button isn't covered: the site's router can't hold it.
  */
-export function useLeaveGuard(dirty: boolean, ask: (to: string) => void) {
+export function useLeaveGuard(rule: LeaveRule, ask: (to: string) => void) {
+  const guarded = rule !== "go";
   const latest = useRef(ask);
   useEffect(() => {
     latest.current = ask;
   });
   useEffect(() => {
-    if (!dirty) return;
+    if (!guarded) return;
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
     const onClick = (e: MouseEvent) => {
       const link =
@@ -32,7 +51,7 @@ export function useLeaveGuard(dirty: boolean, ask: (to: string) => void) {
       window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("click", onClick, true);
     };
-  }, [dirty]);
+  }, [guarded]);
 }
 
 /** Whether the page is still there when a request comes back. */

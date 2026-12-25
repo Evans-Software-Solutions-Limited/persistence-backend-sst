@@ -61,7 +61,12 @@ import {
   type SaveValues,
 } from "./saveForm";
 import type { ClientWorkoutDetail, SavedClientWorkout } from "./types";
-import { useLeaveGuard, useStillHere } from "./useLeaveGuard";
+import {
+  leaveRule,
+  useLeaveGuard,
+  useStillHere,
+  type EditorRequest,
+} from "./useLeaveGuard";
 import { useSwapExercise } from "./useSwapExercise";
 
 /**
@@ -206,7 +211,8 @@ function Editor({
   const base = useDraftNames(opened.values.exercises, detail.workout.exercises);
   const changes = draftChanges(base, values.exercises);
   const dirty = changes.length > 0;
-  const [busy, setBusy] = useState(false);
+  const [request, setRequest] = useState<EditorRequest | null>(null);
+  const busy = request !== null;
   // A newer copy takes over only while there is nothing to lose. Otherwise
   // the save is refused and the coach chooses when to load it (S5). Not while
   // a request is out: the newer copy may be its own, and it has yet to finish.
@@ -219,7 +225,6 @@ function Editor({
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const [problem, setProblem] = useState<EditorProblem | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
-  const [dropping, setDropping] = useState(false);
   const saveForm = useForm<SaveValues>({
     resolver: saveResolver,
     defaultValues: { reach: "from_now_on", also: [] },
@@ -246,19 +251,16 @@ function Editor({
       ),
   });
 
+  const rule = leaveRule(dirty, request);
   /** S4: with changes, ask first. True when it's fine to go now. */
   function ask(then: () => void): boolean {
-    // While a save is out nothing is being lost, and its dialog says "Saving…".
-    if (asking && busy) return false;
-    // Going back to the Library copy, the coach has already let them go.
-    if (!dirty || dropping) return true;
-    setLeaving(() => then);
-    return false;
+    if (rule === "ask") setLeaving(() => then);
+    return rule === "go";
   }
   const onLeave = (to: string, state?: unknown) =>
     ask(() => void navigate(to, { state }));
 
-  useLeaveGuard(dirty, (to) => void onLeave(to));
+  useLeaveGuard(rule, (to) => void onLeave(to));
   const here = useStillHere();
 
   const strip = context.ask && (
@@ -357,12 +359,11 @@ function Editor({
   }
 
   async function run(next: Attempt) {
-    setBusy(true);
+    setRequest(next.kind);
     setProblem(null);
     setAttempt(next);
     // "Try again" waits behind the same dialog as the first try.
     setAsking(next.kind === "save");
-    setDropping(next.kind === "drop");
     const replyFollows = context.ask?.from === "message";
     const { revision } = opened.detail;
     try {
@@ -387,15 +388,14 @@ function Editor({
     } catch (e) {
       refused(e);
     } finally {
-      setBusy(false);
-      setDropping(false);
+      setRequest(null);
     }
   }
 
   async function loadLatest() {
-    setBusy(true);
+    setRequest("load");
     const { data, error } = await reload();
-    setBusy(false);
+    setRequest(null);
     if (isGone(error)) onGone();
     else if (data && !error) onOpen(data);
   }
