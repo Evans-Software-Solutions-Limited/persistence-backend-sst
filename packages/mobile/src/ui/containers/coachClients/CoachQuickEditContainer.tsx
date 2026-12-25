@@ -143,8 +143,11 @@ export function CoachQuickEditContainer() {
   // The id to load by once the route's isn't the one: their version's, after
   // going back to the Library copy, or one that's gone.
   const liveId = useRef<string | null>(null);
-  /** Saved: what's still on screen isn't a change to keep. */
-  const isSaved = useRef(false);
+  /**
+   * Saved, and the screen is closing. `saving` stays on, so nothing on it can
+   * be pressed again; only leaving works, in case it hasn't closed.
+   */
+  const [isSaved, setIsSaved] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -274,10 +277,10 @@ export function CoachQuickEditContainer() {
       void keptClientWorkouts.drop(userId, clientId, workoutIds(read));
   }, [userId, clientId, read]);
   useEffect(() => {
-    if (isSaved.current) return;
+    if (isSaved) return;
     if (dirty && !online) keep();
     else if (!dirty && isKept.current) drop();
-  }, [dirty, online, keep, drop]);
+  }, [isSaved, dirty, online, keep, drop]);
 
   const again = useCallback(() => {
     setLoaded({ status: "loading" });
@@ -471,8 +474,7 @@ export function CoachQuickEditContainer() {
       await refused(result.error);
       return setSaving(false);
     }
-    setSaving(false);
-    isSaved.current = true;
+    setIsSaved(true);
     drop();
     tellOpener(result.value, v.scope);
     setMode("list");
@@ -502,18 +504,19 @@ export function CoachQuickEditContainer() {
         Alert.alert(t("coach:quickEdit.error.failed"));
       return;
     }
-    setSaving(false);
     tellOpener(result.value, read.version === "once" ? "next" : "client");
     // A reply can follow one change only, so chat hears about this one now.
     if (replyFollows) {
-      isSaved.current = true;
+      setIsSaved(true);
       drop();
       return leaveAfterSave(goBack);
     }
+    setSaving(false);
     liveId.current = result.value.workoutId;
     loadLatest();
   };
   const onBackToLibrary = () =>
+    !saving &&
     Alert.alert(
       t("coach:clientWorkout.backToLibrary"),
       dirty && read
@@ -529,8 +532,11 @@ export function CoachQuickEditContainer() {
     );
 
   // With no signal the change is kept, so there's nothing to lose by leaving.
-  const asksToLeave = dirty && online && read !== null;
+  const asksToLeave = dirty && online && read !== null && !isSaved;
   const onBack = useCallback(() => {
+    // Through the same check as the closing itself: once this screen is no
+    // longer in front, another tap mustn't close the one behind it.
+    if (isSaved) return leaveAfterSave(goBack);
     if (saving) return;
     if (!asksToLeave) return goBack();
     Alert.alert(
@@ -548,8 +554,8 @@ export function CoachQuickEditContainer() {
         },
       ],
     );
-  }, [saving, asksToLeave, goBack, t, read, drop]);
-  useNoBackSwipeWhile(asksToLeave || saving);
+  }, [isSaved, leaveAfterSave, saving, asksToLeave, goBack, t, read, drop]);
+  useNoBackSwipeWhile(asksToLeave || (saving && !isSaved));
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {

@@ -517,6 +517,26 @@ it("two added as a superset are saved as one", async () => {
   expect(sent[1]!.supersetGroup).toBe(sent[0]!.supersetGroup);
 });
 
+/** The screen was told to close and, here, never does. */
+async function expectOnlyBackWorks(view: View) {
+  expect(view.queryByTestId("coach-quick-edit-start")).toBeNull();
+  await press(view, "coach-quick-edit-row-1-open");
+  await press(view, "coach-quick-edit-row-1-swap");
+  await press(view, "coach-quick-edit-add");
+  for (const sheet of [
+    "quick-edit-sheet",
+    "swap-exercise-sheet",
+    "add-picker",
+    "save-change-sheet",
+  ])
+    expect(view.queryByTestId(sheet)).toBeNull();
+  // Not a dead page: swiping and Back still leave, and ask nothing.
+  expect(mockSetOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
+  await press(view, "coach-quick-edit-back");
+  expect(alert).not.toHaveBeenCalled();
+  expect(mockRouter.back).toHaveBeenCalledTimes(2);
+}
+
 describe("swapping (C14d)", () => {
   it("offers the close matches, not what's in the workout already", async () => {
     const { view } = setup();
@@ -778,6 +798,17 @@ describe("saving (C14e)", () => {
     expect(api.saveClientWorkoutCalls[1]!.input.exercises).toEqual(
       api.saveClientWorkoutCalls[0]!.input.exercises,
     );
+  });
+
+  it("once saved, there's nothing to press but Back until it closes", async () => {
+    const { api, view } = setup();
+    await swapCurl(view);
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-save");
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(canSave(view)).toBe(false);
+    await expectOnlyBackWorks(view);
+    expect(api.saveClientWorkoutCalls).toHaveLength(1);
   });
 
   it("signal lost as it closes doesn't keep what was just saved", async () => {
@@ -1113,6 +1144,22 @@ describe("the client's own version (C14f)", () => {
     expect(await view.findByTestId("coach-quick-edit-problem")).toBeTruthy();
     await press(view, "coach-quick-edit-problem-action");
     expect(await view.findByText("Bench press")).toBeTruthy();
+  });
+
+  it("back on the Library copy from a message, there's nothing to press but Back", async () => {
+    const { api, view } = setup({
+      ...openTheirs(),
+      context: { origin: "messages", ask: { kind: "message", text: "Sore" } },
+    });
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-back-to-library");
+    await answer(alert, "Go back to the Library copy");
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    alert.mockClear();
+    await press(view, "coach-quick-edit-back-to-library");
+    expect(alert).not.toHaveBeenCalled();
+    await expectOnlyBackWorks(view);
+    expect(api.removeClientWorkoutVersionCalls).toHaveLength(1);
   });
 
   it("a failed way back says so and stays; a 409 asks for the latest", async () => {
