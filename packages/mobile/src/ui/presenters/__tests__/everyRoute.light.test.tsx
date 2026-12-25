@@ -2,6 +2,7 @@
  * PER-261: what the look over every route found in light, and the screens no
  * other light test draws.
  */
+import { act } from "@testing-library/react-native";
 import { StyleSheet, Text } from "react-native";
 
 import {
@@ -9,7 +10,9 @@ import {
   renderInLight,
   renderWithTheme,
 } from "../../../../__tests__/test-utils";
+import { sheetReads } from "../../../../tools/screens/scenes/coachWork";
 import { gapsScenes } from "../../../../tools/screens/scenes/gaps";
+import { useGoalSheet } from "@/state/goal-sheet";
 import { RepRange } from "@/ui/components/foundation/RepRange";
 import { DrawerSection } from "@/ui/components/profile/DrawerSection";
 import { darkColours, lightColours } from "@/ui/theme/colours";
@@ -88,9 +91,29 @@ describe("screens with no other light test", () => {
     "%s has no dark colour",
     (name) => {
       const view = renderInLight(gapsScenes[name]!.render());
+      expect(view.toJSON()).not.toBeNull();
       expect(
         darkColoursIn(view).filter((found) => !found.includes(CAMERA_WINDOW)),
       ).toEqual([]);
     },
   );
+
+  describe("the goal sheet, once its goals are read", () => {
+    beforeEach(() => {
+      sheetReads.answered = true;
+    });
+    afterEach(() => {
+      sheetReads.answered = false;
+      act(() => useGoalSheet.getState().closeSheet());
+    });
+
+    it.each([
+      ["gap-goal-sheet-create", "goal-sheet-type-g0"],
+      ["gap-goal-sheet-types-failed", "goal-sheet-types-error"],
+    ])("%s has no dark colour", async (name, part) => {
+      const view = renderInLight(gapsScenes[name]!.render());
+      await view.findByTestId(part);
+      expect(darkColoursIn(view)).toEqual([]);
+    });
+  });
 });

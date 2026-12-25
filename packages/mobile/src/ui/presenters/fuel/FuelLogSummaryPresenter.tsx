@@ -120,7 +120,7 @@ export function FuelLogSummaryPresenter({
   testID = "fuel-log-summary",
 }: FuelLogSummaryProps) {
   const t = useT();
-  const { color, pick } = usePalette();
+  const { color } = usePalette();
   const macroColours = useMacroColours();
   const target = noTarget ? 0 : targetKcal;
   const over = target > 0 && eatenKcal > target;
