@@ -846,20 +846,26 @@ describe("the client's own version (C14f)", () => {
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
-  it("an edit kept after going back is found from a list with the old id", async () => {
-    const first = setup(openTheirs());
-    await first.view.findByText("Cable curl");
-    await press(first.view, "coach-quick-edit-back-to-library");
-    libraryAgain(first.api);
+  /** Went back to the Library copy, then edited that with no signal. */
+  async function keptAfterGoingBack() {
+    const { api, netInfo, view } = setup(openTheirs());
+    await view.findByText("Cable curl");
+    await press(view, "coach-quick-edit-back-to-library");
+    libraryAgain(api);
     await answer(alert, "Go back to the Library copy");
     await waitFor(() =>
-      expect(first.view.queryByTestId("coach-quick-edit-version")).toBeNull(),
+      expect(view.queryByTestId("coach-quick-edit-version")).toBeNull(),
     );
-    await first.view.findByText("Cable curl");
-    act(() => first.netInfo.setConnected(false));
-    await swapCurl(first.view);
-    first.view.unmount();
+    await view.findByText("Cable curl");
+    act(() => netInfo.setConnected(false));
+    await swapCurl(view);
+    view.unmount();
+  }
+  const keptOnLibrary = () =>
+    keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] });
 
+  it("an edit kept after going back is found from a list with the old id", async () => {
+    await keptAfterGoingBack();
     const { view } = setup({
       online: false,
       params: { workoutId: "w-sam" },
@@ -870,6 +876,46 @@ describe("the client's own version (C14f)", () => {
       },
     });
     expect(await view.findByText("Incline DB curl")).toBeTruthy();
+  });
+
+  it("the old id being gone opens the workout the kept edit was made on", async () => {
+    await keptAfterGoingBack();
+    // Back online; the old id isn't on the plan, the Library copy is.
+    const { api, view } = setup({ params: { workoutId: "w-sam" } });
+    expect(await view.findByText("Incline DB curl")).toBeTruthy();
+    expect(view.queryByTestId("coach-quick-edit-problem")).toBeNull();
+    expect(await keptOnLibrary()).not.toBeNull();
+    // Nothing changed on the server since, so it can be saved: to the live one.
+    await press(view, "coach-quick-edit-save");
+    await press(view, "save-change-save");
+    expect(api.saveClientWorkoutCalls[0]!.workoutId).toBe("w-ub");
+    expect(await keptOnLibrary()).toBeNull();
+  });
+
+  it("the kept edit goes only when its own workout is gone too", async () => {
+    await keptAfterGoingBack();
+    const down = { kind: "api", code: "server", message: "", status: 500 };
+    const gone = {
+      kind: "api",
+      code: "not_found",
+      message: "",
+      status: 404,
+      serverCode: "workout_not_on_plan",
+    };
+    // The old one is gone, and the live one couldn't be read: kept.
+    const first = setup({
+      params: { workoutId: "w-sam" },
+      before: (a) => {
+        a.clientWorkoutFailures = [gone, down] as never;
+      },
+    });
+    await first.view.findByTestId("coach-quick-edit-problem");
+    expect(await keptOnLibrary()).not.toBeNull();
+    first.view.unmount();
+
+    const both = setup({ read: null, params: { workoutId: "w-sam" } });
+    await both.view.findByTestId("coach-quick-edit-problem");
+    expect(await keptOnLibrary()).toBeNull();
   });
 
   it("from a message, going back is the one change the reply is about", async () => {
@@ -1076,6 +1122,37 @@ describe("no signal (C14l)", () => {
       await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
     ).toBeNull();
   });
+
+  it.each(["training_plan_off", undefined])(
+    "stays when they're still a client (%s)",
+    async (serverCode) => {
+      await keptOffline();
+      const refused = {
+        kind: "api",
+        code: "forbidden",
+        message: "",
+        status: 403,
+        serverCode,
+      } as never;
+      const opened = setup({
+        before: (a) => {
+          a.clientWorkoutFailures = [refused];
+        },
+      });
+      await opened.view.findByTestId("coach-quick-edit-problem");
+      opened.view.unmount();
+      // Refused while saving it is no different.
+      const saving = setup();
+      await saving.view.findByText("Incline DB curl");
+      saving.api.clientWorkoutSaveFailures = [refused];
+      await press(saving.view, "coach-quick-edit-save");
+      await press(saving.view, "save-change-save");
+      expect(saving.view.getByTestId("coach-quick-edit-problem")).toBeTruthy();
+      expect(
+        await keptClientWorkouts.read("coach-1", "c-sam", { ids: ["w-ub"] }),
+      ).not.toBeNull();
+    },
+  );
 
   it("looking without changing keeps it", async () => {
     await keptOffline();

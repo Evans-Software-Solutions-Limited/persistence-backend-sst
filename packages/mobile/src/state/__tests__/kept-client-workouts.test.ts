@@ -66,6 +66,30 @@ describe("changes kept offline (PER-262)", () => {
     expect(await find("pa-3")).toBeNull();
   });
 
+  it("the id it was opened with only helps find it, never replaces or drops it", async () => {
+    // Went back from w-old to the Library copy, then edited that.
+    const live = { ...kept("sam", "w-ub"), openedId: "w-old" };
+    await keptClientWorkouts.keep("coach", live);
+    const find = (userId: string, clientId: string, id: string) =>
+      keptClientWorkouts.read(userId, clientId, { ids: [id] });
+    expect((await find("coach", "sam", "w-old"))?.read.workout.id).toBe("w-ub");
+    expect(await find("coach", "jade", "w-old")).toBeNull();
+    expect(await find("other", "sam", "w-old")).toBeNull();
+
+    await keptClientWorkouts.drop("coach", "sam", { ids: ["w-old"] });
+    expect(await find("coach", "sam", "w-ub")).not.toBeNull();
+
+    // One made on w-old itself, its Library copy deleted: both stay, and each
+    // id gives its own.
+    const old = kept("sam", "w-old");
+    old.read.library = null;
+    await keptClientWorkouts.keep("coach", old);
+    expect((await find("coach", "sam", "w-old"))?.read.workout.id).toBe(
+      "w-old",
+    );
+    expect((await find("coach", "sam", "w-ub"))?.read.workout.id).toBe("w-ub");
+  });
+
   it("two kept at once both survive; dropping one leaves the other", async () => {
     await Promise.all([
       keptClientWorkouts.keep("coach", kept("sam")),

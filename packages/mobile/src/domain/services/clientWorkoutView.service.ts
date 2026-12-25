@@ -449,6 +449,13 @@ export function openProblem(
   return "failed";
 }
 
+/**
+ * Not their client any more, so nothing of theirs is kept. Any other refusal,
+ * such as the training plan switched off, can be undone.
+ */
+export const clientLeft = (e: Pick<ClientWorkoutError, "serverCode">) =>
+  e.serverCode === "not_your_client" || e.serverCode === "account_deleted";
+
 /** A read the server refused, in one line. */
 export function refusedLine(
   serverCode: string | undefined,

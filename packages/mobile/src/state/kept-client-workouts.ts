@@ -60,7 +60,7 @@ function isFor(k: KeptClientWorkout, clientId: string, ref: WorkoutRef) {
   if (k.read.workout.id === ref.ids[0]) return true;
   const own = workoutRef(k.read);
   return (
-    [...own.ids, k.openedId].some((id) => id && ref.ids.includes(id)) &&
+    own.ids.some((id) => ref.ids.includes(id)) &&
     (ref.programmeAssignmentId === undefined ||
       ref.programmeAssignmentId === own.programmeAssignmentId)
   );
@@ -75,14 +75,28 @@ function inTurn<T>(run: () => Promise<T>): Promise<T> {
 }
 
 export const keptClientWorkouts = {
-  /** By any id the workout goes by. */
+  /**
+   * By any id the workout goes by. When the workout couldn't be read, so its
+   * other ids aren't known, also by the id the screen was opened with. That
+   * one only finds a change: it never decides what's replaced or dropped.
+   */
   read: (userId: string, clientId: string, ref: WorkoutRef) =>
-    inTurn(
-      async () =>
-        ((await slot.read(userId)) ?? []).find((k) =>
-          isFor(k, clientId, ref),
-        ) ?? null,
-    ),
+    inTurn(async () => {
+      const all = (await slot.read(userId)) ?? [];
+      const opened = (k: KeptClientWorkout) =>
+        ref.programmeAssignmentId === undefined &&
+        k.clientId === clientId &&
+        k.openedId !== undefined &&
+        ref.ids.includes(k.openedId);
+      return (
+        all.find(
+          (k) => k.clientId === clientId && k.read.workout.id === ref.ids[0],
+        ) ??
+        all.find((k) => isFor(k, clientId, ref)) ??
+        all.find(opened) ??
+        null
+      );
+    }),
   keep: (userId: string, value: KeptClientWorkout) =>
     inTurn(async () => {
       const others = ((await slot.read(userId)) ?? []).filter(

@@ -27,6 +27,7 @@ import {
 } from "@/domain/services/clientWorkoutDraft.service";
 import {
   alsoSwapInput,
+  clientLeft,
   alsoSwapOptions,
   changesLine,
   lastTimeOf,
@@ -185,29 +186,33 @@ export function CoachQuickEditContainer() {
         opening = all.value.workouts.find((w) => w.isNext)?.workoutId;
         if (!opening) return setLoaded({ status: "empty" });
       }
-      const read = await api.getClientWorkout(clientId, opening);
+      let read = await api.getClientWorkout(clientId, opening);
       const kept = await keptClientWorkouts.read(
         userId,
         clientId,
         read.ok ? workoutRef(read.value) : { ids: [opening] },
       );
+      // This id is gone, but the change was made on the same workout by
+      // another: it opens there, and is dropped only once that's gone too.
+      const others = kept
+        ? workoutRef(kept.read).ids.filter((id) => id !== opening)
+        : [];
+      for (const id of others) {
+        if (stale()) return;
+        if (read.ok || openProblem(read.error) !== "gone") break;
+        read = await api.getClientWorkout(clientId, id);
+      }
       if (stale()) return;
       if (!read.ok) {
         if (kept && isConnection(read.error)) {
           isKept.current = true;
           return show(kept.read, kept.week, kept.exercises);
         }
-        // No longer their client, or no longer on the plan: the change has
-        // nowhere to go, and a former client's workout isn't kept.
-        if (kept) {
-          const problem = openProblem(read.error);
-          if (problem === "refused" || problem === "gone")
-            void keptClientWorkouts.drop(
-              userId,
-              clientId,
-              workoutRef(kept.read),
-            );
-        }
+        if (
+          kept &&
+          (openProblem(read.error) === "gone" || clientLeft(read.error))
+        )
+          void keptClientWorkouts.drop(userId, clientId, workoutRef(kept.read));
         return setLoaded({ status: "problem", error: read.error });
       }
       if (kept) {
@@ -402,7 +407,7 @@ export function CoachQuickEditContainer() {
     }
     const problem = openProblem(error);
     if (problem === "gone" || problem === "refused") {
-      drop();
+      if (problem === "gone" || clientLeft(error)) drop();
       setMode("list");
       setLoaded({ status: "problem", error });
       return;
