@@ -113,19 +113,29 @@ describe("CompactReorderRow", () => {
     expect(lifted.grip).toBe(color.$primary);
   });
 
-  it("has a fill only while another row slides out from under it", () => {
-    const q = renderWithTheme(
-      <CompactReorderRow
-        exerciseNames={["Squat"]}
-        position={2}
-        total={2}
-        covering
-      />,
-    );
-    expect(
-      StyleSheet.flatten(q.getByTestId("compact-reorder-row").props.style)
-        .backgroundColor,
-    ).toBe(color.$bg);
+  it("is filled only while another row slides out from under it", () => {
+    const cover = (props: { covering?: boolean; lifted?: boolean }) => {
+      const q = renderWithTheme(
+        <CompactReorderRow
+          exerciseNames={["Squat"]}
+          position={2}
+          total={2}
+          {...props}
+        />,
+      );
+      const found = q.queryByTestId("compact-reorder-row-cover");
+      const style = found && StyleSheet.flatten(found.props.style);
+      q.unmount();
+      return style;
+    };
+    expect(cover({ covering: true })).toMatchObject({
+      backgroundColor: color.$bg,
+      left: -16,
+      right: -16,
+    });
+    expect(cover({})).toBeNull();
+    // A lifted row has its own box.
+    expect(cover({ covering: true, lifted: true })).toBeNull();
   });
 
   it("marks a superset with a line down the side, a lone exercise without", () => {

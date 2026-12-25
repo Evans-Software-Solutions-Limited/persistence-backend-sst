@@ -745,6 +745,87 @@ describe("WorkoutDetailContainer", () => {
       expect(await findByText("BARBELL · WORKOUT")).toBeTruthy();
     });
 
+    it("leaves muscles and equipment out when the library has no names for them", async () => {
+      const api = new InMemoryApiAdapter();
+      const storage = new InMemoryStorageAdapter();
+      seedOwnedWorkout(api, storage);
+      storage.cacheExercises([
+        {
+          id: "ex-bench",
+          name: "Bench Press",
+          description: null,
+          instructions: null,
+          category: "strength",
+          difficulty: "intermediate",
+          primaryMuscleGroups: ["chest"],
+          secondaryMuscleGroups: [],
+          equipment: ["barbell"],
+          videoUrl: null,
+          thumbnailUrl: null,
+          isCustom: false,
+          createdBy: null,
+        },
+      ]);
+      const { findByText, queryByTestId, queryByText } = renderWithTheme(
+        withAdapters(makeAdapters(api, storage), <WorkoutDetailContainer />),
+      );
+
+      expect(await findByText("WORKOUT")).toBeTruthy();
+      expect(queryByTestId("workout-detail-muscles")).toBeNull();
+      expect(queryByText(/chest$|barbell/i)).toBeNull();
+    });
+
+    it("closes the upsell and goes to the plans when Upgrade is pressed", async () => {
+      const api = new InMemoryApiAdapter();
+      const storage = new InMemoryStorageAdapter();
+      seedOwnedWorkout(api, storage);
+      const { findByTestId } = renderWithTheme(
+        withAdapters(makeAdapters(api, storage), <WorkoutDetailContainer />),
+      );
+      await pressReadyLoadoutCard(findByTestId);
+      mockRouterPush.mockClear();
+
+      fireEvent.press(await findByTestId("loadout-upsell-upgrade"));
+      expect(useLoadoutFlow.getState().upsellOpen).toBe(false);
+      expect(mockRouterPush).toHaveBeenCalledTimes(1);
+      expect(mockRouterPush.mock.calls[0]![0]).toMatch(/subscription|plan/);
+    });
+
+    it.each([
+      ["a saved setup", "Dumbbell Press", "loadout"],
+      ["an ordinary workout", "Bench Press", null],
+    ] as const)(
+      "after a setup is saved over, %s shows %s",
+      async (_name, shown, variationKind) => {
+        const api = new InMemoryApiAdapter();
+        const storage = new InMemoryStorageAdapter();
+        const workout = buildWorkout({ variationKind });
+        const saved = {
+          ...workout,
+          exercises: workout.exercises.map((e) => ({
+            ...e,
+            exercise: { ...e.exercise!, name: "Dumbbell Press" },
+          })),
+        };
+        api.mySubscription = subscription("premium_plus") as never;
+        storage.cacheWorkoutDetail("user-1", workout);
+        const get = jest
+          .spyOn(api, "getWorkout")
+          .mockResolvedValue(ok(workout));
+        const { findByText } = renderWithTheme(
+          withAdapters(makeAdapters(api, storage), <WorkoutDetailContainer />),
+        );
+        await findByText("Bench Press");
+        await settle();
+
+        // The flow on top replaces the setup, then bumps the revision.
+        get.mockResolvedValue(ok(saved));
+        act(() => useLoadoutFlow.setState({ rev: 1 }));
+        await settle();
+        expect(await findByText(shown)).toBeTruthy();
+      },
+    );
+
     it("routes the owner's edit button to the editor", async () => {
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();

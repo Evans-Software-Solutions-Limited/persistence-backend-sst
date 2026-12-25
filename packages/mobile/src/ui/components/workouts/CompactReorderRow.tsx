@@ -53,14 +53,12 @@ export function CompactReorderRow({
 
   return (
     <View
-      style={[
-        styles.row,
-        { height },
-        covering && styles.covering,
-        lifted && styles.lifted,
-      ]}
+      style={[styles.row, { height }, lifted && styles.lifted]}
       testID="compact-reorder-row"
     >
+      {covering && !lifted ? (
+        <View style={styles.cover} testID="compact-reorder-row-cover" />
+      ) : null}
       {isSuperset ? (
         <View
           style={[styles.supersetLine, lifted && styles.supersetLineLifted]}
@@ -113,8 +111,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: color.$border2,
   },
-  /** Not at rest: it would hide the glow behind every screen. */
-  covering: { backgroundColor: color.$bg },
+  /**
+   * Out to the screen's edges, over the other row's box and shadow. Not at
+   * rest: it would hide the glow behind every screen.
+   */
+  cover: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: -16,
+    right: -16,
+    backgroundColor: color.$bg,
+  },
   lifted: {
     marginHorizontal: -6,
     paddingRight: 12,

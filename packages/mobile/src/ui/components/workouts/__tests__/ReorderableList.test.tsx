@@ -1,8 +1,10 @@
 import { act } from "@testing-library/react-native";
+import { useState } from "react";
 import { Text, View } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
   mockRowHeight,
+  mockSortableList,
   reorderableTestApi,
 } from "../../../../../__tests__/reorderable-test-api";
 import { ReorderableList, SETTLE_MS } from "../ReorderableList";
@@ -111,15 +113,7 @@ describe("ReorderableList", () => {
       wait(1);
       expect(up()).toBe(0);
 
-      // Only the row after the landing one hides what slides under it.
-      reorderableTestApi.dragStart("a");
-      reorderableTestApi.drop("a", 0);
-      expect(q.getAllByText(/is covering/)).toHaveLength(1);
-      expect(q.getByText("B is covering")).toBeTruthy();
-      wait(SETTLE_MS);
-      expect(q.queryByText(/is covering/)).toBeNull();
-
-      // A cancelled drag finalizes with no positions, and still lands. Picked
+      // A drag that went nowhere still lands. Picked
       // up again on its way, the row isn't put down by the first drop.
       reorderableTestApi.dragStart("c");
       reorderableTestApi.drop("c", 2);
@@ -133,6 +127,102 @@ describe("ReorderableList", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it("covers a landing row with the rows after its NEW place", () => {
+    jest.useFakeTimers();
+    try {
+      const Live = () => {
+        const [rows, setRows] = useState(ROWS);
+        return (
+          <ReorderableList
+            data={rows}
+            rowHeight={84}
+            onReorder={(_id, _to, ids) =>
+              setRows(ids.map((id) => ROWS.find((r) => r.id === id)!))
+            }
+            renderRow={(row, { covering }) => (
+              <Text testID="row">{`${row.label}${covering ? " covers" : ""}`}</Text>
+            )}
+          />
+        );
+      };
+      const q = renderWithTheme(<Live />);
+      const rows = () => q.getAllByTestId("row").map((r) => r.props.children);
+      const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+
+      // Down one: B is before it now, so only C can be over it.
+      reorderableTestApi.dragStart("a");
+      expect(rows()).toEqual(["A", "B", "C"]);
+      reorderableTestApi.drop("a", 1, { b: 0, a: 1, c: 2 });
+      expect(rows()).toEqual(["B", "A", "C covers"]);
+      wait(SETTLE_MS);
+      expect(rows()).toEqual(["B", "A", "C"]);
+
+      // To the end: nothing is after it.
+      reorderableTestApi.dragStart("b");
+      reorderableTestApi.drop("b", 2, { a: 0, c: 1, b: 2 });
+      expect(rows()).toEqual(["A", "C", "B"]);
+      wait(SETTLE_MS);
+
+      // To the top: both others may still be sliding down.
+      reorderableTestApi.dragStart("b");
+      reorderableTestApi.drop("b", 0, { b: 0, a: 1, c: 2 });
+      expect(rows()).toEqual(["B", "A covers", "C covers"]);
+
+      // Picked up again on its way: it's on top, so nothing needs a fill.
+      wait(100);
+      reorderableTestApi.dragStart("b");
+      expect(rows()).toEqual(["B", "A", "C"]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("keeps the row that landed last covered when two land close together", () => {
+    jest.useFakeTimers();
+    try {
+      const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+      const q = renderList();
+      reorderableTestApi.dragStart("a");
+      reorderableTestApi.drop("a", 0);
+      wait(200);
+      reorderableTestApi.dragStart("b");
+      reorderableTestApi.drop("b", 1);
+      wait(100);
+      // A has landed; B is still on its way.
+      expect(q.queryByText("A is lifted")).toBeNull();
+      expect(q.getByText("B is lifted")).toBeTruthy();
+      expect(q.getByText("C is covering")).toBeTruthy();
+      wait(200);
+      expect(q.queryByText(/is lifted|is covering/)).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("leaves the library's positions alone when the order changes mid-drag", () => {
+    const list = (data: typeof ROWS) => (
+      <ReorderableList
+        data={data}
+        rowHeight={84}
+        onReorder={jest.fn()}
+        renderRow={(row) => <Text>{row.label}</Text>}
+      />
+    );
+    const [a, b, c] = ROWS as [Row, Row, Row];
+    const q = renderWithTheme(list([a, b, c]));
+    const at = () => mockSortableList.positions!.value;
+    expect(at()).toEqual({ a: 0, b: 1, c: 2 });
+
+    reorderableTestApi.dragStart("a");
+    q.rerender(list([b, a, c]));
+    expect(at()).toEqual({ a: 0, b: 1, c: 2 });
+
+    // Outside a drag it follows the rendered order.
+    reorderableTestApi.drop("a", 1);
+    q.rerender(list([c, b, a]));
+    expect(at()).toEqual({ c: 0, b: 1, a: 2 });
   });
 
   it("commits nothing for a pan that never activated", () => {

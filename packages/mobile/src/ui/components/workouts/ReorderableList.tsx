@@ -58,9 +58,10 @@ export type ReorderableRowProps = {
   /** True while this row is dragged, until it has slid into its place. */
   lifted: boolean;
   /**
-   * True while the row above slides home from over this one. The library
-   * draws this row on top by then, so one with no fill needs one until it's
-   * clear, or its words print over the other's.
+   * True while a row above this one slides home. The library draws the rows
+   * after it on top by then, so ones with no fill need one until it's clear,
+   * or their words print over its own. Usually only the next row is over it,
+   * but after a quick drag up the one after that can still be moving too.
    */
   covering: boolean;
 };
@@ -152,14 +153,21 @@ function ReorderableListInner<TItem extends ReorderableItem>({
     [],
   );
 
+  const landingIndex = data.findIndex((item) => item.id === landingId);
+
   const containerHeight = Math.min(
     windowHeight,
     Math.max(data.length * rowHeight, 1),
   );
 
-  const handleDragStart = useCallback(() => {
-    isDraggingRef.current = true;
-  }, []);
+  const handleDragStart = useCallback(
+    (id: string) => {
+      isDraggingRef.current = true;
+      // Picked up again on its way home.
+      landed(id);
+    },
+    [landed],
+  );
 
   const handleDrop = useCallback(
     (id: string, position: number, allPositions?: Record<string, number>) => {
@@ -205,7 +213,7 @@ function ReorderableListInner<TItem extends ReorderableItem>({
               onDragStart={handleDragStart}
               onDrop={handleDrop}
               onLanded={landed}
-              covering={index > 0 && data[index - 1]!.id === landingId}
+              covering={landingIndex >= 0 && index > landingIndex}
               renderRow={renderRow}
             />
           ))}
@@ -236,7 +244,7 @@ function ReorderableRow<TItem extends ReorderableItem>({
   itemProps: ItemProps;
   rowHeight: number;
   containerHeight: number;
-  onDragStart: () => void;
+  onDragStart: (id: string) => void;
   onDrop: (
     id: string,
     position: number,
@@ -252,8 +260,8 @@ function ReorderableRow<TItem extends ReorderableItem>({
   const handleDragStart = useCallback(() => {
     clearTimeout(settling.current);
     setLifted(true);
-    onDragStart();
-  }, [onDragStart]);
+    onDragStart(item.id);
+  }, [onDragStart, item.id]);
   // Called as the finger lifts, for a cancelled drag too. The row still has to
   // slide home, so it keeps its box until it is there.
   const handleDrop = useCallback<typeof onDrop>(

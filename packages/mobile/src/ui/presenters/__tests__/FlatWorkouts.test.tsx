@@ -254,7 +254,16 @@ describe("the Train together strip", () => {
     const style = styleOf(q, "together-workout-strip");
     expectNoBox(style);
     expect(style.borderTopWidth).toBe(1);
-    expect(styleOf(q, "together-start").minHeight).toBe(44);
+    expect(styleOf(q, "together-start")).toMatchObject({
+      minHeight: 44,
+      opacity: 1,
+    });
+    // It dims under the finger.
+    fireEvent(q.getByTestId("together-start"), "responderGrant", {
+      persist: () => {},
+      nativeEvent: {},
+    });
+    expect(styleOf(q, "together-start").opacity).toBe(0.8);
   });
 });
 
@@ -497,15 +506,12 @@ describe("the editor", () => {
     jest.useFakeTimers();
     const q = editor();
     fireEvent.press(q.getByTestId("reorder-exercises"));
-    const next = () =>
-      StyleSheet.flatten(
-        q.getAllByTestId("compact-reorder-row")[1]!.props.style,
-      ).backgroundColor;
+    const covers = () => q.queryAllByTestId("compact-reorder-row-cover").length;
     reorderableTestApi.dragStart("f-0");
     reorderableTestApi.drop("f-0", 0);
-    expect(next()).toBe(color.$bg);
+    expect(covers()).toBe(1);
     settle();
-    expect(next()).toBeUndefined();
+    expect(covers()).toBe(0);
   });
 });
 
@@ -629,6 +635,18 @@ describe("logging", () => {
     expectRowsToFit(q, reorderableTestApi.rows()[0]!);
   });
 
+  it("writes Add exercise on an empty workout in the dark ink", () => {
+    const onAddExercise = jest.fn();
+    const q = logging({ exercises: [], onAddExercise });
+    const add = q.getByTestId("active-session-empty-add");
+    const label = add.findAll((n) => n.type === ("Text" as never))[0]!;
+    expect(StyleSheet.flatten(label.props.style).color).toBe(color.$primaryInk);
+    const icon = add.findAll((n) => n.props.name === "add")[0]!;
+    expect(icon.props.color).toBe(color.$primaryInk);
+    fireEvent.press(add);
+    expect(onAddExercise).toHaveBeenCalledTimes(1);
+  });
+
   it("lifts the dragged row while reordering", () => {
     jest.useFakeTimers();
     const q = logging();
@@ -638,11 +656,7 @@ describe("logging", () => {
     expect(lifted(q)).toEqual([0.6, 0]);
     reorderableTestApi.drop(id, 0);
     // The next row hides the dropped one's words while it slides home.
-    const fills = () =>
-      q
-        .getAllByTestId("compact-reorder-row")
-        .map((r) => StyleSheet.flatten(r.props.style).backgroundColor);
-    expect(fills()).toEqual([color.$surface, color.$bg]);
+    expect(q.getAllByTestId("compact-reorder-row-cover")).toHaveLength(1);
     settle();
     expect(lifted(q)).toEqual([0, 0]);
   });

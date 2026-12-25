@@ -703,7 +703,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   testID="active-session-empty-add"
                   accessibilityLabel={t("train:session.list.addExerciseSpoken")}
                 >
-                  <Ionicons name="add" size={18} color={color.$text} />
+                  <Ionicons name="add" size={18} color={color.$primaryInk} />
                   <Text style={styles.emptyAddLabel}>
                     {t("train:session.list.addExerciseEmpty")}
                   </Text>
@@ -901,7 +901,7 @@ const styles = StyleSheet.create({
   emptyAddLabel: {
     fontSize: 16,
     lineHeight: 24,
-    color: color.$text,
+    color: color.$primaryInk,
     fontWeight: "600",
   },
   addExerciseSection: {

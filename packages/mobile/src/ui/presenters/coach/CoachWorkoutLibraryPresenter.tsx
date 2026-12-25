@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   retryButtonText: {
     fontSize: 14,
     lineHeight: 20,
-    color: color.$text,
+    color: color.$primaryInk,
     fontWeight: "600",
   },
   scrollContent: {

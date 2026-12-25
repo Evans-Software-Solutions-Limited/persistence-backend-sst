@@ -243,7 +243,7 @@ export const styles = StyleSheet.create({
   footerButtonText: {
     fontSize: 16,
     lineHeight: 24,
-    color: color.$text,
+    color: color.$primaryInk,
     fontWeight: "600",
   },
   footerButtonTextDisabled: {
