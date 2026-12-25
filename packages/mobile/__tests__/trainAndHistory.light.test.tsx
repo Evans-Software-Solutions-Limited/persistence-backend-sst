@@ -5,9 +5,15 @@ import { darkColours, lightColours } from "@/ui/theme/colours";
 import { finishScenes } from "../tools/screens/scenes/finish";
 import { gymScenes } from "../tools/screens/scenes/gyms";
 import { loggingScenes } from "../tools/screens/scenes/logging";
+import { workoutScenes } from "../tools/screens/scenes/workouts";
 import { darkColoursIn, renderInLight, renderWithTheme } from "./test-utils";
 
-const scenes = { ...loggingScenes, ...finishScenes, ...gymScenes };
+const scenes = {
+  ...loggingScenes,
+  ...finishScenes,
+  ...gymScenes,
+  ...workoutScenes,
+};
 
 async function draw(name: string, light: boolean) {
   const view = (light ? renderInLight : renderWithTheme)(
@@ -50,9 +56,8 @@ describe("Train, logging, finish, exercise and history in light", () => {
 
   it("fades a left-out exercise less in light, so it can still be read", async () => {
     const fade = async (light: boolean) =>
-      styleOf(
-        (await draw("adapt-review", light)).getByTestId("loadout-row-5"),
-      ).opacity;
+      styleOf((await draw("adapt-review", light)).getByTestId("loadout-row-5"))
+        .opacity;
     expect(await fade(false)).toBe(0.5);
     expect(await fade(true)).toBe(0.9);
   });

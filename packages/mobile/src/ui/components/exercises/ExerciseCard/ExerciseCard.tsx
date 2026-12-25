@@ -30,10 +30,14 @@ const useDifficulty = themed(
   ({
     color,
     wash,
+    pick,
   }): Record<ExerciseDifficulty, { ink: string; fill: string }> => ({
     beginner: { ink: color.$successText, fill: wash("success", 0.12) },
     intermediate: { ink: color.$primaryText, fill: wash("primary", 0.1) },
-    advanced: { ink: color.$emberText, fill: wash("ember", 0.12) },
+    advanced: {
+      ink: color.$emberText,
+      fill: pick(wash("ember", 0.12), color.$emberDim),
+    },
     expert: { ink: color.$errorText, fill: wash("error", 0.1) },
   }),
 );

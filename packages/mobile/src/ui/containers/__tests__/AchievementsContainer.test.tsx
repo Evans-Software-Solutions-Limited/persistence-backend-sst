@@ -1,9 +1,12 @@
+import type { ReactElement } from "react";
 import { setCurrentLanguage } from "@persistence/i18n";
 import { act, render } from "@testing-library/react-native";
 import type { CachedResourceState } from "@/ui/hooks/useCachedResource";
 import type { Achievement } from "@/domain/models/achievement";
 import type { PersonalRecord } from "@/domain/models/record";
 import type { AchievementsPresenterProps } from "@/ui/presenters/AchievementsPresenter";
+import { ColourMode } from "@/ui/theme/ColourMode";
+import { darkColours, lightColours } from "@/ui/theme/colours";
 import { AchievementsContainer } from "../AchievementsContainer";
 
 /**
@@ -89,6 +92,24 @@ beforeEach(() => {
 });
 
 describe("AchievementsContainer", () => {
+  it("draws the milestone icons in the mode's own colours", () => {
+    mockAchievementsState = cached<Achievement[]>({ data: [] });
+    const iconColour = () =>
+      (
+        mockProbe.last?.milestones[0]?.icon as ReactElement<{
+          color: string;
+        }>
+      ).props.color;
+    render(<AchievementsContainer />);
+    expect(iconColour()).toBe(darkColours.$text3);
+    render(
+      <ColourMode mode="light">
+        <AchievementsContainer />
+      </ColourMode>,
+    );
+    expect(iconColour()).toBe(lightColours.$text3);
+  });
+
   it("renames the milestones when the language changes", () => {
     render(<AchievementsContainer />);
     const labels = () => mockProbe.last?.milestones.map((m) => m.label);

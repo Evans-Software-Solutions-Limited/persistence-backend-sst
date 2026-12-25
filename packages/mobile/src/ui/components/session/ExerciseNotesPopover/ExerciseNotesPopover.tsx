@@ -21,7 +21,6 @@ import {
   Keyboard,
   Modal,
   ScrollView,
-  StyleSheet,
   Text,
   TouchableOpacity,
   TouchableWithoutFeedback,
@@ -31,7 +30,7 @@ import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { fitWord } from "@/shared/utils/fitWord";
 
 export type ExerciseNotesPopoverProps = {
@@ -50,6 +49,8 @@ export function ExerciseNotesPopover({
   onCancel,
 }: ExerciseNotesPopoverProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const [notes, setNotes] = useState(initialNotes);
 
   useEffect(() => {
@@ -160,10 +161,10 @@ export function ExerciseNotesPopover({
 // Geometry mirrors persistence-mobile/components/workouts/ExerciseNotesPopover
 // — flex 1 + maxHeight 80%, surface.primary bg, literal radius 20 (matches
 // legacy drawer; sits between BorderRadius.lg=16 and xl=24 in the token set).
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick }) => ({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: pick("rgba(0, 0, 0, 0.5)", color.$scrim),
     justifyContent: "flex-end",
   },
   container: {
@@ -242,6 +243,9 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
   },
   saveButtonText: {
     fontSize: 16,
@@ -249,4 +253,4 @@ const styles = StyleSheet.create({
     color: color.$primaryInk,
     fontWeight: "600",
   },
-});
+}));

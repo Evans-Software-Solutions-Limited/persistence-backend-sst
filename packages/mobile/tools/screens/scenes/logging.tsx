@@ -4,6 +4,7 @@ import type { ApiError } from "@/shared/errors";
 import type { SessionExercise } from "@/domain/models/session";
 import type { Workout } from "@/domain/models/workout";
 import { ActiveSupersetRow } from "@/ui/components/session/ActiveSupersetRow/ActiveSupersetRow";
+import { ExerciseNotesPopover } from "@/ui/components/session/ExerciseNotesPopover/ExerciseNotesPopover";
 import { RestTimerDisplay } from "@/ui/components/session/RestTimerDisplay/RestTimerDisplay";
 import { SessionHeader } from "@/ui/components/session/SessionHeader/SessionHeader";
 import { AIFailsafePresenter } from "@/ui/presenters/AIFailsafePresenter";
@@ -13,7 +14,7 @@ import { TrainerBannerPresenter } from "@/ui/presenters/TrainerBannerPresenter";
 import { WorkoutEditorPresenter } from "@/ui/presenters/WorkoutEditorPresenter";
 import { WorkoutsListPresenter } from "@/ui/presenters/WorkoutsListPresenter";
 import type { Scene } from ".";
-import { loggingExercises } from "./train";
+import { Logging, loggingExercises } from "./train";
 
 const noop = () => undefined;
 const failed = { code: "server", message: "Try again." } as unknown as ApiError;
@@ -165,7 +166,92 @@ const program = (
   />
 );
 
+const resting = {
+  isActive: true,
+  remainingSeconds: 74,
+  totalSeconds: 90,
+  progress: 0.18,
+  onSkip: noop,
+  onDismiss: noop,
+};
+
+/** One exercise of every kind, with last time's sets beside today's. */
+const everyKind = () =>
+  loggingExercises(3).map((e, i) => ({
+    ...e,
+    supersetGroup: null,
+    category: (["strength", "cardio", "plyometric"] as const)[i],
+    notes: i === 0 ? "Slow down" : null,
+  }));
+
 export const loggingScenes: Record<string, Scene> = {
+  "log-empty": { render: () => <Logging exercises={[]} /> },
+  "log-resting": {
+    render: () => (
+      <Logging exercises={loggingExercises(2)} restTimer={resting} />
+    ),
+  },
+  "log-every-kind": {
+    render: () => (
+      <Logging
+        exercises={everyKind()}
+        previousSetsByExercise={{
+          "se-0": { 1: { weightKg: 77.5, reps: 8 } },
+        }}
+        templateByExercise={{
+          "se-0": { restSeconds: 90, targetSetReps: ["10", "8", "8"] },
+          "se-1": { restSeconds: 60, category: "cardio" },
+          "se-2": { restSeconds: 60, category: "plyometric" },
+        }}
+        onReorderExercise={noop}
+        onSkipExercise={noop}
+      />
+    ),
+  },
+  "log-client": {
+    coach: true,
+    render: () => (
+      <Logging
+        exercises={loggingExercises(3)}
+        withClient={{ initials: "JH", name: "Jo Hart" }}
+      />
+    ),
+  },
+  "log-client-past": {
+    coach: true,
+    render: () => (
+      <Logging
+        exercises={loggingExercises(1)}
+        withClient={{ initials: "JH", name: "Jo Hart" }}
+        retroactive
+        retrospectiveCompletedAt="2026-12-15T09:00:00.000Z"
+        retrospectiveDurationSeconds={2700}
+        onRetrospectiveDateChange={noop}
+        onRetrospectiveDurationChange={noop}
+      />
+    ),
+  },
+  "log-notes": {
+    render: () => (
+      <ExerciseNotesPopover
+        visible
+        exerciseName="Bench press"
+        initialNotes="Slow down"
+        onSave={noop}
+        onCancel={noop}
+      />
+    ),
+  },
+  "log-notes-empty": {
+    render: () => (
+      <ExerciseNotesPopover
+        visible
+        exerciseName="Bench press"
+        onSave={noop}
+        onCancel={noop}
+      />
+    ),
+  },
   "log-superset": { render: () => headerAndSuperset(true) },
   "log-superset-plain": { render: () => headerAndSuperset(false) },
   "log-rest": {
