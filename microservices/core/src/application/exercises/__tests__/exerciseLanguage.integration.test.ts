@@ -95,6 +95,8 @@ beforeAll(async () => {
     schema.programWorkouts,
     schema.programAssignments,
     schema.workoutAssignments,
+    schema.workoutSessions,
+    schema.sessionExercises,
     schema.ptClientRelationships,
   ])
     await pg.exec(ddl(table));

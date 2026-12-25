@@ -148,7 +148,6 @@ export async function cleanUpClientCopies(now: Date): Promise<number> {
           unused(tx),
         ),
       );
-    if (still.length === 0) return 0;
     const gone = await tx
       .delete(workouts)
       .where(

@@ -106,6 +106,8 @@ const tables = [
   schema.togetherConnections,
   schema.workoutSessions,
   schema.workoutAssignments,
+  schema.workoutSessions,
+  schema.sessionExercises,
   schema.programWorkouts,
   schema.programAssignments,
 ];

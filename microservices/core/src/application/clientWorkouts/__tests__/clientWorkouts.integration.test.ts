@@ -1142,6 +1142,26 @@ describe("a finished workout", () => {
     expect(await hidden(sam, OTTOS)).toEqual([OTTOS]);
   });
 
+  it("has no plan once the workout is gone, and counts sets without a weight", async () => {
+    const session = await finish(randomUUID(), [{ id: PLANK, sets: [[1, 5]] }]);
+    const [plank] = await db
+      .select()
+      .from(schema.sessionExercises)
+      .where(eq(schema.sessionExercises.sessionId, session));
+    await insert(schema.exerciseSets, {
+      sessionExerciseId: plank!.id,
+      setNumber: 2,
+      durationSeconds: 60,
+      isCompleted: true,
+    });
+    const { body } = await call("GET", finishedAt(sam, session), cora);
+    expect(body.data).toMatchObject({
+      setsDone: 2,
+      volumeKg: 5,
+      exercises: [{ planned: null, sets: [{}, { durationSeconds: 60 }] }],
+    });
+  });
+
   it("has no plan for one done without a workout", async () => {
     const session = await finish(null, [{ id: BENCH, sets: [[5, 50]] }]);
     const { body } = await call("GET", finishedAt(sam, session), cora);
