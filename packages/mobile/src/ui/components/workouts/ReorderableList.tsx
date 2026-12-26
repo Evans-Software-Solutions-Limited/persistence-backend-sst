@@ -94,6 +94,16 @@ export const SPRING_MS = 550;
 
 const itemId = (item: ReorderableItem) => item.id;
 
+/** Each row's place, as the library keeps them. */
+const placesOf = (order: readonly string[]): Record<string, number> =>
+  Object.fromEntries(order.map((id, index) => [id, index]));
+
+/** The order with one row moved, and nothing else. */
+const movedTo = (order: readonly string[], id: string, index: number) => {
+  const rest = order.filter((other) => other !== id);
+  return [...rest.slice(0, index), id, ...rest.slice(index)];
+};
+
 /**
  * `positions` inside `useSortableList` is seeded once, so the hook remounts
  * when the id SET changes. A plain reorder re-seeds in place instead (see
@@ -163,11 +173,7 @@ function ReorderableListInner<TItem extends ReorderableItem>({
       setSlidingIds(over);
       sliding.current = setTimeout(() => setSlidingIds([]), SPRING_MS);
     }
-    const seeded: Record<string, number> = {};
-    dataRef.current.forEach((item, index) => {
-      seeded[item.id] = index;
-    });
-    positions.value = seeded;
+    positions.value = placesOf(now);
   }, [orderKey, positions]);
 
   const [landingId, setLandingId] = useState<string | null>(null);
@@ -198,25 +204,46 @@ function ReorderableListInner<TItem extends ReorderableItem>({
     [landed],
   );
 
+  /**
+   * Two grips held at the same moment both start in the library, and the second
+   * row can move before its drag is turned off. Only the first row's move
+   * counts, so any other goes back.
+   */
+  const putBack = useCallback(
+    (order: readonly string[], places: Record<string, number>) => {
+      if (order.some((id, index) => places[id] !== index))
+        positions.value = placesOf(order);
+    },
+    [positions],
+  );
+
   const handleDrop = useCallback(
     (id: string, position: number, allPositions?: Record<string, number>) => {
       // Gesture Handler finalizes FAILED and CANCELLED pans too, and the
       // library forwards them here: only the pan that started commits. A
       // second finger on another grip ends here too, mid-drag.
-      if (draggingRef.current !== id) return;
+      const dragging = draggingRef.current;
+      if (dragging !== id) {
+        if (allPositions)
+          putBack(
+            dragging === null
+              ? orderRef.current
+              : movedTo(orderRef.current, dragging, allPositions[dragging]),
+            allPositions,
+          );
+        return;
+      }
       draggingRef.current = null;
       setDraggingId(null);
       setLandingId(id);
       if (!allPositions) return;
-      const from = dataRef.current.findIndex((item) => item.id === id);
-      if (from === position) return;
-      const ordered = [...dataRef.current]
-        .sort((a, b) => (allPositions[a.id] ?? 0) - (allPositions[b.id] ?? 0))
-        .map(itemId);
+      const ordered = movedTo(orderRef.current, id, position);
+      putBack(ordered, allPositions);
+      if (orderRef.current.indexOf(id) === position) return;
       orderRef.current = ordered;
       onReorder(id, position, ordered);
     },
-    [onReorder],
+    [onReorder, putBack],
   );
 
   return (

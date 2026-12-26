@@ -404,8 +404,48 @@ describe("ReorderableList", () => {
 
       // And the next drag works as usual.
       reorderableTestApi.dragStart("c");
-      reorderableTestApi.drop("c", 0, { a: 1, b: 2, c: 0 });
-      expect(onReorder).toHaveBeenLastCalledWith("c", 0, ["c", "a", "b"]);
+      reorderableTestApi.drop("c", 0, { c: 0, b: 1, a: 2 });
+      expect(onReorder).toHaveBeenLastCalledWith("c", 0, ["c", "b", "a"]);
+    });
+
+    // Any upward drift moves a row a whole place, before its drag is off.
+    describe("that moved its own row first", () => {
+      const places = () => mockSortableList.positions?.value;
+
+      it("goes back at once, and only the first move is saved", () => {
+        const { onReorder } = renderList();
+        reorderableTestApi.dragStart("a");
+        reorderableTestApi.dragStart("c");
+        reorderableTestApi.drop("c", 1, { a: 0, c: 1, b: 2 });
+        expect(places()).toEqual({ a: 0, b: 1, c: 2 });
+
+        reorderableTestApi.drop("a", 1, { a: 1, b: 0, c: 2 });
+        expect(onReorder.mock.calls).toEqual([["a", 1, ["b", "a", "c"]]]);
+      });
+
+      it("isn't saved when the first row is dropped before it is told", () => {
+        const { onReorder } = renderList();
+        reorderableTestApi.dragStart("a");
+        reorderableTestApi.dragStart("c");
+        // c is above b, and a has moved below it.
+        reorderableTestApi.drop("a", 1, { c: 0, a: 1, b: 2 });
+        expect(onReorder.mock.calls).toEqual([["a", 1, ["b", "a", "c"]]]);
+        expect(places()).toEqual({ b: 0, a: 1, c: 2 });
+
+        // c's own end comes last and leaves that order alone.
+        reorderableTestApi.drop("c", 0, { c: 0, a: 1, b: 2 });
+        expect(onReorder).toHaveBeenCalledTimes(1);
+        expect(places()).toEqual({ b: 0, a: 1, c: 2 });
+      });
+
+      it("isn't left on screen when the first row goes nowhere", () => {
+        const { onReorder } = renderList();
+        reorderableTestApi.dragStart("a");
+        reorderableTestApi.dragStart("c");
+        reorderableTestApi.drop("a", 0, { a: 0, c: 1, b: 2 });
+        expect(onReorder).not.toHaveBeenCalled();
+        expect(places()).toEqual({ a: 0, b: 1, c: 2 });
+      });
     });
   });
 });
