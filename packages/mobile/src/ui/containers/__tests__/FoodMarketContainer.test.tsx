@@ -12,6 +12,12 @@ import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { FoodMarketContainer } from "../FoodMarketContainer";
 
+// The off state: production while `release.json` has German switched off.
+jest.mock("../../../../../i18n/src/release.json", () => ({
+  germanInProduction: false,
+  germanFoodsInProduction: false,
+}));
+
 const mockExtra: { appVariant?: string } = {};
 jest.mock("expo-constants", () => ({
   __esModule: true,

@@ -9,7 +9,7 @@ import {
 } from "@persistence/i18n";
 import type { DbOrTx } from "../../repositories/personalRecordsRepository";
 
-/** The languages this stage may write in: production has no German yet. */
+/** The languages this stage may write in; see `release.ts`. */
 const offered = () =>
   offeredLanguages(process.env.SHOW_UNRELEASED_LANGUAGES !== "1");
 

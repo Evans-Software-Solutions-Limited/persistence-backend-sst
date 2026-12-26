@@ -22,7 +22,7 @@ import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 /** What the server uses for an account that has none. */
 export const DEFAULT_MARKET: SupportedLocale = "en-GB";
 
-/** Only the UK in production until the German foods are loaded there. */
+/** What this build may offer; see `germanFoodsOffered`. */
 export function marketsOffered(): readonly SupportedLocale[] {
   const variant = Constants.expoConfig?.extra?.appVariant;
   return germanFoodsOffered(variant !== "staging" && variant !== "development")

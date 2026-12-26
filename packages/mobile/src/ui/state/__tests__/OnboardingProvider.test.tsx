@@ -4,6 +4,12 @@ import { Text } from "react-native";
 import type { OnboardingContextValue } from "../OnboardingProvider";
 import { OnboardingProvider, useOnboarding } from "../OnboardingProvider";
 
+// The off state: production while `release.json` has German switched off.
+jest.mock("../../../../../i18n/src/release.json", () => ({
+  germanInProduction: false,
+  germanFoodsInProduction: false,
+}));
+
 const mockCache = new Map<string, unknown>();
 const mockGetOnboarding = jest.fn();
 const mockUpdateOnboarding = jest.fn();

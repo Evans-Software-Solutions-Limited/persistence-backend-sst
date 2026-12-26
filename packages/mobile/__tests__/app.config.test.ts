@@ -337,10 +337,19 @@ describe("German permission prompts (PER-246)", () => {
     restore("EXPO_PUBLIC_META_CLIENT_TOKEN", originalMeta.token);
   });
 
-  it("are left out of a production build while German is hidden", () => {
+  it("are in a production build", () => {
     process.env.APP_VARIANT = "production";
-    expect(release.germanInProduction).toBe(false);
+    expect(release.germanInProduction).toBe(true);
+    expect(invoke().locales).toEqual({
+      de: { ios: germanAccount.permissions },
+    });
+  });
+
+  it("are left out of a production build while German is switched off", () => {
+    const off = jest.replaceProperty(release, "germanInProduction", false);
+    process.env.APP_VARIANT = "production";
     expect(invoke().locales).toBeUndefined();
+    off.restore();
   });
 
   it("are in every other build", () => {

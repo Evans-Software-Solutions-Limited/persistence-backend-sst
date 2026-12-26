@@ -177,11 +177,12 @@ export const streamApiKey = new sst.Secret("StreamApiKey", "");
 export const streamApiSecret = new sst.Secret("StreamApiSecret", "");
 
 // Claude API key (PER-104). Used only where `AI_PROVIDER` is `anthropic`
-// (staging for now; production stays on Bedrock, which needs no key).
+// (staging and production).
 //
 // OPTIONAL + fail-safe (empty default): with no key, the backend logs an error
 // and keeps using Bedrock. Server-only; never shipped to any client.
 //
-// Set per-stage from CI (ANTHROPIC_API_KEY on the staging GitHub environment).
+// Set per-stage from CI (ANTHROPIC_API_KEY on the staging and Production GitHub
+// environments).
 // Never file-commit values — the repo is public.
 export const anthropicApiKey = new sst.Secret("AnthropicApiKey", "");

@@ -14,6 +14,11 @@ import {
   showLanguage,
 } from "../language";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 beforeEach(() => {
   localStorage.clear();
   setCurrentLanguage("en");

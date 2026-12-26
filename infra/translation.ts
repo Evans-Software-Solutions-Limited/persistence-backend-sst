@@ -20,7 +20,7 @@ import { translationEnvironment } from "./translationFlag";
  * a log.
  *
  * It exists on every stage but does nothing until the switch is on
- * (`translationFlag.ts`; always off in production). There is no Bedrock
+ * (`translationFlag.ts`). There is no Bedrock
  * permission here on purpose: translation must never fall back to it.
  */
 export const chatTranslationDlq = new sst.aws.Queue("ChatTranslationDlq");
@@ -40,7 +40,7 @@ export const chatTranslationWorker = chatTranslationQueue.subscribe(
     timeout: "60 seconds",
     environment: {
       ...languageEnvironment($app.stage),
-      ...translationEnvironment($app.stage, process.env.TRANSLATION_ENABLED),
+      ...translationEnvironment(process.env.TRANSLATION_ENABLED),
       DATABASE_URL: databaseUrl.value,
       STREAM_API_KEY: streamApiKey.value,
       STREAM_API_SECRET: streamApiSecret.value,
@@ -88,7 +88,7 @@ export const contentTranslationWorker = contentTranslationQueue.subscribe(
     link: [contentTranslationQueue],
     environment: {
       ...languageEnvironment($app.stage),
-      ...translationEnvironment($app.stage, process.env.TRANSLATION_ENABLED),
+      ...translationEnvironment(process.env.TRANSLATION_ENABLED),
       DATABASE_URL: databaseUrl.value,
       // Empty = translation is refused, whatever the switch says.
       ANTHROPIC_API_KEY: anthropicApiKey.value,

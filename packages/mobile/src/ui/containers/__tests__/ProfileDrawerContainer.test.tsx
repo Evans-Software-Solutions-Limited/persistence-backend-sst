@@ -120,6 +120,12 @@ import { useUserMode } from "@/state/user-mode";
 // eslint-disable-next-line import/first
 import { ProfileDrawerContainer } from "@/ui/containers/ProfileDrawerContainer";
 
+// The off state: production while `release.json` has German switched off.
+jest.mock("../../../../../i18n/src/release.json", () => ({
+  germanInProduction: false,
+  germanFoodsInProduction: false,
+}));
+
 const mockExtra: { appVariant?: string } = {};
 jest.mock("expo-constants", () => ({
   __esModule: true,

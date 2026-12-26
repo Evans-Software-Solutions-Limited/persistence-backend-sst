@@ -16,7 +16,7 @@ export const langQuery = t.Optional(
 
 /**
  * The language to answer in. English while the one asked for is still hidden on
- * this stage, so production sends no German before its release.
+ * this stage.
  */
 export function exerciseLanguage(asked: Language | undefined): Language {
   return languageToUse(
