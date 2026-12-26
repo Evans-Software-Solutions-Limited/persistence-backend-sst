@@ -310,6 +310,7 @@ describe("PrivacyPolicyPresenter", () => {
       /Anthropic deletes what we send, and what it sends back, within 30\s+days/,
       /only if you, the client, give your explicit\s+consent/,
       /up to 100 of the most recent messages/,
+      /described in section 5, and the translation in section 7, are\s+carried out by Anthropic/,
       /You can withdraw at any time in Settings, under Language/,
       /stored by\s+Stream, which may process them in the United States/,
     ]) {

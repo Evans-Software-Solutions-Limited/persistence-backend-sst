@@ -547,10 +547,11 @@ export function PrivacyPolicyPresenter({
           <Text style={styles.bodyText}>
             Your personal data is stored in the United Kingdom and the European
             Economic Area, except as described here. The AI processing described
-            in section 5 is carried out by Anthropic, which may process data in
-            the United States, Europe, Asia or Australia, and stores data in the
-            United States. Messages, and their translations, are stored by
-            Stream, which may process them in the United States.
+            in section 5, and the translation in section 7, are carried out by
+            Anthropic, which may process data in the United States, Europe, Asia
+            or Australia, and stores data in the United States. Messages, and
+            their translations, are stored by Stream, which may process them in
+            the United States.
           </Text>
           <Text style={styles.bodyText}>
             Some of our providers are based outside the UK, and their support or
