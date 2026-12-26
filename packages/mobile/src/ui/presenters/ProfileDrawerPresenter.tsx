@@ -124,8 +124,7 @@ export type ProfileDrawerPresenterProps = {
   /** Left out while there is only one language to choose (PER-246). */
   onOpenLanguage?: () => void;
   appearance: ThemePreference;
-  /** Left out where Appearance can't be chosen yet (PER-261). */
-  onOpenAppearance?: () => void;
+  onOpenAppearance: () => void;
   foodMarket?: SupportedLocale;
   /** Left out while the UK is the only food market to choose (PER-246). */
   onOpenFoodMarket?: () => void;
@@ -407,16 +406,14 @@ export function ProfileDrawerPresenter({
             testID="row-language"
           />
         ) : null}
-        {onOpenAppearance ? (
-          <DrawerRow
-            icon={<IconAppearance {...iconDefaults({ size: 16 })} />}
-            tone={tone}
-            title={t("account:appearance.title")}
-            sub={t(APPEARANCE_NAMES[appearance])}
-            onPress={onOpenAppearance}
-            testID="row-appearance"
-          />
-        ) : null}
+        <DrawerRow
+          icon={<IconAppearance {...iconDefaults({ size: 16 })} />}
+          tone={tone}
+          title={t("account:appearance.title")}
+          sub={t(APPEARANCE_NAMES[appearance])}
+          onPress={onOpenAppearance}
+          testID="row-appearance"
+        />
         {onOpenFoodMarket ? (
           <DrawerRow
             icon={<IconBasket {...iconDefaults({ size: 16 })} />}

@@ -1,12 +1,7 @@
-import { Redirect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 
-import { HOME_ROUTE } from "@/application/notifications/deep-link";
 import { AppearancePresenter } from "@/ui/presenters/AppearancePresenter";
-import {
-  chooseAppearance,
-  isAppearanceOffered,
-  useAppearance,
-} from "@/ui/theme/appearance";
+import { chooseAppearance, useAppearance } from "@/ui/theme/appearance";
 
 /**
  * The Appearance setting (PER-261, canvas LM3). Works offline: the choice is
@@ -15,7 +10,6 @@ import {
 export function AppearanceContainer() {
   const router = useRouter();
   const selected = useAppearance((s) => s.preference);
-  if (!isAppearanceOffered()) return <Redirect href={HOME_ROUTE} />;
   return (
     <AppearancePresenter
       selected={selected}

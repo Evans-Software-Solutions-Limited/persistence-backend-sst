@@ -15,7 +15,6 @@ import { AppMode } from "../AppMode";
 import {
   APPEARANCE_WAIT_MS,
   chooseAppearance,
-  isAppearanceOffered,
   useAppearance,
 } from "../appearance";
 import { usePalette } from "../ColourMode";
@@ -83,7 +82,7 @@ const open = async (page?: React.ReactElement) => {
 beforeEach(() => {
   jest.clearAllMocks();
   Object.assign(global, { __DEV__: false });
-  mockExtra.appVariant = "staging";
+  mockExtra.appVariant = "production";
   phone = "dark";
   jest.mocked(useColorScheme).mockImplementation(usePhone);
   getItem.mockResolvedValue(null);
@@ -96,47 +95,17 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("who can choose Appearance", () => {
-  it.each([
-    ["staging", true],
-    ["development", true],
-    ["production", false],
-    [undefined, false],
-  ])("a %s build: %s", (variant, offered) => {
+it.each(["production", "staging", undefined])(
+  "a %s build uses the saved choice",
+  async (variant) => {
     mockExtra.appVariant = variant;
-    expect(isAppearanceOffered()).toBe(offered);
-  });
-});
-
-describe.each(["production", undefined])("a %s build", (variant) => {
-  it.each(["light", "system"])(
-    "is dark with %s saved, on a phone in light mode",
-    async (saved) => {
-      mockExtra.appVariant = variant;
-      phone = "light";
-      getItem.mockResolvedValue(saved);
-      const view = await open();
-      expect(shown(view)).toBe("dark");
-      expect(statusBar(view)).toBe("light-content");
-      expect(setColorScheme.mock.calls).toEqual([["dark"]]);
-    },
-  );
-
-  it("stays dark if something still sets a choice", async () => {
-    mockExtra.appVariant = variant;
-    phone = "light";
+    getItem.mockResolvedValue("light");
     const view = await open();
-    act(() => chooseAppearance("light"));
-    expect(shown(view)).toBe("dark");
-    expect(setColorScheme.mock.calls).toEqual([["dark"]]);
-  });
-
-  it("opens without waiting for the phone's storage", () => {
-    mockExtra.appVariant = variant;
-    expect(shown(render(app()))).toBe("dark");
-    expect(getItem).not.toHaveBeenCalled();
-  });
-});
+    expect(shown(view)).toBe("light");
+    expect(statusBar(view)).toBe("dark-content");
+    expect(setColorScheme.mock.calls).toEqual([["light"]]);
+  },
+);
 
 describe("opening the app", () => {
   it("is dark for someone who hasn't chosen, whatever the phone is set to", async () => {
