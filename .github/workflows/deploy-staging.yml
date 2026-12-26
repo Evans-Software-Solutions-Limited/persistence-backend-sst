@@ -182,8 +182,7 @@ jobs:
           STREAM_API_KEY: ${{ secrets.STREAM_API_KEY }}
           STREAM_API_SECRET: ${{ secrets.STREAM_API_SECRET }}
           # Claude API (PER-104). OPTIONAL + NOT fail-fast: without it staging's
-          # AI routes log an error and stay on Bedrock. Staging only; production
-          # has no key until its own switch.
+          # AI routes log an error and stay on Bedrock.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
@@ -269,9 +268,8 @@ jobs:
         # variables; pixel/Turnstile identifiers remain GitHub env secrets.
         env:
           TOGETHER_ENABLED: ${{ vars.TOGETHER_ENABLED || 'true' }}
-          # PER-246: translating chat messages (paid Claude API calls). Unset is off.
-          # Production has no such line, and infra/translationFlag.ts keeps it off.
-          TRANSLATION_ENABLED: ${{ vars.TRANSLATION_ENABLED }}
+          # PER-246: translating chat messages (paid Claude API calls). Unset is on.
+          TRANSLATION_ENABLED: ${{ vars.TRANSLATION_ENABLED || 'true' }}
           TOGETHER_DISCOVERY_ENABLED: ${{ vars.TOGETHER_DISCOVERY_ENABLED }}
           VITE_META_PIXEL_ID: ${{ secrets.VITE_META_PIXEL_ID }}
           VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}

@@ -30,11 +30,11 @@ import { clientInviteQueue } from "./invites";
 import { chatTranslationQueue, contentTranslationQueue } from "./translation";
 import { togetherEnvironment, togetherQueue } from "./together";
 
-// PER-104: staging runs on the Claude API, everything else on Bedrock. To roll
-// a stage back, set its AI_PROVIDER to "bedrock"; that is the only change
-// needed, because model ids are mapped per provider (`ai/provider/aiProvider.ts`).
-// Production moves only once the DPIA is signed and the privacy text ships.
-const claudeApiStage = getEnvironment($app.stage) === "staging";
+// PER-104: staging and production run on the Claude API, dev stages on Bedrock.
+// To roll a stage back, set its AI_PROVIDER to "bedrock"; that is the only
+// change needed, because model ids are mapped per provider
+// (`ai/provider/aiProvider.ts`). With no API key a stage stays on Bedrock.
+const claudeApiStage = getEnvironment($app.stage) !== "dev";
 // Routes with no quality eval gate take Haiku 4.5's successor with the switch.
 // The photo, text, recipe and scan routes keep their models until their evals
 // have run (`scripts/ai-eval/README.md`).
@@ -291,8 +291,8 @@ export const coreRoute = coreAPI.route("$default", {
     // Days after the sale on which Tradedoubler may approve it (`validOn`) —
     // the 14-day refund window. Defaults to 14 in `tradedoubler/reportSale.ts`.
     TRADEDOUBLER_VALID_ON_DAYS: process.env.TRADEDOUBLER_VALID_ON_DAYS ?? "",
-    // Translating people's messages (PER-246): its own switch, off by default.
-    ...translationEnvironment($app.stage, process.env.TRANSLATION_ENABLED),
+    // Translating people's messages (PER-246): its own switch.
+    ...translationEnvironment(process.env.TRANSLATION_ENABLED),
     // Which provider serves every Claude call, and its key (PER-104).
     AI_PROVIDER: claudeApiStage ? "anthropic" : "bedrock",
     ANTHROPIC_API_KEY: anthropicApiKey.value,

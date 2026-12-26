@@ -8,9 +8,9 @@ import {
 import release from "./release.json";
 
 /**
- * Whether German is out yet (PER-246). `release.json` is the one switch: until
- * it is on, production has English only, and German shows on every other stage
- * so it can be reviewed. The app, the web and the server all ask here, and
+ * Whether German is out (PER-246). `release.json` is the one switch: it is on.
+ * Turned off, production has English only and German still shows on every
+ * other stage. The app, the web and the server all ask here, and
  * `packages/mobile/app.config.ts` reads the same file for the permission
  * prompts.
  *
@@ -27,7 +27,7 @@ export function offeredLanguages(
 
 /**
  * Whether Germany can be picked as the food market (PER-246). Not the same
- * switch as the text: it needs the German foods loaded in production first.
+ * switch as the text: it relies on the German foods being loaded there.
  * Say `production: true` whenever the stage isn't known.
  */
 export function germanFoodsOffered(

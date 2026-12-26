@@ -9,7 +9,7 @@ import {
 } from "@persistence/i18n";
 import type { DbOrTx } from "../../repositories/personalRecordsRepository";
 
-/** The languages this stage may write in: production has no German yet. */
+/** The languages this stage may write in; see `release.ts`. */
 const offered = () =>
   offeredLanguages(process.env.SHOW_UNRELEASED_LANGUAGES !== "1");
 
@@ -19,7 +19,7 @@ export const languagesOffered = (): boolean => offered().length > 1;
 /**
  * The language to write to each person in (PER-246). Someone who never chose
  * one gets English. While English is the only language on offer nothing is
- * read, so production behaves exactly as it did.
+ * read.
  */
 export async function recipientLanguages(
   userIds: readonly string[],

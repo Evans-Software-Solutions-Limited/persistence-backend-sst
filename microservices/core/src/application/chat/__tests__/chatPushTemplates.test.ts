@@ -13,6 +13,11 @@ import { StreamChatClient } from "../streamClient";
 import { pushText } from "../../coaching/events/kinds";
 import { FakeStream, TEST_STREAM_KEY, TEST_STREAM_SECRET } from "./fakeStream";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 const clientFor = (stream: FakeStream) =>
   new StreamChatClient(
     { apiKey: TEST_STREAM_KEY, apiSecret: TEST_STREAM_SECRET },

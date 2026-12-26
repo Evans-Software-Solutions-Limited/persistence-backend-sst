@@ -107,6 +107,11 @@ import Elysia from "elysia";
 import { nutritionAiPlanMealSwapHandler } from "../nutritionAiPlanMealSwapHandler";
 import { coreErrorHandler } from "../../../../../../shared/errorHandler";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 const PREFS = {
   userId: "test-user-id",
   dietaryPatterns: [] as string[],

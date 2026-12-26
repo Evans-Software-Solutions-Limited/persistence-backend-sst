@@ -63,7 +63,7 @@ const pushBody = (both: boolean) =>
   `{{else}}{{#if message.attachments.[0].image_url}}${words("photo", both)}` +
   `{{else}}${words("message", both)}{{/if}}{{/if}}{{/if}}`;
 
-/** The English-only template, which production sends. */
+/** The template sent while English is the only language on offer. */
 export const PUSH_TITLE = pushTitle(false);
 export const PUSH_BODY = pushBody(false);
 

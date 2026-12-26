@@ -88,6 +88,11 @@ import {
 import { ClientDetailRepository } from "../../../repositories/clientDetailRepository";
 import { addDays, localDateIn } from "../../../adherence/computeAdherence";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 const MIGRATIONS = "../../../../../../../supabase/migrations/";
 const ROLLBACKS = "../../../../../../../supabase/rollbacks/";
 const read = (dir: string, file: string) =>

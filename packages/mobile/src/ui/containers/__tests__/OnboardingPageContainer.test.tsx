@@ -11,6 +11,12 @@ import type {
 import type { SubscriptionSelectionContainerProps } from "@/ui/containers/SubscriptionSelectionContainer";
 import { OnboardingPageContainer } from "@/ui/containers/OnboardingPageContainer";
 
+// The off state: production while `release.json` has German switched off.
+jest.mock("../../../../../i18n/src/release.json", () => ({
+  germanInProduction: false,
+  germanFoodsInProduction: false,
+}));
+
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
 const mockDismissTo = jest.fn();

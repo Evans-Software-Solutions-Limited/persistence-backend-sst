@@ -16,11 +16,6 @@ describe("while German is hidden in production", () => {
     expect(offeredLanguages(false, false)).toEqual(["en", "de"]);
   });
 
-  it("is hidden now, until the review is finished", () => {
-    expect(release.germanInProduction).toBe(false);
-    expect(offeredLanguages(true)).toEqual(["en"]);
-  });
-
   it("uses English for a German phone or account, and saves nothing", () => {
     expect(languageOnOpen(null, ["de-DE"], HIDDEN)).toEqual({
       use: "en",
@@ -35,6 +30,11 @@ describe("while German is hidden in production", () => {
 });
 
 describe("once German is out", () => {
+  it("is out now", () => {
+    expect(release.germanInProduction).toBe(true);
+    expect(offeredLanguages(true)).toEqual(["en", "de"]);
+  });
+
   it("follows the phone and saves it for an account with no language", () => {
     expect(languageOnOpen(null, ["de-AT", "en-GB"], SHOWN)).toEqual({
       use: "de",
@@ -65,10 +65,13 @@ describe("once German is out", () => {
 });
 
 describe("Germany as a food market", () => {
-  it("stays out of production until its own switch is on", () => {
-    expect(release.germanFoodsInProduction).toBe(false);
-    expect(germanFoodsOffered(true)).toBe(false);
-    expect(germanFoodsOffered(false)).toBe(true);
-    expect(germanFoodsOffered(true, true)).toBe(true);
+  it("is offered in production now", () => {
+    expect(release.germanFoodsInProduction).toBe(true);
+    expect(germanFoodsOffered(true)).toBe(true);
+  });
+
+  it("stays out of production while its own switch is off", () => {
+    expect(germanFoodsOffered(true, false)).toBe(false);
+    expect(germanFoodsOffered(false, false)).toBe(true);
   });
 });

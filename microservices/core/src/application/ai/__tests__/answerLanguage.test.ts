@@ -24,6 +24,11 @@ vi.mock("@persistence/db/client", () => ({
 
 import { answerLanguageFor } from "../answerLanguage";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 const recorded = JSON.parse(
   readFileSync(
     new URL("./fixtures/englishRequests.json", import.meta.url),

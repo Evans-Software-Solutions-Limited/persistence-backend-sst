@@ -18,7 +18,7 @@ import { getLocales } from "expo-localization";
  */
 const STORAGE_KEY = "persistence.language";
 
-/** Only English in production until German is released; see `release.ts`. */
+/** What this build may offer; see `release.ts`. */
 export function languagesOffered(): readonly Language[] {
   const variant = Constants.expoConfig?.extra?.appVariant;
   return offeredLanguages(variant !== "staging" && variant !== "development");

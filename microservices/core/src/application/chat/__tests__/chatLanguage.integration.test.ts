@@ -39,6 +39,11 @@ import {
 import { StreamChatClient } from "../streamClient";
 import { FakeStream, TEST_STREAM_KEY, TEST_STREAM_SECRET } from "./fakeStream";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 const dialect = new PgDialect();
 const ddl = (table: PgTable) => {
   const { name, columns } = getTableConfig(table);

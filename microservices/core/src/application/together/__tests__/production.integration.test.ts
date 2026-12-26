@@ -38,6 +38,11 @@ import { placesRepository } from "../../places/placesRepository";
 import { SessionRepository } from "../../repositories/sessionRepository";
 import { ExerciseRepository } from "../../repositories/exerciseRepository";
 import type { TogetherCommand } from "../types";
+
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
 let pg: PGlite;
 let db: ReturnType<typeof drizzle>;
 const a = randomUUID(),

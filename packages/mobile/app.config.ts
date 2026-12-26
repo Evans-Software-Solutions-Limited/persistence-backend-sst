@@ -293,8 +293,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: config.slug ?? "persistence",
     scheme: variant.scheme,
     // The iPhone permission prompts in German (PER-246). They are built into the
-    // app, so an over-the-air update can't add them: once German is released,
-    // they arrive with the next build.
+    // app, so an over-the-air update can't add them: they arrive with the next
+    // build.
     ...(environment !== "production" || release.germanInProduction
       ? { locales: { de: { ios: { ...germanAccount.permissions } } } }
       : {}),

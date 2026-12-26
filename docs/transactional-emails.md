@@ -77,8 +77,9 @@ The choice is made inside the template, from `language` in the account's user
 metadata. German goes only to an account where it is `de`; everyone else gets
 the English above.
 
-- **Paste the `both` versions on staging only.** Production keeps the English
-  files until German is released.
+- **The templates are pasted by hand.** German is on in `release.json`, but
+  production stays English until the `both` versions are pasted there too. Try
+  them on staging first.
 - **Nothing writes `language` to user metadata yet**, so for now everyone gets
   English. To test on staging, set `{"language": "de"}` on a test account.
 - The condition has not been run on a Supabase project. Check on staging that a
