@@ -49,8 +49,8 @@ const menu: ComponentProps<typeof ProfileDrawerPresenter> = {
   onOpenNotifications: noop,
   onOpenSettings: noop,
   onOpenLanguage: noop,
-  // Only the row this change adds would differ from the base.
   appearance: "dark",
+  onOpenAppearance: noop,
   onDeleteAccount: noop,
   onSignOut: noop,
 };

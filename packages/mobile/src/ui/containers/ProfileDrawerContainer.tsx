@@ -12,7 +12,7 @@ import { marketsOffered } from "@/application/foodMarket";
 import { languagesOffered } from "@/application/language";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useSavedFoodMarket } from "@/ui/hooks/useSavedFoodMarket";
-import { isAppearanceOffered, useAppearance } from "@/ui/theme/appearance";
+import { useAppearance } from "@/ui/theme/appearance";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { isInTrial } from "@/domain/services/subscriptionService";
 import { computeAge, initialsOf } from "@/shared/utils";
@@ -174,11 +174,7 @@ export function ProfileDrawerContainer() {
           : undefined
       }
       appearance={appearance}
-      onOpenAppearance={
-        isAppearanceOffered()
-          ? () => pushFrom("/(app)/profile/appearance")
-          : undefined
-      }
+      onOpenAppearance={() => pushFrom("/(app)/profile/appearance")}
       foodMarket={foodMarket}
       onOpenFoodMarket={
         marketsOffered().length > 1

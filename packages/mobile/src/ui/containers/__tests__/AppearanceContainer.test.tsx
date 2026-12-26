@@ -19,20 +19,12 @@ jest.mock("expo-constants", () => ({
   },
 }));
 const mockBack = jest.fn();
-jest.mock("expo-router", () => {
-  const { Text } = jest.requireActual("react-native");
-  return {
-    useRouter: () => ({ back: mockBack }),
-    Redirect: ({ href }: { href: string }) => (
-      <Text testID="redirect">{href}</Text>
-    ),
-  };
-});
+jest.mock("expo-router", () => ({ useRouter: () => ({ back: mockBack }) }));
 const dev = __DEV__;
 
 beforeEach(() => {
   Object.assign(global, { __DEV__: false });
-  mockExtra.appVariant = "staging";
+  mockExtra.appVariant = "production";
   useAppearance.setState({ preference: "dark", isLoaded: true });
 });
 afterEach(() => {
@@ -70,13 +62,6 @@ it("goes back", () => {
   const view = renderWithTheme(<AppearanceScreen />);
   fireEvent.press(view.getByLabelText("Back"));
   expect(mockBack).toHaveBeenCalledTimes(1);
-});
-
-it.each(["production", undefined])("isn't there in a %s build", (variant) => {
-  mockExtra.appVariant = variant;
-  const view = renderWithTheme(<AppearanceScreen />);
-  expect(view.getByTestId("redirect")).toBeTruthy();
-  expect(view.queryAllByRole("radio")).toHaveLength(0);
 });
 
 it("is light in light mode", () => {

@@ -495,16 +495,11 @@ describe("ProfileDrawerContainer", () => {
     }
   });
 
-  it("offers Appearance in staging and never in production (PER-261)", () => {
+  it("offers Appearance in a production build (PER-261)", () => {
     const dev = __DEV__;
     try {
       Object.assign(global, { __DEV__: false });
-      for (const variant of ["production", undefined]) {
-        mockExtra.appVariant = variant;
-        renderWithTheme(<ProfileDrawerContainer />);
-        expect(lastProps?.onOpenAppearance).toBeUndefined();
-      }
-      mockExtra.appVariant = "staging";
+      mockExtra.appVariant = "production";
       renderWithTheme(<ProfileDrawerContainer />);
       expect(lastProps?.appearance).toBe("dark");
       act(() => (lastProps?.onOpenAppearance as () => void)());
