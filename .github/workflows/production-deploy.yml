@@ -52,6 +52,17 @@ jobs:
         run: bun scripts/validate-supabase-admin.ts production
 
       # Validate before migrations or any remote configuration changes.
+      # Required (PER-104): without the key AI would stay on Bedrock and nothing
+      # would be translated.
+      - name: Validate Claude API key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::ANTHROPIC_API_KEY is not set on the Production GitHub environment."
+            exit 1
+          fi
+
       - name: Validate web authentication settings
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -181,8 +192,7 @@ jobs:
           # The API secret is server-only and must never reach a client.
           STREAM_API_KEY: ${{ secrets.STREAM_API_KEY }}
           STREAM_API_SECRET: ${{ secrets.STREAM_API_SECRET }}
-          # Claude API (PER-104). OPTIONAL + NOT fail-fast: without it AI stays
-          # on Bedrock and nothing is translated.
+          # Claude API (PER-104). Required: checked before the migrations.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
@@ -247,10 +257,7 @@ jobs:
           # Stream (optional + fail-safe — empty is valid until chat ships).
           bunx sst secret set StreamApiKey "$STREAM_API_KEY" --stage production
           bunx sst secret set StreamApiSecret "$STREAM_API_SECRET" --stage production
-          # Claude API (optional — empty keeps production on Bedrock).
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::warning::ANTHROPIC_API_KEY is not set on the Production GitHub environment: AI stays on Bedrock and translation does nothing."
-          fi
+          # Claude API (required — validated above).
           bunx sst secret set AnthropicApiKey "$ANTHROPIC_API_KEY" --stage production
 
       # Apple credentials go only to Supabase Auth, never to Vite or SST.
