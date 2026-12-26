@@ -360,4 +360,92 @@ describe("ReorderableList", () => {
     expect(getByText("1. B")).toBeTruthy();
     expect(getByText("2. A")).toBeTruthy();
   });
+
+  describe("a second finger on another grip during a drag", () => {
+    it("can't start one, until the first row is dropped", () => {
+      renderList();
+      const can = () => ROWS.map(({ id }) => reorderableTestApi.canDrag(id));
+      expect(can()).toEqual([true, true, true]);
+
+      reorderableTestApi.dragStart("a");
+      expect(can()).toEqual([true, false, false]);
+
+      reorderableTestApi.drop("a", 2, { a: 2, b: 0, c: 1 });
+      expect(can()).toEqual([true, true, true]);
+    });
+
+    it("lifted again, doesn't end or lose the first drag", () => {
+      const { onReorder, getByText } = renderList();
+
+      reorderableTestApi.dragStart("a");
+      // Its touch fails, and the library reports that as a drop, with the
+      // places the first row has already moved.
+      reorderableTestApi.drop("b", 0, { a: 1, b: 0, c: 2 });
+      expect(onReorder).not.toHaveBeenCalled();
+      expect(getByText("A is lifted")).toBeTruthy();
+
+      reorderableTestApi.drop("a", 2, { a: 2, b: 0, c: 1 });
+      expect(onReorder).toHaveBeenCalledTimes(1);
+      expect(onReorder).toHaveBeenCalledWith("a", 2, ["b", "c", "a"]);
+    });
+
+    it("held at the same moment, leaves the first row in charge", () => {
+      const { onReorder, getByText, queryByText } = renderList();
+
+      reorderableTestApi.dragStart("a");
+      reorderableTestApi.dragStart("c");
+      expect(getByText("A is lifted")).toBeTruthy();
+      expect(queryByText("C is lifted")).toBeNull();
+      reorderableTestApi.drop("c", 2, { a: 0, b: 1, c: 2 });
+
+      reorderableTestApi.drop("a", 1, { a: 1, b: 0, c: 2 });
+      expect(onReorder).toHaveBeenCalledTimes(1);
+      expect(onReorder).toHaveBeenCalledWith("a", 1, ["b", "a", "c"]);
+
+      // And the next drag works as usual.
+      reorderableTestApi.dragStart("c");
+      reorderableTestApi.drop("c", 0, { c: 0, b: 1, a: 2 });
+      expect(onReorder).toHaveBeenLastCalledWith("c", 0, ["c", "b", "a"]);
+    });
+
+    // Any upward drift moves a row a whole place, before its drag is off.
+    describe("that moved its own row first", () => {
+      const places = () => mockSortableList.positions?.value;
+
+      it("goes back at once, and only the first move is saved", () => {
+        const { onReorder } = renderList();
+        reorderableTestApi.dragStart("a");
+        reorderableTestApi.dragStart("c");
+        reorderableTestApi.drop("c", 1, { a: 0, c: 1, b: 2 });
+        expect(places()).toEqual({ a: 0, b: 1, c: 2 });
+
+        reorderableTestApi.drop("a", 1, { a: 1, b: 0, c: 2 });
+        expect(onReorder.mock.calls).toEqual([["a", 1, ["b", "a", "c"]]]);
+      });
+
+      it("isn't saved when the first row is dropped before it is told", () => {
+        const { onReorder } = renderList();
+        reorderableTestApi.dragStart("a");
+        reorderableTestApi.dragStart("c");
+        // c is above b, and a has moved below it.
+        reorderableTestApi.drop("a", 1, { c: 0, a: 1, b: 2 });
+        expect(onReorder.mock.calls).toEqual([["a", 1, ["b", "a", "c"]]]);
+        expect(places()).toEqual({ b: 0, a: 1, c: 2 });
+
+        // c's own end comes last and leaves that order alone.
+        reorderableTestApi.drop("c", 0, { c: 0, a: 1, b: 2 });
+        expect(onReorder).toHaveBeenCalledTimes(1);
+        expect(places()).toEqual({ b: 0, a: 1, c: 2 });
+      });
+
+      it("isn't left on screen when the first row goes nowhere", () => {
+        const { onReorder } = renderList();
+        reorderableTestApi.dragStart("a");
+        reorderableTestApi.dragStart("c");
+        reorderableTestApi.drop("a", 0, { a: 0, c: 1, b: 2 });
+        expect(onReorder).not.toHaveBeenCalled();
+        expect(places()).toEqual({ a: 0, b: 1, c: 2 });
+      });
+    });
+  });
 });

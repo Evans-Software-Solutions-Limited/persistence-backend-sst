@@ -27,6 +27,13 @@ export function fitWord(label: unknown): FitWordProps {
   return /\s/.test(label.replace(/\s*…$/, "").trim()) ? {} : ONE_LINE;
 }
 
+/** A button that starts at a height and grows when its label needs two lines. */
+export const growingHeight = (height: number) => ({
+  height: "auto" as const,
+  minHeight: height,
+  paddingVertical: 2,
+});
+
 /**
  * The height of a button that has a fixed one. English keeps it. In another
  * language a label on two lines at large text would spill out, so there the
@@ -37,9 +44,7 @@ export function buttonHeight(height: number): {
   minHeight?: number;
   paddingVertical?: number;
 } {
-  return currentLanguage() === "en"
-    ? { height }
-    : { height: "auto", minHeight: height, paddingVertical: 2 };
+  return currentLanguage() === "en" ? { height } : growingHeight(height);
 }
 
 /**

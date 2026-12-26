@@ -217,6 +217,8 @@ export default function ExerciseConfigCard({
             }}
             minTestID={`set-${i}-min`}
             maxTestID={`set-${i}-max`}
+            // On their own line they sit just under the remove button.
+            tapRoomAbove={stacked ? (STACKED_ROW - TOUCH) / 2 : undefined}
             minAccessibilityLabel={t("train:workout.card.repsFrom", {
               number: i + 1,
             })}
@@ -251,7 +253,7 @@ export default function ExerciseConfigCard({
           flexDirection="row"
           alignItems="center"
           gap={8}
-          minHeight={stacked ? 48 : TOUCH}
+          minHeight={stacked ? STACKED_ROW : TOUCH}
           marginRight={canRemove ? -ICON_INSET : 0}
         >
           {setLabel}
@@ -546,6 +548,8 @@ export default function ExerciseConfigCard({
 
 /** Every control's box is at least this big, however small it is drawn. */
 const TOUCH = 44;
+/** "Set 1" and its remove button, when the reps are on the next line. */
+const STACKED_ROW = 48;
 /** How far a 44pt icon box reaches past the edge, to line its icon up. */
 const ICON_INSET = 10;
 const REST_SIZE = 26;

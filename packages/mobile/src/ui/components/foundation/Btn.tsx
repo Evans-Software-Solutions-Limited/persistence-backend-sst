@@ -12,7 +12,7 @@ import {
 } from "react-native";
 
 import { type Tone, useToneColours, toneTokens } from "./tones";
-import { buttonHeight, fitWord } from "@/shared/utils/fitWord";
+import { buttonHeight, fitWord, growingHeight } from "@/shared/utils/fitWord";
 
 /**
  * <Btn> — primary button. 4 variants × 6 tones × 3 sizes.
@@ -33,6 +33,11 @@ export type BtnProps = {
   icon?: ReactNode;
   /** Stretch to fill the parent's width. */
   full?: boolean;
+  /**
+   * Get taller when larger text needs a second line. Other languages always
+   * do; in English a button keeps its height unless it asks.
+   */
+  grows?: boolean;
   onPress: () => void;
   disabled?: boolean;
   children: ReactNode;
@@ -104,6 +109,7 @@ export function Btn({
   size = "md",
   icon,
   full = false,
+  grows = false,
   onPress,
   disabled = false,
   children,
@@ -160,7 +166,7 @@ export function Btn({
     >
       <View
         minHeight={spec.height}
-        {...buttonHeight(spec.height)}
+        {...(grows ? growingHeight(spec.height) : buttonHeight(spec.height))}
         paddingHorizontal={paddingHorizontal}
         borderRadius={spec.radius}
         flexDirection="row"

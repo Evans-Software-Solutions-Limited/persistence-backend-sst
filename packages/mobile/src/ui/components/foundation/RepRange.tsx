@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { useEffect, useRef, useState } from "react";
-import { type TextInputInstance } from "react-native";
+import { type TextInputInstance, useWindowDimensions } from "react-native";
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useT } from "@/ui/hooks/useT";
 import { plainNumber } from "@/shared/utils/locale";
@@ -38,7 +38,47 @@ export type RepRangeProps = {
   /** Screen-reader names for the fields (default "Min reps" / "Max reps"). */
   minAccessibilityLabel?: string;
   maxAccessibilityLabel?: string;
+  /**
+   * How far the fields may take taps above their box, when a control sits
+   * close above it. The rest of their tap area then goes below.
+   */
+  tapRoomAbove?: number;
 };
+
+/** A field takes taps on at least this much. */
+const TOUCH = 44;
+/** The box's drawn space around its numbers, and between them and the dash. */
+const BOX_X = 8;
+const BOX_Y = 5;
+const GAP = 4;
+/** Just under one line of the 14pt numbers, so rounding can't lose a point. */
+const LINE = 17.5;
+
+/**
+ * Space inside a field for taps, cancelled by the same margin outside it, so
+ * nothing that is drawn moves. Not `hitSlop`: Android ignores it on a text
+ * field.
+ */
+function tapArea(
+  fontScale: number,
+  roomAbove: number,
+  inner: "Left" | "Right",
+) {
+  const spare = Math.max(2 * BOX_Y, TOUCH - LINE * fontScale);
+  const top = Math.min(spare / 2, BOX_Y + 1 + roomAbove);
+  const bottom = spare - top;
+  const outer = inner === "Left" ? "Right" : "Left";
+  return {
+    paddingTop: top,
+    marginTop: -top,
+    paddingBottom: bottom,
+    marginBottom: -bottom,
+    [`padding${outer}`]: BOX_X,
+    [`margin${outer}`]: -BOX_X,
+    [`padding${inner}`]: GAP,
+    [`margin${inner}`]: -GAP,
+  };
+}
 
 export function RepRange({
   min,
@@ -52,10 +92,12 @@ export function RepRange({
   label: labelProp,
   minAccessibilityLabel: minLabelProp,
   maxAccessibilityLabel: maxLabelProp,
+  tapRoomAbove = Infinity,
 }: RepRangeProps) {
   const t = useT();
   const { pick } = usePalette();
   const styles = useStyles();
+  const { fontScale } = useWindowDimensions();
   const label =
     labelProp === undefined ? t("train:session.repRange.label") : labelProp;
   const minAccessibilityLabel = minLabelProp ?? t("train:session.repRange.min");
@@ -107,13 +149,13 @@ export function RepRange({
         flexDirection="row"
         alignItems="center"
         justifyContent="center"
-        gap={4}
+        gap={GAP}
         backgroundColor="$surface3"
         borderColor="$border"
         borderWidth={1}
         borderRadius={10}
-        paddingVertical={5}
-        paddingHorizontal={8}
+        paddingVertical={BOX_Y}
+        paddingHorizontal={BOX_X}
       >
         <TextInput
           value={minBuffer}
@@ -131,7 +173,7 @@ export function RepRange({
           selectTextOnFocus
           testID={minTestID}
           accessibilityLabel={minAccessibilityLabel}
-          style={styles.input}
+          style={[styles.input, tapArea(fontScale, tapRoomAbove, "Right")]}
         />
         <Text fontFamily="$mono" fontSize={13} color={pick("$text4", "$text3")}>
           –
@@ -151,7 +193,7 @@ export function RepRange({
           selectTextOnFocus
           testID={maxTestID}
           accessibilityLabel={maxAccessibilityLabel}
-          style={styles.input}
+          style={[styles.input, tapArea(fontScale, tapRoomAbove, "Left")]}
         />
       </View>
     </View>
@@ -168,6 +210,5 @@ const useStyles = themedStyles(({ color }) => ({
     fontFamily: "Geist Mono",
     fontSize: 14,
     fontWeight: "600",
-    padding: 0,
   },
 }));
