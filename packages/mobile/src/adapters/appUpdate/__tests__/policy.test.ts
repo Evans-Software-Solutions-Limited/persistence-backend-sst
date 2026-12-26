@@ -1,9 +1,10 @@
+import eas from "../../../../eas.json";
 import {
   parsePolicy,
   olderThan,
   requiredVersion,
   updateRequired,
-  storeUrl,
+  updatePage,
   isVersion,
 } from "../policy";
 it.each([
@@ -39,13 +40,22 @@ it.each([
   {},
   { iosMinimumVersion: "1.1.3", androidMinimumVersion: "no" },
 ])("rejects incomplete policy", (p) => expect(parsePolicy(p)).toBeNull());
-it("never sends testing variants to an unrelated production listing", () => {
-  expect(storeUrl("ios", "com.bradleyevans96.persistence")).toContain(
-    "id6755091280",
-  );
-  expect(storeUrl("android", "com.bradleyevans96.persistence")).toContain(
-    "id=com.bradleyevans96.persistence",
-  );
-  expect(storeUrl("ios", "com.bradleyevans96.persistence.staging")).toBeNull();
-  expect(storeUrl("android", null)).toBeNull();
+it("sends each build to its own page, or nowhere", () => {
+  const live = "com.bradleyevans96.persistence";
+  expect(updatePage("ios", live)).toEqual({
+    url: `https://apps.apple.com/app/id${eas.submit.production.ios.ascAppId}`,
+    failure: "account:update.storeFailed",
+  });
+  expect(updatePage("android", live)).toEqual({
+    url: `https://play.google.com/store/apps/details?id=${live}`,
+    failure: "account:update.storeFailed",
+  });
+  expect(updatePage("ios", `${live}.staging`)).toEqual({
+    url: `itms-beta://beta.itunes.apple.com/v1/app/${eas.submit.staging.ios.ascAppId}`,
+    failure: "account:update.testing",
+  });
+  expect(updatePage("android", `${live}.staging`)).toBeNull();
+  for (const platform of ["ios", "android"] as const)
+    for (const other of [null, `${live}.dev`])
+      expect(updatePage(platform, other)).toBeNull();
 });

@@ -3,7 +3,7 @@ Pod::Spec.new do |s|
   s.version = '0.1.0'
   s.summary = 'Bounded untrusted Nearby transport for Together'
   s.description = s.summary
-  s.license = { :type => 'MIT' }
+  s.license = { :type => 'Proprietary' }
   s.author = 'Evans Software Solutions Limited'
   s.homepage = 'https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst'
   s.platforms = { :ios => '16.4' }

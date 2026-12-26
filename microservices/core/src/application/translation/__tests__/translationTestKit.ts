@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import * as schema from "@persistence/db/schema";
+import { TRANSLATION_CONSENT_VERSION } from "@persistence/i18n";
 import { is, SQL } from "drizzle-orm";
 import { getTableConfig, PgDialect, PgTable } from "drizzle-orm/pg-core";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
@@ -13,7 +14,15 @@ const tables = (Object.values(schema) as unknown[]).filter((t): t is PgTable =>
   is(t, PgTable),
 );
 /** Made by our own migrations, not from the schema. */
-const OURS = new Set(["content_translations", "content_translation_reports"]);
+const OURS = new Set([
+  "chat_translations",
+  "content_translation_reports",
+  "content_translations",
+  "translation_consents",
+]);
+export const COACH_TEXT = "20261224090000_content_translations";
+export const CLIENT_TEXT = "20261224110000_client_text_translations";
+export const CONSENTS = "20261224120000_translation_consents";
 const ddl = (table: PgTable) => {
   const { name, columns } = getTableConfig(table);
   return `create table if not exists "${name}" (${columns
@@ -60,6 +69,20 @@ export async function emptyDatabase(): Promise<PGlite> {
   for (const table of mine) await pg.exec(cascades(table));
   return pg;
 }
+
+/** The client in this relationship has agreed (H1–H3), as the route saves it. */
+export const agree = (
+  db: PgliteDatabase<typeof schema>,
+  row: { relationshipId: string; trainerId: string; clientId: string },
+  more: Partial<typeof schema.translationConsents.$inferInsert> = {},
+) =>
+  db.insert(schema.translationConsents).values({
+    ...row,
+    action: "grant",
+    consentVersion: TRANSLATION_CONSENT_VERSION,
+    source: "chat",
+    ...more,
+  });
 
 export function drizzleOn(pg: PGlite): PgliteDatabase<typeof schema> {
   const db = drizzle(pg, { schema });

@@ -7,7 +7,10 @@ import {
   offlineLine,
   shouldShowJoinIntro,
 } from "@/domain/services/athleteForms.service";
-import { useAthleteForms } from "@/ui/hooks/useAthleteForms";
+import {
+  useAthleteFormActions,
+  useAthleteForms,
+} from "@/ui/hooks/useAthleteForms";
 import { useAthleteFormHistory } from "@/ui/hooks/useAthleteFormHistory";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useLanguage } from "@/ui/hooks/useT";
@@ -87,6 +90,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   const router = useRouter();
   const { my, chat, coaches, selected, sessions: mySessions } = planCoach;
   const forms = useAthleteForms();
+  const formActions = useAthleteFormActions();
   // PER-154: completed (with the coach's reply), missed and paused forms.
   const history = useAthleteFormHistory();
   const online = useOnlineStatus();
@@ -200,12 +204,18 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   const latest = useMemo(() => {
     void language; // The preview and its time follow the language.
     if (!thread) return null;
-    const last = latestFromCoach(thread, chat.outbox, chat.userId ?? "");
+    // What the coach wrote, while it's unread, comes before what this phone
+    // hasn't sent yet.
+    const last =
+      thread.unread > 0 && thread.lastMessage
+        ? thread.lastMessage
+        : latestFromCoach(thread, chat.outbox, chat.userId ?? "");
     return last
       ? {
+          // The unread bubble holds the coach's words, never the athlete's.
+          unread: last.userId === chat.userId ? 0 : thread.unread,
           preview: previewOf(last, chat.userId ?? ""),
           time: listTime(last.createdAt, new Date()),
-          quoted: last.userId !== chat.userId && last.text.trim() !== "",
         }
       : null;
   }, [thread, chat.outbox, chat.userId, language]);
@@ -274,7 +284,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
       }
       messages={
         showMessages
-          ? { latest, unread: (thread?.unread ?? 0) > 0, onOpen: openThread }
+          ? { latest, unread: latest?.unread ?? 0, onOpen: openThread }
           : null
       }
       forms={
@@ -282,6 +292,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
           <CoachFormsSection
             toFill={view.toFill}
             done={view.done}
+            hasPast={view.hasPast}
             offlineNote={
               !online &&
               (view.toFill.length > 0 || view.waitingTitles.length > 0)
@@ -298,6 +309,13 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
               router.push({
                 pathname: "/(app)/forms/past/[id]",
                 params: { id: requestId },
+              } as never)
+            }
+            onDismiss={formActions.dismiss}
+            onOpenPastList={() =>
+              router.push({
+                pathname: "/(app)/forms/past",
+                params: { coachId: selected?.trainerId },
               } as never)
             }
           />

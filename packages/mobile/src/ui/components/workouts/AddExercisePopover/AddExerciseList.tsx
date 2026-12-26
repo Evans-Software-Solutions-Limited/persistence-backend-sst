@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { AddExerciseListItem } from "./AddExerciseListItem";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { useT } from "@/ui/hooks/useT";
 
 interface AddExerciseListProps {
@@ -83,6 +83,7 @@ export function AddExerciseList({
   contentContainerStyle,
 }: AddExerciseListProps) {
   const t = useT();
+  const styles = useStyles();
   const selected = useMemo(
     () => new Set(selectedExerciseIds),
     [selectedExerciseIds],

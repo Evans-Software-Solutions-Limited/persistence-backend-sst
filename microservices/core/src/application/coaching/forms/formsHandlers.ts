@@ -25,6 +25,7 @@ import {
 import {
   REPLY_MAX,
   HISTORY_MAX,
+  dismissRequest,
   endedCoachView,
   listAthleteHistory,
   listAthletePausedForms,
@@ -54,6 +55,12 @@ import {
  * forms or responses for a shared athlete.
  */
 
+const DISMISS_REFUSED = {
+  request_not_found: "Form request not found",
+  request_not_overdue: "Only an overdue or missed check-in can be dismissed",
+  request_sent_again: "Your coach has sent this check-in again",
+} as const;
+
 const authed = () =>
   new Elysia()
     .derive(async ({ headers }) => ({
@@ -67,7 +74,7 @@ const trainerOnly = () =>
       ctx.set.status = 403;
       return {
         code: "not_a_trainer",
-        message: "Coach actions require a trainer role",
+        message: "Coach actions require a coach account",
       };
     }
   });
@@ -722,6 +729,32 @@ export const athleteFormRequestsHandler = authed()
           t.Array(t.String({ maxLength: 200 }), { maxItems: 100 }),
         ),
       }),
+    },
+  )
+  // PER-247: take an overdue or missed form off the athlete's own lists.
+  .post(
+    "/users/me/form-requests/:id/dismiss",
+    async (ctx) => {
+      const result = await dismissRequest(
+        getUser(ctx).sub,
+        ctx.params.id,
+        new Date(ctx.body.sentAt),
+      );
+      if ("ok" in result) {
+        return {
+          data: { id: ctx.params.id, dismissedAt: result.dismissedAt },
+        };
+      }
+      ctx.set.status = result.status;
+      return {
+        code: result.code,
+        message: DISMISS_REFUSED[result.code],
+      };
+    },
+    {
+      params: t.Object({ id: uuid }),
+      // The `sentAt` of the send they dismissed, as the list gave it.
+      body: t.Object({ sentAt: t.String({ format: "date-time" }) }),
     },
   );
 

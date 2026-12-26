@@ -17,6 +17,7 @@ import type {
 import type { ApiPort, GetNotificationsParams } from "@/domain/ports/api.port";
 import type { StoragePort } from "@/domain/ports/storage.port";
 import { ok, type Result, type ApiError } from "@/shared/errors";
+import { withoutRemoved } from "../pending-reads";
 
 export type NotificationsListQueryResult = {
   /** Cached notifications, newest-first (capped at the LRU bound). */
@@ -54,8 +55,27 @@ export async function refreshNotifications(
   storage: StoragePort,
   params?: GetNotificationsParams,
 ): Promise<Result<NotificationsPage, ApiError>> {
+  const cachedBefore = storage.getCachedNotifications();
   const result = await api.getNotifications(params);
   if (!result.ok) return result;
-  storage.cacheNotifications(result.value.notifications);
+  storage.cacheNotifications(
+    withoutRemoved(result.value.notifications, storage),
+  );
+  // Removed on another device: cached rows this page should have held. Only the
+  // newest full page can tell, and only about rows from before it was asked
+  // for, or it would drop one that arrived in the meantime.
+  if (!params?.cursor && !params?.unreadOnly) {
+    const { notifications: page, nextCursor } = result.value;
+    const onPage = new Set(page.map((n) => n.id));
+    const oldest = nextCursor === null ? "" : page.at(-1)?.createdAt;
+    storage.dropCachedNotifications(
+      cachedBefore
+        .filter(
+          (n) =>
+            oldest !== undefined && n.createdAt > oldest && !onPage.has(n.id),
+        )
+        .map((n) => n.id),
+    );
+  }
   return ok(result.value);
 }

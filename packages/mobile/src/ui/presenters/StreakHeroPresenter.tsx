@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { Card, Btn } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { darkColours } from "@/ui/theme/colours";
 import { IconFlame } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
 
@@ -48,7 +48,7 @@ export function StreakHeroPresenter({
           alignItems="center"
           justifyContent="center"
         >
-          <IconFlame size={42} color={toneHex("ember").ink} />
+          <IconFlame size={42} color={darkColours.$ink} />
         </View>
         <View flex={1}>
           <Text

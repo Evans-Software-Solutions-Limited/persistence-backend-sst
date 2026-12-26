@@ -18,6 +18,7 @@ const mockParams: { channelId?: string; back?: string; from?: string } = {};
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: jest.fn(),
 }));
 const mockPick = jest.fn<
   Promise<{ uri: string; width?: number; height?: number } | string | null>,

@@ -2,11 +2,23 @@ import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import type { CoachTextTranslation } from "@/domain/models/coachText";
 import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
+import { NotTranslatedLine } from "@/ui/components/translation/TranslationLine";
 import type { ReactNode } from "react";
-import { Modal, Pressable, RefreshControl, ScrollView } from "react-native";
+import {
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  View as RNView,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
+import { TextAction } from "@/ui/components/composite/Flat";
+import {
+  SwipeToRemove,
+  useSwipeRowAccessibility,
+} from "@/ui/components/composite/SwipeToRemove";
 import {
   IconCheck,
   IconChevronD,
@@ -20,6 +32,7 @@ import type {
 } from "@/domain/services/coachNotifications.service";
 import { Chip, Initials, NoteLine } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <CoachNotificationsPresenter> — the coach's Notifications on iPhone
@@ -40,6 +53,8 @@ export type NoteRowVM = {
   detail: string;
   /** `detail` with the client's note translated (PER-246). */
   detailTranslation?: CoachTextTranslation;
+  /** H9: their client hasn't turned translation on. */
+  notTranslated?: boolean;
   /** Who wrote the note, when they have a name. */
   clientName: string | null;
   tone: FeedTone;
@@ -78,16 +93,20 @@ export type CoachNotificationsPresenterProps = {
   onOpenGroup(key: string): void;
   onMarkGroup(key: string): void;
   onMarkAll(): void;
+  /** Swiped away, or removed with a screen reader. */
+  onRemove(eventId: string): void;
+  /** Everything the filter shows. */
+  onClearAll(): void;
   onAction(eventId: string): void;
   onShowQuiet(): void;
   onRefresh(): void;
 };
 
 const PILL: Record<FeedTone, { color: string; bg: string }> = {
-  done: { color: "$success", bg: "$surface2" },
-  trained: { color: "$primary", bg: "$surface2" },
-  outstanding: { color: "$ember", bg: "$emberDim" },
-  record: { color: "$gold", bg: "$surface2" },
+  done: { color: "$successText", bg: "$surface2" },
+  trained: { color: "$primaryText", bg: "$surface2" },
+  outstanding: { color: "$emberText", bg: "$emberDim" },
+  record: { color: "$goldText", bg: "$surface2" },
   info: { color: "$text2", bg: "$surface2" },
 };
 
@@ -100,6 +119,7 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
     translation: row.detailTranslation,
   });
   const pill = PILL[row.tone];
+  const swipeActions = useSwipeRowAccessibility();
   return (
     <View
       flexDirection="row"
@@ -110,20 +130,27 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
       testID={`coach-note-row-${row.id}`}
     >
       <View flex={1} minWidth={0}>
-        <Text
-          fontFamily="$body"
-          fontWeight={row.unread ? "700" : "500"}
-          fontSize={14}
-          color="$text"
-          numberOfLines={1}
+        {/* A plain view: iOS drops custom actions put on text itself. */}
+        <RNView
+          accessible
           accessibilityLabel={
             row.unread
               ? t("coach:notices.titleNew", { title: row.title })
               : row.title
           }
+          testID={`coach-note-title-${row.id}`}
+          {...swipeActions}
         >
-          {row.title}
-        </Text>
+          <Text
+            fontFamily="$body"
+            fontWeight={row.unread ? "700" : "500"}
+            fontSize={14}
+            color="$text"
+            numberOfLines={1}
+          >
+            {row.title}
+          </Text>
+        </RNView>
         {row.detail ? (
           <CoachText shown={detail} authorName={row.clientName}>
             <Text
@@ -135,6 +162,11 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
               {detail.texts[0]}
             </Text>
           </CoachText>
+        ) : null}
+        {row.notTranslated ? (
+          <View marginTop={6}>
+            <NotTranslatedLine testID={`coach-note-not-translated-${row.id}`} />
+          </View>
         ) : null}
       </View>
       {row.actionLabel ? (
@@ -180,8 +212,10 @@ function Group(p: {
   group: NoteGroupVM;
   onOpen(): void;
   onMark(): void;
+  onRemove(id: string): void;
   onAction(id: string): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const { group } = p;
   const head = (
@@ -201,7 +235,7 @@ function Group(p: {
           {group.summary}
         </Text>
       </View>
-      {group.canOpen ? <IconChevronR size={16} color="#5C5C68" /> : null}
+      {group.canOpen ? <IconChevronR size={16} color={color.$text4} /> : null}
     </View>
   );
   return (
@@ -230,7 +264,15 @@ function Group(p: {
         head
       )}
       {group.rows.map((r) => (
-        <EventRow key={r.id} row={r} onAction={() => p.onAction(r.id)} />
+        <SwipeToRemove
+          key={r.id}
+          testID={`coach-note-swipe-${r.id}`}
+          label={t("account:notices.remove")}
+          accessibilityLabel={t("account:notices.removeRow")}
+          onRemove={() => p.onRemove(r.id)}
+        >
+          <EventRow row={r} onAction={() => p.onAction(r.id)} />
+        </SwipeToRemove>
       ))}
       {group.unread > 0 ? (
         <Pressable
@@ -260,6 +302,7 @@ function Group(p: {
 export function CoachNotificationsPresenter(
   p: CoachNotificationsPresenterProps,
 ) {
+  const { color } = usePalette();
   const t = useT();
   let body: ReactNode;
   if (p.isLoading) {
@@ -313,13 +356,13 @@ export function CoachNotificationsPresenter(
             paddingHorizontal={14}
             borderRadius={12}
             borderWidth={1}
-            borderColor="rgba(255,255,255,0.08)"
+            borderColor="$hairline"
             backgroundColor="$surface2"
             flexDirection="row"
             alignItems="center"
             gap={10}
           >
-            <IconUsers size={16} color="#8A8A98" />
+            <IconUsers size={16} color={color.$text3} />
             <Text
               flex={1}
               fontFamily="$body"
@@ -330,7 +373,7 @@ export function CoachNotificationsPresenter(
             >
               {p.clientLabel}
             </Text>
-            <IconChevronD size={16} color="#8A8A98" />
+            <IconChevronD size={16} color={color.$text3} />
           </View>
         </Pressable>
         {p.unreadTotal > 0 ? (
@@ -373,6 +416,7 @@ export function CoachNotificationsPresenter(
               group={g}
               onOpen={() => p.onOpenGroup(g.key)}
               onMark={() => p.onMarkGroup(g.key)}
+              onRemove={p.onRemove}
               onAction={p.onAction}
             />
           ))}
@@ -401,6 +445,7 @@ export function CoachNotificationsPresenter(
                   group={g}
                   onOpen={() => p.onOpenGroup(g.key)}
                   onMark={() => p.onMarkGroup(g.key)}
+                  onRemove={p.onRemove}
                   onAction={p.onAction}
                 />
               ))
@@ -418,12 +463,19 @@ export function CoachNotificationsPresenter(
       backLabel={t("coach:notices.back")}
       backTestID="coach-notes-back"
       action={
-        <HeaderIconButton
-          icon={IconSearch}
-          label={t("coach:notices.filter")}
-          onPress={p.onOpenFilter}
-          testID="coach-notes-filter"
-        />
+        <View flexDirection="row" alignItems="center">
+          <HeaderIconButton
+            icon={IconSearch}
+            label={t("coach:notices.filter")}
+            onPress={p.onOpenFilter}
+            testID="coach-notes-filter"
+          />
+          {p.groups.length + p.quiet.length > 0 ? (
+            <TextAction onPress={p.onClearAll} testID="coach-notes-clear-all">
+              {t("account:notices.clearAll")}
+            </TextAction>
+          ) : null}
+        </View>
       }
       testID="coach-notes"
     >
@@ -468,6 +520,7 @@ export type CoachNotificationsFilterPresenterProps = {
 
 /** The canvas `.box`: a 24pt square checkbox, filled violet when ticked. */
 function Box(p: { on: boolean; testID: string }) {
+  const { color } = usePalette();
   return (
     <View
       width={24}
@@ -476,11 +529,15 @@ function Box(p: { on: boolean; testID: string }) {
       alignItems="center"
       justifyContent="center"
       borderWidth={p.on ? 0 : 1.5}
-      borderColor="$text4"
+      borderColor="$controlLine"
       backgroundColor={p.on ? "$accentTrainer" : "transparent"}
+      outlineStyle="solid"
+      outlineWidth={1}
+      outlineColor={p.on ? "$accentTrainerEdge" : "transparent"}
+      outlineOffset={-1}
       testID={p.testID}
     >
-      {p.on ? <IconCheck size={14} color="#1E1B4B" /> : null}
+      {p.on ? <IconCheck size={14} color={color.$accentTrainerInk} /> : null}
     </View>
   );
 }
@@ -545,6 +602,7 @@ function SheetLabel(p: { children: string; first?: boolean }) {
 export function CoachNotificationsFilterPresenter(
   p: CoachNotificationsFilterPresenterProps,
 ) {
+  const { color, pick } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   return (
@@ -557,7 +615,7 @@ export function CoachNotificationsFilterPresenter(
       <View
         flex={1}
         justifyContent="flex-end"
-        backgroundColor="rgba(5,6,10,0.62)"
+        backgroundColor={pick("rgba(5,6,10,0.62)", color.$scrim)}
         testID="coach-notes-filter-view"
       >
         {/* Tapping above the sheet closes it without applying. */}
@@ -611,7 +669,7 @@ export function CoachNotificationsFilterPresenter(
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={13}
-                color="$accentTrainer"
+                color="$accentTrainerText"
               >
                 {t("coach:notices.reset")}
               </Text>
@@ -656,7 +714,7 @@ export function CoachNotificationsFilterPresenter(
                   fontWeight="600"
                   fontSize={13}
                   lineHeight={18}
-                  color="$accentTrainer"
+                  color="$accentTrainerText"
                   paddingTop={12}
                 >
                   {t("coach:notices.moreClients", { count: p.hiddenPeople })}
@@ -674,6 +732,10 @@ export function CoachNotificationsFilterPresenter(
               height={52}
               borderRadius={14}
               backgroundColor="$accentTrainer"
+              outlineStyle="solid"
+              outlineWidth={1}
+              outlineColor="$accentTrainerEdge"
+              outlineOffset={-1}
               alignItems="center"
               justifyContent="center"
             >

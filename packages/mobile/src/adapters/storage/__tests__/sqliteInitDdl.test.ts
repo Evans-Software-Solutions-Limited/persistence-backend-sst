@@ -10,6 +10,7 @@
  * and executes every init statement, then the DELETE list in `clearAll()`.
  */
 import { SQLiteStorageAdapter } from "../sqlite.adapter";
+import { agreedOn } from "@/ui/containers/__tests__/translationConsentKit";
 import { makePractice } from "@/domain/services/__tests__/coachPractice.fixture";
 
 // Hoisted above the import by babel-jest.
@@ -100,6 +101,19 @@ describe("SQLite init DDL", () => {
     const adapter = new SQLiteStorageAdapter();
     await adapter.initialize("fingerprint-a");
     expect(() => adapter.clearAll()).not.toThrow();
+  });
+
+  it("keeps where translation stands per account until sign-out (PER-246)", async () => {
+    const adapter = new SQLiteStorageAdapter();
+    await adapter.initialize("fingerprint-a");
+    expect(adapter.getCachedTranslationConsents("user-1")).toBeNull();
+    adapter.cacheTranslationConsents("user-1", [agreedOn()]);
+    expect(adapter.getCachedTranslationConsents("user-1")).toEqual([
+      agreedOn(),
+    ]);
+    expect(adapter.getCachedTranslationConsents("user-2")).toBeNull();
+    adapter.clearAll();
+    expect(adapter.getCachedTranslationConsents("user-1")).toBeNull();
   });
 
   it("keeps the coach's practice read per coach until sign-out (PER-216)", async () => {

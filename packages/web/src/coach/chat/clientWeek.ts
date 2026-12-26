@@ -23,6 +23,8 @@ export interface WeekRow {
   tone: WeekTone;
   /** `value` translated, when the client wrote it (PER-246). */
   translation?: TextTranslation;
+  /** The client's own words in `value`. */
+  typed?: string;
 }
 
 /** The kind of session, as the canvas writes it after the time. */
@@ -161,6 +163,7 @@ export function weekRows(
       label: f.prompt,
       value: t("webCoachTools:chat.quoted", { text: f.details }),
       tone: "warn",
+      typed: f.details,
       ...(f.translation
         ? {
             translation: {

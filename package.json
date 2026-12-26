@@ -1,6 +1,7 @@
 {
   "name": "persistence",
   "version": "1.28.1",
+  "license": "UNLICENSED",
   "packageManager": "bun@1.3.9",
   "workspaces": [
     "packages/*",
@@ -14,6 +15,7 @@
     "prettier:check": "prettier --check .",
     "prettier:write": "prettier --write .",
     "typecheck": "turbo run typecheck --cache-dir .turbo",
+    "colours:check": "bun packages/mobile/tools/fixed-colours/check.ts",
     "i18n:check-english": "bun packages/i18n/tools/check-english.ts",
     "lint": "turbo run lint --cache-dir .turbo",
     "build": "turbo run build --cache-dir .turbo",

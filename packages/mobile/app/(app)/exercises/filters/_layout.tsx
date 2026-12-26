@@ -16,7 +16,7 @@ import {
 } from "../../../../src/ui/components/foundation";
 import { StackHeader } from "../../../../src/ui/navigation/StackHeader";
 import { useTrainSegment } from "../../../../src/ui/hooks/useTrainSegment";
-import { color } from "../../../../src/ui/theme";
+import { usePalette } from "../../../../src/ui/theme/ColourMode";
 import { screenBackgroundLayout } from "../../../../src/ui/components/ScreenBackground";
 import { useT } from "../../../../src/ui/hooks/useT";
 
@@ -46,6 +46,7 @@ export default function FiltersLayout() {
 }
 
 function FiltersLayoutInner() {
+  const { color } = usePalette();
   const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();

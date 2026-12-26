@@ -27,6 +27,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <SideMenu> — a panel that slides in from the left over a dimmed page
@@ -47,7 +48,7 @@ export const SIDE_MENU_WIDTH = 334;
 export const SIDE_MENU_MS = 250;
 /** Page left showing beside the panel on a narrow phone, to tap to close. */
 const MIN_PAGE_SHOWING = 56;
-const EASE = Easing.bezier(0.2, 0.7, 0.2, 1);
+export const SIDE_MENU_EASE = Easing.bezier(0.2, 0.7, 0.2, 1);
 
 export function sideMenuWidth(windowWidth: number): number {
   return Math.min(SIDE_MENU_WIDTH, windowWidth - MIN_PAGE_SHOWING);
@@ -86,10 +87,10 @@ export function SideMenu({
     if (visible) {
       setMounted(true);
       drag.value = 0;
-      shown.value = withTiming(1, { duration, easing: EASE });
+      shown.value = withTiming(1, { duration, easing: SIDE_MENU_EASE });
       return;
     }
-    shown.value = withTiming(0, { duration, easing: EASE });
+    shown.value = withTiming(0, { duration, easing: SIDE_MENU_EASE });
     const gone = setTimeout(() => setMounted(false), duration);
     return () => clearTimeout(gone);
   }, [visible, duration, shown, drag]);
@@ -130,6 +131,8 @@ export function SideMenu({
   }));
   const scrimStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
 
+  const { color, pick, shadowOpacity } = usePalette();
+
   if (!mounted) return null;
 
   return (
@@ -149,7 +152,7 @@ export function SideMenu({
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
-          { backgroundColor: "rgba(5,6,10,0.70)" },
+          { backgroundColor: color.$scrim },
           scrimStyle,
         ]}
       >
@@ -171,11 +174,11 @@ export function SideMenu({
               bottom: 0,
               left: 0,
               width,
-              backgroundColor: "#12141D",
+              backgroundColor: color.$surface,
               borderRightWidth: 1,
-              borderRightColor: "rgba(255,255,255,0.10)",
-              shadowColor: "#000",
-              shadowOpacity: 0.55,
+              borderRightColor: color.$border2,
+              shadowColor: pick("#000", color.$shadow),
+              shadowOpacity: shadowOpacity(0.55),
               shadowRadius: 30,
               shadowOffset: { width: 24, height: 0 },
             },

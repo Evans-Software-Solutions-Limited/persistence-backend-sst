@@ -19,6 +19,7 @@ import {
 import { t as translate } from "@persistence/i18n";
 import { useT } from "@/ui/hooks/useT";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <MealDetailPresenter> — the saved-meal page, canvas N13 (PER-177): a 300px
@@ -90,6 +91,7 @@ export function MealDetailPresenter({
   onAddToPlan,
   testID = "meal-detail-screen",
 }: MealDetailPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const state = (body: ReactNode) => (
@@ -125,7 +127,7 @@ export function MealDetailPresenter({
   if (!found) {
     return state(
       <EmptyState
-        icon={<IconClipboard size={28} color="#8A8A98" />}
+        icon={<IconClipboard size={28} color={color.$text3} />}
         title={t("fuel:meals.detail.notFound")}
         description={t("fuel:meals.detail.removed")}
         testID="meal-detail-not-found"

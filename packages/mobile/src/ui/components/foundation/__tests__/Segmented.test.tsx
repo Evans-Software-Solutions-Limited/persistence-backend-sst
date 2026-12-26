@@ -1,5 +1,5 @@
 import { act, fireEvent } from "@testing-library/react-native";
-import { ScrollView, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { Segmented, type SegmentedAccent } from "../Segmented";
@@ -226,6 +226,25 @@ describe("Segmented", () => {
       expect(getByTestId("seg-scroll")).toBeTruthy();
     },
   );
+
+  it("gives every segment 44pt to tap with `touch`, and leaves it off otherwise", () => {
+    const heightOf = (touch: boolean) => {
+      const view = renderWithTheme(
+        <Segmented
+          options={["1M", "3M"]}
+          value="1M"
+          onChange={jest.fn()}
+          touch={touch}
+          testID="seg"
+        />,
+      );
+      const { style } = view.getByTestId("seg-option-3M").props;
+      view.unmount();
+      return (StyleSheet.flatten(style) as { minHeight: number }).minHeight;
+    };
+    expect(heightOf(true)).toBe(44);
+    expect(heightOf(false)).toBe(30);
+  });
 });
 
 /**

@@ -62,6 +62,7 @@ import { photoDateLabel } from "@/domain/services/progressPhotos.service";
 import { photoTiles } from "./progressPhotos/progressPhotoViews";
 import { currentLanguage, t } from "@persistence/i18n";
 import { useLanguage } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 // Re-exported so existing callers/tests keep working (the mapping lives in
 // its own module, shared with <AchievementsContainer>).
@@ -75,31 +76,26 @@ const BADGE_ICONS: YouBadge["icon"][] = [
   "crown",
 ];
 
-function roleLabel(role: string | null): string {
-  switch (role) {
-    case "physiotherapist":
-      return t("train:you.role.physio");
-    case "personal_trainer":
-      return t("train:you.role.trainer");
-    case "admin":
-      return t("train:you.role.coach");
-    default:
-      return t("train:you.role.other");
-  }
-}
-
-/** "Personal Trainer · since Mar 2026", or the role alone without a date. */
-export function coachSubtitle(role: string | null, since: string | null) {
+/**
+ * "Since Mar 2026" under a coach's name. The heading already says "coach", so
+ * only a physiotherapist's role is shown: "Physiotherapist · since Mar 2026".
+ */
+export function coachSubtitle(
+  role: string | null,
+  since: string | null,
+): string | undefined {
+  const physio =
+    role === "physiotherapist" ? t("train:you.role.physio") : undefined;
   const d = since ? new Date(since) : null;
-  if (!d || Number.isNaN(d.getTime())) return roleLabel(role);
-  return t("train:you.roleSince", {
-    role: roleLabel(role),
-    date: d.toLocaleDateString(displayLocale("en-US"), {
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    }),
+  if (!d || Number.isNaN(d.getTime())) return physio;
+  const date = d.toLocaleDateString(displayLocale("en-US"), {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
   });
+  return physio
+    ? t("train:you.roleSince", { role: physio, date })
+    : t("train:you.since", { date });
 }
 
 export type DatedReading = { date: string; value: number };
@@ -327,15 +323,16 @@ export function YouContainer({
       subtitle: coachSubtitle(roleOf.get(c.relationshipId) ?? null, c.since),
     }));
   }, [myCoaches.data, myCoaches.coaches, relationships.data, language]);
+  const palette = usePalette();
   const badges = useMemo<YouBadge[]>(
     () =>
-      buildMilestoneTiers(achievements.data ?? []).map((tier, i) => ({
+      buildMilestoneTiers(achievements.data ?? [], palette).map((tier, i) => ({
         label: tier.label,
         earned: tier.earned,
         icon: BADGE_ICONS[i] ?? "flame",
       })),
     // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
-    [achievements.data, language],
+    [achievements.data, palette, language],
   );
 
   const tiles = useMemo(() => {

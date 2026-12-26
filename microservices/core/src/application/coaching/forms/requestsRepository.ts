@@ -166,7 +166,10 @@ export async function listAthleteRequests(
   for (const row of rows) {
     const r = row.request;
     const status = effectiveStatus(r, now);
-    const show = (statuses as string[]).includes(status) && answerable(r, now);
+    const show =
+      (statuses as string[]).includes(status) &&
+      answerable(r, now) &&
+      r.athleteDismissedAt === null;
     if (!show) {
       if (since) deletedIds.push(r.id);
       continue;
@@ -404,7 +407,14 @@ export async function submitResponse(
     );
     await tx
       .update(coachFormRequests)
-      .set({ status: "completed", completedAt: now, late, updatedAt: now })
+      .set({
+        status: "completed",
+        completedAt: now,
+        late,
+        // Dismissed on one phone, answered on another: it's back, as done.
+        athleteDismissedAt: null,
+        updatedAt: now,
+      })
       .where(eq(coachFormRequests.id, request.id));
     const response = await readResponse(
       tx,
@@ -459,6 +469,63 @@ export async function submitResponse(
   return result;
 }
 
+export type DismissResult =
+  | { ok: true; dismissedAt: string }
+  | { status: 404; code: "request_not_found" }
+  | { status: 409; code: "request_not_overdue" | "request_sent_again" };
+
+/**
+ * `POST /users/me/form-requests/:id/dismiss` (PER-247): the athlete takes an
+ * overdue or missed form off their own lists. Its status doesn't change, so
+ * adherence and everything the coach sees stay as they were. Repeating it
+ * keeps the first time. `updated_at` moves, so the changes-since read tells
+ * their other phones.
+ *
+ * `sentAt` is the send they dismissed. A coach sending it again reuses the
+ * row, and a dismissal that waited offline must not hide the new send.
+ */
+export async function dismissRequest(
+  clientId: string,
+  requestId: string,
+  sentAt: Date,
+  now = new Date(),
+): Promise<DismissResult> {
+  return getDb().transaction(async (tx) => {
+    const [request] = await tx
+      .select()
+      .from(coachFormRequests)
+      .where(
+        and(
+          eq(coachFormRequests.id, requestId),
+          eq(coachFormRequests.clientId, clientId),
+        ),
+      )
+      .limit(1)
+      // Waits for an answer being saved, which would make it completed.
+      .for("update");
+    if (!request) return { status: 404, code: "request_not_found" };
+    // Both are whole milliseconds, as the list gives them; the column keeps
+    // microseconds, so this can't be a comparison in SQL.
+    if (request.sentAt.getTime() !== sentAt.getTime()) {
+      return { status: 409, code: "request_sent_again" };
+    }
+    if (effectiveStatus(request, now) !== "missed") {
+      return { status: 409, code: "request_not_overdue" };
+    }
+    if (request.athleteDismissedAt) {
+      return {
+        ok: true,
+        dismissedAt: request.athleteDismissedAt.toISOString(),
+      };
+    }
+    await tx
+      .update(coachFormRequests)
+      .set({ athleteDismissedAt: now, updatedAt: now })
+      .where(eq(coachFormRequests.id, request.id));
+    return { ok: true, dismissedAt: now.toISOString() };
+  });
+}
+
 // ─── Athlete history (PER-154) ───────────────────────────────────────────────
 
 /**
@@ -468,7 +535,8 @@ export async function submitResponse(
  *  - `missed`: past its due date and the 7-day late window, so it can no
  *    longer be sent. `replaced` is true when a later request of the same
  *    form came after it ("Missed. The next one replaced it.").
- * Cancelled requests are left out: the coach withdrew them.
+ * Cancelled requests are left out: the coach withdrew them. So are missed
+ * ones the athlete dismissed (PER-247).
  */
 export interface AthleteHistoryItemDTO {
   requestId: string;
@@ -577,6 +645,7 @@ export async function listAthleteHistory(
             inArray(coachFormRequests.status, ["pending", "missed"]),
             isNotNull(coachFormRequests.dueAt),
             lt(coachFormRequests.dueAt, lateCutoff),
+            isNull(coachFormRequests.athleteDismissedAt),
           ),
         ),
         after

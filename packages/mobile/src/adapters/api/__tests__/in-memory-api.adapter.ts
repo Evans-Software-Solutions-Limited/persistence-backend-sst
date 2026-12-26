@@ -1,3 +1,11 @@
+import type {
+  ClientWorkout,
+  ClientWorkoutError,
+  ClientWorkouts,
+  FinishedWorkout,
+  SaveClientWorkoutInput,
+  SavedClientWorkout,
+} from "@/domain/models/clientWorkout";
 import type { Language } from "@persistence/i18n";
 import type { DashboardPayload } from "@/domain/models/dashboard";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
@@ -102,8 +110,6 @@ import type {
   WorkoutAssignmentRow,
   CoachClientAssignment,
   SwapWorkoutInput,
-  SwapProgrammeWorkoutInput,
-  SwapProgrammeWorkoutResult,
   GoalApiError,
   GoalType,
   AssignClientGoalInput,
@@ -308,6 +314,11 @@ import type {
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { CoachPractice } from "@/domain/models/coachPractice";
+import type {
+  TranslationConsent,
+  TranslationConsentChoice,
+  TranslationConsentSource,
+} from "@/domain/models/translationConsent";
 import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes";
 import type { CoachClientHabits } from "@/domain/models/coachClientHabits";
 
@@ -917,6 +928,20 @@ export class InMemoryApiAdapter implements ApiPort {
   async getExercisePerformanceSummary(exerciseId: string) {
     return this.mayFail(
       this.exercisePerformanceSummaryByExercise[exerciseId] ?? null,
+    );
+  }
+
+  /** Pages of an exercise's history by `exerciseId`, or `exerciseId:cursor`. */
+  exerciseHistoryPages: Record<
+    string,
+    import("@/domain/models/exerciseHistory").ExerciseHistoryPage
+  > = {};
+
+  async getExerciseHistory(exerciseId: string, cursor?: string) {
+    return this.mayFail(
+      this.exerciseHistoryPages[
+        cursor ? `${exerciseId}:${cursor}` : exerciseId
+      ] ?? { overview: null, workouts: [], nextCursor: null },
     );
   }
 
@@ -4853,6 +4878,46 @@ export class InMemoryApiAdapter implements ApiPort {
     return this.translationReportResults.shift() ?? ok(undefined);
   }
 
+  /** What `getTranslationConsents` answers. Empty: switched off. */
+  public translationConsents: TranslationConsent[] = [];
+  /** Failures for `getTranslationConsents`, in order; then the list. */
+  public translationConsentsErrors: ApiError[] = [];
+  public translationConsentsCalls = 0;
+
+  async getTranslationConsents(): Promise<
+    Result<TranslationConsent[], ApiError>
+  > {
+    this.translationConsentsCalls += 1;
+    const error = this.translationConsentsErrors.shift();
+    return error ? fail(error) : ok(structuredClone(this.translationConsents));
+  }
+
+  /** Failures for `saveTranslationConsent`, in order; then it is saved. */
+  public translationChoiceErrors: ApiError[] = [];
+  public translationChoices: {
+    relationshipId: string;
+    choice: TranslationConsentChoice;
+    source: TranslationConsentSource;
+  }[] = [];
+
+  async saveTranslationConsent(
+    relationshipId: string,
+    choice: TranslationConsentChoice,
+    source: TranslationConsentSource,
+  ): Promise<Result<TranslationConsent[], ApiError>> {
+    this.translationChoices.push({ relationshipId, choice, source });
+    const error = this.translationChoiceErrors.shift();
+    if (error) return fail(error);
+    this.translationConsents = this.translationConsents.map((c) =>
+      c.relationshipId !== relationshipId
+        ? c
+        : choice === "agree"
+          ? { ...c, state: "on", since: "2026-12-24T09:00:00.000Z" }
+          : { ...c, state: "off", since: null },
+    );
+    return ok(structuredClone(this.translationConsents));
+  }
+
   public chatChannels: ChatChannel[] = [];
   /** Answers for `getChatChannels`, in order; then `chatChannels`. */
   public chatChannelsResults: Result<ChatChannel[], ApiError>[] = [];
@@ -5385,37 +5450,117 @@ export class InMemoryApiAdapter implements ApiPort {
     return ok(JSON.parse(JSON.stringify(timeline)) as CoachClientNotesTimeline);
   }
 
-  // -- PER-214: coach iPhone Quick edit --
-
-  public swapClientProgrammeWorkoutCalls: {
+  // -- PER-262: a client's workouts --
+  /** Per client; a client with none answers no workouts. */
+  public clientWorkouts = new Map<string, ClientWorkouts>();
+  /** By workout id. A missing one answers `workout_not_on_plan`. */
+  public clientWorkoutDetails = new Map<string, ClientWorkout>();
+  /** By session id. A missing one answers `workout_session_not_found`. */
+  public clientFinishedWorkouts = new Map<string, FinishedWorkout>();
+  /** Queued failures for the next PER-262 calls, oldest first. */
+  public clientWorkoutFailures: ClientWorkoutError[] = [];
+  /** Queued failures for the next saves only. */
+  public clientWorkoutSaveFailures: ClientWorkoutError[] = [];
+  /** What the next save answers, over the defaults. */
+  public savedClientWorkout: Partial<SavedClientWorkout> = {};
+  public clientWorkoutCalls: string[] = [];
+  public saveClientWorkoutCalls: {
     clientId: string;
-    programAssignmentId: string;
-    input: SwapProgrammeWorkoutInput;
+    workoutId: string;
+    input: SaveClientWorkoutInput;
   }[] = [];
-  /** Queued failures for `swapClientProgrammeWorkout`, oldest first. */
-  public swapProgrammeWorkoutFailures: ProgramApiError[] = [];
-  /** What the next successful swap reports for a started Next. */
-  public swapProgrammeNextKept = false;
-  /** What the next successful swap reports as kept on another version. */
-  public swapProgrammeKeptDifferent = 0;
-  async swapClientProgrammeWorkout(
-    clientId: string,
-    programAssignmentId: string,
-    input: SwapProgrammeWorkoutInput,
-  ): Promise<Result<SwapProgrammeWorkoutResult, ProgramApiError>> {
-    this.swapClientProgrammeWorkoutCalls.push({
-      clientId,
-      programAssignmentId,
-      input,
-    });
-    const failure = this.swapProgrammeWorkoutFailures.shift();
+  public removeClientWorkoutVersionCalls: {
+    clientId: string;
+    workoutId: string;
+    input: { revision: string; replyFollows?: boolean };
+  }[] = [];
+
+  private clientWorkoutAnswer<T>(
+    value: T | undefined,
+    serverCode: string,
+  ): Result<T, ClientWorkoutError> {
+    const failure = this.clientWorkoutFailures.shift();
     if (failure) return fail(failure);
-    return ok({
-      programAssignmentId,
-      assignmentIds: ["wa-swapped"],
-      nextKept: this.swapProgrammeNextKept,
-      keptDifferent: this.swapProgrammeKeptDifferent,
-    });
+    if (value === undefined)
+      return fail<ClientWorkoutError>({
+        kind: "api",
+        code: "not_found",
+        message: serverCode,
+        status: 404,
+        serverCode,
+      });
+    return ok(JSON.parse(JSON.stringify(value)) as T);
+  }
+
+  async getClientWorkouts(
+    clientId: string,
+  ): Promise<Result<ClientWorkouts, ClientWorkoutError>> {
+    this.clientWorkoutCalls.push(`list:${clientId}`);
+    return this.clientWorkoutAnswer(
+      this.clientWorkouts.get(clientId) ?? {
+        workouts: [],
+        sharing: { workouts: true },
+      },
+      "not_your_client",
+    );
+  }
+
+  async getClientWorkout(
+    clientId: string,
+    workoutId: string,
+  ): Promise<Result<ClientWorkout, ClientWorkoutError>> {
+    this.clientWorkoutCalls.push(`open:${clientId}:${workoutId}`);
+    return this.clientWorkoutAnswer(
+      this.clientWorkoutDetails.get(workoutId),
+      "workout_not_on_plan",
+    );
+  }
+
+  private savedAnswer(workoutId: string): SavedClientWorkout {
+    return {
+      changeId: "change-1",
+      workoutId,
+      name: this.clientWorkoutDetails.get(workoutId)?.workout.name ?? "",
+      version: "ongoing",
+      changes: [],
+      alsoChanged: [],
+      clientsChanged: [],
+      clientsKept: [],
+      ...this.savedClientWorkout,
+    };
+  }
+
+  async saveClientWorkout(
+    clientId: string,
+    workoutId: string,
+    input: SaveClientWorkoutInput,
+  ): Promise<Result<SavedClientWorkout, ClientWorkoutError>> {
+    this.saveClientWorkoutCalls.push({ clientId, workoutId, input });
+    const failure = this.clientWorkoutSaveFailures.shift();
+    if (failure) return fail(failure);
+    return ok(this.savedAnswer(workoutId));
+  }
+
+  async removeClientWorkoutVersion(
+    clientId: string,
+    workoutId: string,
+    input: { revision: string; replyFollows?: boolean },
+  ): Promise<Result<SavedClientWorkout, ClientWorkoutError>> {
+    this.removeClientWorkoutVersionCalls.push({ clientId, workoutId, input });
+    const failure = this.clientWorkoutSaveFailures.shift();
+    if (failure) return fail(failure);
+    return ok({ ...this.savedAnswer(workoutId), version: "library" });
+  }
+
+  async getClientFinishedWorkout(
+    clientId: string,
+    sessionId: string,
+  ): Promise<Result<FinishedWorkout, ClientWorkoutError>> {
+    this.clientWorkoutCalls.push(`finished:${clientId}:${sessionId}`);
+    return this.clientWorkoutAnswer(
+      this.clientFinishedWorkouts.get(sessionId),
+      "workout_session_not_found",
+    );
   }
 
   // -- PER-212: what the athlete lets each coach see --

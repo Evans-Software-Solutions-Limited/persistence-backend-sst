@@ -5,6 +5,7 @@ import { memo, type ReactNode } from "react";
 import { IconMedal } from "../icons";
 import { Skeleton } from "../Skeleton";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PRCard> — gold achievement carousel tile.
@@ -22,7 +23,9 @@ import { useT } from "@/ui/hooks/useT";
 
 const TABULAR: ["tabular-nums"] = ["tabular-nums"];
 const CARD_WIDTH = 180;
-const GOLD_HEX = "#F5C518"; // $gold — concrete for the SVG medal (no token in SVG)
+const useGoldWash = themed(
+  ({ color, wash }) => [color.$goldDim, wash("gold", 0)] as const,
+);
 
 export type PRCardProps = {
   /** Lift name, e.g. "Bench Press". */
@@ -49,6 +52,8 @@ function PRCardBase({
   testID,
 }: PRCardProps) {
   const t = useT();
+  const { color } = usePalette();
+  const goldWash = useGoldWash();
   const frame = (children: ReactNode) => (
     <View
       testID={testID}
@@ -60,7 +65,7 @@ function PRCardBase({
       padding={14}
       position="relative"
       overflow="hidden"
-      backgroundColor="$surface2"
+      backgroundColor="$cardRaised"
       accessibilityLabel={
         loading
           ? t("train:records.loading")
@@ -74,7 +79,7 @@ function PRCardBase({
           never passes through a muddy olive mid-band the way a direct
           gold→surface-2 interpolation does (the "too yellow" bug). */}
       <LinearGradient
-        colors={["rgba(245,197,24,0.10)", "rgba(245,197,24,0)"]}
+        colors={goldWash}
         locations={[0, 0.8]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -110,7 +115,7 @@ function PRCardBase({
         opacity={0.18}
         pointerEvents="none"
       >
-        <IconMedal size={70} color={GOLD_HEX} strokeWidth={1.75} />
+        <IconMedal size={70} color={color.$goldLine} strokeWidth={1.75} />
       </View>
 
       <View
@@ -130,7 +135,7 @@ function PRCardBase({
           fontSize={9.5}
           letterSpacing={0.95}
           textTransform="uppercase"
-          color="$gold"
+          color="$goldText"
           numberOfLines={1}
         >
           {t("train:records.newPr")}
@@ -154,7 +159,7 @@ function PRCardBase({
           fontFamily="$mono"
           fontWeight="500"
           fontSize={20}
-          color="$gold"
+          color="$goldText"
           fontVariant={TABULAR}
         >
           {value}
@@ -171,7 +176,7 @@ function PRCardBase({
           <Text
             fontFamily="$mono"
             fontSize={11}
-            color="$success"
+            color="$successText"
             marginLeft={4}
             fontVariant={TABULAR}
           >

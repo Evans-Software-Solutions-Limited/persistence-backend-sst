@@ -83,6 +83,7 @@ import {
 } from "@/ui/presenters/TogetherLobbyPresenter";
 import { isDiagnosticsAllowed } from "@/diagnostics/allowed";
 import { shareTogetherLog } from "@/diagnostics/together/togetherLog";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -192,6 +193,7 @@ export function TogetherLobbyContainer({
   /** `partnerView` is set while a partner's avatar is selected on the strip. */
   children?: (row: ReactNode, partnerView?: ReactNode) => ReactNode;
 }) {
+  const { color, pick } = usePalette();
   const t = useT();
   // Nearby off: every host request is an Online one, and Open nearby (a
   // Nearby-only audience) becomes Training partners.
@@ -1348,7 +1350,7 @@ export function TogetherLobbyContainer({
               onShareDiagnostics={shareDiagnostics}
               qr={
                 snapshot.invitation ? (
-                  <View backgroundColor="white">
+                  <View backgroundColor={pick("white", color.$surface)}>
                     <TogetherInvitationQr
                       value={togetherInvitationLink({
                         connection: "local",

@@ -4,7 +4,8 @@ import { Text, View } from "@tamagui/core";
 import { IconChevronL, IconChevronR } from "@/ui/components/icons";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading, CalendarCell } from "@/domain/services/youPage";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { useFlatHairline } from "@/ui/components/composite/Flat";
 import { Eyebrow, IconButton, KeyValueRow } from "./you/youKit";
 import { useT } from "@/ui/hooks/useT";
 import { displayLocale } from "@/shared/utils";
@@ -71,6 +72,8 @@ const weekdayLetters = () =>
 const VALUE_IDS = ["calories", "steps", "weight", "water", "sleep"] as const;
 
 export function HistoryPresenter(p: HistoryPresenterProps) {
+  const { color, pick } = usePalette();
+  const hairline = useFlatHairline();
   const t = useT();
   const d = p.day;
   return (
@@ -159,7 +162,7 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
 
         <View
           borderTopWidth={1}
-          borderColor="rgba(255,255,255,0.08)"
+          borderColor="$hairline"
           marginTop={8}
           paddingTop={12}
           accessibilityLiveRegion="polite"
@@ -247,7 +250,7 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
                     gap={12}
                     paddingVertical={10}
                     borderBottomWidth={1}
-                    borderColor="rgba(255,255,255,0.07)"
+                    borderColor={hairline}
                   >
                     <Text
                       width={42}
@@ -277,7 +280,10 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
                         {w.detail}
                       </Text>
                     </View>
-                    <IconChevronR size={16} color={color.$text4} />
+                    <IconChevronR
+                      size={16}
+                      color={pick(color.$text4, color.$text3)}
+                    />
                   </View>
                 </Pressable>
               ))}
@@ -311,6 +317,7 @@ function DayCell(p: {
   monthTitle: string;
   onPress(key: string): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const c = p.cell;
   if (c.day == null) return <View width="14.2857%" height={44} />;
@@ -345,7 +352,7 @@ function DayCell(p: {
         height={44}
         borderRadius={999}
         borderWidth={2}
-        borderColor={p.selected ? "$primary" : "transparent"}
+        borderColor={p.selected ? "$primaryLine" : "transparent"}
         backgroundColor={p.selected ? "$bg" : "transparent"}
         alignItems="center"
         justifyContent="center"
@@ -356,6 +363,15 @@ function DayCell(p: {
           height={36}
           borderRadius={999}
           backgroundColor={c.logged ? "$primary" : "transparent"}
+          style={
+            c.logged
+              ? {
+                  outlineWidth: 1,
+                  outlineColor: color.$primaryEdge,
+                  outlineOffset: -1,
+                }
+              : undefined
+          }
           alignItems="center"
           justifyContent="center"
         >

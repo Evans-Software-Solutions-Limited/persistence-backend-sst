@@ -24,11 +24,11 @@ import {
   sendErrorCopy,
   sendErrorKind,
   toStreamAttachments,
-  type ChatLink,
   type ChatMessage,
   type PendingMessage,
   type ThreadSummary,
 } from "./chatModel";
+import type { ChatLink } from "./chatLink";
 import {
   StreamTransport,
   type ChatFailure,
@@ -256,12 +256,15 @@ export interface ChatContextValue {
   discard(channelId: string, id: string): void;
   /** PER-246: translated messages can be shown. */
   translates: boolean;
-  /** "Try again" under a message that has no translation yet. */
+  /**
+   * "Try again" under a message that has no translation yet. False when there
+   * still isn't one.
+   */
   retryTranslation(
     channelId: string,
     id: string,
     language: string,
-  ): Promise<void>;
+  ): Promise<boolean>;
 }
 
 const ChatContext = createContext<ChatContextValue | null>(null);
@@ -441,6 +444,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           id: item.message.id,
           text: item.message.text,
           attachments: toStreamAttachments(item.link, imageUrl),
+          ...(item.link?.changeId
+            ? { workoutChangeId: item.link.changeId }
+            : {}),
         });
         files.current.delete(item.message.id);
         dispatch({
@@ -527,7 +533,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       try {
         const answer = await api.retryChatTranslation(channelId, id);
         const message = held.current[channelId]?.find((m) => m.id === id);
-        if (!message) return;
+        if (!message) return false;
         const translation =
           answer.status === "not_needed"
             ? {
@@ -537,7 +543,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
                 text: null,
               }
             : await transport.checkTranslation(message, answer.translation);
-        if (!translation) return;
+        if (!translation) return false;
         dispatch({
           type: "event",
           event: {
@@ -547,8 +553,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           },
           open: open.current,
         });
+        return true;
       } catch {
         // The line stays, with "Try again" on it.
+        return false;
       }
     },
     [api, transport],

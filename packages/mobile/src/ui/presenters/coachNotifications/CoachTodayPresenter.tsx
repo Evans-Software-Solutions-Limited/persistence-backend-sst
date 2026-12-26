@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import {
-  FLAT_HAIRLINE,
+  useFlatHairline,
   InitialsDisc,
   RowIcon,
   StatStrip,
@@ -81,7 +81,7 @@ export type CoachTodayPresenterProps = {
 function QueueRow(p: {
   leading: ReactNode;
   eyebrow: string;
-  eyebrowColor?: "$accentTrainer" | "$ember";
+  eyebrowColor?: "$accentTrainerText" | "$emberText";
   title: string;
   bold?: boolean;
   detail: string;
@@ -94,6 +94,7 @@ function QueueRow(p: {
   /** Names the row's parts: `coach-today-<part>-<id>`. */
   id: string;
 }) {
+  const hairline = useFlatHairline();
   const body = (
     <View flexDirection="row" alignItems="flex-start" gap={12} flex={1}>
       {p.leading}
@@ -142,7 +143,7 @@ function QueueRow(p: {
       gap={12}
       paddingVertical={12}
       borderTopWidth={p.first ? 0 : 1}
-      style={{ borderTopColor: FLAT_HAIRLINE }}
+      style={{ borderTopColor: hairline }}
       testID={`coach-today-row-${p.id}`}
     >
       {p.open ? (
@@ -256,7 +257,9 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
                     />
                   }
                   eyebrow={eyebrow}
-                  eyebrowColor={s.confirmed ? "$accentTrainer" : "$ember"}
+                  eyebrowColor={
+                    s.confirmed ? "$accentTrainerText" : "$emberText"
+                  }
                   title={s.title}
                   detail={s.detail}
                   time={s.time}
@@ -306,7 +309,7 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
               fontWeight="600"
               fontSize={13}
               lineHeight={18}
-              color="$accentTrainer"
+              color="$accentTrainerText"
               paddingTop={12}
               paddingBottom={14}
             >

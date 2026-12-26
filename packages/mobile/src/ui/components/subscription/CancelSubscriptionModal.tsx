@@ -1,7 +1,7 @@
 import React from "react";
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Modal, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 import { displayLocale } from "@/shared/utils/locale";
@@ -46,6 +46,8 @@ export function CancelSubscriptionModal({
   isProcessing,
 }: CancelSubscriptionModalProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   return (
     <Modal
       visible
@@ -57,7 +59,7 @@ export function CancelSubscriptionModal({
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
-            <Ionicons name="warning" size={48} color={color.$warning} />
+            <Ionicons name="warning" size={48} color={color.$warningText} />
             <Text style={styles.modalTitle}>
               {t("account:plan.cancel.title")}
             </Text>
@@ -71,7 +73,7 @@ export function CancelSubscriptionModal({
             <Ionicons
               name="information-circle"
               size={20}
-              color={color.$primary}
+              color={color.$primaryText}
             />
             <Text style={styles.modalInfoText}>
               {perksText(subscriptionEndsAt)}
@@ -108,10 +110,10 @@ export function CancelSubscriptionModal({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick, shadowOpacity, wash }) => ({
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    backgroundColor: pick("rgba(0, 0, 0, 0.7)", color.$scrim),
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
@@ -122,9 +124,9 @@ const styles = StyleSheet.create({
     padding: 24,
     width: "100%",
     maxWidth: 400,
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
+    shadowOpacity: shadowOpacity(0.2),
     shadowRadius: 16,
     elevation: 8,
   },
@@ -149,7 +151,7 @@ const styles = StyleSheet.create({
   modalInfoBox: {
     flexDirection: "row",
     alignItems: "flex-start",
-    backgroundColor: color.$primary + "10",
+    backgroundColor: pick(color.$primary + "10", wash("primary", 0.063)),
     borderRadius: 12,
     padding: 16,
     gap: 8,
@@ -173,7 +175,7 @@ const styles = StyleSheet.create({
   modalButtonCancel: {
     backgroundColor: "transparent",
     borderWidth: 1,
-    borderColor: color.$surface3,
+    borderColor: pick(color.$surface3, color.$border3),
   },
   modalButtonCancelText: {
     fontSize: 16,
@@ -182,10 +184,13 @@ const styles = StyleSheet.create({
   },
   modalButtonConfirm: {
     backgroundColor: color.$error,
+    outlineWidth: 1,
+    outlineColor: color.$errorEdge,
+    outlineOffset: -1,
   },
   modalButtonConfirmText: {
     fontSize: 16,
     fontWeight: "600",
-    color: color.$bg,
+    color: color.$ink,
   },
-});
+}));

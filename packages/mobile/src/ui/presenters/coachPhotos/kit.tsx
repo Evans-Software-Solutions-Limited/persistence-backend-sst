@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "@tamagui/core";
 import { PhotoImage } from "@/ui/presenters/progressPhotos/PhotoTile";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-138 shared pieces for C3.4b/c: the board's photo placeholder (160°
@@ -28,6 +29,7 @@ export function CoachPhotoTile(p: {
   flex?: number;
   testID?: string;
 }) {
+  const { color } = usePalette();
   return (
     <View
       width={p.width}
@@ -36,7 +38,7 @@ export function CoachPhotoTile(p: {
       borderRadius={p.radius}
       overflow="hidden"
       borderWidth={1}
-      borderColor="rgba(255,255,255,0.08)"
+      borderColor="$hairline"
       alignItems="center"
       justifyContent="center"
       accessible
@@ -45,7 +47,7 @@ export function CoachPhotoTile(p: {
       testID={p.testID}
     >
       <LinearGradient
-        colors={["#2D3243", "#1A1D29"]}
+        colors={[color.$surface4, color.$surface2]}
         start={{ x: 0.33, y: 0 }}
         end={{ x: 0.67, y: 1 }}
         style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
@@ -55,7 +57,7 @@ export function CoachPhotoTile(p: {
           fontFamily="$body"
           fontWeight="500"
           fontSize={10.5}
-          color="#5C5C68"
+          color="$placeholder"
           textAlign="center"
         >
           {p.label}
@@ -125,7 +127,7 @@ function StripCell(p: {
       gap={3}
       paddingLeft={p.first ? 0 : 14}
       borderLeftWidth={p.first ? 0 : 1}
-      borderLeftColor="rgba(255,255,255,0.08)"
+      borderLeftColor="$hairline"
       testID={p.testID}
     >
       <Text
@@ -165,7 +167,7 @@ export function CompareStripRow(p: { strip: CompareStripView }) {
       paddingVertical={12}
       borderTopWidth={1}
       borderBottomWidth={1}
-      borderColor="rgba(255,255,255,0.10)"
+      borderColor="$border2"
       testID="photo-compare-strip"
     >
       <StripCell

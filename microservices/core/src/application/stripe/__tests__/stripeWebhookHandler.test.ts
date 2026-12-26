@@ -187,6 +187,7 @@ describe("handleStripeWebhook", () => {
       const response = await handleStripeWebhook(buildRequest());
 
       expect(response.status).toBe(500);
+      expect(await response.text()).toBe("Handler error");
       // Durable claim: the row is marked failed (queryable + re-claimable),
       // never deleted, and never marked done.
       expect(repoMarkFailedMock).toHaveBeenCalledWith(

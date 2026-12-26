@@ -55,7 +55,7 @@ it("keeps the English wording", () => {
   expect(weekday(AT)).toBe("Wed");
   expect(dayMonth("2026-12-16")).toBe("16 Dec");
   expect(coachSubtitle("personal_trainer", "2026-03-10T00:00:00Z")).toBe(
-    "Personal Trainer · since Mar 2026",
+    "Since Mar 2026",
   );
   expect(liftRows([lift], "kg")[0]?.detail).toBe("120 kg × 7 · Wed");
   expect(day().title).toBe("Wed 16 December");
@@ -70,6 +70,9 @@ it("writes the You page numbers and dates in German", () => {
   expect(dayMonth("2026-12-16")).toBe("16. Dez.");
   expect(coachSubtitle("physiotherapist", "2026-03-10T00:00:00Z")).toBe(
     "Physiotherapeut · seit März 2026",
+  );
+  expect(coachSubtitle("personal_trainer", "2026-03-10T00:00:00Z")).toBe(
+    "Seit März 2026",
   );
   expect(liftRows([lift], "kg")[0]).toMatchObject({
     detail: "120 kg × 7 · Mi",

@@ -49,15 +49,16 @@ import { CONTENT_TRANSLATION_ENDPOINT, DAILY_LIMIT } from "../translateContent";
 import { translationReportRoutes } from "../translationReportHandler";
 import { setTranslatorClientForTests } from "../translator";
 import {
+  agree,
+  CLIENT_TEXT,
+  COACH_TEXT,
+  CONSENTS,
   drizzleOn,
   emptyDatabase,
   fakeClaude,
   sqlFile,
   truncateAll,
 } from "./translationTestKit";
-
-const COACH_TEXT = "20261224090000_content_translations";
-const CLIENT_TEXT = "20261224110000_client_text_translations";
 
 /** Cora coaches Emma, Otto coaches Ella. Coaches read English; clients write German. */
 const cora = randomUUID();
@@ -208,6 +209,7 @@ beforeAll(async () => {
   await pg.exec(sqlFile("rollbacks", CLIENT_TEXT));
   await pg.exec(sqlFile("rollbacks", CLIENT_TEXT));
   await pg.exec(sqlFile("migrations", CLIENT_TEXT));
+  await pg.exec(sqlFile("migrations", CONSENTS));
   db = drizzleOn(pg);
   holder.db = db;
 });
@@ -266,6 +268,11 @@ beforeEach(async () => {
       status: "active",
       isAiTrainer: false,
       activatedAt: new Date("2026-01-01"),
+    });
+    await agree(db, {
+      relationshipId: relationship,
+      trainerId: coach,
+      clientId: client,
     });
     await share(who, {});
     await insert(schema.coachForms, {

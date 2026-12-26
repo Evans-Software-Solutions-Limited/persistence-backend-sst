@@ -42,6 +42,10 @@ code is good.
 - **Forms use react-hook-form.** Any form in web or mobile validates with
   `react-hook-form` and a schema resolver. The server keeps the final say;
   map its 422/409 errors onto the form's fields. No hand-rolled form validation.
+- **Text changes cover every language.** Any change to text people read updates
+  every supported language in the same PR, and the new wording is listed for
+  native review. `i18n:check-english` enforces it for the text files; see
+  "Changing text" in `packages/i18n/README.md`. (Brad, 24 Dec 2026)
 - **Follow every instruction in the brief and the pick-up guide on PER-75.** If
   an instruction can't be followed, stop and say so; don't work around it.
 

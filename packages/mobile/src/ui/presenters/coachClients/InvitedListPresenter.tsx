@@ -5,6 +5,7 @@ import { IconChevronR } from "@/ui/components/icons";
 import { Card } from "@/ui/components/foundation";
 import { Eyebrow } from "@/ui/presenters/coaching/coachingKit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-125: the Clients list's Invited section, above the roster (canvas
@@ -21,6 +22,7 @@ export function InvitedListPresenter(p: {
   rows: readonly InvitedListRow[];
   onOpen: (profileId: string) => void;
 }) {
+  const { color, pick, wash } = usePalette();
   const t = useT();
   if (p.rows.length === 0) return null;
   return (
@@ -48,7 +50,10 @@ export function InvitedListPresenter(p: {
                 width={36}
                 height={36}
                 borderRadius={9999}
-                backgroundColor="rgba(244,114,182,0.14)"
+                backgroundColor={pick(
+                  "rgba(244,114,182,0.14)",
+                  wash("primary", 0.14),
+                )}
                 alignItems="center"
                 justifyContent="center"
               >
@@ -56,7 +61,7 @@ export function InvitedListPresenter(p: {
                   fontFamily="$body"
                   fontWeight="700"
                   fontSize={12}
-                  color="#F9A8D4"
+                  color={pick("#F9A8D4", color.$primaryText)}
                 >
                   {r.initials}
                 </Text>
@@ -80,7 +85,7 @@ export function InvitedListPresenter(p: {
                   {r.line}
                 </Text>
               </View>
-              <IconChevronR size={16} color="#5C5C68" />
+              <IconChevronR size={16} color={color.$text4} />
             </View>
           </Pressable>
         ))}

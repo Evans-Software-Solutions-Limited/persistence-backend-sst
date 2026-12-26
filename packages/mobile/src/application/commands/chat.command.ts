@@ -438,6 +438,7 @@ async function sendOne(
     id: item.id,
     text: item.text,
     attachments: toStreamAttachments(item.link, item.uploadedImageUrl),
+    ...(item.link?.changeId ? { workoutChangeId: item.link.changeId } : {}),
   });
   if (!sent.ok)
     return settle(classifySendError(sent.error), sent.error.message);

@@ -1,15 +1,9 @@
 import React from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { SubscriptionTierName } from "@/domain/models/subscription";
 import type { SyncQueueEntry } from "@/domain/ports/storage.port";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import {
   featureName,
   planName,
@@ -78,13 +72,15 @@ export function SyncBlockedPresenter({
   onContactSupport,
 }: SyncBlockedPresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   if (groups.length === 0) {
     return (
       <View style={styles.emptyContainer} testID="sync-blocked-empty">
         <Ionicons
           name="checkmark-circle-outline"
           size={48}
-          color={color.$success}
+          color={color.$successText}
         />
         <Text style={styles.emptyTitle}>{t("account:sync.clear")}</Text>
         <Text style={styles.emptyBody}>{t("account:sync.blocked.none")}</Text>
@@ -189,7 +185,7 @@ export function SyncBlockedPresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, shadowOpacity }) => ({
   scrollContent: {
     padding: 16,
     gap: 16,
@@ -198,9 +194,9 @@ const styles = StyleSheet.create({
     backgroundColor: color.$surface,
     borderRadius: 16,
     padding: 24,
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOpacity: shadowOpacity(0.15),
     shadowRadius: 8,
     elevation: 4,
     gap: 8,
@@ -223,7 +219,7 @@ const styles = StyleSheet.create({
   priceLine: {
     fontSize: 14,
     fontWeight: "600",
-    color: color.$primary,
+    color: color.$primaryText,
   },
   entriesList: {
     gap: 4,
@@ -245,6 +241,9 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     paddingVertical: 8 + 2,
     paddingHorizontal: 16,
     borderRadius: 12,
@@ -254,7 +253,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     fontSize: 15,
     fontWeight: "600",
-    color: color.$bg,
+    color: color.$ink,
   },
   secondaryButton: {
     paddingVertical: 8,
@@ -285,4 +284,4 @@ const styles = StyleSheet.create({
     color: color.$text2,
     textAlign: "center",
   },
-});
+}));

@@ -1,13 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/useT";
+import { isCoachApiError } from "../api/coachApi";
 import type { RosterClient } from "../api/types";
 import { COACH_NETWORK_MODE } from "../hooks/coachQueries";
+import { firstName } from "../lib/people";
 import { useLibraryApi } from "../library/api";
 import { useLibraryWorkouts } from "../library/queries";
 import { useClientProgrammes } from "./AssignFromClient";
 import { ClientProgrammesView } from "./ClientProgrammes";
 import { singleWorkouts } from "./programmes";
 import { sectionKeys, sectionRetry, useSectionsApi } from "./sections/api";
+import { clientWorkoutLink } from "./workout/openClientWorkout";
+import { useClientWorkouts } from "./workout/api";
+import { clientWorkoutRow } from "./workout/model";
 import "../library/library.css";
 
 /** The client's open single workouts, under the coach key (dropped on sign-out). */
@@ -48,6 +53,11 @@ export function ClientProgrammesContainer({
     retry: sectionRetry,
   });
 
+  // PER-262: which ones are the client's own version. The rows open without
+  // it too (the server knows any id), unless this coach was refused.
+  const rows = useClientWorkouts(client.id);
+  const refused = isCoachApiError(rows.error) && rows.error.status === 403;
+
   const status =
     programmes.status === "error" || open.isError
       ? "error"
@@ -71,6 +81,21 @@ export function ClientProgrammesContainer({
             .map((s) => s.name),
         )
       }
+      clientFirst={firstName(client.name)}
+      openFor={(assignmentId, w) => {
+        const row = clientWorkoutRow(rows.data?.workouts, assignmentId, w);
+        return {
+          link: refused
+            ? null
+            : clientWorkoutLink({
+                clientId: client.id,
+                workoutId: row?.workoutId ?? w.workoutId,
+                workoutName: w.name,
+              }),
+          own: row?.version === "ongoing",
+          exerciseCount: row?.exerciseCount ?? null,
+        };
+      }}
       onAssign={onAssign}
       onRetry={() => {
         programmes.retry();

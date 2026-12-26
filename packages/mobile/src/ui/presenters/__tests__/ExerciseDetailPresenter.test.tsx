@@ -1,8 +1,9 @@
 import { fireEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import type { Exercise } from "@/domain/models/exercise";
 import { ExerciseDetailPresenter } from "@/ui/presenters/ExerciseDetailPresenter";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 
 const exercise: Exercise = {
   id: "ex-1",
@@ -23,6 +24,18 @@ const exercise: Exercise = {
   createdBy: "user-1",
 };
 
+const CARDS = [
+  {
+    key: "max_weight",
+    label: "Heaviest weight",
+    meaning: "The most you've lifted in any set",
+    value: "120",
+    unit: "kg",
+    date: "1 Sep 2026",
+    isEstimate: false,
+  },
+];
+
 function setup(
   overrides: Partial<React.ComponentProps<typeof ExerciseDetailPresenter>> = {},
 ) {
@@ -35,10 +48,16 @@ function setup(
     onEdit: jest.fn(),
     onOpenVideo: jest.fn(),
     onRetry: jest.fn(),
+    records: [],
+    recordsStatus: "ready" as const,
+    isFocused: true,
+    onViewHistory: jest.fn(),
     ...overrides,
   };
   return { props, ...renderWithTheme(<ExerciseDetailPresenter {...props} />) };
 }
+
+const getByNameNode = () => setup().getByTestId("exercise-detail-name");
 
 describe("ExerciseDetailPresenter", () => {
   it("renders the name, level, description, sections and instructions", () => {
@@ -49,6 +68,8 @@ describe("ExerciseDetailPresenter", () => {
     expect(getByTestId("exercise-detail-primary")).toBeTruthy();
     expect(getByTestId("exercise-detail-secondary")).toBeTruthy();
     expect(getByTestId("exercise-detail-equipment")).toBeTruthy();
+    // The unresolved muscle is left out rather than shown blank.
+    expect(getByText("Triceps")).toBeTruthy();
     expect(getByText("Set the bench to 30 degrees")).toBeTruthy();
   });
 
@@ -127,78 +148,66 @@ describe("ExerciseDetailPresenter", () => {
     expect(onOpenVideo).toHaveBeenCalledTimes(1);
   });
 
-  it("shows one compact estimated 1RM banner without formula copy", () => {
-    const { getByTestId, getByText, queryByText } = setup({
-      performanceSummary: {
-        estimatedOneRepMax: {
-          estimateKg: 144,
-          source: {
-            weightKg: 120,
-            reps: 6,
-            completedAt: "2026-09-01T10:00:00Z",
-          },
-        },
-        estimatedTenRepMax: null,
-        tenRepMax: null,
-        heaviestSet: {
-          weightKg: 120,
-          source: {
-            weightKg: 120,
-            reps: 6,
-            completedAt: "2026-09-01T10:00:00Z",
-          },
-        },
-        bestSetVolume: {
-          volumeKg: 720,
-          source: {
-            weightKg: 120,
-            reps: 6,
-            completedAt: "2026-09-01T10:00:00Z",
-          },
-        },
-        lifetimeVolumeKg: 720,
-      },
-    });
-    expect(getByTestId("exercise-estimated-1rm")).toBeTruthy();
-    expect(getByText("144.0")).toBeTruthy();
-    expect(getByText("From 120.0 kg × 6")).toBeTruthy();
-    expect(queryByText(/Epley|formula/i)).toBeNull();
+  it("puts the page in Brad's order: name, demo, records, history, then text", async () => {
+    const { toJSON } = setup({ records: CARDS });
+    await settle();
+    const page = JSON.stringify(toJSON());
+    const order = [
+      "exercise-detail-name",
+      "exercise-detail-media-empty",
+      "exercise-records-max_weight",
+      "exercise-detail-history",
+      "A chest builder",
+      "Set the bench to 30 degrees",
+      "exercise-detail-primary",
+      "exercise-detail-secondary",
+      "exercise-detail-equipment",
+    ].map((mark) => page.indexOf(mark));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it("leaves detail unchanged when there is no qualifying 1RM", () => {
-    expect(
-      setup({ performanceSummary: null }).queryByTestId(
-        "exercise-estimated-1rm",
-      ),
-    ).toBeNull();
+  it("lets a long name wrap", () => {
+    const name = getByNameNode();
+    expect(name.props.numberOfLines).toBeUndefined();
   });
 
-  it("shows cardio personal records on the exercise page", () => {
-    const { getByTestId, getByText } = setup({
-      exercise: {
-        ...exercise,
-        id: "run",
-        name: "Outdoor Run",
-        category: "cardio",
-      },
-      personalRecords: [
-        {
-          id: "pr-distance",
-          userId: "user-1",
-          exerciseId: "run",
-          exerciseName: "Outdoor Run",
-          recordType: "longest_distance",
-          value: 5_000,
-          achievedAt: "2026-09-01T08:00:00.000Z",
-          sessionId: "session-1",
-          setId: "set-1",
-        },
-      ],
-    });
+  it("keeps the demonstration the same size with or without media", () => {
+    const flat = (node: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
+    const empty = setup().getByTestId("exercise-detail-media-empty");
+    const photo = setup({
+      exercise: { ...exercise, thumbnailUrl: "https://x/y.png" },
+    }).getByTestId("exercise-detail-photo");
+    for (const node of [empty, photo])
+      expect(flat(node)).toMatchObject({ width: "100%", aspectRatio: 16 / 9 });
+  });
 
-    expect(getByTestId("exercise-personal-records")).toBeTruthy();
-    expect(getByText("5.00")).toBeTruthy();
-    expect(getByText("km")).toBeTruthy();
+  it("shows the records without repeating the exercise or saying New PR", async () => {
+    const { getByText, getAllByText, queryByText } = setup({ records: CARDS });
+    await settle();
+    expect(getByText("Heaviest weight")).toBeTruthy();
+    expect(getByText("The most you've lifted in any set")).toBeTruthy();
+    expect(getAllByText("Incline Bench Press")).toHaveLength(1);
+    expect(queryByText(/new pr/i)).toBeNull();
+  });
+
+  it("says so in one line when there are no records, and still links to history", () => {
+    const { props, getByText, getByTestId, queryByTestId } = setup();
+    expect(getByText(/^No records yet\./)).toBeTruthy();
+    expect(queryByTestId("exercise-records")).toBeNull();
+    const link = getByTestId("exercise-detail-history");
+    expect(StyleSheet.flatten(link.props.style).minHeight).toBe(44);
+    fireEvent.press(link);
+    expect(props.onViewHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't claim there are no records before it knows", () => {
+    const loading = setup({ recordsStatus: "loading" });
+    expect(loading.getByTestId("exercise-records-loading")).toBeTruthy();
+    expect(loading.queryByTestId("exercise-records-none")).toBeNull();
+    const failed = setup({ recordsStatus: "error" });
+    expect(failed.getByText("Couldn't load your records.")).toBeTruthy();
   });
 
   it("omits empty sections (no resolved labels, no description/instructions)", () => {

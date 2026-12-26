@@ -25,7 +25,10 @@ import type {
   ProfilePageData,
 } from "@/domain/models/profilePage";
 import type { OnboardingState } from "@/domain/models/onboarding";
-import type { Notification } from "@/domain/models/notification";
+import type {
+  Notification,
+  NotificationRemovals,
+} from "@/domain/models/notification";
 import type { NotificationPreferences } from "@/domain/models/notification-preferences";
 import { normalizePreferences } from "@/domain/models/notification-preferences";
 import type { PersonalRecord, RecordType } from "@/domain/models/record";
@@ -144,6 +147,7 @@ import type {
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { CoachPractice } from "@/domain/models/coachPractice";
+import type { TranslationConsent } from "@/domain/models/translationConsent";
 
 const DB_NAME = "persistence.db";
 
@@ -773,6 +777,13 @@ ${indentSyncQueueDdl(8)}
         created_at          TEXT NOT NULL
       );
 
+      -- PER-242: notifications the user removed, with the created_at they saw.
+      -- The row with id '*' is "Clear all". Wiped on sign-out like the cache.
+      CREATE TABLE IF NOT EXISTS removed_notifications (
+        id      TEXT PRIMARY KEY,
+        seen_at TEXT NOT NULL
+      );
+
       -- 09: per-type notification opt-in map for offline reads + optimistic
       -- toggles. Single row (id = 1); prefs_json is the JSON-serialised
       -- NotificationPreferences. Reset to the server's merged column when
@@ -1211,6 +1222,14 @@ ${indentSyncQueueDdl(8)}
       -- PER-216 the coach's practice numbers for Coach You, one payload per
       -- coach. New TABLE, so CREATE TABLE IF NOT EXISTS covers upgrades too.
       CREATE TABLE IF NOT EXISTS cached_coach_practice (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
+
+      -- PER-246 where translation stands with each coach or client, one
+      -- payload per person. New TABLE, so this covers upgrades too.
+      CREATE TABLE IF NOT EXISTS cached_translation_consents (
         user_id TEXT PRIMARY KEY,
         payload TEXT NOT NULL,
         synced_at TEXT NOT NULL
@@ -2958,6 +2977,14 @@ ${indentSyncQueueDdl(12)}
     });
   }
 
+  dropCachedNotifications(ids: string[]): void {
+    this.getDb().runSync(
+      `DELETE FROM cached_notifications
+       WHERE id IN (SELECT value FROM json_each(?))`,
+      [JSON.stringify(ids)],
+    );
+  }
+
   getCachedUnreadCount(): number {
     const db = this.getDb();
     const rows = db.getAllSync(
@@ -2990,6 +3017,47 @@ ${indentSyncQueueDdl(12)}
        WHERE read_at IS NULL`,
       [readAt],
     );
+  }
+
+  removeCachedNotification(id: string, seenAt: string): void {
+    const db = this.getDb();
+    db.withTransactionSync(() => {
+      this.rememberRemoved(id, seenAt);
+      db.runSync(`DELETE FROM cached_notifications WHERE id = ?`, [id]);
+    });
+  }
+
+  removeCachedNotificationsUpTo(seenAt: string): void {
+    const db = this.getDb();
+    db.withTransactionSync(() => {
+      this.rememberRemoved(ALL_NOTIFICATIONS, seenAt);
+      // "Clear all" covers these now.
+      db.runSync(
+        `DELETE FROM removed_notifications WHERE id != ? AND seen_at <= ?`,
+        [ALL_NOTIFICATIONS, seenAt],
+      );
+      db.runSync(`DELETE FROM cached_notifications WHERE created_at <= ?`, [
+        seenAt,
+      ]);
+    });
+  }
+
+  private rememberRemoved(id: string, seenAt: string): void {
+    this.getDb().runSync(
+      `INSERT INTO removed_notifications (id, seen_at) VALUES (?, ?)
+       ON CONFLICT(id) DO UPDATE SET seen_at = MAX(seen_at, excluded.seen_at)`,
+      [id, seenAt],
+    );
+  }
+
+  getNotificationRemovals(): NotificationRemovals {
+    const rows = this.getDb().getAllSync(
+      `SELECT id, seen_at FROM removed_notifications`,
+    ) as { id: string; seen_at: string }[];
+    const ids = new Map(rows.map((r) => [r.id, r.seen_at]));
+    const upTo = ids.get(ALL_NOTIFICATIONS) ?? null;
+    ids.delete(ALL_NOTIFICATIONS);
+    return { upTo, ids };
   }
 
   getCachedNotificationPreferences(): NotificationPreferences | null {
@@ -4840,6 +4908,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_trainer_clients;
       DELETE FROM cached_programs;
       DELETE FROM cached_notifications;
+      DELETE FROM removed_notifications;
       DELETE FROM cached_notification_preferences;
       DELETE FROM cached_fuel_today;
       DELETE FROM cached_foods;
@@ -4889,6 +4958,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_coach_client_changes;
       DELETE FROM cached_coach_client_weekly_summary;
       DELETE FROM cached_coach_practice;
+      DELETE FROM cached_translation_consents;
     `);
   }
 
@@ -5398,9 +5468,23 @@ ${indentSyncQueueDdl(12)}
   cacheCoachPractice(userId: string, value: CoachPractice): void {
     this.writeBlob("cached_coach_practice", userId, value);
   }
+
+  getCachedTranslationConsents(userId: string): TranslationConsent[] | null {
+    return this.readBlob<TranslationConsent[]>(
+      "cached_translation_consents",
+      userId,
+    );
+  }
+
+  cacheTranslationConsents(userId: string, value: TranslationConsent[]): void {
+    this.writeBlob("cached_translation_consents", userId, value);
+  }
 }
 
 /** Raw `cached_notifications` row as stored (snake_case columns). */
+/** The `removed_notifications` row that stands for "Clear all". */
+const ALL_NOTIFICATIONS = "*";
+
 type CachedNotificationRow = {
   id: string;
   type: string;

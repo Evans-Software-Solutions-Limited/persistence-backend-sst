@@ -18,7 +18,7 @@ import { withBriefTranslations } from "../../translation/coachTextReads";
  * Powers two surfaces:
  *   - the in-app Requests screen (`?status=pending`) where the client accepts
  *     or declines incoming coach requests;
- *   - the "Your trainer" / progress-with-trainer section on the You page
+ *   - the "Your coach" / progress-with-trainer section on the You page
  *     (`?status=active`).
  *
  * `status` is optional; omitting it returns pending + active (the two states
@@ -91,7 +91,7 @@ export const trainersClientRelationshipsListHandler = new Elysia()
       const data = visible.map((r) => ({
         relationshipId: r.relationshipId,
         trainerId: r.trainerId,
-        trainerName: r.trainerName ?? "Your trainer",
+        trainerName: r.trainerName ?? "Your coach",
         trainerRole: r.trainerRole ?? null,
         trainerAvatarUrl: r.trainerAvatarUrl ?? null,
         status: r.status,

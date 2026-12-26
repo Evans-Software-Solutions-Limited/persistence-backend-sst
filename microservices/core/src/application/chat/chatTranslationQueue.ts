@@ -15,12 +15,27 @@ export const sqsChatTranslationQueue: ChatTranslationQueue = {
     }),
 };
 
-/** The message id in a queue body; null when it isn't one of ours. */
-export function parseChatTranslationMessage(body: string): string | null {
+/** The other kind of item: take this relationship's translations off again. */
+export const queueChatTranslationRemoval = (
+  relationshipId: string,
+): Promise<void> =>
+  sendToQueue("ChatTranslationQueue", "CHAT_TRANSLATION_QUEUE_URL", {
+    removeFor: relationshipId,
+  });
+
+function idIn(body: string, field: "messageId" | "removeFor"): string | null {
   try {
-    const id = (JSON.parse(body) as { messageId?: unknown } | null)?.messageId;
+    const id = (JSON.parse(body) as Record<string, unknown> | null)?.[field];
     return typeof id === "string" && id !== "" ? id : null;
   } catch {
     return null;
   }
 }
+
+/** The message id in a queue body; null when it isn't one of ours. */
+export const parseChatTranslationMessage = (body: string): string | null =>
+  idIn(body, "messageId");
+
+/** The relationship in a removal; null for any other body. */
+export const parseChatTranslationRemoval = (body: string): string | null =>
+  idIn(body, "removeFor");

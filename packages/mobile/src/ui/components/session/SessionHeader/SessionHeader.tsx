@@ -21,11 +21,11 @@ import {
   HeaderBar,
   HeaderTextButton,
 } from "@/ui/components/foundation/HeaderBar";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { IconTimer } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
 import { sessionDisplayName } from "@/domain/services/sessionService";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type SessionHeaderProps = {
   /** ISO timestamp the session started. Used to drive the live counter. */
@@ -51,6 +51,8 @@ const formatDuration = (seconds: number): string => {
 };
 
 export function SessionHeader(props: SessionHeaderProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const clock = props.clock ?? (() => Date.now());
   const startedAtMs = Date.parse(props.startedAt);
@@ -88,7 +90,7 @@ export function SessionHeader(props: SessionHeaderProps) {
             {sessionDisplayName(props.sessionName)}
           </Text>
           <View style={styles.timerSection}>
-            <IconTimer size={11} color={color.$primary} />
+            <IconTimer size={11} color={color.$primaryText} />
             <Text
               style={styles.timer}
               maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}

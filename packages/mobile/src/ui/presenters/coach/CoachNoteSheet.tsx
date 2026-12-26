@@ -7,6 +7,7 @@ import { useCoachNoteSheet } from "@/state/coach-note-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <CoachNoteSheet> — add / edit / delete a private coach note for a client
@@ -21,6 +22,7 @@ import { useT } from "@/ui/hooks/useT";
  * the container refreshes the aggregate on `onSaved` so the card re-reads.
  */
 export function CoachNoteSheet() {
+  const { color } = usePalette();
   const t = useT();
   const open = useCoachNoteSheet((s) => s.open);
   const clientId = useCoachNoteSheet((s) => s.clientId);
@@ -115,7 +117,7 @@ export function CoachNoteSheet() {
             value={content}
             onChangeText={setContent}
             placeholder={t("coach:noteSheet.placeholder")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             multiline
             autoCorrect
             testID="coach-note-content"
@@ -123,12 +125,12 @@ export function CoachNoteSheet() {
               minHeight: 120,
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: "#232735",
-              backgroundColor: "#1A1D29",
+              borderColor: color.$surface3,
+              backgroundColor: color.$surface2,
               paddingHorizontal: 14,
               paddingTop: 12,
               paddingBottom: 12,
-              color: "#F4F4F8",
+              color: color.$text,
               fontSize: 14,
               textAlignVertical: "top",
             }}
@@ -139,7 +141,7 @@ export function CoachNoteSheet() {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$error"
+            color="$errorText"
             testID="coach-note-error"
           >
             {error === "save"

@@ -9,15 +9,18 @@ import {
 } from "@/adapters/storage/tables";
 import {
   COACH_EVENT_READ_ENTITY,
+  COACH_EVENT_REMOVED_ENTITY,
   COACH_TODAY_ACTIONED_ENTITY,
   liveEntries,
   markCoachEventsReadCommand,
   markTodayActionedCommand,
   reconcileCoachFeed,
   reconcileCoachToday,
+  removeCoachEventsCommand,
 } from "@/application/commands/coachNotifications.command";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import type {
+  CoachEventRemoval,
   CoachFeedPage,
   CoachNotificationSettings,
   CoachNotificationSettingsInput,
@@ -55,7 +58,10 @@ export function useCoachFeed(
     fetcher: (api) => api.getCoachNotifications(),
     reconcile: reconcileCoachFeed,
     preserveConcurrentCacheWrites: true,
-    pendingWrites: (s, uid) => liveEntries(s, COACH_EVENT_READ_ENTITY, uid),
+    pendingWrites: (s, uid) => [
+      ...liveEntries(s, COACH_EVENT_READ_ENTITY, uid),
+      ...liveEntries(s, COACH_EVENT_REMOVED_ENTITY, uid),
+    ],
     write: (s, uid, v) => s.cacheCoachNotifications(uid, v),
     tables: COACH_NOTIFICATIONS_TABLES,
     exerciseNames: "server",
@@ -134,7 +140,7 @@ export function whenDoneMarkSettled(
 }
 
 /**
- * Read and done marks: shown at once, queued, then sent. The sync drain
+ * Read and done marks, and removals: shown at once, queued, then sent. The sync drain
  * runs in the background; offline, the marks wait for the next drain.
  * `markDone` resolves once its mark has been sent (by this drain or one
  * already sending it) or left queued, so a read after it sees the change.
@@ -168,6 +174,16 @@ export function useCoachNotificationMarks(
     [storage, userId, drain],
   );
 
+  const remove = useCallback(
+    async (removal: CoachEventRemoval) => {
+      if (!userId) return;
+      removeCoachEventsCommand({ storage, userId }, removal);
+      onLocalWrite.current?.();
+      await drain();
+    },
+    [storage, userId, drain],
+  );
+
   const markDone = useCallback(
     async (eventId: string) => {
       if (!userId) return;
@@ -179,7 +195,7 @@ export function useCoachNotificationMarks(
     [storage, userId, drain],
   );
 
-  return { markRead, markDone };
+  return { markRead, markDone, remove };
 }
 
 /**

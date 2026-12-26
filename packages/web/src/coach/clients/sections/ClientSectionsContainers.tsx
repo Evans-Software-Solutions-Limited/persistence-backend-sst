@@ -12,6 +12,7 @@ import { firstName } from "../../lib/people";
 import { areaOff, isNotShared } from "../../lib/sharing";
 import { photosKey, usePhotosApi } from "../../photos/api";
 import { denialOf, newestFirst } from "../../photos/lib";
+import { finishedWorkoutLink } from "../workout/openClientWorkout";
 import { useClientProgrammes } from "../AssignFromClient";
 import {
   ClientOverviewView,
@@ -296,6 +297,7 @@ export function ClientOverviewContainer({
         ),
         checkIn: (
           <CheckInSection
+            clientId={client.id}
             state={stateOf(responses, online, {
               off: checkInsOff,
               select: (page) => page.data,
@@ -360,6 +362,13 @@ export function ClientTrainingContainer({
           <LastSevenDaysSection
             state={stateOf(week, online)}
             clientFirst={clientFirst}
+            linkFor={(s) =>
+              finishedWorkoutLink({
+                clientId: client.id,
+                sessionId: s.id,
+                workoutName: s.name,
+              })
+            }
           />
         ),
         records: (

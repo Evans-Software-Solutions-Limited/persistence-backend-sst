@@ -265,6 +265,39 @@ describe("POST /chat/devices: register through the server", () => {
     expect(add?.body).not.toHaveProperty("push_provider_name");
   });
 
+  it.each(["production", "staging", undefined])(
+    "asks Stream for the same whatever the stage says (%s)",
+    async (stage) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.stubEnv("SST_STAGE", stage);
+      // The Prod app has none of the Dev app's names.
+      if (stage === "production") stream.failOn(/^POST \/push_templates$/, 4);
+      const res = await http("/chat/devices", ATHLETE_A, {
+        token: PHONE,
+        provider: "apn",
+        pushProviderName: "ios-production",
+      });
+      expect(res.status).toBe(200);
+      const bodies = (path: string) =>
+        stream.calls.filter((c) => c.path === path).map((c) => c.body);
+      expect(bodies("/devices")).toEqual([
+        { id: PHONE, push_provider: "apn", user_id: ATHLETE_A },
+      ]);
+      expect(
+        bodies("/push_templates").map((b) => b.push_provider_name),
+      ).toEqual([
+        "ios-staging",
+        "ios-development",
+        "android-staging",
+        "android-development",
+        undefined,
+        undefined,
+      ]);
+      expect(warn).toHaveBeenCalledTimes(stage === "production" ? 4 : 0);
+      vi.unstubAllEnvs();
+    },
+  );
+
   it("refuses a push configuration name for the other platform (422)", async () => {
     const res = await http("/chat/devices", ATHLETE_A, {
       token: PHONE,

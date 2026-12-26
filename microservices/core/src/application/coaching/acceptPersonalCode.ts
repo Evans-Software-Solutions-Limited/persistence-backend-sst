@@ -122,7 +122,7 @@ export type PersonalAcceptResult =
 const INVALID_CODE = {
   status: 404,
   code: "invalid_code",
-  message: "Invalid or expired invite code. Ask your trainer for a new one.",
+  message: "Invalid or expired invite code. Ask your coach for a new one.",
 } as const;
 
 async function lockProfile(
@@ -151,7 +151,7 @@ async function trainerIdentity(tx: DbOrTx, trainerId: string) {
     .where(eq(profiles.id, trainerId))
     .limit(1);
   return {
-    trainerName: rows[0]?.fullName ?? "Your trainer",
+    trainerName: rows[0]?.fullName ?? "Your coach",
     trainerRole: rows[0]?.role ?? null,
   };
 }
@@ -227,7 +227,7 @@ export async function acceptPersonalCode(
     return {
       status: 409,
       code: "exists",
-      message: "You already have a relationship with this trainer",
+      message: "You already have a relationship with this coach",
     };
   }
 

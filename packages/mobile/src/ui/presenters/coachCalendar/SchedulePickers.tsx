@@ -5,6 +5,7 @@ import { Btn } from "@/ui/components/foundation";
 import { IconCheck } from "@/ui/components/icons";
 import { ChoiceChips, SegRow } from "@/ui/presenters/coachForms/kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-195 (canvas C4c): the schedule sheet draws Time, Length, Workout,
@@ -24,6 +25,7 @@ function PickerFrame(p: {
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const { color, pick } = usePalette();
   const t = useT();
   return (
     <Modal
@@ -38,7 +40,7 @@ function PickerFrame(p: {
         accessibilityLabel={t("coach:schedule.close", { name: p.label })}
         style={{
           flex: 1,
-          backgroundColor: "rgba(0,0,0,0.7)",
+          backgroundColor: pick("rgba(0,0,0,0.7)", color.$scrim),
           alignItems: "center",
           justifyContent: "center",
           padding: 24,
@@ -94,6 +96,7 @@ export function PickerModal<T extends string>(p: {
   onClose(): void;
   testID: string;
 }) {
+  const { color } = usePalette();
   const at = Math.max(
     0,
     p.options.findIndex((o) => o.value === p.value),
@@ -129,7 +132,7 @@ export function PickerModal<T extends string>(p: {
                 flexDirection="row"
                 alignItems="center"
                 gap={10}
-                backgroundColor={on ? "rgba(167,139,250,0.10)" : "transparent"}
+                backgroundColor={on ? "$accentTrainerDim" : "transparent"}
               >
                 <Text
                   flex={1}
@@ -141,7 +144,9 @@ export function PickerModal<T extends string>(p: {
                 >
                   {o.label}
                 </Text>
-                {on ? <IconCheck size={16} color="#A78BFA" /> : null}
+                {on ? (
+                  <IconCheck size={16} color={color.$accentTrainerText} />
+                ) : null}
               </View>
             </Pressable>
           );
@@ -178,6 +183,7 @@ export function RepeatPicker(p: {
   onClose(): void;
   testID: string;
 }) {
+  const { edge, wash } = usePalette();
   const t = useT();
   const weekly = p.weeks > 1;
   const firstWeekly = p.weekOptions.find((n) => n > 1) ?? 2;
@@ -257,9 +263,9 @@ export function RepeatPicker(p: {
                       alignItems="center"
                       justifyContent="center"
                       borderWidth={1}
-                      borderColor={on ? "rgba(167,139,250,0.5)" : "$border2"}
+                      borderColor={on ? edge("accentTrainer", 0.5) : "$border2"}
                       backgroundColor={
-                        on ? "rgba(167,139,250,0.14)" : "$surface"
+                        on ? wash("accentTrainer", 0.14) : "$surface"
                       }
                     >
                       <Text

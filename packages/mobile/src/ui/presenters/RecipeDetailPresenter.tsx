@@ -17,6 +17,7 @@ import {
   SectionEyebrow,
 } from "./fuel/FoodDetailParts";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <RecipeDetailPresenter> — the recipe page, same pattern as the saved-meal
@@ -88,6 +89,7 @@ export function RecipeDetailPresenter({
   onAddToPlan,
   testID = "recipe-detail-screen",
 }: RecipeDetailPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const state = (body: ReactNode) => (
@@ -123,7 +125,7 @@ export function RecipeDetailPresenter({
   if (!found) {
     return state(
       <EmptyState
-        icon={<IconBook size={28} color="#8A8A98" />}
+        icon={<IconBook size={28} color={color.$text3} />}
         title={t("fuel:recipe.detail.notFound")}
         description={t("fuel:recipe.detail.removed")}
         testID="recipe-detail-not-found"

@@ -30,6 +30,8 @@ import {
   macroCells,
 } from "./MealprintChrome";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { useMacroColours } from "../fuel/FuelLogSummaryPresenter";
 
 /**
  * <MealprintHomePresenter> — canvas N15 "What should I eat?" (PER-134): one
@@ -117,6 +119,7 @@ export function Seg<T extends string>({
   label: string;
   testID: string;
 }) {
+  const { color, pick } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -124,7 +127,7 @@ export function Seg<T extends string>({
       gap={2}
       padding={3}
       borderRadius={9999}
-      backgroundColor="$surface"
+      backgroundColor={pick(color.$surface, color.$surface3)}
       borderWidth={1}
       borderColor="$border"
       accessibilityRole="tablist"
@@ -144,7 +147,9 @@ export function Seg<T extends string>({
               height={36}
               paddingHorizontal={16}
               borderRadius={9999}
-              backgroundColor={on ? "$surface4" : "transparent"}
+              backgroundColor={
+                on ? pick(color.$surface4, color.$surface) : "transparent"
+              }
               justifyContent="center"
             >
               <Text
@@ -179,6 +184,7 @@ export function ChoiceChip({
   height?: number;
   testID?: string;
 }) {
+  const { edge, line, wash } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -193,17 +199,15 @@ export function ChoiceChip({
         paddingHorizontal={height < 36 ? 11 : 14}
         borderRadius={9999}
         borderWidth={1}
-        borderColor={
-          selected ? "rgba(34,211,238,0.5)" : "rgba(255,255,255,0.12)"
-        }
-        backgroundColor={selected ? "rgba(34,211,238,0.14)" : "transparent"}
+        borderColor={selected ? edge("primary", 0.5) : line(0.12)}
+        backgroundColor={selected ? wash("primary", 0.14) : "transparent"}
         justifyContent="center"
       >
         <Text
           fontFamily="$body"
           fontSize={height < 36 ? 12 : 13}
           fontWeight="600"
-          color={selected ? "$primary" : "$text2"}
+          color={selected ? "$primaryText" : "$text2"}
         >
           {label}
         </Text>
@@ -225,6 +229,7 @@ function SteerInput({
   error: string | null;
   testID: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View gap={6}>
@@ -232,7 +237,7 @@ function SteerInput({
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor="#5C5C68"
+        placeholderTextColor={color.$placeholder}
         maxLength={MAX_STEER_LENGTH}
         returnKeyType="done"
         accessibilityLabel={t("fuel:mealprintHome.anythingSpecificA11y")}
@@ -240,11 +245,11 @@ function SteerInput({
         style={{
           height: 46,
           borderRadius: 12,
-          backgroundColor: "#12141D",
+          backgroundColor: color.$surface,
           borderWidth: 1,
-          borderColor: error ? "#F87171" : "rgba(255,255,255,0.10)",
+          borderColor: error ? color.$errorLine : color.$border2,
           paddingHorizontal: 14,
-          color: "#F4F4F8",
+          color: color.$text,
           fontSize: 14,
         }}
       />
@@ -252,7 +257,7 @@ function SteerInput({
         <Text
           fontFamily="$body"
           fontSize={12}
-          color="$error"
+          color="$errorText"
           testID={`${testID}-error`}
         >
           {error}
@@ -275,6 +280,7 @@ function SettingRow({
   onPress: () => void;
   testID: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <Pressable
@@ -304,12 +310,12 @@ function SettingRow({
             fontFamily="$body"
             fontSize={13}
             fontWeight="600"
-            color="$primary"
+            color="$primaryText"
           >
             {t("fuel:mealprintHome.edit")}
           </Text>
         ) : (
-          <IconChevronR size={16} color="#5C5C68" />
+          <IconChevronR size={16} color={color.$text4} />
         )}
       </View>
     </Pressable>
@@ -317,6 +323,8 @@ function SettingRow({
 }
 
 export function MealprintHomePresenter(p: MealprintHomeProps) {
+  const { text: macroText } = useMacroColours();
+  const { edge, wash } = usePalette();
   const t = useT();
   const testID = p.testID ?? "mealprint-home";
   const { meal, day } = p;
@@ -351,7 +359,7 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
             <Text
               fontFamily="$body"
               fontSize={13}
-              color="$warning"
+              color="$warningText"
               textAlign="center"
               testID={`${testID}-notice`}
             >
@@ -399,7 +407,7 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
                 testID={`${testID}-left-kcal`}
               />
               <StatStrip
-                cells={macroCells(meal.left)}
+                cells={macroCells(meal.left, macroText)}
                 accessibilityLabel={t("fuel:mealprintHome.leftSpoken", {
                   label: meal.leftLabel,
                   protein: Math.round(meal.left.proteinG),
@@ -482,7 +490,7 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
                 unit={t("fuel:mealprint.kcal")}
                 testID={`${testID}-target-kcal`}
               />
-              <StatStrip cells={macroCells(day.target)} />
+              <StatStrip cells={macroCells(day.target, macroText)} />
             </>
           ) : (
             <View
@@ -491,8 +499,8 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
               gap={10}
               borderRadius={14}
               borderWidth={1}
-              borderColor="rgba(34,211,238,0.30)"
-              backgroundColor="rgba(34,211,238,0.06)"
+              borderColor={edge("primary", 0.3)}
+              backgroundColor={wash("primary", 0.06)}
               testID={`${testID}-no-target`}
             >
               <Text
@@ -624,7 +632,7 @@ export function EffortRadio({
           height={22}
           borderRadius={9999}
           borderWidth={2}
-          borderColor={selected ? "$primary" : "$text4"}
+          borderColor={selected ? "$primaryLine" : "$controlLine"}
           alignItems="center"
           justifyContent="center"
         >
@@ -633,7 +641,7 @@ export function EffortRadio({
               width={10}
               height={10}
               borderRadius={9999}
-              backgroundColor="$primary"
+              backgroundColor="$primaryLine"
             />
           ) : null}
         </View>

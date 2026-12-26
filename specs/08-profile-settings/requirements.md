@@ -61,7 +61,7 @@ Authoritative references:
 
 - 3.1 [ ] Card only renders when `useUserMode().isTrainerEligible === true`. Layout per `extra.jsx:44–69`.
 - 3.2 [ ] Background gradients shift by current mode: athlete → `$surface2` + `$border`; coach → `linear-gradient(135deg, $accentTrainerDim 0%, $surface2 100%)` + `$accentTrainerDim` border.
-- 3.3 [ ] Athlete-mode card text: title "Trainer Mode" + sub "Switch to manage your clients" + CTA `<Btn variant="filled" tone="trainer" size="sm">Switch</Btn>`.
+- 3.3 [ ] Athlete-mode card text: title "Coach mode" + sub "Switch to manage your clients" + CTA `<Btn variant="filled" tone="trainer" size="sm">Switch</Btn>`.
 - 3.4 [ ] Coach-mode card text: title "Coaching {N} clients" + sub "Athletes feel like normal users" + CTA `<Btn variant="soft" tone="trainer" size="sm" icon={<IconSwap/>}>Athlete</Btn>`.
 - 3.5 [ ] Tap on CTA: closes drawer (`closeDrawer()`), then calls `useUserMode().switchTo()`. Tab bar accent + spec swaps per `14-navigation` STORY-003.
 - 3.6 [ ] Client count source: `useTrainerClients()` (M8) — until M8 lands, defaults to "your clients" without a count.
@@ -92,6 +92,7 @@ Authoritative references:
 - 6.1 [ ] "Preferences" `<DrawerSection>` per `extra.jsx:93–96` renders:
   - Notifications → `router.push('/(app)/profile/notifications')` (owned by `09-notifications-social`); sub: "{cadence}" (e.g. "Daily reminder · 7:00 AM")
   - Settings → `router.push('/(app)/profile/privacy')`; sub: "Units · Theme · Privacy"
+  - Appearance (**added 2026-12-25**, PER-261) → `router.push('/(app)/profile/appearance')`; sub: "Automatic", "Light" or "Dark". Between Language and Country, for athletes and coaches. Staging and development builds only until every screen is checked in light.
 
 ### STORY-007: As a user, I want to sign out from the drawer
 

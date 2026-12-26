@@ -151,6 +151,7 @@ function seedBoth() {
     } as never);
     queue("my_coach_session_answer", `${U}:s${k}`);
     queue("form_response", `${U}:f${k}`);
+    queue("form_dismissal", `${U}:f${k}`);
     queue("my_resource_opened", `${U}:r${k}`);
     queue("nutrition_plan_assignment", `p${k}`);
     queue("shopping_list_plan", `p${k}`);
@@ -213,6 +214,7 @@ describe("forgetCoachCommand", () => {
     seedBoth();
     forgetCoachCommand(storage, U, LEFT);
     expect(queued()).toEqual([
+      `form_dismissal|${U}:fm`,
       `form_response|${U}:fm`,
       `my_coach_session_answer|${U}:sm`,
       `my_resource_opened|${U}:rm`,

@@ -7,6 +7,7 @@ import {
   getSubscriptionDisplayInfo,
   isCancelledButActive,
   isFoundingAccess,
+  isInTrial,
   isFreeTier,
   isSubscriptionActive,
   isTrialing,
@@ -210,6 +211,16 @@ describe("isFoundingAccess", () => {
     expect(
       isFoundingAccess(makeSub({ externalSubscriptionId: "rc_customer-1" })),
     ).toBe(false);
+  });
+});
+
+describe("isInTrial", () => {
+  const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+  it("is true only while the trial's end is still to come", () => {
+    expect(isInTrial(null)).toBe(false);
+    expect(isInTrial(makeSub({ trialEndsAt: null }))).toBe(false);
+    expect(isInTrial(makeSub({ trialEndsAt: at(-60_000) }))).toBe(false);
+    expect(isInTrial(makeSub({ trialEndsAt: at(60_000) }))).toBe(true);
   });
 });
 

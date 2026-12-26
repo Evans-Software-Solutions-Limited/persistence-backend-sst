@@ -1,5 +1,6 @@
 import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
 import type { ShownCoachText } from "@/domain/services/coachText.service";
+import { TranslationPrompt } from "@/ui/components/translation/TranslationPrompt";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -58,6 +59,8 @@ export type FormFillPresenterProps = {
   onAddPhoto(index: number, pose?: ProgressPhotoPose): void;
   onSend(): void;
   onClose(): void;
+  /** PER-246 (H6): offer translation above Send. Send never waits for it. */
+  translationOffer?: { title: string; body: string; onTurnOn(): void } | null;
 };
 
 /** Space kept above a question scrolled to. */
@@ -208,7 +211,7 @@ function QuestionBlock(p: {
           fontFamily="$body"
           fontSize={12.5}
           lineHeight={17}
-          color="$error"
+          color="$errorText"
           marginTop={8}
           accessibilityRole="alert"
           testID={`form-fill-error-${index}`}
@@ -319,7 +322,7 @@ function FormPage(p: FormFillPresenterProps) {
           <View
             height={4}
             borderRadius={9999}
-            backgroundColor="$accentTrainer"
+            backgroundColor="$accentTrainerLine"
             width={`${Math.round(progress * 100)}%`}
             testID="form-fill-progress"
           />
@@ -331,7 +334,7 @@ function FormPage(p: FormFillPresenterProps) {
           lineHeight={14}
           letterSpacing={2.6}
           textTransform="uppercase"
-          color="$accentTrainer"
+          color="$accentTrainerText"
           testID="form-fill-eyebrow"
         >
           {t("train:forms.fill.progress", {
@@ -362,29 +365,31 @@ function FormPage(p: FormFillPresenterProps) {
           />
         ))}
       </KeyboardAwareScroll>
-      <View
-        paddingHorizontal={20}
-        paddingTop={8}
-        paddingBottom={footerPad}
-        onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
-      >
-        {p.banner ? (
-          <View marginBottom={10}>
-            <Note testID="form-fill-banner">{p.banner}</Note>
-          </View>
+      <View onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
+        {p.translationOffer ? (
+          <TranslationPrompt {...p.translationOffer} />
         ) : null}
-        <Btn
-          variant="filled"
-          tone="trainer"
-          size="lg"
-          full
-          onPress={p.onSend}
-          disabled={p.busy}
-          accessibilityState={{ disabled: p.busy, busy: p.busy }}
-          testID="form-fill-send"
-        >
-          {p.busy ? t("train:forms.fill.sending") : t("train:forms.fill.send")}
-        </Btn>
+        <View paddingHorizontal={20} paddingTop={8} paddingBottom={footerPad}>
+          {p.banner ? (
+            <View marginBottom={10}>
+              <Note testID="form-fill-banner">{p.banner}</Note>
+            </View>
+          ) : null}
+          <Btn
+            variant="filled"
+            tone="trainer"
+            size="lg"
+            full
+            onPress={p.onSend}
+            disabled={p.busy}
+            accessibilityState={{ disabled: p.busy, busy: p.busy }}
+            testID="form-fill-send"
+          >
+            {p.busy
+              ? t("train:forms.fill.sending")
+              : t("train:forms.fill.send")}
+          </Btn>
+        </View>
       </View>
     </KeyboardAvoider>
   );

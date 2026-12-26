@@ -76,9 +76,14 @@ it("labels the Home rings in German", () => {
       }}
     />,
   );
-  for (const text of ["AKTIV", "SPORT", "ESSEN", "DER ZIELE"])
+  for (const text of ["AKTIV", "SPORT", "ESSEN"])
     expect(view.getByText(text)).toBeTruthy();
   expect(view.getByText("/ 8.000 Schr.")).toBeTruthy();
+  expect(
+    view.getByLabelText(
+      "AKTIV 6.210 / 8.000 Schr., 78%. SPORT 1 / 500 kcal, 0%. ESSEN -- kcal, 0%",
+    ),
+  ).toBeTruthy();
 });
 
 it("keeps a History row's testID when its label is German", () => {

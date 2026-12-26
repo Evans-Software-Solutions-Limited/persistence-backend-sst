@@ -1,5 +1,5 @@
 import { GEIST_FAMILY } from "@/ui/theme/fonts";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles } from "@/ui/theme/ColourMode";
 
 /**
  * 05.3 re-skin — ExerciseBlock visual per the prototype
@@ -9,7 +9,7 @@ import { color } from "@/ui/theme/tokens";
  * `+ ADD SET` / `{rest}S REST` links below. Notes + remove affordances are
  * preserved alongside the prototype's swap (legacy fidelity).
  */
-export const styles = {
+export const useStyles = themedStyles(({ color }) => ({
   exerciseRow: {
     gap: 8,
     marginBottom: 14,
@@ -117,8 +117,8 @@ export const styles = {
     paddingVertical: 4,
   },
   footerButtonText: {
-    color: color.$primary,
+    color: color.$primaryText,
     fontSize: 11.5,
     fontWeight: "600" as const,
   },
-};
+}));

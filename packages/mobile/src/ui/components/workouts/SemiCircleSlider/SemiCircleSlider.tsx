@@ -10,7 +10,7 @@
  * overlay strategy. Imports rewired to V2's theme module.
  */
 
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import React, { useCallback, useEffect, useMemo } from "react";
 import { Dimensions, StyleSheet, View } from "react-native";
 import Animated, {
@@ -48,9 +48,11 @@ export function SemiCircleSlider({
   onValueChange,
   width = DEFAULT_WIDTH,
   radius = DEFAULT_RADIUS,
-  activeColor = color.$primary,
+  activeColor: chosenColor,
   renderLabel,
 }: SemiCircleSliderProps) {
+  const { color } = usePalette();
+  const activeColor = chosenColor ?? color.$primaryLine;
   const centerX = width / 2;
   const centerY = radius + 20; // Center is below the semicircle, so semicircle is at top
   const height = radius + 80; // Increased to accommodate label without clipping

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Text, View } from "@tamagui/core";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Small pieces shared by the PER-126 athlete coaching screens (C11j invite
@@ -30,7 +31,7 @@ export function CoachAvatar(p: {
       height={p.size}
       borderRadius={9999}
       borderWidth={2}
-      borderColor="$accentTrainer"
+      borderColor="$accentTrainerLine"
       backgroundColor="$accentTrainerGlow"
       alignItems="center"
       justifyContent="center"
@@ -71,6 +72,7 @@ export function Eyebrow(p: { children: ReactNode; color?: string }) {
  * an ember dot and one line, on an ember wash.
  */
 export function WarnNote(p: { children: ReactNode; testID?: string }) {
+  const { edge } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -81,7 +83,7 @@ export function WarnNote(p: { children: ReactNode; testID?: string }) {
       borderRadius={12}
       backgroundColor="$emberDim"
       borderWidth={1}
-      borderColor="rgba(251,146,60,0.35)"
+      borderColor={edge("ember", 0.35)}
       accessibilityRole="alert"
       testID={p.testID}
     >

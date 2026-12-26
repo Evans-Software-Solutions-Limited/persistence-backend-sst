@@ -4,7 +4,7 @@ import { Pressable } from "react-native";
 
 import { Card, Pill } from "@/ui/components/foundation";
 import { CoachAttribution } from "@/ui/components/composite";
-import { toneHex, toneTokens } from "@/ui/components/foundation/tones";
+import { toneTokens, useToneColours } from "@/ui/components/foundation/tones";
 import {
   IconChevronR,
   IconDroplet,
@@ -22,6 +22,7 @@ import {
 import { LITRES_PER_CUP, litresToCups, type VolumeUnit } from "@/shared/utils";
 import { Row, Stepper, Switch, WeekFreq } from "./HabitControls";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <HabitCardPresenter> — one habit's card on the setup screen (18-habit-setup,
@@ -112,6 +113,8 @@ export function HabitCardPresenter({
   const meta = HABIT_CATEGORY_META[config.category];
   const tone = meta.tone;
   const colors = toneTokens(tone);
+  const tones = useToneColours();
+  const { color, pick } = usePalette();
   const on = config.enabled;
   // Coach-aware lock (QA-6): the assigning coach can always edit; only the
   // athlete's self-view is locked out of a coach-assigned habit.
@@ -195,7 +198,10 @@ export function HabitCardPresenter({
           borderColor={on ? colors.dim : "$border"}
           style={{ flexShrink: 0 }}
         >
-          <Glyph size={21} color={on ? toneHex(tone).base : "#5A5A66"} />
+          <Glyph
+            size={21}
+            color={on ? tones[tone].text : pick("#5A5A66", color.$text3)}
+          />
         </View>
         <View flex={1} style={{ minWidth: 0 }}>
           <View flexDirection="row" alignItems="center" gap={7}>
@@ -224,7 +230,11 @@ export function HabitCardPresenter({
               {config.assignedByName ? (
                 <CoachAttribution name={config.assignedByName} />
               ) : (
-                <Text fontFamily="$body" fontSize={11} color="$accentTrainer">
+                <Text
+                  fontFamily="$body"
+                  fontSize={11}
+                  color="$accentTrainerText"
+                >
                   {t("train:habits.card.byCoach")}
                 </Text>
               )}
@@ -269,17 +279,17 @@ export function HabitCardPresenter({
                       fontFamily="$mono"
                       fontWeight="600"
                       fontSize={14}
-                      color="$gold"
+                      color="$goldText"
                     >
                       {formatTarget(config.category, displayTarget)}
                     </Text>
-                    <Text fontFamily="$mono" fontSize={11} color="$gold">
+                    <Text fontFamily="$mono" fontSize={11} color="$goldText">
                       {t("train:habits.unit.kcal")}
                     </Text>
                     <IconChevronR
                       size={13}
                       strokeWidth={2.5}
-                      color={toneHex("gold").base}
+                      color={color.$goldText}
                     />
                   </View>
                 </Pressable>
@@ -371,7 +381,7 @@ function StartsMonday({ testID }: { testID?: string }) {
     <Text
       fontFamily="$mono"
       fontSize={10}
-      color="$text4"
+      color="$placeholder"
       testID={testID ? `${testID}-starts-monday` : undefined}
     >
       {t("train:habits.card.startsMonday")}

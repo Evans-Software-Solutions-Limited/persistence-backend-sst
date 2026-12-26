@@ -3,8 +3,8 @@ import { useState, type ComponentType, type ReactNode } from "react";
 import { type LayoutChangeEvent, Pressable, ScrollView } from "react-native";
 
 import { IconChevronD, IconChevronL, IconX } from "../icons";
-import { NEUTRAL_HEX } from "./tones";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 type HeaderIcon = ComponentType<{
   size?: number;
@@ -27,8 +27,6 @@ type HeaderIcon = ComponentType<{
  */
 
 export const HEADER_HEIGHT = 52;
-/** Canvas header hairline. */
-const HAIRLINE = "rgba(255,255,255,0.08)";
 /** Side room kept for the back button or one icon beside a centred title. */
 const MIN_SIDE = 58;
 /** The row is a fixed 52pt, so very large text sizes stop growing here. */
@@ -106,7 +104,7 @@ function HeaderRow({
       paddingLeft={8}
       paddingRight={10}
       borderBottomWidth={1}
-      borderBottomColor={HAIRLINE}
+      borderBottomColor="$hairline"
     >
       {children}
     </View>
@@ -279,7 +277,7 @@ export function HeaderTabs({
                 height={2}
                 borderRadius={2}
                 backgroundColor={
-                  accent === "trainer" ? "$accentTrainer" : "$primary"
+                  accent === "trainer" ? "$accentTrainerLine" : "$primaryLine"
                 }
                 testID={tab.testID ? `${tab.testID}-underline` : undefined}
               />
@@ -309,7 +307,7 @@ function CountBadge({ count, testID }: { count: number; testID?: string }) {
         fontWeight="700"
         fontSize={9}
         lineHeight={16}
-        color="$bg"
+        color="$ink"
         allowFontScaling={false}
       >
         {count > 99 ? "99+" : String(count)}
@@ -338,7 +336,7 @@ export function SubTabs({
       gap={18}
       paddingHorizontal={16}
       borderBottomWidth={1}
-      borderBottomColor="rgba(255,255,255,0.06)"
+      borderBottomColor="$border"
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
       testID={testID}
@@ -390,7 +388,7 @@ export function HeaderTabStrip(props: HeaderTabsProps) {
     <View
       height={45}
       borderBottomWidth={1}
-      borderBottomColor={HAIRLINE}
+      borderBottomColor="$hairline"
       testID={props.testID ? `${props.testID}-strip` : undefined}
     >
       <ScrollView
@@ -432,7 +430,9 @@ export function HeaderAvatar({
           height={32}
           borderRadius={16}
           borderWidth={1.5}
-          borderColor={accent === "trainer" ? "$accentTrainer" : "$primary"}
+          borderColor={
+            accent === "trainer" ? "$accentTrainerLine" : "$primaryLine"
+          }
           backgroundColor="$surface2"
           alignItems="center"
           justifyContent="center"
@@ -471,6 +471,7 @@ export function HeaderIconButton({
   disabled?: boolean;
   testID?: string;
 }) {
+  const { color } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -484,7 +485,7 @@ export function HeaderIconButton({
       })}
     >
       <View width={42} height={44} alignItems="center" justifyContent="center">
-        <Icon size={20} color={NEUTRAL_HEX.text2} strokeWidth={1.75} />
+        <Icon size={20} color={color.$text2} strokeWidth={1.75} />
         {badge > 0 ? (
           <View position="absolute" top={7} right={5}>
             <CountBadge
@@ -520,6 +521,7 @@ export function HeaderBackButton({
   testID?: string;
 }) {
   const t = useT();
+  const { color } = usePalette();
   const Icon = BACK_ICONS[kind];
   return (
     <Pressable
@@ -543,7 +545,7 @@ export function HeaderBackButton({
         alignItems="center"
         justifyContent="center"
       >
-        <Icon size={20} color={NEUTRAL_HEX.text2} strokeWidth={1.75} />
+        <Icon size={20} color={color.$text2} strokeWidth={1.75} />
       </View>
     </Pressable>
   );
@@ -591,8 +593,8 @@ export function HeaderTextButton({
           tone === "quiet"
             ? "$text2"
             : tone === "trainer"
-              ? "$accentTrainer"
-              : "$primary"
+              ? "$accentTrainerText"
+              : "$primaryText"
         }
         maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
       >

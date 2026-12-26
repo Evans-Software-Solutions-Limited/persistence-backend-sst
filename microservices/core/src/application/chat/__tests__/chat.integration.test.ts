@@ -208,6 +208,7 @@ async function baseDatabase(): Promise<PGlite> {
     "20260626110000_trainer_invite_codes.sql",
     "20261120120000_coaching_relationships_client_profiles.sql",
     "20261120235941_coach_forms.sql",
+    "20261224181000_athlete_dismissed_forms.sql",
   ]) {
     await pg.exec(await read(MIGRATIONS, file));
   }
@@ -216,6 +217,7 @@ async function baseDatabase(): Promise<PGlite> {
   );
   for (const file of [
     "20261123120117_coach_events_notifications.sql",
+    "20261224182000_coach_events_dismissed_at.sql",
     "20261123230832_progress_photos_private_media.sql",
     "20261125101829_coach_resources.sql",
     "20261206120000_coach_resource_open_count.sql",

@@ -216,6 +216,8 @@ export interface EventView {
   detail: string;
   /** `detail` with the client's note translated (PER-246). */
   detailTranslation?: TextTranslation;
+  /** The client's own words in `detail`: a workout note. */
+  typed?: string;
   tone: FeedTone;
   icon: FeedIcon;
   /** Pill text on the right ("Done", "Outstanding"…), if any. */
@@ -318,11 +320,13 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
           note && t("webCoach:notifications.note", { note }),
         );
       const translated = e.translations?.note;
+      const typed = str(p.note);
       return {
         title: t("webCoach:notifications.done", {
           name: str(p.workoutName) ?? t("webCoach:notifications.aWorkout"),
         }),
-        detail: detail(str(p.note)),
+        detail: detail(typed),
+        ...(typed ? { typed } : {}),
         ...(translated
           ? {
               detailTranslation: {

@@ -50,9 +50,8 @@
     the drawer is closed (not persisted). _(STORY-004 AC 4.5)_
 11. Open the drawer → tap **Switch to Coach** → the drawer closes, the tab-bar
     accent animates **cyan → violet over ~200ms**, the tab spec swaps, the
-    pill on the bar changes from ATHLETE to COACH, and you land on a tab that exists in coach mode (the
-    equivalent of where you were; Train→Clients, Fuel→Programs, else Home).
-    No flash of the wrong tabs. _(STORY-003 AC 3.7 — T-14.6.4)_
+    pill on the bar changes from ATHLETE to COACH, and you land on **Today**, whichever
+    tab you were on. No flash of the wrong tabs. _(STORY-003 AC 3.7 — T-14.6.4)_
 12. Coach tab bar shows exactly: **Today · Clients · Library · You** (no Fuel).
     Every one has a Messages button before the bell; it opens the inbox, and
     Back returns to the same tab. _(STORY-002, revised by PER-242)_

@@ -254,3 +254,12 @@ export const IconPencil = (p: P) => (
     <path d="M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z" />
   </Svg>
 );
+/** Swap: two arrows passing (C13b). */
+export const IconSwap = (p: P) => (
+  <Svg {...p}>
+    <path d="m16 3 4 4-4 4" />
+    <path d="M20 7H4" />
+    <path d="m8 21-4-4 4-4" />
+    <path d="M4 17h16" />
+  </Svg>
+);

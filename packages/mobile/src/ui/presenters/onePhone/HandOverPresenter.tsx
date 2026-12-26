@@ -1,11 +1,11 @@
 import { Platform } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { ScreenShell } from "@/ui/components/ScreenShell";
-import { tint } from "@/ui/theme/tint";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   TogetherAthleteAvatar,
-  togetherToneColor,
-  type TogetherAvatarTone,
+  useTogetherToneColours,
+  type TogetherPartnerTone,
 } from "../TogetherAthleteAvatar";
 import { TogetherEyebrow } from "../TogetherEyebrow";
 import { Footer, GhostBtn, SolidBtn } from "./onePhoneKit";
@@ -16,7 +16,7 @@ export function HandOverPresenter(p: {
   name: string;
   first: string;
   avatarUrl: string | null;
-  tone: TogetherAvatarTone;
+  tone: TogetherPartnerTone;
   index: number;
   total: number;
   busy?: boolean;
@@ -24,6 +24,7 @@ export function HandOverPresenter(p: {
   onSkip(): void;
 }) {
   const t = useT();
+  const tones = useTogetherToneColours();
   return (
     <ScreenShell
       template="pushed"
@@ -75,7 +76,8 @@ export function HandOverPresenter(p: {
       </View>
       <Footer>
         <SolidBtn
-          hex={togetherToneColor(p.tone)}
+          fill={tones.fill[p.tone]}
+          rim={tones.rim[p.tone]}
           onPress={p.onReady}
           disabled={p.busy}
           testID="one-phone-hand-over-ready"
@@ -99,9 +101,10 @@ export function RatingBadge(p: {
   name: string;
   first: string;
   avatarUrl: string | null;
-  tone: TogetherAvatarTone;
+  tone: TogetherPartnerTone;
 }) {
   const t = useT();
+  const { edge, wash } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -115,8 +118,8 @@ export function RatingBadge(p: {
       borderRadius={999}
       borderWidth={1}
       style={{
-        borderColor: tint(togetherToneColor(p.tone), 0.35),
-        backgroundColor: tint(togetherToneColor(p.tone), 0.08),
+        borderColor: edge(p.tone, 0.35),
+        backgroundColor: wash(p.tone, 0.08),
       }}
     >
       <TogetherAthleteAvatar

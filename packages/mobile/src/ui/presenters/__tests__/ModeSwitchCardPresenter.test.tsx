@@ -1,5 +1,8 @@
 import { fireEvent } from "@testing-library/react-native";
 
+import { StyleSheet } from "react-native";
+
+import { IconUsers } from "@/ui/components/icons";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { ModeSwitchCardPresenter } from "../ModeSwitchCardPresenter";
 
@@ -8,7 +11,7 @@ import { ModeSwitchCardPresenter } from "../ModeSwitchCardPresenter";
  *       specs/08-profile-settings/design.md § <ModeSwitchCardPresenter>
  */
 describe("ModeSwitchCardPresenter", () => {
-  it("athlete variant: Trainer Mode copy + Switch CTA targeting coach", () => {
+  it("athlete variant: Coach mode copy + Switch CTA targeting coach", () => {
     const onSwitch = jest.fn();
     const { getByText, getByTestId } = renderWithTheme(
       <ModeSwitchCardPresenter
@@ -17,7 +20,7 @@ describe("ModeSwitchCardPresenter", () => {
         testID="card"
       />,
     );
-    expect(getByText("Trainer Mode")).toBeTruthy();
+    expect(getByText("Coach mode")).toBeTruthy();
     expect(getByText("Switch to manage your clients")).toBeTruthy();
     expect(getByText("Switch")).toBeTruthy();
 
@@ -48,5 +51,31 @@ describe("ModeSwitchCardPresenter", () => {
       <ModeSwitchCardPresenter mode="coach" onSwitch={jest.fn()} />,
     );
     expect(getByText("Coaching your clients")).toBeTruthy();
+  });
+
+  it.each([
+    // Blue all through: the icon, its square and the button.
+    ["athlete", "#22D3EE", "rgba(34,211,238,0.10)", "#22D3EE"],
+    // Only the button has a colour.
+    ["coach", "#C2C2CE", "#1A1D29", "rgba(167,139,250,0.10)"],
+  ] as const)("in %s mode", (mode, icon, square, button) => {
+    const { UNSAFE_getByType, getByTestId } = renderWithTheme(
+      <ModeSwitchCardPresenter
+        mode={mode}
+        onSwitch={jest.fn()}
+        testID="card"
+      />,
+    );
+    const drawn = UNSAFE_getByType(IconUsers);
+    const fills = (n: typeof drawn) =>
+      n
+        .findAll((c) => typeof c.type === "string")
+        .map((c) => StyleSheet.flatten(c.props.style)?.backgroundColor)
+        .filter(Boolean);
+    expect(drawn.props.color).toBe(icon);
+    expect(StyleSheet.flatten(drawn.parent!.props.style)).toMatchObject({
+      backgroundColor: square,
+    });
+    expect(fills(getByTestId("card-cta"))).toEqual([button]);
   });
 });

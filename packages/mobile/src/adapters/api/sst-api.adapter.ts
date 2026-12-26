@@ -1,9 +1,25 @@
+import type { ExerciseHistoryPage } from "@/domain/models/exerciseHistory";
 import {
   type Language,
   currentLanguage,
   serverErrorText,
   t,
 } from "@persistence/i18n";
+import type {
+  ClientWorkout,
+  ClientWorkoutError,
+  ClientWorkouts,
+  FinishedWorkout,
+  SaveClientWorkoutInput,
+  SavedClientWorkout,
+} from "@/domain/models/clientWorkout";
+import {
+  clientWorkoutFromWire,
+  saveBody,
+  savedWorkoutFromWire,
+  type WireClientWorkout,
+  type WireSavedClientWorkout,
+} from "./clientWorkoutWire";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import { uploadBody } from "@/shared/utils/localFile";
 import { createOnePhoneApi } from "@/adapters/onePhone/onePhoneApi";
@@ -13,6 +29,12 @@ import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { MAX_IN_FLIGHT_REQUESTS, RequestLimiter } from "./requestLimiter";
 import { REQUEST_LOG_CAPACITY, RequestLog } from "./requestLog";
 import type { CoachPractice } from "@/domain/models/coachPractice";
+import type {
+  TranslationConsent,
+  TranslationConsentChoice,
+  TranslationConsentSource,
+} from "@/domain/models/translationConsent";
+import { translationChoiceRequest } from "@/domain/services/translationConsent.service";
 import { isDiagnosticsAllowed } from "@/diagnostics/allowed";
 import type {
   BootstrapPayload,
@@ -51,10 +73,11 @@ import {
 } from "@/domain/models/exercise";
 import type { ExercisePerformanceSummary } from "@/domain/models/exercisePerformance";
 import type { ProfilePageData } from "@/domain/models/profilePage";
-import type {
-  AnalyticsEventInput,
-  OnboardingState,
-  OnboardingUpdateInput,
+import {
+  ADDED_ONBOARDING_PAGES,
+  type AnalyticsEventInput,
+  type OnboardingState,
+  type OnboardingUpdateInput,
 } from "@/domain/models/onboarding";
 import type {
   Notification,
@@ -161,8 +184,6 @@ import type {
   SentClientBrief,
   CoachClientAssignment,
   SwapWorkoutInput,
-  SwapProgrammeWorkoutInput,
-  SwapProgrammeWorkoutResult,
 } from "@/domain/ports/api.port";
 import type {
   AssignProgramInput,
@@ -409,6 +430,8 @@ const BOOTSTRAP_REQUEST_TIMEOUT_MS = 20_000;
 
 /** Onboarding routing cannot remain pending forever; expiry enables Retry. */
 export const ONBOARDING_REQUEST_TIMEOUT_MS = 10_000;
+/** Without `pages` the server leaves out the pages older apps don't have. */
+const ONBOARDING_PATH = `/users/me/onboarding?pages=${ADDED_ONBOARDING_PAGES.join(",")}`;
 
 /**
  * SST API adapter implementing ApiPort.
@@ -898,16 +921,15 @@ export class SSTApiAdapter implements ApiPort {
   }
 
   async getOnboarding(): Promise<Result<OnboardingState | null, ApiError>> {
-    return this.requestEnvelope<OnboardingState | null>(
-      "/users/me/onboarding",
-      { timeoutMs: ONBOARDING_REQUEST_TIMEOUT_MS },
-    );
+    return this.requestEnvelope<OnboardingState | null>(ONBOARDING_PATH, {
+      timeoutMs: ONBOARDING_REQUEST_TIMEOUT_MS,
+    });
   }
 
   async updateOnboarding(
     input: OnboardingUpdateInput,
   ): Promise<Result<OnboardingState, ApiError>> {
-    return this.requestEnvelope<OnboardingState>("/users/me/onboarding", {
+    return this.requestEnvelope<OnboardingState>(ONBOARDING_PATH, {
       method: "PUT",
       body: input,
     });
@@ -1308,6 +1330,21 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<ExercisePerformanceSummary | null, ApiError>> {
     return this.requestEnvelope<ExercisePerformanceSummary | null>(
       `/exercises/${exerciseId}/performance-summary`,
+    );
+  }
+
+  async getExerciseHistory(
+    exerciseId: string,
+    cursor?: string,
+  ): Promise<Result<ExerciseHistoryPage, ApiError>> {
+    return this.requestEnvelope<ExerciseHistoryPage>(
+      `/exercises/${exerciseId}/history`,
+      {
+        ...(cursor ? { params: { cursor } } : {}),
+        // Never hand the page something it can't list. New fields are fine.
+        validateResponse: (data) =>
+          Array.isArray((data as ExerciseHistoryPage | null)?.workouts),
+      },
     );
   }
 
@@ -3863,6 +3900,28 @@ export class SSTApiAdapter implements ApiPort {
     });
   }
 
+  async getTranslationConsents(): Promise<
+    Result<TranslationConsent[], ApiError>
+  > {
+    return this.requestEnvelope<TranslationConsent[]>("/translation-consents");
+  }
+
+  async saveTranslationConsent(
+    relationshipId: string,
+    choice: TranslationConsentChoice,
+    source: TranslationConsentSource,
+  ): Promise<Result<TranslationConsent[], ApiError>> {
+    const { endpoint, body } = translationChoiceRequest(
+      relationshipId,
+      choice,
+      source,
+    );
+    return this.requestEnvelope<TranslationConsent[]>(endpoint, {
+      method: "POST",
+      body,
+    });
+  }
+
   async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {
     return this.requestEnvelope<ChatChannel[]>("/chat/channels");
   }
@@ -4151,16 +4210,99 @@ export class SSTApiAdapter implements ApiPort {
     );
   }
 
-  // -- PER-214: coach iPhone Quick edit --
+  // -- PER-262: a client's workouts, opened and changed by their coach --
 
-  async swapClientProgrammeWorkout(
+  /** Keeps the server's code and what it names, for the form. */
+  private async requestClientWorkout<T>(
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<Result<T, ClientWorkoutError>> {
+    const result = await this.requestRaw<
+      { data: T } | { code?: unknown; index?: unknown; exerciseIds?: unknown }
+    >(path, options);
+    if (!result.ok) return fail<ClientWorkoutError>(result.error);
+    const { status, json } = result.value;
+    if (status >= 200 && status < 300 && json !== null && "data" in json) {
+      return ok(json.data);
+    }
+    const body = json !== null && !("data" in json) ? json : {};
+    return fail<ClientWorkoutError>({
+      ...mapHttpErrorToApiError(status, "", json),
+      ...(typeof body.code === "string" ? { serverCode: body.code } : {}),
+      ...(typeof body.index === "number" ? { index: body.index } : {}),
+      ...(Array.isArray(body.exerciseIds)
+        ? {
+            exerciseIds: body.exerciseIds.filter(
+              (id): id is string => typeof id === "string",
+            ),
+          }
+        : {}),
+    });
+  }
+
+  private clientWorkoutsPath(clientId: string, workoutId?: string): string {
+    const base = `/trainers/me/clients/${encodeURIComponent(clientId)}/workouts`;
+    return workoutId ? `${base}/${encodeURIComponent(workoutId)}` : base;
+  }
+
+  async getClientWorkouts(
     clientId: string,
-    programAssignmentId: string,
-    input: SwapProgrammeWorkoutInput,
-  ): Promise<Result<SwapProgrammeWorkoutResult, ProgramApiError>> {
-    return this.requestProgramWrite<SwapProgrammeWorkoutResult>(
-      `/trainers/me/clients/${encodeURIComponent(clientId)}/program-assignments/${encodeURIComponent(programAssignmentId)}/workouts`,
-      { method: "PATCH", body: input },
+  ): Promise<Result<ClientWorkouts, ClientWorkoutError>> {
+    return this.requestClientWorkout<ClientWorkouts>(
+      this.clientWorkoutsPath(clientId),
+      { params: langParam() },
+    );
+  }
+
+  async getClientWorkout(
+    clientId: string,
+    workoutId: string,
+  ): Promise<Result<ClientWorkout, ClientWorkoutError>> {
+    const r = await this.requestClientWorkout<WireClientWorkout>(
+      this.clientWorkoutsPath(clientId, workoutId),
+      { params: langParam() },
+    );
+    return r.ok ? ok(clientWorkoutFromWire(r.value)) : r;
+  }
+
+  async saveClientWorkout(
+    clientId: string,
+    workoutId: string,
+    input: SaveClientWorkoutInput,
+  ): Promise<Result<SavedClientWorkout, ClientWorkoutError>> {
+    const r = await this.requestClientWorkout<WireSavedClientWorkout>(
+      this.clientWorkoutsPath(clientId, workoutId),
+      { method: "PUT", params: langParam(), body: saveBody(input) },
+    );
+    return r.ok ? ok(savedWorkoutFromWire(r.value)) : r;
+  }
+
+  async removeClientWorkoutVersion(
+    clientId: string,
+    workoutId: string,
+    input: { revision: string; replyFollows?: boolean },
+  ): Promise<Result<SavedClientWorkout, ClientWorkoutError>> {
+    const r = await this.requestClientWorkout<WireSavedClientWorkout>(
+      `${this.clientWorkoutsPath(clientId, workoutId)}/version`,
+      {
+        method: "DELETE",
+        params: {
+          ...langParam(),
+          revision: input.revision,
+          ...(input.replyFollows ? { replyFollows: "true" } : {}),
+        },
+      },
+    );
+    return r.ok ? ok(savedWorkoutFromWire(r.value)) : r;
+  }
+
+  async getClientFinishedWorkout(
+    clientId: string,
+    sessionId: string,
+  ): Promise<Result<FinishedWorkout, ClientWorkoutError>> {
+    return this.requestClientWorkout<FinishedWorkout>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/sessions/${encodeURIComponent(sessionId)}`,
+      { params: langParam() },
     );
   }
 

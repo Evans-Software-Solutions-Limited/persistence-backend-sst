@@ -16,16 +16,16 @@ import {
 import { MAX_STEER_LENGTH } from "@/domain/models/mealprint";
 import type { MealMacroGrams } from "@/domain/services/mealprintDay.service";
 import {
-  AMBER,
   AiCaveats,
   HeroNumber,
-  MACRO_COLOURS,
   MealprintPage,
   StatStrip,
   fmtKcal,
 } from "./MealprintChrome";
 import { t as translate } from "@persistence/i18n";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { useMacroColours } from "../fuel/FuelLogSummaryPresenter";
 
 /**
  * <MealprintDayPresenter> — canvas N19 "Whole day" and N20 "Swap a meal"
@@ -175,25 +175,26 @@ function MealMacros({
   macros: MealMacroGrams;
   testID: string;
 }) {
+  const { text: macroText } = useMacroColours();
   const t = useT();
   const parts = [
     {
       key: "P",
       letter: t("fuel:macro.proteinLetter"),
       value: macros.proteinG,
-      colour: MACRO_COLOURS.protein,
+      colour: macroText.protein,
     },
     {
       key: "C",
       letter: t("fuel:macro.carbsLetter"),
       value: macros.carbsG,
-      colour: MACRO_COLOURS.carbs,
+      colour: macroText.carbs,
     },
     {
       key: "F",
       letter: t("fuel:macro.fatLetter"),
       value: macros.fatG,
-      colour: MACRO_COLOURS.fat,
+      colour: macroText.fat,
     },
   ];
   return (
@@ -227,13 +228,14 @@ function macrosLabel(macros: MealMacroGrams | null): string {
 }
 
 function Pill({ label, tone }: { label: string; tone: "amber" | "cyan" }) {
+  const { wash } = usePalette();
   return (
     <View
       height={20}
       paddingHorizontal={8}
       borderRadius={6}
       backgroundColor={
-        tone === "amber" ? "rgba(251,191,36,0.14)" : "rgba(34,211,238,0.12)"
+        tone === "amber" ? wash("warning", 0.14) : wash("primary", 0.12)
       }
       justifyContent="center"
     >
@@ -242,7 +244,7 @@ function Pill({ label, tone }: { label: string; tone: "amber" | "cyan" }) {
         fontSize={10}
         fontWeight="700"
         letterSpacing={1.4}
-        color={tone === "amber" ? AMBER : "$primary"}
+        color={tone === "amber" ? "$warningText" : "$primaryText"}
       >
         {label}
       </Text>
@@ -261,6 +263,7 @@ function SmallBtn({
   danger?: boolean;
   testID: string;
 }) {
+  const { line } = usePalette();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" testID={testID}>
       <View
@@ -268,14 +271,14 @@ function SmallBtn({
         paddingHorizontal={12}
         borderRadius={10}
         borderWidth={1}
-        borderColor="rgba(255,255,255,0.12)"
+        borderColor={line(0.12)}
         justifyContent="center"
       >
         <Text
           fontFamily="$body"
           fontSize={12.5}
           fontWeight="600"
-          color={danger ? "$error" : "$text"}
+          color={danger ? "$errorText" : "$text"}
         >
           {label}
         </Text>
@@ -285,6 +288,7 @@ function SmallBtn({
 }
 
 function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View gap={8} paddingTop={2} paddingBottom={4} testID={testID}>
@@ -293,7 +297,7 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
           value={panel.feedback}
           onChangeText={panel.onFeedback}
           placeholder={t("fuel:mealprintDay.feedbackPlaceholder")}
-          placeholderTextColor="#5C5C68"
+          placeholderTextColor={color.$placeholder}
           maxLength={MAX_STEER_LENGTH}
           returnKeyType="send"
           onSubmitEditing={panel.onSend}
@@ -303,13 +307,13 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
             flex: 1,
             height: 44,
             borderRadius: 12,
-            backgroundColor: "#12141D",
+            backgroundColor: color.$surface,
             borderWidth: 1,
             borderColor: panel.feedbackError
-              ? "#F87171"
-              : "rgba(255,255,255,0.10)",
+              ? color.$errorLine
+              : color.$border2,
             paddingHorizontal: 12,
-            color: "#F4F4F8",
+            color: color.$text,
             fontSize: 14,
           }}
         />
@@ -326,22 +330,26 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
             height={44}
             borderRadius={9999}
             backgroundColor="$primary"
+            outlineWidth={1}
+            outlineStyle="solid"
+            outlineOffset={-1}
+            outlineColor="$primaryEdge"
             alignItems="center"
             justifyContent="center"
             opacity={panel.loading ? 0.5 : 1}
           >
-            <IconSparkles size={18} color="#042F39" />
+            <IconSparkles size={18} color={color.$primaryInk} />
           </View>
         </Pressable>
       </View>
       {panel.feedbackError ? (
-        <Text fontFamily="$body" fontSize={12} color="$error">
+        <Text fontFamily="$body" fontSize={12} color="$errorText">
           {panel.feedbackError}
         </Text>
       ) : null}
       {panel.sentFor ? (
         <View flexDirection="row" gap={6} alignItems="center">
-          <IconCheck size={12} color="#8A8A98" />
+          <IconCheck size={12} color={color.$text3} />
           <Text
             flex={1}
             fontFamily="$body"
@@ -368,7 +376,7 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
         <Text
           fontFamily="$body"
           fontSize={13}
-          color="$warning"
+          color="$warningText"
           paddingVertical={8}
           testID={`${testID}-error`}
         >
@@ -438,7 +446,7 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
                   <Text
                     fontFamily="$mono"
                     fontSize={11}
-                    color={o.deltaQuiet ? "$text3" : AMBER}
+                    color={o.deltaQuiet ? "$text3" : "$warningText"}
                   >
                     {o.delta}
                   </Text>
@@ -464,13 +472,13 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
           <View flexDirection="row" alignItems="center" gap={6}>
             <IconSwap
               size={14}
-              color={panel.moreDisabled ? "#5C5C68" : "#22D3EE"}
+              color={panel.moreDisabled ? color.$text4 : color.$primaryText}
             />
             <Text
               fontFamily="$body"
               fontSize={13}
               fontWeight="600"
-              color={panel.moreDisabled ? "$text4" : "$primary"}
+              color={panel.moreDisabled ? "$text4" : "$primaryText"}
             >
               {t("fuel:mealprintDay.showOthers")}
             </Text>
@@ -497,6 +505,8 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
 }
 
 export function MealprintDayPresenter(p: MealprintDayProps) {
+  const { text: macroText } = useMacroColours();
+  const { color, edge, line, wash } = usePalette();
   const t = useT();
   const testID = p.testID ?? "mealprint-day";
   const swappingId = p.swap?.localId ?? null;
@@ -523,7 +533,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
             <Text
               fontFamily="$body"
               fontSize={13}
-              color="$error"
+              color="$errorText"
               textAlign="center"
               testID={`${testID}-error`}
             >
@@ -563,7 +573,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                     tone="primary"
                     size="lg"
                     full
-                    icon={<IconCheck size={16} color="#F4F4F8" />}
+                    icon={<IconCheck size={16} color={color.$text} />}
                     disabled={p.busy}
                     onPress={p.onLogAll}
                     testID={`${testID}-log-all`}
@@ -599,12 +609,12 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                 }}
               >
                 <View flexDirection="row" alignItems="center" gap={6}>
-                  <IconBasket size={16} color="#22D3EE" />
+                  <IconBasket size={16} color={color.$primaryText} />
                   <Text
                     fontFamily="$body"
                     fontSize={15}
                     fontWeight="600"
-                    color="$primary"
+                    color="$primaryText"
                   >
                     {t("fuel:mealprintDay.addToShopping")}
                   </Text>
@@ -646,7 +656,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
           height={6}
           width={`${(pct * 100).toFixed(1)}%`}
           borderRadius={9999}
-          backgroundColor="$primary"
+          backgroundColor="$primaryLine"
         />
       </View>
       <StatStrip
@@ -656,17 +666,17 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
           {
             value: `${Math.round(p.totals.proteinG)}/${Math.round(p.target.proteinG)}`,
             label: t("fuel:macro.protein"),
-            colour: MACRO_COLOURS.protein,
+            colour: macroText.protein,
           },
           {
             value: `${Math.round(p.totals.carbsG)}/${Math.round(p.target.carbsG)}`,
             label: t("fuel:macro.carbs"),
-            colour: MACRO_COLOURS.carbs,
+            colour: macroText.carbs,
           },
           {
             value: `${Math.round(p.totals.fatG)}/${Math.round(p.target.fatG)}`,
             label: t("fuel:macro.fat"),
-            colour: MACRO_COLOURS.fat,
+            colour: macroText.fat,
           },
         ]}
       />
@@ -678,7 +688,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
           alignItems="center"
           testID={`${testID}-macro-note`}
         >
-          <IconWarning size={13} color={AMBER} />
+          <IconWarning size={13} color={color.$warningText} />
           <Text
             flex={1}
             fontFamily="$body"
@@ -701,7 +711,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
               key={m.localId}
               paddingVertical={6}
               borderBottomWidth={1}
-              borderColor={swapping ? "rgba(34,211,238,0.35)" : "$border2"}
+              borderColor={swapping ? edge("primary", 0.35) : "$border2"}
               gap={6}
               testID={`${testID}-meal-${m.localId}`}
             >
@@ -798,22 +808,24 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                     justifyContent="center"
                     borderWidth={1}
                     backgroundColor={
-                      swapping
-                        ? "rgba(34,211,238,0.14)"
-                        : "rgba(255,255,255,0.06)"
+                      swapping ? wash("primary", 0.14) : "$border"
                     }
                     borderColor={
                       swapping
-                        ? "rgba(34,211,238,0.5)"
+                        ? edge("primary", 0.5)
                         : m.flagged
-                          ? "rgba(251,191,36,0.45)"
-                          : "rgba(255,255,255,0.08)"
+                          ? edge("warning", 0.45)
+                          : "$hairline"
                     }
                   >
                     <IconSwap
                       size={18}
                       color={
-                        swapping ? "#22D3EE" : m.flagged ? AMBER : "#C2C2CE"
+                        swapping
+                          ? color.$primaryText
+                          : m.flagged
+                            ? color.$warningText
+                            : color.$text2
                       }
                     />
                   </View>
@@ -821,13 +833,13 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
               </View>
               {m.flagged && !swapping ? (
                 <View flexDirection="row" gap={6}>
-                  <IconWarning size={14} color={AMBER} />
+                  <IconWarning size={14} color={color.$warningText} />
                   <Text
                     flex={1}
                     fontFamily="$body"
                     fontSize={12.5}
                     lineHeight={17}
-                    color="$warning"
+                    color="$warningText"
                   >
                     {t("fuel:mealprintDay.needsSwap")}
                   </Text>
@@ -846,7 +858,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                     height={36}
                     borderRadius={9999}
                     borderWidth={1}
-                    borderColor="rgba(255,255,255,0.12)"
+                    borderColor={line(0.12)}
                     accessibilityLabel={t("fuel:mealprintDay.portion")}
                   >
                     <Pressable
@@ -865,7 +877,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                     >
                       <IconMinus
                         size={16}
-                        color={m.canLess ? "#22D3EE" : "#5C5C68"}
+                        color={m.canLess ? color.$primaryText : color.$text4}
                       />
                     </Pressable>
                     <Text
@@ -895,7 +907,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                     >
                       <IconPlus
                         size={16}
-                        color={m.canMore ? "#22D3EE" : "#5C5C68"}
+                        color={m.canMore ? color.$primaryText : color.$text4}
                       />
                     </Pressable>
                   </View>

@@ -18,6 +18,7 @@ import type { VolumeUnit } from "@/shared/utils";
 import { HabitCardPresenter } from "./HabitCardPresenter";
 import { StreakSectionPresenter } from "./StreakSectionPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <HabitSetupPresenter> — the one-page habit setup screen (18-habit-setup,
@@ -46,6 +47,8 @@ export type HabitSetupPresenterProps = {
   isCoach?: boolean;
   /** Journey mode keeps the real editor/save path but adopts onboarding chrome. */
   onboarding?: boolean;
+  /** Which onboarding step this is, when it isn't the usual one. */
+  step?: string;
   /** Display unit for the WATER category's target (device-QA #5/#7) — "l"
    *  (default) is unchanged; "cups" (imperial) displays/steps it in cups.
    *  Forwarded to every `<HabitCardPresenter>`; every other category
@@ -91,6 +94,7 @@ export function HabitSetupPresenter({
   skipped,
   isCoach = false,
   onboarding = false,
+  step,
   volumeUnit = "l",
   canSave,
   saving,
@@ -111,6 +115,7 @@ export function HabitSetupPresenter({
   testID = "habit-setup",
 }: HabitSetupPresenterProps) {
   const t = useT();
+  const { color, pick } = usePalette();
   const insets = useSafeAreaInsets();
   const title = titleProp ?? t("train:habits.setup.yours");
 
@@ -145,7 +150,7 @@ export function HabitSetupPresenter({
           <Text
             fontFamily="$body"
             fontSize={12}
-            color="$accentTrainer"
+            color="$accentTrainerText"
             testID={`${testID}-coach-subtitle`}
           >
             {coachSubtitle}
@@ -165,7 +170,7 @@ export function HabitSetupPresenter({
             testID={`${testID}-deferred-banner`}
           >
             <View style={{ flexShrink: 0, marginTop: 1 }}>
-              <IconInfo size={15} color="#5A5A66" />
+              <IconInfo size={15} color={pick("#5A5A66", color.$text3)} />
             </View>
             <Text
               fontFamily="$body"
@@ -230,7 +235,7 @@ export function HabitSetupPresenter({
           >
             <View style={{ flexShrink: 0, marginTop: 1 }}>
               {/* --text-4 neutral in the prototype. */}
-              <IconInfo size={15} color="#5A5A66" />
+              <IconInfo size={15} color={pick("#5A5A66", color.$text3)} />
             </View>
             <Text
               fontFamily="$body"
@@ -265,7 +270,7 @@ export function HabitSetupPresenter({
           <Text
             fontFamily="$body"
             fontSize={12}
-            color="$success"
+            color="$successText"
             textAlign="center"
             marginBottom={8}
             testID={`${testID}-saved`}
@@ -310,7 +315,7 @@ export function HabitSetupPresenter({
     <View flex={1} paddingTop={insets.top} testID={testID}>
       <HeaderBar
         large
-        eyebrow={t("train:habits.setup.step")}
+        eyebrow={step ?? t("train:habits.setup.step")}
         title={title}
         sub={intro ?? t("train:habits.setup.intro")}
         leading={

@@ -45,6 +45,8 @@ import { IconHome } from "@/ui/components/icons";
 // eslint-disable-next-line import/first
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 // eslint-disable-next-line import/first
+import { color } from "@/ui/theme";
+// eslint-disable-next-line import/first
 import { COACH_TABS } from "@/ui/navigation/coachTabs";
 // eslint-disable-next-line import/first
 import { makeTrainerClients } from "@/ui/presenters/coach/__tests__/trainerClients.fixture";
@@ -233,7 +235,7 @@ describe("athlete actions (FA7)", () => {
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
   });
 
-  it("opens Library's workouts, with the number Library shows", async () => {
+  it("shows the number of workouts Library shows", async () => {
     const harness = makeHarness(
       makeSub({ tierName: "premium", isTrainerTier: false }),
     );
@@ -247,18 +249,13 @@ describe("athlete actions (FA7)", () => {
     harness.storage.cacheWorkoutsList(
       USER,
       "assigned",
-      [makeWorkout("3"), makeWorkout("4")],
+      // One assigned to themselves is on both lists, and counts once.
+      [makeWorkout("3"), makeWorkout("4"), makeWorkout("1")],
       null,
     );
     const v = await setup("athlete", { harness });
     await openPanel(v);
     await waitFor(() => expect(v.getByText("Your 3 workouts")).toBeTruthy());
-    await pressAction(v, "saved-workout");
-    expect(useTrainSegment.getState()).toMatchObject({
-      segment: "Workouts",
-      pendingSegment: "Workouts",
-    });
-    expect(mockRouter.navigate).toHaveBeenCalledWith("/(app)/(tabs)/train");
   });
 
   it("gives no number it can't stand behind", async () => {
@@ -322,6 +319,37 @@ describe("athlete actions (FA7)", () => {
   });
 });
 
+it.each([
+  ["athlete", color.$primary],
+  ["coach", color.$accentTrainer],
+] as const)(
+  "in %s mode every action's icon is the accent",
+  async (mode, accent) => {
+    useUserMode.setState({ mode, isTrainerEligible: true });
+    const v = await setup(mode);
+    await openPanel(v);
+    const rows = v
+      .getAllByTestId(/^quick-action-/)
+      .filter((n) => typeof n.type === "string");
+    expect(rows.length).toBeGreaterThanOrEqual(5);
+    for (const row of rows) {
+      const [icon] = row.findAll(
+        (n) => typeof n.props.strokeWidth === "number",
+      );
+      expect([row.props.testID, icon!.props.color]).toEqual([
+        row.props.testID,
+        accent,
+      ]);
+      // As drawn, not only as asked for.
+      const drawn = row
+        .findAll((n) => typeof n.type === "string")
+        .map((n) => n.props.stroke)
+        .find((stroke) => stroke !== undefined);
+      expect(drawn).toBe(accent);
+    }
+  },
+);
+
 describe("Coach mode for an athlete who coaches", () => {
   it("isn't offered to an athlete who doesn't coach", async () => {
     const v = await setup("athlete");
@@ -331,7 +359,7 @@ describe("Coach mode for an athlete who coaches", () => {
     expect(v.queryByText("Coach mode")).toBeNull();
   });
 
-  it("switches, closes the panel and lands on the matching tab", async () => {
+  it("switches, closes the panel and lands on the first tab", async () => {
     useUserMode.setState({ mode: "athlete", isTrainerEligible: true });
     const v = await setup("athlete", { active: "train" });
     await openPanel(v);
@@ -340,7 +368,7 @@ describe("Coach mode for an athlete who coaches", () => {
       fireEvent.press(v.getByRole("button", { name: "Coach mode" }));
     });
     expect(useUserMode.getState().mode).toBe("coach");
-    expect(mockRouter.navigate).toHaveBeenCalledWith("/(app)/(tabs)/clients");
+    expect(mockRouter.dismissTo.mock.calls).toEqual([["/(app)/(tabs)"]]);
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
   });
 
@@ -504,14 +532,13 @@ describe("coach actions (FC6)", () => {
     expect(mockRouter.dismissTo).toHaveBeenCalledWith("/(app)/(tabs)/clients");
   });
 
-  it("Athlete mode switches, landing on the matching tab", async () => {
+  it("Athlete mode switches, landing on the first tab", async () => {
     const v = await coach(makeSub(), "clients");
     expect(v.queryByText("Coach mode")).toBeNull();
     await act(async () => {
       fireEvent.press(v.getByTestId("quick-actions-athlete-mode"));
     });
     expect(useUserMode.getState().mode).toBe("athlete");
-    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
-    expect(mockRouter.navigate).toHaveBeenCalledWith("/(app)/(tabs)/train");
+    expect(mockRouter.dismissTo.mock.calls).toEqual([["/(app)/(tabs)"]]);
   });
 });

@@ -3,7 +3,7 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Image } from "expo-image";
 import { IconUser } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /** Me is primary; partners take the info, success and gold rings in seat order (PER-60). `neutral` is the canvas `.av` (list rows). */
@@ -13,22 +13,44 @@ export type TogetherAvatarTone =
   | "success"
   | "gold"
   | "neutral";
-export const TOGETHER_PARTNER_TONES: readonly TogetherAvatarTone[] = [
+export const TOGETHER_PARTNER_TONES = [
   "info",
   "success",
   "gold",
-];
-const RING: Record<TogetherAvatarTone, string> = {
-  primary: color.$primary,
-  info: color.$info,
-  success: color.$success,
-  gold: color.$gold,
-  neutral: color.$border2,
-};
-
-export function togetherToneColor(tone: TogetherAvatarTone): string {
-  return RING[tone];
-}
+] as const satisfies readonly TogetherAvatarTone[];
+/** A partner always has a seat, so always a colour. */
+export type TogetherPartnerTone = (typeof TOGETHER_PARTNER_TONES)[number];
+/** Each seat's colour in the current mode: `line` for rings, `text` for words. A solid button in a seat's colour is `fill`, with `rim` around it. */
+export const useTogetherToneColours = themed(({ color }) => ({
+  line: {
+    primary: color.$primaryLine,
+    info: color.$infoLine,
+    success: color.$successLine,
+    gold: color.$goldLine,
+    neutral: color.$border2,
+  } as Record<TogetherAvatarTone, string>,
+  text: {
+    primary: color.$primaryText,
+    info: color.$infoText,
+    success: color.$successText,
+    gold: color.$goldText,
+    neutral: color.$text,
+  } as Record<TogetherAvatarTone, string>,
+  fill: {
+    primary: color.$primary,
+    info: color.$info,
+    success: color.$success,
+    gold: color.$gold,
+    neutral: color.$border2,
+  } as Record<TogetherAvatarTone, string>,
+  rim: {
+    primary: color.$primaryEdge,
+    info: color.$infoEdge,
+    success: color.$successEdge,
+    gold: color.$goldEdge,
+    neutral: "transparent",
+  } as Record<TogetherAvatarTone, string>,
+}));
 
 /** Canvas `.sa` / `.av` initials: 10pt at 22, 11pt at 26–28, 13pt at 36, a third of the size above that. */
 export function togetherInitialsSize(size: number): number {
@@ -66,7 +88,9 @@ export function TogetherAthleteAvatar(p: {
   const size = p.size ?? 26;
   const tone = p.tone ?? "primary";
   const neutral = tone === "neutral";
-  const ring = RING[tone];
+  const { color } = usePalette();
+  const tones = useTogetherToneColours();
+  const ring = tones.line[tone];
   // Kept as the address that failed, so a new photo gets its own try.
   const [failed, setFailed] = useState<string | null>(null);
   const photo = p.avatarUrl && p.avatarUrl !== failed ? p.avatarUrl : null;
@@ -105,7 +129,7 @@ export function TogetherAthleteAvatar(p: {
           fontFamily="$display"
           fontWeight="600"
           fontSize={togetherInitialsSize(size)}
-          style={{ color: neutral ? color.$text : ring }}
+          style={{ color: tones.text[tone] }}
         >
           {initials}
         </Text>

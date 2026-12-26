@@ -17,7 +17,7 @@ import { Btn } from "@/ui/components/foundation";
 import { IconAlert, IconCheck, IconLock } from "@/ui/components/icons";
 import type { Exercise } from "@/domain/models/exercise";
 import type { ApiError } from "@/shared/errors";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -64,6 +64,7 @@ export function ExerciseEditorPresenter({
   onSave,
   onRetry,
 }: ExerciseEditorProps) {
+  const { color } = usePalette();
   const t = useT();
   const [value, setValue] = useState<NewExerciseInput>(EMPTY_NEW_EXERCISE);
   const [saving, setSaving] = useState(false);
@@ -190,7 +191,7 @@ export function ExerciseEditorPresenter({
           gap={10}
           testID="exercise-editor-error"
         >
-          <IconAlert size={24} color={color.$ember} />
+          <IconAlert size={24} color={color.$emberText} />
           <Text
             fontFamily="$display"
             fontWeight="700"

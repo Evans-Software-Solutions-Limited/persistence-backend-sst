@@ -95,6 +95,7 @@ describe("sectionState · notShared", () => {
   it("a section draws the Not shared line", () => {
     const r = renderWithTheme(
       <TrainingWeekSection
+        onOpenSession={jest.fn()}
         state={{ kind: "notShared" }}
         clientFirst="Sam"
         weightUnit="kg"

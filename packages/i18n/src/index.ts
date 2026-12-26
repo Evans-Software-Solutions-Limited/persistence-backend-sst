@@ -13,3 +13,4 @@ export {
   t,
   translator,
 } from "./translate";
+export { TRANSLATION_CONSENT_VERSION } from "./translationConsent";

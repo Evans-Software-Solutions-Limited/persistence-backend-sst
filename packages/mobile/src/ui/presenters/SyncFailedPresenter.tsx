@@ -1,14 +1,8 @@
 import React from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { SyncQueueEntry } from "@/domain/ports/storage.port";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { syncEntryParts } from "@/ui/components/subscription/planText";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
@@ -52,13 +46,15 @@ export function SyncFailedPresenter({
   onDiscard,
 }: SyncFailedPresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   if (entries.length === 0) {
     return (
       <View style={styles.emptyContainer} testID="sync-failed-empty">
         <Ionicons
           name="checkmark-circle-outline"
           size={48}
-          color={color.$success}
+          color={color.$successText}
         />
         <Text style={styles.emptyTitle}>{t("account:sync.clear")}</Text>
         <Text style={styles.emptyBody}>{t("account:sync.failed.none")}</Text>
@@ -81,7 +77,7 @@ export function SyncFailedPresenter({
             <Ionicons
               name="alert-circle-outline"
               size={16}
-              color={color.$error}
+              color={color.$errorText}
             />
             <Text style={styles.cardTitle} numberOfLines={2}>
               {t("account:sync.entry", syncEntryParts(entry))}
@@ -126,7 +122,7 @@ export function SyncFailedPresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick, shadowOpacity }) => ({
   scrollContent: {
     padding: 16,
     gap: 16,
@@ -135,9 +131,9 @@ const styles = StyleSheet.create({
     backgroundColor: color.$surface,
     borderRadius: 16,
     padding: 24,
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOpacity: shadowOpacity(0.15),
     shadowRadius: 8,
     elevation: 4,
     gap: 8,
@@ -165,6 +161,9 @@ const styles = StyleSheet.create({
   primaryButton: {
     flex: 1,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     paddingVertical: 8 + 2,
     paddingHorizontal: 16,
     borderRadius: 12,
@@ -174,7 +173,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     fontSize: 15,
     fontWeight: "600",
-    color: color.$bg,
+    color: color.$ink,
   },
   secondaryButton: {
     flex: 1,
@@ -184,7 +183,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: color.$surface3,
+    borderColor: pick(color.$surface3, color.$border3),
   },
   secondaryButtonText: {
     fontSize: 14,
@@ -208,4 +207,4 @@ const styles = StyleSheet.create({
     color: color.$text2,
     textAlign: "center",
   },
-});
+}));

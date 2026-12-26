@@ -152,6 +152,12 @@ jest.mock("../../src/ui/hooks/useActiveWorkoutRehydration", () => ({
   useActiveWorkoutRehydration: () => mockUseActiveWorkoutRehydration(),
 }));
 
+// Same rationale; covered in src/ui/hooks/__tests__/useWorkoutInProgress.test.tsx.
+const mockUseWorkoutInProgress = jest.fn<void, []>();
+jest.mock("../../src/ui/hooks/useWorkoutInProgress", () => ({
+  useWorkoutInProgress: () => mockUseWorkoutInProgress(),
+}));
+
 // Mock usePurchasesIdentity — same rationale: the real hook calls
 // useAdapters/useAuth and throws without the provider plumbing (its own
 // behaviour is covered in
@@ -180,6 +186,8 @@ jest.mock("../../src/ui/hooks/useChatDeviceRelease", () => ({
 // eslint-disable-next-line import/first
 import { render, waitFor } from "@testing-library/react-native";
 // eslint-disable-next-line import/first
+import { useAppearance } from "../../src/ui/theme/appearance";
+// eslint-disable-next-line import/first
 import RootLayout from "../_layout";
 // eslint-disable-next-line import/first
 import { usePendingInvite } from "../../src/state/pending-invite";
@@ -203,6 +211,7 @@ const SIGNED_IN_SESSION = {
 describe("AuthGate", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    useAppearance.setState({ isLoaded: true });
     mockUseSegments.mockReturnValue([]);
     mockUseGlobalSearchParams.mockReturnValue({});
     mockUseProfilePage.mockReturnValue({
@@ -1113,6 +1122,18 @@ describe("UserModeBootstrap (mode-eligibility wiring)", () => {
     render(<RootLayout />);
 
     expect(mockUseUserModeEligibility).toHaveBeenCalled();
+  });
+});
+
+describe("WorkoutInProgressBootstrap (required update wiring)", () => {
+  it("invokes `useWorkoutInProgress()` on mount", () => {
+    mockUseWorkoutInProgress.mockClear();
+    mockUseAuth.mockReturnValue({ session: null, isLoading: true });
+    mockUseSegments.mockReturnValue([]);
+
+    render(<RootLayout />);
+
+    expect(mockUseWorkoutInProgress).toHaveBeenCalled();
   });
 });
 

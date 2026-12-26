@@ -25,6 +25,10 @@ export {
   markNotificationReadCommand,
 } from "./commands/mark-read.command";
 export { markAllNotificationsReadCommand } from "./commands/mark-all-read.command";
+export {
+  clearNotificationsCommand,
+  removeNotificationCommand,
+} from "./commands/remove.command";
 export { updateNotificationPreferencesCommand } from "./commands/update-preferences.command";
 export {
   UNREGISTER_DEVICE_TIMEOUT_MS,

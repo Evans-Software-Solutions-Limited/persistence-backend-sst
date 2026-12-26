@@ -53,7 +53,9 @@ describe("assignClientWorkoutOnBehalf", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (getDb as any).mockReturnValue(makeDb());
-    repoCreateAdHoc.mockResolvedValue({ assignment: { id: "wa-1" } });
+    repoCreateAdHoc.mockResolvedValue({
+      assignment: { id: "wa-1", workoutId: "w-1" },
+    });
     (auditTrainerAction as any).mockResolvedValue(undefined);
   });
 
@@ -109,7 +111,10 @@ describe("assignClientWorkoutOnBehalf", () => {
 
     const result = await assignClientWorkoutOnBehalf(ARGS);
 
-    expect(result).toEqual({ ok: true, assignment: { id: "wa-1" } });
+    expect(result).toEqual({
+      ok: true,
+      assignment: { id: "wa-1", workoutId: "w-1" },
+    });
     expect(repoCreateAdHoc).toHaveBeenCalledWith(
       "trainer-1",
       "client-1",

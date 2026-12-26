@@ -60,6 +60,21 @@ describe("analyticsEventsHandler", () => {
     });
   });
 
+  it.each(["language", "health"])(
+    "records the added onboarding page %s (PER-242)",
+    async (page) => {
+      const { analyticsEventsHandler } =
+        await import("../analyticsEventsHandler");
+      const res = await analyticsEventsHandler.handle(
+        post({ name: "onboarding_page_skipped", properties: { page } }),
+      );
+      expect(res.status).toBe(202);
+      expect(emitEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ properties: { page } }),
+      );
+    },
+  );
+
   it("drops free text hidden under an allowed key", async () => {
     const { analyticsEventsHandler } =
       await import("../analyticsEventsHandler");

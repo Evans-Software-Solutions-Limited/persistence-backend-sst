@@ -82,8 +82,8 @@ describe("<AppleSignInButton>", () => {
     expect(button.props.buttonType).toBe(
       AppleAuthentication.AppleAuthenticationButtonType.CONTINUE,
     );
-    // WHITE = white button, black mark. The app is dark-only, and white-on-dark
-    // is Apple's prescribed pairing.
+    // WHITE = white button, black mark: Apple's pairing for a dark page. Light's
+    // black button is checked in account.light.test.tsx.
     expect(button.props.buttonStyle).toBe(
       AppleAuthentication.AppleAuthenticationButtonStyle.WHITE,
     );

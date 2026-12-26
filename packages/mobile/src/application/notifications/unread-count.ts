@@ -4,7 +4,7 @@ import {
   BOOTSTRAP_FRESH_MS,
   recallBootstrapSection,
 } from "@/application/bootstrap/freshness";
-import { applyPendingReads, optimisticUnread } from "./pending-reads";
+import { settlePage } from "./pending-reads";
 
 const inFlight = new WeakMap<ApiPort, Promise<number | null>>();
 
@@ -37,12 +37,7 @@ export function fetchUnreadCount(
   const request = (async () => {
     const result = await api.getNotifications({ unreadOnly: true });
     if (!result.ok) return null;
-    const page = applyPendingReads(
-      result.value.notifications,
-      storage,
-      new Date().toISOString(),
-    );
-    return optimisticUnread(result.value.unreadCount, page, storage);
+    return settlePage(result.value, storage).unreadCount;
   })().finally(() => {
     if (inFlight.get(api) === request) inFlight.delete(api);
   });

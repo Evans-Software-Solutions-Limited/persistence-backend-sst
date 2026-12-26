@@ -7,6 +7,7 @@ import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import type { YouPresenterProps } from "@/ui/presenters/YouPresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { PALETTES } from "@/ui/theme/palette";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import type { Exercise } from "@/domain/models/exercise";
 import { session as finished } from "@/domain/services/__tests__/youFixtures";
@@ -75,14 +76,16 @@ describe("buildMilestoneTiers", () => {
         unlockedAt: null,
       },
     ];
-    const tiers = buildMilestoneTiers(achievements);
+    const tiers = buildMilestoneTiers(achievements, PALETTES.dark);
     expect(tiers).toHaveLength(5);
     expect(tiers.find((t) => t.label === "4w")?.earned).toBe(true);
     expect(tiers.find((t) => t.label === "1w")?.earned).toBe(false);
   });
 
   it("returns all-unearned for an empty set", () => {
-    expect(buildMilestoneTiers([]).every((t) => !t.earned)).toBe(true);
+    expect(buildMilestoneTiers([], PALETTES.dark).every((t) => !t.earned)).toBe(
+      true,
+    );
   });
 });
 
@@ -374,9 +377,9 @@ describe("YouContainer", () => {
       id: "r1",
       initials: "EH",
       name: "Ellie Hart",
-      subtitle: "Personal Trainer · since Mar 2026",
+      subtitle: "Since Mar 2026",
     });
-    expect(p.coaches[1]!.subtitle).toBe("Personal Trainer · since Sep 2026");
+    expect(p.coaches[1]!.subtitle).toBe("Since Sep 2026");
     // Pending requests aren't coaches, and Y1 draws no request rows
     // (PER-183): they're reviewed from their notification.
     expect(p.coaches.map((c) => c.id)).toEqual(["r1", "r2"]);
@@ -826,14 +829,17 @@ describe("bodyTile", () => {
 
 describe("coachSubtitle", () => {
   it.each([
+    ["personal_trainer", "2026-03-04T00:00:00Z", "Since Mar 2026"],
+    ["admin", "2026-03-04T00:00:00Z", "Since Mar 2026"],
+    [null, "2026-03-04T00:00:00Z", "Since Mar 2026"],
     [
-      "personal_trainer",
+      "physiotherapist",
       "2026-03-04T00:00:00Z",
-      "Personal Trainer · since Mar 2026",
+      "Physiotherapist · since Mar 2026",
     ],
     ["physiotherapist", null, "Physiotherapist"],
-    ["admin", "not a date", "Coach"],
-    [null, null, "Trainer"],
+    ["admin", "not a date", undefined],
+    [null, null, undefined],
   ])("%p, %p → %p", (role, since, out) => {
     expect(coachSubtitle(role, since)).toBe(out);
   });

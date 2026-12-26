@@ -17,6 +17,11 @@ import { TrainOverviewPresenter } from "@/ui/presenters/TrainOverviewPresenter";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useTranslationConsents } from "@/ui/hooks/useTranslationConsents";
+import {
+  agreedOnly,
+  consentWith,
+} from "@/domain/services/translationConsent.service";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
 import { homeWorkFromCoach } from "@/domain/services/homeCoach.service";
@@ -141,6 +146,19 @@ export function TrainOverviewContainer({
     onRefresh();
   }, [pulls, onRefresh]);
 
+  // PER-246: the coach's notes are translated only while that is agreed. Asked
+  // about only when there is a translation to show.
+  const briefs = assignment?.visibleBriefs ?? [];
+  const hasTranslatedNote = briefs.some((b) => b.translations !== undefined);
+  const consents = useTranslationConsents({ enabled: hasTranslatedNote });
+  const refreshConsents = consents.refresh;
+  const consent = consentWith(
+    consents.data,
+    "client",
+    activeRelationship?.trainerId,
+  );
+  const notes = briefs.map((b) => agreedOnly(b, consent));
+
   // Kept-alive tab — refresh the active programme / today's training on
   // re-entry (skips the mount focus). Silent → no spinner flash.
   const onFocusRefresh = useCallback(() => {
@@ -148,8 +166,15 @@ export function TrainOverviewContainer({
       refreshHome({ silent: true }),
       refreshRelationships({ silent: true }),
       refreshHabits({ silent: true }),
+      hasTranslatedNote ? refreshConsents({ silent: true }) : null,
     ]);
-  }, [refreshHome, refreshRelationships, refreshHabits]);
+  }, [
+    refreshHome,
+    refreshRelationships,
+    refreshHabits,
+    hasTranslatedNote,
+    refreshConsents,
+  ]);
   useRefreshOnFocus(onFocusRefresh);
 
   useEffect(() => {
@@ -306,7 +331,7 @@ export function TrainOverviewContainer({
               coachRole: activeRelationship.trainerRole,
               nutritionTarget: assignment?.nutritionTarget ?? null,
               activeGoal: assignment?.activeGoal ?? null,
-              visibleBriefs: assignment?.visibleBriefs ?? [],
+              visibleBriefs: notes,
               assignmentLoaded: assignment != null,
             }
           : null

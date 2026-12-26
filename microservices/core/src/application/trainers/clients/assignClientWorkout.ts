@@ -105,7 +105,7 @@ export async function assignClientWorkoutOnBehalf({
     trainerId,
     type: "workout_assigned",
     action: "workoutAssigned",
-    deepLink: `/workouts/${body.workoutId}`,
+    deepLink: `/workouts/${outcome.assignment.workoutId}`,
     relatedEntityType: "workout_assignment",
     relatedEntityId: outcome.assignment.id,
   });

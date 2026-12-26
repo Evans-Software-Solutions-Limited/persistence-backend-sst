@@ -1,4 +1,5 @@
 import { getDb } from "@persistence/db/client";
+import { lockCoachClient } from "../../clientWorkouts/clientVersions";
 import { assertTrainerCanActForClient } from "../../relationships/assertTrainerCanActForClient";
 import { auditTrainerAction } from "../../relationships/auditTrainerAction";
 import { ProgramAssignmentRepository } from "../../repositories/programAssignmentRepository";
@@ -90,6 +91,8 @@ export async function swapClientProgrammeWorkoutOnBehalf({
   const repository = new ProgramAssignmentRepository();
 
   const outcome = await getDb().transaction(async (tx) => {
+    // First, as a save of the client's workout does (PER-262): one at a time.
+    await lockCoachClient(tx, trainerId, clientId);
     const swap = await repository.swapProgrammeWorkouts(
       trainerId,
       clientId,
@@ -112,7 +115,7 @@ export async function swapClientProgrammeWorkoutOnBehalf({
         fromWorkoutId: swap.fromWorkoutId,
         slotWorkoutId: swap.slotWorkoutId,
         fromAssignmentId: body.fromAssignmentId,
-        toWorkoutId: body.toWorkoutId,
+        toWorkoutId: swap.toWorkoutId,
         assignmentIds: swap.assignmentIds,
         nextKept: swap.nextKept,
         keptDifferent: swap.keptDifferent,
@@ -143,7 +146,7 @@ export async function swapClientProgrammeWorkoutOnBehalf({
     trainerId,
     type: "workout_assigned",
     action: "programmeChanged",
-    deepLink: `/workouts/${body.toWorkoutId}`,
+    deepLink: `/workouts/${outcome.toWorkoutId}`,
     relatedEntityType: "program_assignment",
     relatedEntityId: programAssignmentId,
   });

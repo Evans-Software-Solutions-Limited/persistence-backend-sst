@@ -555,13 +555,16 @@ export function NotesSection({
 
 /** One answer, with the line under it while it is translated (PER-246). */
 function AnswerLine({
-  row: { q, now, trend, nowTranslation },
+  row: { q, now, trend, nowTranslation, nowTyped },
+  clientId,
 }: {
+  clientId: string;
   row: ReturnType<typeof compareRows>[number];
 }) {
   const t = useT();
   const { texts, line } = useTranslatedText(
-    [{ original: now, translation: nowTranslation }],
+    [{ original: now, translation: nowTranslation, typed: nowTyped }],
+    clientId,
     "under end",
   );
   return (
@@ -595,11 +598,13 @@ function AnswerLine({
 /** Latest check-in: the newest response's first answers, with Review. */
 export function CheckInSection({
   state,
+  clientId,
   clientFirst,
   link,
   settingsHref,
 }: Common & {
   state: SectionState<FormResponse[]>;
+  clientId: string;
   link: SectionLink;
   settingsHref: string;
 }) {
@@ -658,7 +663,11 @@ export function CheckInSection({
         )}
       </div>
       {rows.map((row) => (
-        <AnswerLine key={`${latest.id}-${row.q.id}`} row={row} />
+        <AnswerLine
+          key={`${latest.id}-${row.q.id}`}
+          row={row}
+          clientId={clientId}
+        />
       ))}
       <Link className="btn v sm ov-review" to={link.to}>
         {t("webCoach:overview.reviewCheckIn")}

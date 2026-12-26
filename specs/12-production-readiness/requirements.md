@@ -39,7 +39,7 @@ Authoritative references:
 | 6   | EAS build profiles         | `development` (Expo Go), `preview` (internal QA / TestFlight), `production` (App Store / Play Store). Each profile has its own env binding.                                                                                                                                                                                                                                                                              |
 | 7   | IAP boundary               | iOS App Store version uses Apple IAP via `react-native-iap` for subscription purchase. Stripe flow shipped in M10 is preserved for web + sideloaded Android. Receipts validated server-side; entitlement granted on receipt verify. App Store guideline §3.1.1 compliance audited before submission.                                                                                                                     |
 | 8   | App metadata               | Screenshots for all required device sizes (iPhone 6.7" / 6.5" / 5.5", iPad 12.9"). Marketing copy + privacy policy URL (lives at `(app)/profile/terms` route, exposed via static export for App Store policy URL field).                                                                                                                                                                                                 |
-| 9   | Light theme                | OUT of scope for v1 launch. Dark-only ship per `01-design-system` locked decision #6. Light theme is a v2 spec.                                                                                                                                                                                                                                                                                                          |
+| 9   | Light theme                | Not in the v1 launch, which shipped dark-only. **Revised 2026-12-25:** ships in release 1.4.0 (PER-261), per `01-design-system` locked decision #6. Hidden in production until every screen is checked.                                                                                                                                                                                                                  |
 | 10  | Production-readiness gates | A PR cannot merge to `main` in the M11+ window without (a) `bun run typecheck && bun run lint && bun run build && bun run test:unit && bun --filter @persistence/web test:unit` clean, (b) 90% coverage on changed files, (c) screenshot pair on visual PRs, (d) Sentry test event from the staging build.                                                                                                               |
 
 ---
@@ -148,7 +148,7 @@ Authoritative references:
 
 ## Out of scope
 
-- **Light theme** — v2 (locked decision #9).
+- **Light theme** — not in v1; ships in release 1.4.0 (locked decision #9, revised 2026-12-25).
 - **Onboarding redesign** — auth + sign-up flows in `02-auth-flow` are out of scope for the design-port refresh in this milestone. Polish only.
 - **Marketing site** — web package's marketing site lives in `apps/web/`. Privacy policy export is owned here; the rest of the marketing site is separate.
 - **A/B testing infrastructure** — post-launch.

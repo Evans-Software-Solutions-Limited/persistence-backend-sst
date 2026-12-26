@@ -534,7 +534,7 @@ export const onboardingStates = pgTable(
     check("onboarding_states_version_check", sql`${t.version} = 1`),
     check(
       "onboarding_states_page_check",
-      sql`${t.currentPage} IN ('welcome', 'profile', 'role', 'habits', 'nutrition', 'train', 'recommendation')`,
+      sql`${t.currentPage} IN ('language', 'welcome', 'profile', 'health', 'role', 'habits', 'nutrition', 'train', 'recommendation')`,
     ),
     check(
       "onboarding_states_status_check",
@@ -550,11 +550,11 @@ export const onboardingStates = pgTable(
     ),
     check(
       "onboarding_states_completed_pages_check",
-      sql`${t.completedPages} <@ ARRAY['welcome', 'profile', 'role', 'habits', 'nutrition', 'train', 'recommendation']::text[]`,
+      sql`${t.completedPages} <@ ARRAY['language', 'welcome', 'profile', 'health', 'role', 'habits', 'nutrition', 'train', 'recommendation']::text[]`,
     ),
     check(
       "onboarding_states_skipped_pages_check",
-      sql`${t.skippedPages} <@ ARRAY['welcome', 'profile', 'role', 'habits', 'nutrition', 'train', 'recommendation']::text[]`,
+      sql`${t.skippedPages} <@ ARRAY['language', 'welcome', 'profile', 'health', 'role', 'habits', 'nutrition', 'train', 'recommendation']::text[]`,
     ),
     check(
       "onboarding_states_intent_keys_check",
@@ -895,15 +895,9 @@ export const workoutExercises = pgTable(
     isUserOverride: boolean("is_user_override").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   },
-  // Mirrors the indexes `001_initial_schema.sql:699-702` already creates. Two of
-  // them are redundant with each other (same single column, different names) —
-  // that is pre-existing and tidying it is out of scope; they are recorded here
-  // so nobody "adds the missing workout_id index" and silently creates a THIRD
-  // duplicate on a hot write path (CREATE INDEX IF NOT EXISTS matches on NAME,
-  // not definition).
+  // From `001_initial_schema.sql`, which also created a copy of the workout_id
+  // index under another name. 20261225150100 dropped it: don't add a second one.
   (t) => [
-    index("idx_workout_exercises_workout").on(t.workoutId),
-    // Redundant with the line above — same column, different name. Pre-existing.
     index("idx_workout_exercises_workout_id").on(t.workoutId),
     index("idx_workout_exercises_exercise").on(t.exerciseId),
     index("idx_workout_exercises_superset")
@@ -1901,6 +1895,11 @@ export const notifications = pgTable("notifications", {
   readAt: timestamp("read_at", { withTimezone: true }),
   relatedEntityType: text("related_entity_type"),
   relatedEntityId: uuid("related_entity_id"),
+  // PER-242: when the user removed it from their list. The row stays, because
+  // several senders check for it before they push again.
+  dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
+  /** PER-262: the push waits until then (null = nothing waiting). */
+  pushHeldUntil: timestamp("push_held_until", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -2300,6 +2299,11 @@ export const coachFormRequests = pgTable(
     completedAt: timestamp("completed_at", { withTimezone: true }),
     late: boolean("late").notNull().default(false),
     remindersSent: smallint("reminders_sent").notNull().default(0),
+    // PER-247: hides it from the athlete's own lists only. Never sent to a
+    // coach: to them it's still missed.
+    athleteDismissedAt: timestamp("athlete_dismissed_at", {
+      withTimezone: true,
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .default(sql`clock_timestamp()`),
@@ -2397,6 +2401,8 @@ export const coachEvents = pgTable(
       .defaultNow(),
     readAt: timestamp("read_at", { withTimezone: true }),
     actionedAt: timestamp("actioned_at", { withTimezone: true }),
+    /** PER-242: hidden from the Notifications page only. */
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
     pushState: text("push_state", {
       enum: ["none", "pending", "held", "sent", "skipped"],
     })
@@ -2754,6 +2760,11 @@ export const foods = pgTable(
       .on(t.barcode)
       .where(sql`source <> 'user' AND barcode IS NOT NULL`),
     index("foods_barcode_idx").on(t.barcode),
+    // Food search: `name ILIKE '%text%'`, three letters or more.
+    index("foods_name_trgm_idx").using("gin", t.name.op("gin_trgm_ops")),
+    index("foods_created_by_idx")
+      .on(t.createdBy)
+      .where(sql`${t.createdBy} is not null`),
   ],
 );
 
@@ -4300,6 +4311,11 @@ export * from "./togetherOfflineSchema";
 export * from "./togetherSentSchema";
 export * from "./exerciseTranslationsSchema";
 export * from "./contentTranslationsSchema";
+export * from "./translationConsentsSchema";
+// PER-164: the oldest app version each platform may still run.
+export * from "./appMinimumVersionsSchema";
+// PER-262: a client's own versions of workouts.
+export * from "./clientWorkoutsSchema";
 // PER-121 (design F): progress photos and private media.
 export * from "./progressPhotosSchema";
 // PER-122 (design I): coach resources library and assignments.

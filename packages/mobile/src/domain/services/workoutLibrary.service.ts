@@ -98,3 +98,16 @@ export function workoutLibrary(input: {
     })),
   };
 }
+
+/**
+ * One list for quick actions: what was done most recently first. The rest
+ * keep Library's order, assigned and then the person's own.
+ */
+export function recentFirst(
+  library: Pick<WorkoutLibrary, "assigned" | "mine">,
+  /** When each workout was last done, in ms. */
+  lastUsed: ReadonlyMap<string, number>,
+): LibraryWorkout[] {
+  const at = (row: LibraryWorkout) => lastUsed.get(row.workout.id) ?? 0;
+  return [...library.assigned, ...library.mine].sort((a, b) => at(b) - at(a));
+}

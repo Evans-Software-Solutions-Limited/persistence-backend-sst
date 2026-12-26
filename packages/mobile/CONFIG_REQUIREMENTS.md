@@ -95,7 +95,8 @@ existing `persistence-mobile` app.
 The following assets from the old app need to be copied or recreated:
 
 - `assets/icons/ios.png` — iOS app icon
-- `assets/icons/adaptive-icon.png` — Android adaptive icon
+- `assets/icons/android-adaptive-icon.png` — Android adaptive icon (the logo at two thirds size, so it fits Android's safe zone)
+- `assets/icons/adaptive-icon.png` — Android notification icon
 - `assets/icons/splash-icon-light.png` — Light splash screen
 - `assets/icons/splash-icon-dark.png` — Dark splash screen
 

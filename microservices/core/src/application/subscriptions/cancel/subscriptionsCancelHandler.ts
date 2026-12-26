@@ -10,6 +10,7 @@ import { SubscriptionRepository } from "../../repositories/subscriptionRepositor
 import { getStripe } from "../../stripe/stripeClient";
 import { deriveCancelBaseKey, opKey } from "../../stripe/stripeIdempotency";
 import { errorMessage } from "../../../shared/errorMessage";
+import { withErrorDetail } from "../../../shared/stage";
 
 /**
  * POST /subscriptions/:id/cancel — cancel a subscription either at the
@@ -246,7 +247,7 @@ export const subscriptionsCancelHandler = new Elysia()
             ctx.set.status = 502;
             return {
               code: "subscription_cancel_failed",
-              error: `Failed to cancel subscription: ${message}`,
+              error: withErrorDetail("Failed to cancel subscription", message),
             };
           }
         }
@@ -292,7 +293,10 @@ export const subscriptionsCancelHandler = new Elysia()
             ctx.set.status = 502;
             return {
               code: "subscription_cancel_failed",
-              error: `Failed to schedule subscription cancellation: ${message}`,
+              error: withErrorDetail(
+                "Failed to schedule subscription cancellation",
+                message,
+              ),
             };
           }
         }

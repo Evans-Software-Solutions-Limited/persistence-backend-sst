@@ -103,19 +103,34 @@ The native app version is bumped to 1.1.3; `runtimeVersion: {policy: "appVersion
 keeps its new SDKs out of older OTA runtimes. The root gate reads
 `ExpoApplication.nativeApplicationVersion` from the installed binary, never the
 OTA manifest version, and requires the Together native modules. Production
-variants have App Store/Play update links. Internal variants require the latest
-owner-distributed build and show a recheck action, without sending users to the
-production listing. No dismiss path or data deletion is introduced.
+variants have App Store/Play update links, and the staging iPhone app opens its
+page in TestFlight. Other internal variants (staging Android, development) require
+the latest owner-distributed build and show a recheck action. None is sent to
+another build's listing. No dismiss path or data deletion is introduced.
 
 Public `GET /app-policy` returns independent iOS/Android minimum versions.
-`APP_MIN_IOS_VERSION` and `APP_MIN_ANDROID_VERSION` (deployment environment/repo
-variables) default to 1.1.3. Raise each only once its compatible update is available
-in that distribution. A malformed policy returns 503 and cannot replace a valid
-cache. Cached policy is scoped by API environment. Offline launches apply the
-cached floor plus the bundled native minimum; network failure does not disable
-an otherwise compatible authorized LAN session. Foreground rechecks cannot lower
-an accepted in-memory requirement using stale cache. A valid fresh server policy
-can roll back its remote floor, but never below the bundled native requirement.
+They are set in Supabase's `app_minimum_versions` table and default to 1.1.3, or to
+the App Store version on production iPhones (PER-164, see "Making a new version
+required" in `docs/mobile-release-pipeline.md`). Raise each only once its compatible
+update is available in that distribution. The table's format check refuses a
+malformed version, and a failed read never blocks anyone.
+
+The gate asks on every fresh open and every return to the app (PER-164, Brad,
+24 Dec 2026). It sends the phone's OS version (`X-App-Platform`, `X-OS-Version`),
+so the server never requires a release the phone can't install.
+
+- **Fresh open:** a required update always shows, even with a workout running. The
+  workout stays on the phone and comes back after the update.
+- **App already open:** a workout on it is never interrupted. The first return to
+  the app after it ends shows the update.
+- **No answer from the server** (offline, over 3 seconds, or an error): the person is
+  let in, and the next return asks again. No policy is cached.
+- **How it asks:** the phone's own alert over a plain dark background, with one button and
+  no way to dismiss it. It returns whenever the person comes back without updating.
+  "Update now" opens the App Store, Google Play or, for the staging iPhone app,
+  TestFlight. Staging Android and development builds have no page to open, so they
+  say to install the latest test build and offer "Check again".
+- The bundled native minimum and missing native modules always block, offline too.
 
 **Existing 1.1.2 binaries cannot enforce code they do not contain.** They need a
 separately reviewed bootstrap OTA compatible with their original runtime (or a

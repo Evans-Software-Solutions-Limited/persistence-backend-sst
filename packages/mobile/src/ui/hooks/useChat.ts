@@ -33,6 +33,10 @@ import {
   useChatTranslations,
   type ChatTranslationsState,
 } from "./useChatTranslations";
+import { useRefreshOnFocus } from "./useRefreshOnFocus";
+import { useTranslationConsents } from "./useTranslationConsents";
+import type { TranslationConsent } from "@/domain/models/translationConsent";
+import { consentIn } from "@/domain/services/translationConsent.service";
 
 const NO_THREADS: ChatThread[] = [];
 const NO_OUTBOX: ChatOutboxItem[] = [];
@@ -125,6 +129,8 @@ export type ChatThreadState = {
   isLoading: boolean;
   /** PER-246: the translated lines under the other person's messages. */
   translations: ChatTranslationsState;
+  /** PER-246: where translation with this person stands (H1, H5, H9). */
+  consent: TranslationConsent | null;
   send(draft: ChatDraft): Result<ChatOutboxItem, QueueRefusal>;
   retry(id: string): void;
   discard(id: string): void;
@@ -210,7 +216,22 @@ export function useChatThread(routeId: string): ChatThreadState {
     }
   }, [unread, deps, userId, channelId]);
 
+  // Connected and switched off: there is nothing to ask about.
+  const { data: consents, refresh: askConsents } = useTranslationConsents({
+    enabled: translates,
+  });
+  const consent =
+    status === "ready" && !translates
+      ? null
+      : consentIn(consents, thread?.relationshipId);
+  const refreshConsent = useCallback(() => {
+    if (translates) void askConsents({ silent: true });
+  }, [translates, askConsents]);
+  useRefreshOnFocus(refreshConsent);
+
   const translations = useChatTranslations({
+    consent,
+    refreshConsent,
     deps,
     userId,
     thread,
@@ -253,6 +274,7 @@ export function useChatThread(routeId: string): ChatThreadState {
     status,
     isLoading,
     translations,
+    consent,
     send,
     retry,
     discard,

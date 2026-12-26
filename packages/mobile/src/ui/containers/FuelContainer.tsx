@@ -55,10 +55,7 @@ import type { ShoppingListEntryVM } from "@/ui/presenters/fuel/ShoppingListEntry
 import { useAddRecipeMenu } from "@/state/add-recipe-menu";
 import { PlanTabContainer } from "./PlanTabContainer";
 import { MealsTabContainer } from "./MealsTabContainer";
-import {
-  MACRO_HEX,
-  type MacroColumnVM,
-} from "@/ui/presenters/fuel/FuelLogSummaryPresenter";
+import { type MacroColumnVM } from "@/ui/presenters/fuel/FuelLogSummaryPresenter";
 
 /**
  * <FuelContainer> — wires the cache-first day aggregate + AI gate + the root
@@ -87,9 +84,8 @@ function macroColumn(
   label: MacroColumnVM["label"],
   eatenG: number,
   targetG: number,
-  color: string,
 ): MacroColumnVM {
-  return { label, eatenG, targetG, color };
+  return { label, eatenG, targetG };
 }
 
 export function FuelContainer() {
@@ -302,19 +298,9 @@ export function FuelContainer() {
 
   const macros: MacroColumnVM[] = useMemo(
     () => [
-      macroColumn(
-        "Protein",
-        consumed.proteinG,
-        target?.proteinG ?? 0,
-        MACRO_HEX.protein,
-      ),
-      macroColumn(
-        "Carbs",
-        consumed.carbsG,
-        target?.carbsG ?? 0,
-        MACRO_HEX.carbs,
-      ),
-      macroColumn("Fat", consumed.fatG, target?.fatG ?? 0, MACRO_HEX.fat),
+      macroColumn("Protein", consumed.proteinG, target?.proteinG ?? 0),
+      macroColumn("Carbs", consumed.carbsG, target?.carbsG ?? 0),
+      macroColumn("Fat", consumed.fatG, target?.fatG ?? 0),
     ],
     [consumed.proteinG, consumed.carbsG, consumed.fatG, target],
   );

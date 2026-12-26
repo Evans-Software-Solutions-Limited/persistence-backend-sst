@@ -8,8 +8,13 @@ import type { Exercise } from "@/domain/models/exercise";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { color } from "@/ui/theme/tokens";
 import { AddExerciseToSupersetPopover } from "../AddExerciseToSupersetPopover";
-import { renderWithTheme } from "../../../../../../__tests__/test-utils";
+import {
+  darkColoursIn,
+  renderInLight,
+  renderWithTheme,
+} from "../../../../../../__tests__/test-utils";
 
 jest.mock("expo-router", () => ({
   __esModule: true,
@@ -99,6 +104,27 @@ describe("AddExerciseToSupersetPopover", () => {
     jest.clearAllMocks();
   });
 
+  it.each([
+    ["with exercises", [buildExercise()]],
+    ["with none", []],
+  ])("draws no dark-only colour in light, %s", (_, exercises) => {
+    const storage = new InMemoryStorageAdapter();
+    seedCache(storage, exercises);
+    const view = renderInLight(
+      <AdapterProvider
+        adapters={makeAdapters(storage, new InMemoryApiAdapter())}
+      >
+        <AddExerciseToSupersetPopover
+          visible
+          onClose={jest.fn()}
+          onAddExercise={jest.fn()}
+        />
+      </AdapterProvider>,
+    );
+    expect(view.getByTestId("superset-picker-modal")).toBeTruthy();
+    expect(darkColoursIn(view)).toEqual([]);
+  });
+
   it("renders the modal with the legacy single-select title + back arrow + Add button", async () => {
     const storage = new InMemoryStorageAdapter();
     const api = new InMemoryApiAdapter();
@@ -128,7 +154,7 @@ describe("AddExerciseToSupersetPopover", () => {
     ]);
     const onAddExercise = jest.fn();
 
-    const { findByTestId } = renderWithTheme(
+    const { findByTestId, getByText } = renderWithTheme(
       <AdapterProvider adapters={makeAdapters(storage, api)}>
         <AddExerciseToSupersetPopover
           visible={true}
@@ -140,6 +166,12 @@ describe("AddExerciseToSupersetPopover", () => {
     // Add tap with no selection → disabled, no callback fires.
     fireEvent.press(await findByTestId("superset-picker-add"));
     expect(onAddExercise).not.toHaveBeenCalled();
+
+    // Grey while off, the dark ink on the bright fill once a row is picked.
+    const ink = () => StyleSheet.flatten(getByText("Add").props.style).color;
+    expect(ink()).toBe(color.$text3);
+    fireEvent.press(getByText("Row"));
+    expect(ink()).toBe(color.$primaryInk);
   });
 
   it("Add fires onAddExercise with EXACTLY ONE row (single-element array — matches dispatcher's `rows` loop shape)", async () => {

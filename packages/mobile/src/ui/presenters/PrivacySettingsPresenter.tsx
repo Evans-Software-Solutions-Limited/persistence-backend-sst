@@ -1,16 +1,9 @@
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
-import {
-  ScrollView,
-  Switch,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, Switch, Text, TouchableOpacity, View } from "react-native";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { IconChevronR, iconDefaults } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 // [08-profile-settings shell refresh 2026]
@@ -77,6 +70,8 @@ export function PrivacySettingsPresenter({
   onSetShowTemplateWorkouts,
 }: PrivacySettingsPresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   if (isLoading) {
     return (
       <ScreenShell
@@ -207,7 +202,7 @@ export function PrivacySettingsPresenter({
             </View>
             <IconChevronR
               {...iconDefaults({ size: 16 })}
-              color={color.$error}
+              color={color.$errorText}
             />
           </TouchableOpacity>
         </View>
@@ -216,7 +211,7 @@ export function PrivacySettingsPresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, shadowOpacity }) => ({
   content: {
     flex: 1,
     padding: 16,
@@ -251,18 +246,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: shadowOpacity(0.1),
     shadowRadius: 4,
     elevation: 2,
   },
   dangerOption: {
     borderWidth: 1,
-    borderColor: color.$error,
+    borderColor: color.$errorLine,
   },
   dangerTitle: {
-    color: color.$error,
+    color: color.$errorText,
   },
   optionContent: {
     flex: 1,
@@ -280,4 +275,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     paddingRight: 12,
   },
-});
+}));

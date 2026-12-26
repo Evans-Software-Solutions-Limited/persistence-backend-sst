@@ -4,6 +4,7 @@ import { getLocales } from "expo-localization";
 
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
+import { rememberPick } from "@/application/language";
 import { useAccountLanguage } from "../useAccountLanguage";
 import { useAdapters } from "../useAdapters";
 import { useAuth } from "../useAuth";
@@ -83,4 +84,17 @@ it("does nothing when nobody is signed in", () => {
   (useAuth as jest.Mock).mockReturnValue({ session: null });
   open(null);
   expect(currentLanguage()).toBe("en");
+});
+
+it("keeps a language picked here when an older answer has none (PER-242)", () => {
+  rememberPick(USER, "en");
+  open(null);
+  expect(currentLanguage()).toBe("en");
+  expect(saved()).toEqual([{ language: "en" }]);
+});
+
+it("doesn't give one account another's pick", () => {
+  rememberPick("someone-else", "en");
+  open(null);
+  expect(currentLanguage()).toBe("de");
 });

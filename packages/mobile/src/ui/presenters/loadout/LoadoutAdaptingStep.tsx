@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { LoadoutScaffold } from "./LoadoutScaffold";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 import { fillSlots, slots } from "./textSlots";
@@ -111,6 +112,8 @@ export function LoadoutAdaptingStep({
   onPickManually,
   onUpgrade,
 }: LoadoutAdaptingStepProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   if (error !== null) {
     const copy = adaptingErrorCopy(error);
@@ -125,7 +128,7 @@ export function LoadoutAdaptingStep({
             <Ionicons
               name={error === "limit" ? "time-outline" : "alert-circle-outline"}
               size={26}
-              color={error === "limit" ? color.$gold : color.$warning}
+              color={error === "limit" ? color.$goldText : color.$warningText}
             />
           </View>
           <Text style={styles.errorTitle}>{copy.title}</Text>
@@ -178,7 +181,7 @@ export function LoadoutAdaptingStep({
     >
       <View style={styles.statusRow}>
         <LoadingSpinner
-          color={color.$primary}
+          color={color.$primaryText}
           accessibilityLabel={t("account:loadout.adapt.label")}
         />
         <Text style={styles.statusText}>
@@ -207,18 +210,18 @@ export function LoadoutAdaptingStep({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   statusRow: { flexDirection: "row", alignItems: "center", gap: space.$sm },
   statusText: { flex: 1, fontSize: 13, color: color.$text2, lineHeight: 19 },
   statusStrong: { color: color.$text, fontWeight: "700" },
-  statusAccent: { color: color.$primary, fontWeight: "700" },
+  statusAccent: { color: color.$primaryText, fontWeight: "700" },
   skeletonRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.$md,
     padding: space.$md,
     borderRadius: radius.$lg,
-    backgroundColor: color.$surface2,
+    backgroundColor: color.$cardRaised,
     borderWidth: 1,
     borderColor: color.$border,
   },
@@ -266,6 +269,9 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: radius.$lg,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     alignItems: "center",
     justifyContent: "center",
     marginTop: space.$sm,
@@ -278,4 +284,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   secondaryCtaText: { fontSize: 14, fontWeight: "600", color: color.$text2 },
-});
+}));

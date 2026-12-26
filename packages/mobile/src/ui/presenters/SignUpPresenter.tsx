@@ -16,6 +16,7 @@ import {
 import { useBrandTitleStyle } from "@/ui/hooks/useBrandTitleStyle";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 type SignUpPresenterProps = {
   email: string;
@@ -57,6 +58,7 @@ export function SignUpPresenter({
   mayAlreadyExist = false,
 }: SignUpPresenterProps) {
   const t = useT();
+  const { edge, pick, wash } = usePalette();
   const insets = useSafeAreaInsets();
   const isAnyLoading = isLoading || oauthLoading !== null;
 
@@ -124,21 +126,21 @@ export function SignUpPresenter({
                   borderRadius="$full"
                   backgroundColor={
                     mayAlreadyExist
-                      ? "rgba(250, 204, 21, 0.1)"
-                      : "rgba(34, 197, 94, 0.1)"
+                      ? pick("rgba(250, 204, 21, 0.1)", wash("warning", 0.1))
+                      : pick("rgba(34, 197, 94, 0.1)", "$successDim")
                   }
                   alignItems="center"
                   justifyContent="center"
                   borderWidth={1}
                   borderColor={
                     mayAlreadyExist
-                      ? "rgba(250, 204, 21, 0.2)"
-                      : "rgba(34, 197, 94, 0.2)"
+                      ? pick("rgba(250, 204, 21, 0.2)", edge("warning", 0.2))
+                      : pick("rgba(34, 197, 94, 0.2)", edge("success", 0.2))
                   }
                 >
                   <Text
                     variant="h2"
-                    color={mayAlreadyExist ? "$warning" : "$success"}
+                    color={mayAlreadyExist ? "$warningText" : "$successText"}
                     testID="success-icon"
                   >
                     {mayAlreadyExist ? "!" : "✓"}
@@ -204,7 +206,7 @@ export function SignUpPresenter({
                     flex={1}
                     height={1}
                     backgroundColor="$borderColor"
-                    opacity={0.3}
+                    opacity={pick(0.3, 0.85)}
                   />
                   <TamaguiText
                     fontFamily="$body"
@@ -220,7 +222,7 @@ export function SignUpPresenter({
                     flex={1}
                     height={1}
                     backgroundColor="$borderColor"
-                    opacity={0.3}
+                    opacity={pick(0.3, 0.85)}
                   />
                 </Row>
               </Animated.View>
@@ -229,17 +231,23 @@ export function SignUpPresenter({
               {error && (
                 <Animated.View entering={FadeIn.duration(200)}>
                   <View
-                    backgroundColor="rgba(239, 68, 68, 0.1)"
+                    backgroundColor={pick(
+                      "rgba(239, 68, 68, 0.1)",
+                      "$errorDim",
+                    )}
                     borderRadius="$md"
                     paddingHorizontal="$base"
                     paddingVertical="$md"
                     marginBottom="$base"
                     borderWidth={1}
-                    borderColor="rgba(239, 68, 68, 0.2)"
+                    borderColor={pick(
+                      "rgba(239, 68, 68, 0.2)",
+                      edge("error", 0.2),
+                    )}
                   >
                     <Text
                       variant="bodySmall"
-                      color="$error"
+                      color="$errorText"
                       align="center"
                       testID="error-message"
                     >
@@ -331,7 +339,7 @@ export function SignUpPresenter({
                       </Text>
                       <Text
                         variant="bodySmall"
-                        color="$primary"
+                        color="$primaryText"
                         fontWeight="600"
                       >
                         {t("account:auth.signIn")}

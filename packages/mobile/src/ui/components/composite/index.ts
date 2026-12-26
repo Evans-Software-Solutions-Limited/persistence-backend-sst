@@ -22,6 +22,8 @@ export {
 export type { WorkoutCarouselCardProps } from "./WorkoutCarouselCard";
 export { HabitTile, habitTilePressStyle } from "./HabitTile";
 export type { HabitTileProps, HabitState, HabitTone } from "./HabitTile";
+export { SwipeToRemove, useSwipeRowAccessibility } from "./SwipeToRemove";
+export type { SwipeToRemoveProps } from "./SwipeToRemove";
 export { SearchBar } from "./SearchBar";
 export type { SearchBarProps } from "./SearchBar";
 export { ProgrammeCard } from "./ProgrammeCard";

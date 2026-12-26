@@ -20,9 +20,10 @@ import {
 import { useTranslatedText } from "../ui/useTranslatedText";
 import { useMinuteClock } from "./useMinuteClock";
 
-function WeekLine({ row: r }: { row: WeekRow }) {
+function WeekLine({ row: r, clientId }: { row: WeekRow; clientId: string }) {
   const { texts, line } = useTranslatedText(
-    [{ original: r.value, translation: r.translation }],
+    [{ original: r.value, translation: r.translation, typed: r.typed }],
+    clientId,
     "under end ruled",
   );
   return (
@@ -40,9 +41,11 @@ function WeekLine({ row: r }: { row: WeekRow }) {
 
 /** "Priya this week" (C6a right, above "Shared in this chat"). */
 export function ClientWeekPanel({
+  clientId,
   name,
   rows,
 }: {
+  clientId: string;
   name: string;
   rows: readonly WeekRow[];
 }) {
@@ -52,7 +55,11 @@ export function ClientWeekPanel({
     <section className="chat-week" aria-label={title}>
       <p className="eb">{title}</p>
       {rows.map((r) => (
-        <WeekLine key={`${r.key}-${r.translation?.id}`} row={r} />
+        <WeekLine
+          key={`${r.key}-${r.translation?.id}`}
+          row={r}
+          clientId={clientId}
+        />
       ))}
     </section>
   );
@@ -96,6 +103,7 @@ export function ClientWeekPanelContainer({ client }: { client: RosterClient }) {
   }
   return (
     <ClientWeekPanel
+      clientId={client.id}
       name={client.name}
       rows={weekRows(
         client,

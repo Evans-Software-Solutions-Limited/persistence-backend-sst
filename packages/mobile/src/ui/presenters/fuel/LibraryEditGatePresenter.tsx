@@ -3,6 +3,7 @@ import { View } from "@tamagui/core";
 import { EmptyState, PLogoDrawLoader } from "@/ui/components";
 import { IconInfo } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * What the Edit recipe / Edit meal page shows until the form can open: a
@@ -22,6 +23,7 @@ export function LibraryEditGatePresenter({
   onBack: () => void;
   testID?: string;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <ScreenShell
@@ -37,7 +39,7 @@ export function LibraryEditGatePresenter({
         </View>
       ) : (
         <EmptyState
-          icon={<IconInfo size={24} color="#8A8A98" />}
+          icon={<IconInfo size={24} color={color.$text3} />}
           title={t("fuel:mealsGate.title")}
           description={t("fuel:mealsGate.body")}
           testID={`${testID}-unavailable`}

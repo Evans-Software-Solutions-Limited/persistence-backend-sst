@@ -1,7 +1,7 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -42,6 +42,8 @@ export function SyncBlockedBanner({
   onReview,
 }: SyncBlockedBannerProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   if (total <= 0) return null;
 
   const line = upgradeTargetLabel
@@ -56,7 +58,7 @@ export function SyncBlockedBanner({
       <Ionicons
         name="lock-closed"
         size={16}
-        color={color.$warning}
+        color={color.$warningText}
         style={styles.icon}
       />
       <View style={styles.textWrap}>
@@ -76,16 +78,16 @@ export function SyncBlockedBanner({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, edge, pick, wash }) => ({
   banner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: color.$warning + "1A",
+    backgroundColor: pick(color.$warning + "1A", wash("warning", 0.102)),
     borderWidth: 1,
-    borderColor: color.$warning + "40",
+    borderColor: pick(color.$warning + "40", edge("warning", 0.251)),
     borderRadius: 12,
     marginHorizontal: 24,
     marginTop: 8,
@@ -100,17 +102,17 @@ const styles = StyleSheet.create({
   line: {
     fontSize: 13,
     fontWeight: "600",
-    color: color.$warning,
+    color: color.$warningText,
   },
   reviewButton: {
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderRadius: 4,
-    backgroundColor: color.$warning + "33",
+    backgroundColor: pick(color.$warning + "33", color.$surface),
   },
   reviewText: {
     fontSize: 12,
     fontWeight: "700",
-    color: color.$warning,
+    color: color.$warningText,
   },
-});
+}));

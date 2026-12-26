@@ -1,26 +1,21 @@
 {
   "menu": {
     "account": "Konto",
-    "profileDetails": "Profildaten",
-    "achievements": "Erfolge",
-    "unlocked": "{{number}} freigeschaltet",
-    "viewAchievements": "Sieh dir deine Erfolge an",
-    "health": "Health & Apps",
+    "editProfile": "Profil bearbeiten",
+    "connectHealth": "Health-Daten verbinden",
+    "health": "Health-Daten",
     "appleHealthConnected": "Apple Health verbunden",
     "healthConnectConnected": "Health Connect verbunden",
     "notConnected": "Nicht verbunden",
     "subscription": "Abo",
     "manageSubscription": "Abo verwalten",
-    "free": "GRATIS",
     "freeTrial": "TESTPHASE",
-    "ends": "Endet am {{date}}",
-    "preferences": "Einstellungen",
     "dailyReminder": "Tägliche Erinnerung · 07:00",
     "privacy": "Datenschutz",
     "privacySub": "Daten & Richtlinien · Konto",
-    "deletionSection": "Konto löschen",
     "deleteAccount": "Konto löschen",
     "deleteAccountSub": "Dein Konto und deine Daten endgültig löschen",
+    "signOutSub": "Du kannst dich jederzeit wieder anmelden",
     "loadFailed": "Profil nicht geladen",
     "loadFailedBody": "Wir konnten dein Profil nicht laden. Prüfe deine Verbindung und versuche es noch einmal.",
     "retry": "Profil erneut laden"
@@ -28,11 +23,11 @@
   "mode": {
     "coaching": "Du betreust {{number}} Kunden",
     "coachingYours": "Du betreust deine Kunden",
-    "trainer": "Coaching",
+    "coach": "Coach-Modus",
     "athleteHint": "Athleten nutzen die App ganz normal",
     "manageClients": "Kunden betreuen",
     "toAthlete": "Zum Athletenmodus",
-    "toCoach": "Zum Coaching",
+    "toCoach": "Zum Coach-Modus",
     "athlete": "Athlet",
     "switch": "Wechseln"
   },
@@ -69,20 +64,25 @@
   "language": {
     "englishSub": "Englisch (UK)",
     "germanSub": "Deutsch",
-    "note": "Nachrichten und Notizen von Personen, die in einer anderen Sprache schreiben, werden für dich übersetzt. Das Original kannst du immer ansehen.",
     "footer": "Mitteilungen und E-Mails richten sich auch nach dieser Sprache. Bis du eine auswählst, gilt die Sprache deines Handys.",
     "footerSwitched": "Mitteilungen und E-Mails kommen ab jetzt auch auf Deutsch.",
     "switched": "Persistence ist jetzt auf Deutsch",
     "offline": "Du bist offline. Die App ist schon auf Deutsch. Übungsnamen folgen, sobald du wieder online bist."
   },
+  "appearance": {
+    "title": "Erscheinungsbild",
+    "automatic": "Automatisch",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
   "foodMarket": {
-    "title": "Lebensmittel-Land",
+    "title": "Land",
     "uk": "Vereinigtes Königreich",
     "ukSub": "Lebensmittel, die es im Vereinigten Königreich gibt",
     "germany": "Deutschland",
     "germanySub": "Lebensmittel, die es in Deutschland gibt",
     "note": "Die Lebensmittelsuche schaut zuerst hier, und Mealprint plant Mahlzeiten mit diesen Lebensmitteln.",
-    "footer": "Deine eigenen Lebensmittel siehst du immer, und du kannst Produkte aus beiden Ländern scannen.",
+    "footer": "Deine eigenen Lebensmittel siehst du immer, und du kannst Produkte aus jedem Land scannen.",
     "switchedUk": "Die Suche schaut jetzt zuerst im Vereinigten Königreich",
     "switchedGermany": "Die Suche schaut jetzt zuerst in Deutschland",
     "offline": "Du bist offline. Die Lebensmittelsuche ändert sich, sobald du wieder online bist.",
@@ -102,11 +102,10 @@
     "failed": "Dein Konto konnte nicht wiederhergestellt werden"
   },
   "update": {
-    "title": "Persistence aktualisieren",
-    "body": "Installiere die neueste App, um fortzufahren. Du brauchst Version {{version}} oder neuer.",
-    "saved": "Deine gespeicherten Workouts bleiben auf diesem Gerät. Du musst die App zum Aktualisieren nicht deinstallieren.",
+    "title": "Update erforderlich",
+    "body": "Eine neue Version von Persistence ist da. Bitte aktualisiere die App, um fortzufahren.",
     "testing": "Installiere die neueste Version über deinen Testzugang und öffne die App dann erneut.",
-    "action": "App aktualisieren",
+    "action": "Jetzt aktualisieren",
     "checkAgain": "Erneut prüfen",
     "storeFailed": "Der Store konnte nicht geöffnet werden. Versuche es noch einmal oder aktualisiere Persistence in deinem App-Store."
   },
@@ -118,6 +117,51 @@
     "stop": "Du kannst das Teilen jederzeit beenden, indem du deinen Coach verlässt. Dann werden sofort keine Daten mehr geteilt.",
     "agree": "Ich stimme zu, die oben genannten Daten mit meinem Coach zu teilen.",
     "policy": "Lies unsere Datenschutzerklärung"
+  },
+  "translationConsent": {
+    "prompt": {
+      "writes": {
+        "de": "{{name}} schreibt auf Deutsch",
+        "en": "{{name}} schreibt auf Englisch"
+      },
+      "body": "Wir können übersetzen, was ihr euch schreibt.",
+      "turnOn": "Übersetzung einschalten",
+      "notNow": "Nicht jetzt"
+    },
+    "sheet": {
+      "eyebrow": "Übersetzung",
+      "title": "Texte mit deinem Coach übersetzen",
+      "what": "Du und dein Coach nutzt verschiedene Sprachen. Wir können übersetzen, was ihr euch schreibt: Nachrichten, Notizen und deine Antworten in Formularen. Dazu gehören bis zu 100 eurer letzten Nachrichten.",
+      "health": "Darin können Gesundheitsangaben stehen, zum Beispiel Verletzungen oder Krankheiten. Der Text geht zum Übersetzen an die KI von Anthropic, einem Unternehmen in den USA.",
+      "without": "Ohne Übersetzung siehst du alles so, wie es geschrieben wurde. Du kannst sie jederzeit unter Sprache ausschalten. Dann löschen wir die bisherigen Übersetzungen.",
+      "agree": "Ich stimme zu, dass Gesundheitsangaben in diesen Texten zum Übersetzen an Anthropic gesendet werden.",
+      "failed": "Das Einschalten hat nicht geklappt. Prüfe deine Verbindung und versuche es noch einmal."
+    },
+    "quiet": {
+      "off": "Übersetzung ist aus",
+      "turnOn": "Einschalten"
+    },
+    "form": {
+      "reads": {
+        "de": "{{name}} liest Deutsch",
+        "en": "{{name}} liest Englisch"
+      },
+      "body": "Ohne Übersetzung sieht {{name}} deine Antworten so, wie du sie geschrieben hast."
+    },
+    "page": {
+      "title": "Mit deinem Coach",
+      "titleNamed": "Mit {{name}}",
+      "row": "Übersetzen, was wir uns schreiben",
+      "what": "Nachrichten, Notizen und Antworten in Formularen, auch Gesundheitsangaben darin.",
+      "whatOn": "Nachrichten, Notizen und Antworten in Formularen, auch Gesundheitsangaben darin. An seit {{date}}.",
+      "note": "Workouts, Formulare und Ernährungspläne von deinem Coach werden immer übersetzt. Das Original kannst du immer ansehen."
+    },
+    "turnOff": {
+      "title": "Übersetzung ausschalten?",
+      "body": "Du und dein Coach seht Nachrichten, Notizen und Antworten in Formularen dann so, wie sie geschrieben wurden. Wir löschen die bisherigen Übersetzungen.",
+      "confirm": "Ausschalten",
+      "keep": "Eingeschaltet lassen"
+    }
   },
   "onboarding": {
     "unlimitedWorkouts": "Unbegrenzt viele Workouts",
@@ -205,6 +249,8 @@
     "step": {
       "profile": "Dein Profil",
       "profileBody": "Name, Geburtsdatum und deine Einheiten",
+      "health": "Gesundheitsdaten",
+      "healthBody": "Schritte, Schlaf und Gewicht von deinem Handy",
       "role": "So nutzt du die App",
       "roleBody": "Für dein eigenes Training oder als Coach",
       "habits": "Deine täglichen Gewohnheiten",
@@ -252,7 +298,20 @@
       "manage": "Programme erstellen und Kunden betreuen",
       "summaries": "Wöchentliche KI-Zusammenfassungen zu jedem Kunden",
       "covered": "Dein aktuelles Abo deckt diese Auswahl schon ab"
-    }
+    },
+    "languageAndCountry": "Sprache und Land",
+    "country": {
+      "title": "Wo wohnst du?",
+      "note": "Die Suche zeigt zuerst Lebensmittel von hier, und Mealprint plant Mahlzeiten damit. Barcodes kannst du aus jedem Land scannen."
+    },
+    "health": {
+      "title": "Gesundheitsdaten verbinden",
+      "body": "Deine Schritte, dein Schlaf und dein Gewicht kommen aus {{provider}}. So musst du weniger selbst eintragen.",
+      "connect": "Verbinden",
+      "notNow": "Nicht jetzt"
+    },
+    "stepOf": "Schritt {{step}} von {{total}}",
+    "introWithHealth": "Sechs kurze Schritte, etwa drei Minuten. Du kannst alles später ändern."
   },
   "auth": {
     "brand": "PERSISTENCE",
@@ -376,6 +435,10 @@
   "notices": {
     "unreadRow": "Ungelesen. {{title}}",
     "markAllRead": "Alle gelesen",
+    "remove": "Entfernen",
+    "removeRow": "Mitteilung entfernen",
+    "clearAll": "Alle entfernen",
+    "clearAllConfirm": "Alle Mitteilungen entfernen?",
     "unread": "{{number}} UNGELESEN",
     "empty": "Noch keine Mitteilungen",
     "refreshFailed": "Aktualisieren hat nicht geklappt. Du siehst den letzten Stand.",
@@ -385,19 +448,19 @@
     "group": {
       "workouts": "Workouts",
       "goals": "Ziele",
-      "trainer": "Trainer & Physio",
+      "trainer": "Coach & Physio",
       "social": "Kontakte"
     },
     "type": {
       "workoutAssigned": "Workout zugewiesen",
       "friendRequest": "Freundschaftsanfragen",
-      "ptRequest": "Trainer-Anfragen",
-      "ptAccepted": "Trainer hat zugesagt",
+      "ptRequest": "Coach-Anfragen",
+      "ptAccepted": "Kunde hat zugesagt",
       "physioRequest": "Physio-Anfragen",
       "physioAccepted": "Physio hat zugesagt",
       "workoutReminder": "Workout-Erinnerungen",
       "goalMilestone": "Etappenziele",
-      "trainerFeedback": "Feedback vom Trainer",
+      "trainerFeedback": "Feedback vom Coach",
       "goalAssigned": "Ziele vom Coach",
       "workoutLogged": "Workouts vom Coach",
       "measurementLogged": "Messwerte vom Coach",
@@ -471,7 +534,7 @@
   "page": {
     "role": {
       "user": "Mitglied",
-      "trainer": "Personal Trainer",
+      "trainer": "Coach",
       "physio": "Physiotherapeut",
       "admin": "Admin"
     },
@@ -501,23 +564,23 @@
     "endsOn": "Endet am {{date}}",
     "renewsOn": "Verlängert sich am {{date}}",
     "tapToManage": "Tippe, um dein Abo zu verwalten",
-    "areYouTrainer": "Bist du Physio oder Personal Trainer?",
-    "trainerBody": "Schalte Kundenplätze frei und verwalte den Fortschritt deiner Kunden mit unserer Trainer-Plattform",
-    "becomeTrainer": "Trainer werden",
-    "trainerStats": "Trainer-Statistik",
+    "areYouTrainer": "Bist du Physio oder Coach?",
+    "trainerBody": "Schalte Kundenplätze frei und verwalte den Fortschritt deiner Kunden mit unserer Coaching-Plattform",
+    "becomeTrainer": "Coach werden",
+    "trainerStats": "Coach-Statistik",
     "trainerStatsBody": "Die Kundenübersicht kommt mit M8.",
     "yourStats": "Deine Statistik",
     "completed": "Abgeschlossene Workouts",
     "achievements": "Neueste Erfolge",
-    "activeTrainers": "Aktive Trainer",
-    "unknownTrainer": "Unbekannter Trainer",
+    "activeTrainers": "Aktive Coaches",
+    "unknownTrainer": "Unbekannter Coach",
     "leaveCoach": "Coach verlassen",
-    "noTrainers": "Keine aktiven Trainer",
-    "noTrainersBody": "Verbinde dich mit einem Trainer, um persönliche Anleitung für dein Training zu bekommen",
-    "pending": "Offene Trainer-Anfragen",
-    "pendingBody": "Trainer, die sich mit dir verbinden möchten",
+    "noTrainers": "Keine aktiven Coaches",
+    "noTrainersBody": "Verbinde dich mit einem Coach, um persönliche Anleitung für dein Training zu bekommen",
+    "pending": "Offene Coach-Anfragen",
+    "pendingBody": "Coaches, die sich mit dir verbinden möchten",
     "noPending": "Keine offenen Anfragen",
-    "noPendingBody": "Wenn dir ein Trainer eine Anfrage schickt, siehst du sie hier",
+    "noPendingBody": "Wenn dir ein Coach eine Anfrage schickt, siehst du sie hier",
     "editProfile": "Profil bearbeiten",
     "healthData": "Gesundheitsdaten",
     "notificationPreferences": "Mitteilungseinstellungen",
@@ -592,12 +655,12 @@
     "workoutAnswer": "Öffne den Tab „Training“ und tippe auf „+“. Du kannst Übungen hinzufügen, Sätze und Wiederholungen festlegen und dein Workout anpassen.",
     "progress": "Wie verfolge ich meinen Fortschritt?",
     "progressAnswer": "Dein Fortschritt wird automatisch erfasst, wenn du Workouts abschließt. Deine Statistiken, persönlichen Rekorde und Körpermaße findest du im Tab „Du“.",
-    "trainer": "Kann ich mich mit einem Personal Trainer verbinden?",
-    "trainerAnswer": "Ja! Du kannst dich in der App mit einem Personal Trainer verbinden. So kannst du Workouts zugewiesen bekommen und deinen Fortschritt begleiten lassen.",
+    "trainer": "Kann ich mich mit einem Coach verbinden?",
+    "trainerAnswer": "Ja! Du kannst dich in der App mit einem Coach verbinden. So kannst du Workouts zugewiesen bekommen und deinen Fortschritt begleiten lassen.",
     "health": "Wie synchronisiere ich meine Gesundheitsdaten?",
-    "healthAnswer": "Öffne Profil > Health & Apps, um Apple Health oder Health Connect zu verbinden. So können wir Schritte, Kalorien und andere Gesundheitswerte synchronisieren.",
+    "healthAnswer": "Öffne Profil > Health-Daten verbinden, um Apple Health oder Health Connect zu verbinden. So können wir Schritte, Kalorien und andere Gesundheitswerte synchronisieren.",
     "subscription": "Wie ändere ich mein Abo?",
-    "subscriptionAnswer": "Öffne Profil > Abo und tippe auf „Abo verwalten“, um dein Abo zu erweitern, zu reduzieren oder zu kündigen.",
+    "subscriptionAnswer": "Öffne Profil > Abo verwalten, um dein Abo zu erweitern, zu reduzieren oder zu kündigen.",
     "title": "Hilfe",
     "faq": "Häufige Fragen",
     "more": "Brauchst du mehr Hilfe?"
@@ -815,11 +878,11 @@
       "stillLoading": "Abo-Informationen werden noch geladen …",
       "loadFailed": "Abo-Optionen konnten nicht geladen werden",
       "user": "Ich trainiere",
-      "trainer": "Ich bin Trainer",
+      "trainer": "Ich bin Coach",
       "billing": "Abrechnung",
       "twoMonths": "(2 Mon. gratis)",
       "aiBuddy": "Der KI-Buddy unterstützt deine Kunden beim Training mit dir. Sie können damit Übungen austauschen oder allgemeine Fragen zu ihrem Programm stellen.",
-      "noTiers": "Keine Trainer-Abos verfügbar. Bitte prüfe die Backend-Konfiguration."
+      "noTiers": "Keine Coach-Abos verfügbar. Bitte prüfe die Backend-Konfiguration."
     },
     "feature": {
       "aiBuddy": "KI-Buddy enthalten",
@@ -850,7 +913,7 @@
       "aiAccess": "Essen per Foto und Text mit KI eintragen",
       "gymBuddy": "Zugang zu Gym Buddy",
       "library": "Unbegrenzte Übungsbibliothek",
-      "clients": "Kundenverwaltung für Trainer"
+      "clients": "Kundenverwaltung für Coaches"
     },
     "period": {
       "day_one": "{{count}} Tag",

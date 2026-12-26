@@ -1,4 +1,5 @@
 import type {
+  CoachEventRemoval,
   CoachFeedPage,
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
@@ -6,6 +7,7 @@ import type { StoragePort, SyncQueueEntry } from "@/domain/ports/storage.port";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 import {
   withRead,
+  withoutEvents,
   withoutItems,
 } from "@/domain/services/coachNotifications.service";
 
@@ -16,6 +18,8 @@ import {
  * Queued, so they work offline, and shown on the phone at once:
  *   - read marks (`POST /trainers/me/notifications/read`, `{ids}` or
  *     `{all: true}`; idempotent on the server);
+ *   - removals from Notifications (`POST /trainers/me/notifications/dismiss`,
+ *     PER-242; idempotent; Today keeps the events);
  *   - Today's done marks (`POST /trainers/me/today/:eventId/actioned`;
  *     idempotent).
  * A mark already waiting in the queue isn't queued twice, and reads keep
@@ -23,6 +27,7 @@ import {
  */
 
 export const COACH_EVENT_READ_ENTITY = "coach_event_read";
+export const COACH_EVENT_REMOVED_ENTITY = "coach_event_removed";
 export const COACH_TODAY_ACTIONED_ENTITY = "coach_today_actioned";
 
 export const READ_ENDPOINT = "/trainers/me/notifications/read";
@@ -146,6 +151,29 @@ export function markCoachEventsReadCommand(
   return true;
 }
 
+// ── Removals ──────────────────────────────────────────────────────────────────
+
+export const REMOVE_ENDPOINT = "/trainers/me/notifications/dismiss";
+
+/** Take events off Notifications, offline too: gone at once, sent when it can. */
+export function removeCoachEventsCommand(
+  { storage, userId }: CoachNotificationsDeps,
+  removal: CoachEventRemoval,
+): void {
+  const cached = storage.getCachedCoachNotifications(userId);
+  if (cached) {
+    storage.cacheCoachNotifications(userId, withoutEvents(cached, removal));
+  }
+  storage.enqueueMutation({
+    entityType: COACH_EVENT_REMOVED_ENTITY,
+    entityId: `${userId}:${newKey()}`,
+    operation: "update",
+    payload: removal,
+    endpoint: REMOVE_ENDPOINT,
+    method: "POST",
+  });
+}
+
 // ── Today's done marks ────────────────────────────────────────────────────────
 
 export function actionedEndpoint(eventId: string): string {
@@ -190,15 +218,20 @@ export function isGoneTodayActioned(
 
 // ── Reconcile reads with queued intent ────────────────────────────────────────
 
-/** The feed read keeps read marks still waiting to sync. */
+/** The feed read keeps removals and read marks still waiting to sync. */
 export function reconcileCoachFeed(
   storage: StoragePort,
   userId: string,
   server: CoachFeedPage,
 ): CoachFeedPage {
+  const feed = liveEntries(storage, COACH_EVENT_REMOVED_ENTITY, userId).reduce(
+    (page, e) =>
+      withoutEvents(page, JSON.parse(e.payload) as CoachEventRemoval),
+    server,
+  );
   const queued = queuedReads(storage, userId);
-  if (queued !== "all" && queued.size === 0) return server;
-  return withRead(server, queued, new Date().toISOString());
+  if (queued !== "all" && queued.size === 0) return feed;
+  return withRead(feed, queued, new Date().toISOString());
 }
 
 /** Today's read leaves out items whose done mark is still queued. */

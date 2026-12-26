@@ -6,12 +6,13 @@ import { Text, View } from "@tamagui/core";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
 import { useAssignGoalSheet } from "@/state/assign-goal-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import type { GoalApiError, GoalType } from "@/domain/ports/api.port";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <AssignGoalSheet> — the coach assigns a new goal to a client or edits one it
@@ -50,6 +51,8 @@ export function assignGoalErrorCopy(
 }
 
 export function AssignGoalSheet() {
+  const tones = useToneColours();
+  const { color } = usePalette();
   const t = useT();
   const open = useAssignGoalSheet((s) => s.open);
   const clientId = useAssignGoalSheet((s) => s.clientId);
@@ -206,7 +209,7 @@ export function AssignGoalSheet() {
               >
                 <LoadingSpinner
                   size="sm"
-                  color={toneHex("trainer").base}
+                  color={tones.trainer.text}
                   accessibilityLabel={t("coachTools:goal.loadingTypes")}
                 />
               </View>
@@ -255,11 +258,11 @@ export function AssignGoalSheet() {
                         borderRadius: 12,
                         borderWidth: 1,
                         borderColor: selected
-                          ? toneHex("trainer").base
-                          : "#232735",
+                          ? tones.trainer.line
+                          : color.$surface3,
                         backgroundColor: selected
-                          ? toneHex("trainer").dim
-                          : "#1A1D29",
+                          ? tones.trainer.dim
+                          : color.$surface2,
                         paddingHorizontal: 14,
                         paddingVertical: 12,
                       }}
@@ -268,7 +271,7 @@ export function AssignGoalSheet() {
                         fontFamily="$display"
                         fontWeight="600"
                         fontSize={14}
-                        color={selected ? "$accentTrainer" : "$text"}
+                        color={selected ? "$accentTrainerText" : "$text"}
                       >
                         {gt.name}
                       </Text>
@@ -305,7 +308,7 @@ export function AssignGoalSheet() {
             value={targetDate}
             onChangeText={setTargetDate}
             placeholder={t("coachTools:common.isoDate")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             autoCapitalize="none"
             autoCorrect={false}
             testID="assign-goal-target-date"
@@ -313,10 +316,10 @@ export function AssignGoalSheet() {
               height: 44,
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: "#232735",
-              backgroundColor: "#1A1D29",
+              borderColor: color.$surface3,
+              backgroundColor: color.$surface2,
               paddingHorizontal: 14,
-              color: "#F4F4F8",
+              color: color.$text,
               fontSize: 14,
             }}
           />
@@ -326,7 +329,7 @@ export function AssignGoalSheet() {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$error"
+            color="$errorText"
             testID="assign-goal-error"
           >
             {assignGoalErrorCopy(error.goalCode)}

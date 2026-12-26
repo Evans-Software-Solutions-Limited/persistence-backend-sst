@@ -98,5 +98,8 @@
   "Uploading needs a connection. Try again when you're back online.": "PER-246: useNewResourceFlow, an unlisted coach file, already showed it.",
   "We couldn't upload that photo.": "PER-246: useNewResourceFlow, an unlisted coach file, already showed it.",
   "Shared {} resource with {}.": "PER-246: the same words on screen, joined from other pieces before or now.",
-  "Shared {} with {} client.": "PER-246: the same words on screen, joined from other pieces before or now."
+  "Shared {} with {} client.": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "Past check-ins": "PER-247: new wording for Brad's 24 Dec phone-test request (this week's check-ins, slide to dismiss).",
+  "Dismiss": "PER-247: new wording for Brad's 24 Dec phone-test request (this week's check-ins, slide to dismiss).",
+  "Dismiss {}": "PER-247: new wording for Brad's 24 Dec phone-test request (this week's check-ins, slide to dismiss)."
 }

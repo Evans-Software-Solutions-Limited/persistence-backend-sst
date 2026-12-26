@@ -16,6 +16,8 @@ import type {
   LocalFormState,
 } from "@/domain/models/athleteForms";
 import { fail, ok } from "@/shared/errors";
+import type { TranslationConsent } from "@/domain/models/translationConsent";
+import { agreedOn, consentOf } from "./translationConsentKit";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { translatedQuestion } from "@/ui/components/translation/__tests__/coachTextScreens";
@@ -192,6 +194,100 @@ beforeEach(() => {
 /** How long an edited draft waits before it is saved again. */
 const SAVE_DELAY_MS = 400;
 afterEach(() => jest.useRealTimers());
+
+describe("offering translation above Send (PER-246, H6)", () => {
+  const typed = request("req-1", {
+    version: {
+      id: "v",
+      version: 1,
+      questions: [
+        { id: "a", type: "scale", prompt: "Energy", required: false },
+        { id: "b", type: "long_text", prompt: "Any pain?", required: false },
+      ],
+    },
+  });
+  const withEllie = { id: "ellie", name: "Ellie Hart" };
+  async function open(
+    consents: TranslationConsent[],
+    requests = [typed],
+    online = true,
+  ) {
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheTranslationConsents(USER, consents);
+    const utils = setup({ requests, storage, online });
+    utils.api.translationConsents = consents;
+    await act(async () => {});
+    return utils;
+  }
+  const type = (u: ReturnType<typeof setup>, text: string) =>
+    act(async () => {
+      fireEvent.changeText(u.getByTestId("form-fill-answer-1-text"), text);
+    });
+
+  it("only once something is typed; agreeing is saved from the form", async () => {
+    const u = await open([consentOf({ other: withEllie })]);
+    expect(u.queryByTestId("translation-prompt")).toBeNull();
+    fireEvent.press(u.getByTestId("form-fill-answer-0-scale-4"));
+    await type(u, "12");
+    expect(u.queryByTestId("translation-prompt")).toBeNull();
+    await type(u, "My knee hurts");
+    expect(u.getByText("Ellie reads German")).toBeTruthy();
+    // No "Not now" here: sending without answering is fine.
+    expect(u.queryByTestId("translation-prompt-not-now")).toBeNull();
+
+    fireEvent.press(u.getByTestId("translation-prompt-turn-on"));
+    fireEvent.press(u.getByTestId("translation-consent-checkbox"));
+    await act(async () => {
+      fireEvent.press(u.getByTestId("translation-consent-confirm"));
+    });
+    expect(u.api.translationChoices).toEqual([
+      { relationshipId: "rel-1", choice: "agree", source: "form" },
+    ]);
+    expect(u.queryByTestId("translation-prompt")).toBeNull();
+    expect(u.getByDisplayValue("My knee hurts")).toBeTruthy();
+    await settleDelay(SAVE_DELAY_MS);
+  });
+
+  it("closing the sheet means Not now, and it isn't offered again", async () => {
+    const u = await open([consentOf({ other: withEllie })]);
+    await type(u, "My knee hurts");
+    fireEvent.press(u.getByTestId("translation-prompt-turn-on"));
+    await act(async () => {
+      fireEvent.press(u.getByTestId("translation-consent-dismiss"));
+    });
+    expect(u.api.translationChoices).toEqual([]);
+    expect(u.storage.getCachedTranslationConsents(USER)![0]!.state).toBe("off");
+    expect(u.queryByTestId("translation-prompt")).toBeNull();
+    await settleDelay(SAVE_DELAY_MS);
+  });
+
+  it("Send works without an answer", async () => {
+    const u = await open([consentOf({ other: withEllie })]);
+    await type(u, "My knee hurts");
+    expect(u.getByTestId("translation-prompt")).toBeTruthy();
+    fireEvent.press(u.getByTestId("form-fill-send"));
+    await waitFor(() => expect(u.local()?.sentAt).not.toBeNull());
+    expect(u.api.translationChoices).toEqual([]);
+    await settleDelay(SAVE_DELAY_MS);
+  });
+
+  it.each([
+    ["switched off", []],
+    ["already answered", [consentOf({ other: withEllie, state: "off" })]],
+    ["already on", [agreedOn({ other: withEllie })]],
+    ["another coach", [consentOf()]],
+  ])("isn't offered when %s", async (_why, consents) => {
+    const u = await open(consents);
+    await type(u, "My knee hurts");
+    expect(u.queryByTestId("translation-prompt")).toBeNull();
+    await settleDelay(SAVE_DELAY_MS);
+  });
+
+  it("doesn't even ask for a form nobody can type in", async () => {
+    const u = await open([consentOf({ other: withEllie })], [request("req-1")]);
+    expect(u.api.translationConsentsCalls).toBe(0);
+  });
+});
 
 describe("FormFillContainer (C4f)", () => {
   it("one page: every question shows, and they can be answered in any order", async () => {

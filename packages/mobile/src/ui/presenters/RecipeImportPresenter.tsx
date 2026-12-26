@@ -4,8 +4,8 @@ import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { Btn, Card } from "@/ui/components/foundation";
 import { IconArrowR, IconInfo } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <RecipeImportPresenter> — Import-from-URL (recipes.jsx `ImportFromURL`,
@@ -68,6 +68,7 @@ export function RecipeImportPresenter({
   onReviewPasted,
   testID = "recipe-import-screen",
 }: RecipeImportPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <ScreenShell
@@ -164,7 +165,7 @@ export function RecipeImportPresenter({
               borderWidth={1}
               borderRadius={12}
             >
-              <IconInfo size={14} color={color.$gold} />
+              <IconInfo size={14} color={color.$goldText} />
               <Text
                 flex={1}
                 fontFamily="$body"

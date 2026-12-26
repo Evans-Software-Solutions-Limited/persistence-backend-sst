@@ -294,6 +294,9 @@ jest.mock("@gorhom/bottom-sheet", () => {
           // Surface `onChange` so a test can report the index gorhom settles
           // on (-1 once a close finishes; PER-185 sheet presence).
           onChange: props.onChange,
+          // The sheet's own colours, for the light mode checks.
+          backgroundStyle: props.backgroundStyle,
+          handleIndicatorStyle: props.handleIndicatorStyle,
           // Surface the keyboard config: `adjustResize` on Android makes
           // gorhom skip the keyboard lift entirely under edge-to-edge.
           keyboardBehavior: props.keyboardBehavior,
@@ -311,7 +314,8 @@ jest.mock("@gorhom/bottom-sheet", () => {
     BottomSheetModalProvider: passthrough(),
     BottomSheetView: passthrough(),
     BottomSheetScrollView: passthrough(),
-    BottomSheetBackdrop: passthrough("gorhom-backdrop"),
+    BottomSheetBackdrop: ({ style, opacity }: Record<string, unknown>) =>
+      React.createElement(View, { testID: "gorhom-backdrop", style, opacity }),
     // A distinct component (not RN's TextInput itself) so a test can tell
     // which input the sheet-aware foundation `<TextInput>` chose.
     BottomSheetTextInput: React.forwardRef(function MockBottomSheetTextInput(
@@ -781,8 +785,11 @@ jest.mock("react-native-reanimated-dnd", () => {
     // rows at `index × estimate` — overlapping cards in the session, dead
     // gaps in the editor. Throwing it away here left that untestable.
     mockSortableList.itemHeight = itemHeight;
+    // One shared value for the life of the list, as the real hook keeps.
+    const positions = React.useRef({ value: {} }).current;
+    mockSortableList.positions = positions;
     return {
-      positions: { value: {} },
+      positions,
       scrollY: { value: 0 },
       autoScroll: { value: "none" },
       scrollViewRef: { current: null },
@@ -815,7 +822,16 @@ jest.mock("react-native-reanimated-dnd", () => {
     return {
       animatedStyle: {},
       panGestureHandler: { __mockRowId: id, __mockGesture: "pan" },
-      handlePanGestureHandler: { __mockRowId: id, __mockGesture: "handle" },
+      handlePanGestureHandler: {
+        __mockRowId: id,
+        __mockGesture: "handle",
+        // The real one returns itself; the row's grip then takes drags or not.
+        enabled(on: boolean) {
+          const row = mockSortableRows.get(id);
+          if (row) row.enabled = on;
+          return this;
+        },
+      },
       registerHandle: () => {},
       isMoving: false,
     };

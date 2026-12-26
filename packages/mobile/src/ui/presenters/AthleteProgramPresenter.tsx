@@ -2,7 +2,6 @@ import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { ProgrammeCard } from "@/ui/components/composite";
 import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
@@ -10,6 +9,7 @@ import { IconChevronR, IconClock, IconDumbbell } from "@/ui/components/icons";
 import type { AthleteProgramDetail } from "@/domain/models/program";
 import type { ApiError } from "@/shared/errors";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <AthleteProgramPresenter> — read-only athlete view of an assigned programme
@@ -42,6 +42,7 @@ export function AthleteProgramPresenter({
   onBack,
   onOpenWorkout,
 }: AthleteProgramPresenterProps) {
+  const { color } = usePalette();
   const read = useCoachText();
   const description = read({
     original: program?.description ?? "",
@@ -156,7 +157,7 @@ export function AthleteProgramPresenter({
                       borderTopWidth={i === 0 ? 0 : 1}
                       borderColor="$border"
                     >
-                      <IconDumbbell size={18} color={toneHex("primary").base} />
+                      <IconDumbbell size={18} color={color.$primaryText} />
                       <View flex={1}>
                         <Text
                           fontFamily="$display"
@@ -174,7 +175,7 @@ export function AthleteProgramPresenter({
                             gap={4}
                             marginTop={2}
                           >
-                            <IconClock size={11} color="#8A8A98" />
+                            <IconClock size={11} color={color.$text3} />
                             <Text
                               fontFamily="$body"
                               fontSize={11.5}
@@ -187,7 +188,7 @@ export function AthleteProgramPresenter({
                           </View>
                         ) : null}
                       </View>
-                      <IconChevronR size={18} color="#8A8A98" />
+                      <IconChevronR size={18} color={color.$text3} />
                     </View>
                   </Pressable>
                 ))}

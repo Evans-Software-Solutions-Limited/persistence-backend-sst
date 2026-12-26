@@ -1,6 +1,6 @@
 import { useBootstrap } from "@/ui/hooks/useBootstrap";
 import { AppUpdateGate } from "@/ui/containers/AppUpdateGate";
-import { useEffect, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo } from "react";
 import { View } from "react-native";
 import {
   enableLegacyHeaderAppearance,
@@ -25,6 +25,7 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppProviders } from "../src/providers";
 import { useActiveWorkoutRehydration } from "../src/ui/hooks/useActiveWorkoutRehydration";
+import { useWorkoutInProgress } from "../src/ui/hooks/useWorkoutInProgress";
 import { useAuth } from "../src/ui/hooks/useAuth";
 import { useProfilePage } from "../src/ui/hooks/useProfilePage";
 import { usePendingInvite } from "../src/state/pending-invite";
@@ -48,7 +49,7 @@ import { useMetaAttribution } from "../src/ui/hooks/useMetaAttribution";
 import { useOptionalOnboarding } from "../src/ui/state/OnboardingProvider";
 import { shouldAutoShowOnboarding } from "../src/ui/state/onboardingEligibility";
 import { type Href } from "expo-router";
-import { color } from "../src/ui/theme/tokens";
+import { AppMode, usePalette } from "../src/ui/theme";
 import { lockPortrait } from "@/lib/screenOrientation";
 import { useT } from "@/ui/hooks/useT";
 
@@ -171,6 +172,12 @@ function PushNotificationsBootstrap() {
  */
 function ActiveWorkoutBootstrap() {
   useActiveWorkoutRehydration();
+  return null;
+}
+
+/** Tells the update gate above not to interrupt an open workout (PER-164). */
+function WorkoutInProgressBootstrap() {
+  useWorkoutInProgress();
   return null;
 }
 
@@ -515,6 +522,19 @@ function AuthGate() {
   return <Slot />;
 }
 
+/** The page colour under everything, and the root every gesture needs. */
+function AppRoot({ children }: { children: ReactNode }) {
+  const { color } = usePalette();
+  return (
+    <GestureHandlerRootView
+      style={{ flex: 1, backgroundColor: color.$bg }}
+      testID="app-root"
+    >
+      {children}
+    </GestureHandlerRootView>
+  );
+}
+
 function RootLayout() {
   // Android 8+ requires an explicit notification channel for any
   // notification to render — without one, `scheduleNotificationAsync`
@@ -545,48 +565,48 @@ function RootLayout() {
   // the root above every other provider so all descendants — modals, tabs,
   // slot — share the same gesture root).
   return (
-    <GestureHandlerRootView
-      style={{ flex: 1, backgroundColor: color.$bg }}
-      testID="app-root"
-    >
-      {/* react-native-keyboard-controller: tracks the keyboard natively on
+    <AppMode>
+      <AppRoot>
+        {/* react-native-keyboard-controller: tracks the keyboard natively on
           both platforms (Android is edge-to-edge, so the window no longer
           resizes for it) and feeds the foundation KeyboardAvoider /
           KeyboardAwareScroll. Above every screen, modal and sheet. */}
-      <KeyboardProvider>
-        <ErrorBoundary
-          onError={(error, errorInfo) =>
-            captureBoundaryError(error, {
-              componentStack: errorInfo.componentStack,
-            })
-          }
-        >
-          <AppUpdateGate>
-            <AppProviders>
-              <ColdStartBootstrap />
-              <AuthCallbackCaptureBootstrap />
-              <NotificationPermissionsBootstrap />
-              <MetaAttributionBootstrap />
-              <PushNotificationsBootstrap />
-              <UserModeBootstrap />
-              <ActiveWorkoutBootstrap />
-              <PurchasesIdentityBootstrap />
-              <ReferenceListBootstrap />
-              <ChatDeviceReleaseBootstrap />
-              {/* PER-167: the shared canvas glow behind the root-level
+        <KeyboardProvider>
+          <ErrorBoundary
+            onError={(error, errorInfo) =>
+              captureBoundaryError(error, {
+                componentStack: errorInfo.componentStack,
+              })
+            }
+          >
+            <AppUpdateGate>
+              <AppProviders>
+                <ColdStartBootstrap />
+                <AuthCallbackCaptureBootstrap />
+                <NotificationPermissionsBootstrap />
+                <MetaAttributionBootstrap />
+                <PushNotificationsBootstrap />
+                <UserModeBootstrap />
+                <ActiveWorkoutBootstrap />
+                <WorkoutInProgressBootstrap />
+                <PurchasesIdentityBootstrap />
+                <ReferenceListBootstrap />
+                <ChatDeviceReleaseBootstrap />
+                {/* PER-167: the shared canvas glow behind the root-level
                 screens (bootstrap loader, auth callback, not found). Each
                 navigator below draws its own per screen, and this one then
                 steps aside. */}
-              <ScreenBackground>
-                <AccountLanguage />
-                <AccountFoodMarket />
-                <AuthGate />
-              </ScreenBackground>
-            </AppProviders>
-          </AppUpdateGate>
-        </ErrorBoundary>
-      </KeyboardProvider>
-    </GestureHandlerRootView>
+                <ScreenBackground>
+                  <AccountLanguage />
+                  <AccountFoodMarket />
+                  <AuthGate />
+                </ScreenBackground>
+              </AppProviders>
+            </AppUpdateGate>
+          </ErrorBoundary>
+        </KeyboardProvider>
+      </AppRoot>
+    </AppMode>
   );
 }
 

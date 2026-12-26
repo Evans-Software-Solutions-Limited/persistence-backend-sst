@@ -25,6 +25,20 @@ const mockNetInfo = {
     return () => mockNetInfoListeners.delete(listener);
   },
 };
+const mockExtra: { appVariant?: string } = {};
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: {
+    get expoConfig() {
+      return { extra: mockExtra };
+    },
+  },
+}));
+/** This phone has no health data unless a test says so. */
+const mockHealth = {
+  isAvailable: jest.fn(async () => false),
+  getPermissionStatus: jest.fn(async () => ({ steps: "not_determined" })),
+};
 const mockStorage = {
   getCachedOnboarding: (id: string) => mockCache.get(id) ?? null,
   cacheOnboarding: (id: string, state: unknown) => mockCache.set(id, state),
@@ -40,6 +54,7 @@ jest.mock("@/ui/hooks/useAuth", () => ({
 jest.mock("@/ui/hooks/useAdapters", () => ({
   useAdapters: () => ({
     api: mockApi,
+    health: mockHealth,
     storage: mockStorage,
     netInfo: mockNetInfo,
   }),
@@ -54,6 +69,11 @@ function Probe() {
 describe("OnboardingProvider", () => {
   beforeEach(() => {
     mockCache.clear();
+    mockExtra.appVariant = "production";
+    mockHealth.isAvailable.mockReset().mockResolvedValue(false);
+    mockHealth.getPermissionStatus
+      .mockReset()
+      .mockResolvedValue({ steps: "not_determined" });
     mockIsConnected = true;
     mockNetInfoListeners.clear();
     mockUserId = "user-a";
@@ -857,5 +877,200 @@ describe("OnboardingProvider", () => {
       await completion;
     });
     await waitFor(() => expect(context.state?.userId).toBe("user-b"));
+  });
+
+  describe("the language and health steps (PER-242)", () => {
+    const saved = (over: Record<string, unknown>) => ({
+      userId: "user-a",
+      version: 1,
+      currentPage: "welcome",
+      completedPages: ["welcome"],
+      skippedPages: [],
+      status: "in_progress",
+      path: "athlete",
+      coachClientBand: null,
+      coachTrainsSelf: null,
+      intentKeys: [],
+      completedAt: null,
+      dismissedAt: null,
+      updatedAt: "2026-09-01T12:00:00.000Z",
+      ...over,
+    });
+    let screenRerender: () => void;
+    async function open(server: Record<string, unknown> | null = null) {
+      mockGetOnboarding.mockResolvedValue({ ok: true, value: server });
+      const app = () => (
+        <OnboardingProvider>
+          <Probe />
+        </OnboardingProvider>
+      );
+      const view = render(app());
+      screenRerender = () => view.rerender(app());
+      await waitFor(() => expect(context.isLoading).toBe(false));
+      await act(async () => {});
+    }
+    const run = async (step: () => Promise<unknown>) => {
+      let result: unknown;
+      await act(async () => {
+        result = await step();
+      });
+      return result;
+    };
+
+    it("starts on language where there is one to choose, and can go back to it", async () => {
+      mockExtra.appVariant = "staging";
+      await open();
+      expect(context.state?.currentPage).toBe("language");
+      expect(await run(() => context.goBack())).toBe("language");
+      expect(await run(() => context.completePage("language"))).toBe("welcome");
+      expect(await run(() => context.goBack())).toBe("language");
+    });
+
+    it("leaves it out where there is nothing to choose", async () => {
+      await open();
+      expect(context.state?.currentPage).toBe("welcome");
+      expect(await run(() => context.goBack())).toBe("welcome");
+    });
+
+    it("opens a journey saved on a page this app can't show on welcome", async () => {
+      // Saved by a build with both languages, opened by one with English only.
+      await open(saved({ currentPage: "language", completedPages: [] }));
+      expect(context.state?.currentPage).toBe("welcome");
+    });
+
+    it("opens a cached page it doesn't know on welcome", async () => {
+      mockGetOnboarding.mockReturnValue(new Promise(() => {}));
+      mockCache.set("user-a", saved({ currentPage: "from-a-later-app" }));
+      render(
+        <OnboardingProvider>
+          <Probe />
+        </OnboardingProvider>,
+      );
+      await waitFor(() => expect(context.state?.currentPage).toBe("welcome"));
+      await act(async () => {});
+    });
+
+    it.each(["athlete", "coach"])(
+      "asks an %s for health data after the profile, and counts the step",
+      async (path) => {
+        mockHealth.isAvailable.mockResolvedValue(true);
+        await open(saved({ currentPage: "profile", path }));
+        expect(context.hasHealthStep).toBe(true);
+        expect(await run(() => context.completePage("profile"))).toBe("health");
+        expect(await run(() => context.skipPage("health"))).toBe("role");
+        expect(mockUpdateOnboarding).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            currentPage: "role",
+            skippedPages: ["health"],
+          }),
+        );
+        expect(await run(() => context.goBack())).toBe("health");
+      },
+    );
+
+    it("passes over health once it is connected, back as well as on", async () => {
+      mockHealth.isAvailable.mockResolvedValue(true);
+      await open(saved({ currentPage: "health" }));
+      await run(() => context.completePage("health"));
+      mockHealth.getPermissionStatus.mockResolvedValue({ steps: "granted" });
+      expect(await run(() => context.goBack())).toBe("profile");
+      expect(await run(() => context.completePage("profile"))).toBe("role");
+      // The numbers don't change part-way.
+      expect(context.hasHealthStep).toBe(true);
+    });
+
+    it("doesn't ask again after Connect on Android, which hides a refusal", async () => {
+      mockHealth.isAvailable.mockResolvedValue(true);
+      await open(saved({ currentPage: "health" }));
+      await run(() => context.completePage("health"));
+      // Still "not_determined", as Health Connect reports a refusal.
+      expect(await run(() => context.goBack())).toBe("profile");
+      expect(await run(() => context.completePage("profile"))).toBe("role");
+    });
+
+    it("moves on uncounted when the phone has nothing to ask", async () => {
+      await open(saved({ currentPage: "health" }));
+      await run(() => context.passHealth());
+      expect(context.state).toMatchObject({
+        currentPage: "role",
+        skippedPages: [],
+      });
+      expect(context.hasHealthStep).toBe(false);
+      expect(mockTrackAnalyticsEvent).not.toHaveBeenCalled();
+      // Late, from further along, it does nothing.
+      await run(() => context.completePage("role"));
+      await run(() => context.passHealth());
+      expect(context.state?.currentPage).toBe("habits");
+    });
+
+    it("ignores a save left over from the account before", async () => {
+      await open(saved({ currentPage: "health" }));
+      const before = context;
+      const cached = mockCache.get("user-a");
+      mockUserId = "user-b";
+      mockGetOnboarding.mockResolvedValue({
+        ok: true,
+        value: saved({ userId: "user-b" }),
+      });
+      screenRerender();
+      await waitFor(() => expect(context.state?.userId).toBe("user-b"));
+      expect(await run(() => before.completePage("health"))).toBe("health");
+      expect(await run(() => before.skipPage("health"))).toBe("health");
+      expect(context.state).toMatchObject({
+        userId: "user-b",
+        currentPage: "welcome",
+      });
+      expect(mockCache.get("user-a")).toEqual(cached);
+      expect(mockUpdateOnboarding).not.toHaveBeenCalled();
+    });
+
+    it("leaves health out on a phone without it", async () => {
+      await open(saved({ currentPage: "profile" }));
+      expect(context.hasHealthStep).toBe(false);
+      expect(await run(() => context.completePage("profile"))).toBe("role");
+      expect(await run(() => context.goBack())).toBe("profile");
+    });
+
+    it("doesn't move the next account when the phone answers late", async () => {
+      await open(saved({ currentPage: "profile" }));
+      let answer!: (available: boolean) => void;
+      mockHealth.isAvailable.mockReturnValue(
+        new Promise((resolve) => (answer = resolve)),
+      );
+      const leaving = context.completePage("profile");
+      mockUserId = "user-b";
+      mockGetOnboarding.mockResolvedValue({
+        ok: true,
+        value: saved({ userId: "user-b" }),
+      });
+      mockCache.delete("user-b");
+      screenRerender();
+      await act(async () => {
+        answer(true);
+        await leaving;
+      });
+      expect(mockUpdateOnboarding).not.toHaveBeenCalled();
+      expect(context.state).toMatchObject({
+        userId: "user-b",
+        currentPage: "welcome",
+      });
+    });
+
+    it.each(["completed", "dismissed"])(
+      "never reopens a %s journey for the new steps",
+      async (status) => {
+        mockExtra.appVariant = "staging";
+        mockHealth.isAvailable.mockResolvedValue(true);
+        await open(saved({ status, currentPage: "recommendation" }));
+        expect(context.state).toMatchObject({
+          status,
+          currentPage: "recommendation",
+        });
+        expect(mockHealth.isAvailable).not.toHaveBeenCalled();
+        await run(() => context.completePage("profile"));
+        expect(context.state?.status).toBe(status);
+        expect(mockUpdateOnboarding).not.toHaveBeenCalled();
+      },
+    );
   });
 });

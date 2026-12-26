@@ -55,6 +55,7 @@ jest.mock("@/ui/hooks/useWorkoutTotalCapGate", () => ({
 
 /* eslint-disable import/first */
 import { TrainOverviewContainer } from "@/ui/containers/TrainOverviewContainer";
+import { agreedOn, consentOf } from "./translationConsentKit";
 import { settle } from "../../../../__tests__/settle";
 /* eslint-enable import/first */
 
@@ -205,6 +206,34 @@ describe("<TrainOverviewContainer>", () => {
     expect(props().activeProgramme).toBeNull();
     props().onOpenProgramme?.();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("a coach's notes are translated only while that is agreed (PER-246)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    const api = adapters.api as InMemoryApiAdapter;
+    const [withCoach] = sequenceRelationship([]);
+    const content = { id: "t1", text: "Rest well.", sourceLanguage: "de" };
+    withCoach!.assignment.visibleBriefs = [
+      {
+        id: "n1",
+        content: "Gut ausruhen.",
+        createdAt: "2026-11-01T00:00:00.000Z",
+        translations: { content },
+      },
+    ] as never[];
+    api.clientRelationships = [withCoach!];
+    api.translationConsents = [consentOf({ other: { id: "coach-a" } })];
+    renderContainer(adapters);
+    const note = () => props().coaching?.visibleBriefs[0];
+    await waitFor(() => expect(note()?.content).toBe("Gut ausruhen."));
+    await waitFor(() => expect(api.translationConsentsCalls).toBe(1));
+    expect(note()?.translations).toBeUndefined();
+
+    // Agreed in the chat: shown on coming back.
+    api.translationConsents = [agreedOn({ other: { id: "coach-a" } })];
+    await act(async () => void mockFocusCallback?.());
+    await waitFor(() => expect(note()?.translations).toEqual({ content }));
   });
 
   it("onRefresh refetches the home payload from the network", async () => {

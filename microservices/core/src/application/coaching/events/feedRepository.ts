@@ -8,13 +8,11 @@ import {
   isNull,
   lt,
   ne,
-  notExists,
   or,
   sql,
   type SQL,
 } from "drizzle-orm";
 import {
-  coachDataSharingAreas,
   coachEvents,
   coachNotificationSettings,
   profiles,
@@ -32,6 +30,7 @@ import {
 import { hhmm } from "../forms/scheduleRepository";
 import { loadCoachPrefs } from "./coachEvents";
 import { emailAvailable, publicPayload } from "./coachEmail";
+import { inSharedArea } from "./stillWanted";
 import { gateHighlights } from "../forms/checkInHighlights";
 import {
   sharingForRelationships,
@@ -44,7 +43,6 @@ import {
   TODAY_ACTIONS,
   TODAY_KINDS,
   isCoachEventKind,
-  kindsForArea,
   type Channel,
   type CoachEventKind,
 } from "./kinds";
@@ -70,29 +68,10 @@ const exitForm = sql`((${coachEvents.kind} in ('form_completed', 'form_missed')
   and coalesce(${coachEvents.payload} ->> 'trigger', '') = 'on_end')
   or ${coachEvents.kind} = 'client_left')`;
 
-/**
- * PER-212: the event is about an area the client no longer shares with this
- * coach (a workout, a record, training behind, photos, a habit streak).
- */
-function aboutUnsharedArea(): SQL {
-  const a = coachDataSharingAreas;
-  const off = (area: "workouts" | "photos" | "habits") =>
-    and(inArray(coachEvents.kind, kindsForArea(area)), eq(a[area], false))!;
-  return and(
-    eq(a.relationshipId, coachEvents.relationshipId),
-    or(off("workouts"), off("photos"), off("habits")),
-  )!;
-}
-
 function visible(trainerId: string): SQL {
   return and(
     eq(coachEvents.trainerId, trainerId),
-    notExists(
-      getDb()
-        .select({ one: sql`1` })
-        .from(coachDataSharingAreas)
-        .where(aboutUnsharedArea()),
-    ),
+    inSharedArea(),
     or(
       isNull(coachEvents.relationshipId),
       and(
@@ -103,6 +82,20 @@ function visible(trainerId: string): SQL {
     ),
   )!;
 }
+
+/** The Notifications page also leaves out what the coach removed (PER-242). */
+const onPage = (trainerId: string) =>
+  and(visible(trainerId), isNull(coachEvents.dismissedAt))!;
+
+/** Further down the page than the cursor. */
+const below = (cursor: FeedCursor) =>
+  or(
+    lt(coachEvents.occurredAt, cursor.occurredAt),
+    and(
+      eq(coachEvents.occurredAt, cursor.occurredAt),
+      lt(coachEvents.id, cursor.id),
+    ),
+  )!;
 
 const columns = {
   event: coachEvents,
@@ -230,9 +223,9 @@ export function encodeCursor(e: { occurredAt: Date; id: string }): string {
   );
 }
 
-export function decodeCursor(
-  raw: string,
-): { occurredAt: Date; id: string } | null {
+export type FeedCursor = { occurredAt: Date; id: string };
+
+export function decodeCursor(raw: string): FeedCursor | null {
   const [at, id] = Buffer.from(raw, "base64url").toString("utf8").split("|");
   const occurredAt = new Date(at ?? "");
   if (!id || Number.isNaN(occurredAt.getTime())) return null;
@@ -244,7 +237,7 @@ export interface FeedQuery {
   kinds?: CoachEventKind[];
   clientId?: string;
   since?: Date;
-  cursor?: { occurredAt: Date; id: string };
+  cursor?: FeedCursor;
   limit: number;
   /** Of the exercise names in new-record events. English when absent. */
   language?: Language;
@@ -254,7 +247,7 @@ export interface FeedPage {
   data: CoachEventDTO[];
   nextCursor: string | null;
   unreadCount: number;
-  /** With `since`: events hidden since then (their coaching ended). */
+  /** With `since`: hidden since then (coaching ended, or the coach removed it). */
   deletedIds?: string[];
 }
 
@@ -262,7 +255,7 @@ export async function listFeed(
   trainerId: string,
   q: FeedQuery,
 ): Promise<FeedPage> {
-  const filters: SQL[] = [visible(trainerId)];
+  const filters: SQL[] = [onPage(trainerId)];
   if (q.kinds && q.kinds.length > 0) {
     filters.push(inArray(coachEvents.kind, q.kinds));
   }
@@ -275,17 +268,7 @@ export async function listFeed(
       )!,
     );
   }
-  if (q.cursor) {
-    filters.push(
-      or(
-        lt(coachEvents.occurredAt, q.cursor.occurredAt),
-        and(
-          eq(coachEvents.occurredAt, q.cursor.occurredAt),
-          lt(coachEvents.id, q.cursor.id),
-        ),
-      )!,
-    );
-  }
+  if (q.cursor) filters.push(below(q.cursor));
   const rows = (await base()
     .where(and(...filters))
     .orderBy(desc(coachEvents.occurredAt), desc(coachEvents.id))
@@ -301,7 +284,7 @@ export async function listFeed(
       eq(ptClientRelationships.id, coachEvents.relationshipId),
     )
     .leftJoin(clientProfile, eq(clientProfile.id, coachEvents.clientId))
-    .where(and(visible(trainerId), isNull(coachEvents.readAt)));
+    .where(and(onPage(trainerId), isNull(coachEvents.readAt)));
   const out: FeedPage = {
     data: await withEventTranslations(
       trainerId,
@@ -317,18 +300,23 @@ export async function listFeed(
     const hidden = await getDb()
       .select({ id: coachEvents.id })
       .from(coachEvents)
-      .innerJoin(
+      .leftJoin(
         ptClientRelationships,
         eq(ptClientRelationships.id, coachEvents.relationshipId),
       )
       .where(
         and(
           eq(coachEvents.trainerId, trainerId),
-          ne(ptClientRelationships.status, "active"),
-          gt(ptClientRelationships.updatedAt, q.since),
           ...(q.clientId ? [eq(coachEvents.clientId, q.clientId)] : []),
-          // `exitForm` coalesces the trigger, so the NOT is never NULL.
-          sql`not ${exitForm}`,
+          or(
+            gt(coachEvents.dismissedAt, q.since),
+            and(
+              ne(ptClientRelationships.status, "active"),
+              gt(ptClientRelationships.updatedAt, q.since),
+              // `exitForm` coalesces the trigger, so the NOT is never NULL.
+              sql`not ${exitForm}`,
+            ),
+          ),
         ),
       )
       .limit(FEED_MAX_LIMIT * 5);
@@ -352,6 +340,66 @@ export async function markRead(
         eq(coachEvents.trainerId, trainerId),
         isNull(coachEvents.readAt),
         ...(ids === "all" ? [] : [inArray(coachEvents.id, ids)]),
+      ),
+    )
+    .returning({ id: coachEvents.id });
+  return updated.length;
+}
+
+/** What "Clear all" covers beyond the events the phone has loaded. */
+export interface OlderEvents {
+  /** The last event the phone has loaded. */
+  than: FeedCursor;
+  /** The filter on screen. */
+  kinds?: CoachEventKind[];
+  clientIds?: string[];
+}
+
+/**
+ * PER-242: takes events off the Notifications page. Today and the other coach
+ * screens keep them. A push or email still waiting (quiet hours) isn't sent
+ * any more. Idempotent: returns how many changed.
+ */
+export async function dismissEvents(
+  trainerId: string,
+  ids: string[],
+  older?: OlderEvents,
+  now: Date = new Date(),
+): Promise<number> {
+  const olderIds =
+    older &&
+    getDb()
+      .select({ id: coachEvents.id })
+      .from(coachEvents)
+      .leftJoin(
+        ptClientRelationships,
+        eq(ptClientRelationships.id, coachEvents.relationshipId),
+      )
+      .leftJoin(clientProfile, eq(clientProfile.id, coachEvents.clientId))
+      .where(
+        and(
+          onPage(trainerId),
+          below(older.than),
+          older.kinds && inArray(coachEvents.kind, older.kinds),
+          older.clientIds && inArray(coachEvents.clientId, older.clientIds),
+        ),
+      );
+  const updated = await getDb()
+    .update(coachEvents)
+    .set({
+      dismissedAt: now,
+      updatedAt: now,
+      pushState: sql`case when ${coachEvents.pushState} in ('pending', 'held') then 'skipped' else ${coachEvents.pushState} end`,
+      payload: sql`${coachEvents.payload} - 'emailPending'`,
+    })
+    .where(
+      and(
+        eq(coachEvents.trainerId, trainerId),
+        isNull(coachEvents.dismissedAt),
+        or(
+          inArray(coachEvents.id, ids),
+          olderIds && inArray(coachEvents.id, olderIds),
+        ),
       ),
     )
     .returning({ id: coachEvents.id });

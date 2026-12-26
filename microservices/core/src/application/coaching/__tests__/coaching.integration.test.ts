@@ -421,12 +421,18 @@ beforeAll(async () => {
   await pg.exec(await read(MIGRATIONS, MIGRATION));
   // PER-116: the forms set-up sections and offboarding hook read these.
   await pg.exec(await read(MIGRATIONS, "20261120235941_coach_forms.sql"));
+  await pg.exec(
+    await read(MIGRATIONS, "20261224181000_athlete_dismissed_forms.sql"),
+  );
   // PER-117: accept, responses and sessions now write coach events.
   await pg.exec(
     "DO $$ BEGIN CREATE TYPE notification_type AS ENUM ('coach_brief'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;",
   );
   await pg.exec(
     await read(MIGRATIONS, "20261123120117_coach_events_notifications.sql"),
+  );
+  await pg.exec(
+    await read(MIGRATIONS, "20261224182000_coach_events_dismissed_at.sql"),
   );
   // PER-150: /users/me/coaching counts resource assignments.
   await pg.exec(
@@ -1994,7 +2000,7 @@ describe("fallbacks", () => {
     const preview = await http("GET", `/invites/${code}/preview`, ATHLETE_H);
     expect(preview.json.data.coach.name).toBe("Your coach");
     const res = await accept(ATHLETE_H, code);
-    expect(res.json.data.trainerName).toBe("Your trainer");
+    expect(res.json.data.trainerName).toBe("Your coach");
     const [welcome] = await db.select().from(schema.notifications);
     expect(welcome!.title).toBe("Welcome from your coach");
     // The coach is told using the name they typed for the profile.

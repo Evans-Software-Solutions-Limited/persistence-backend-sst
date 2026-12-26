@@ -28,6 +28,36 @@ describe.each(OTHER_LANGUAGES)("the shipped catalogues: %s", (language) => {
   });
 });
 
+/**
+ * Coaches are "coach" everywhere (PER-242). These may still say "trainer":
+ * gym equipment and the public marketing pages.
+ */
+const SAYS_TRAINER = new Set([
+  "reference:equipment.elliptical",
+  "reference:equipment.trx_suspension_trainer",
+  "marketing:home.coach.kicker",
+]);
+
+it.each(["en", ...OTHER_LANGUAGES] as const)(
+  "calls a coach a coach: %s",
+  (language) => {
+    const found = NAMESPACES.flatMap((namespace) =>
+      flatten(catalogues[language][namespace])
+        .filter(([, text]) => /trainer/i.test(text))
+        .map(([key]) => `${namespace}:${key}`),
+    );
+    expect(found.filter((key) => !SAYS_TRAINER.has(key))).toEqual([]);
+  },
+);
+
+it.each(["en", ...OTHER_LANGUAGES] as const)(
+  "names every notification switch differently: %s",
+  (language) => {
+    const names = Object.values(catalogues[language].account.notices.type);
+    expect(names).toEqual([...new Set(names)]);
+  },
+);
+
 describe("catalogueProblems", () => {
   it("passes a complete translation, whatever the placeholder order", () => {
     expect(

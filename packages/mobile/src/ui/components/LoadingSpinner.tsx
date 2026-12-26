@@ -1,4 +1,4 @@
-import { useTheme as useTamaguiTheme } from "@tamagui/core";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { PLogoDrawLoader } from "./PLogoDrawLoader";
 
 type LoadingSpinnerProps = {
@@ -21,12 +21,12 @@ export function LoadingSpinner({
   color,
   accessibilityLabel,
 }: LoadingSpinnerProps) {
-  const theme = useTamaguiTheme();
+  const palette = usePalette();
 
   return (
     <PLogoDrawLoader
       size={sizeMap[size]}
-      color={color ?? theme.primary?.val}
+      color={color ?? palette.color.$primaryLine}
       testID={testID}
       containerPadding={0}
       accessibilityLabel={accessibilityLabel}

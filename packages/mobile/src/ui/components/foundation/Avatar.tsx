@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Pressable } from "react-native";
 
 import { toneTokens } from "./tones";
+import { themed } from "@/ui/theme/ColourMode";
 
 /**
  * <Avatar> — circular initials avatar with optional status dot + COACH badge.
@@ -24,26 +25,36 @@ export type AvatarProps = {
   tone?: AvatarTone;
   /** Status dot, top-right. */
   dot?: AvatarDot;
-  /** Badge label (e.g. 'COACH'), bottom-right. Always rendered in $accentTrainer. */
+  /** Badge label (e.g. 'COACH'), bottom-right. */
   badge?: string;
+  /** The badge's colour. Default: $accentTrainer. */
+  badgeTone?: "trainer" | "neutral";
   onPress?: () => void;
   accessibilityLabel?: string;
   testID?: string;
 };
 
 // Concrete gradient colours per tone (LinearGradient needs real colours, not
-// tokens). 135deg from base -> depth, matching the prototype.
-const GRADIENT: Record<AvatarTone, [string, string]> = {
-  primary: ["#22D3EE", "#0E7490"],
-  gold: ["#F5C518", "#B45309"],
-  trainer: ["#A78BFA", "#6D28D9"],
-};
+// tokens). 135deg from base -> depth, matching the prototype. Light's fill is
+// flat: its depth shades don't keep the initials readable.
+const useGradientFills = themed(
+  ({ color, isDark }): Record<AvatarTone, readonly [string, string]> => ({
+    primary: [color.$primary, isDark ? color.$primary7 : color.$primary],
+    gold: [color.$gold, isDark ? color.$gold7 : color.$gold],
+    trainer: [
+      color.$accentTrainer,
+      isDark ? color.$accentTrainer7 : color.$accentTrainer,
+    ],
+  }),
+);
 
-const DOT_COLOR: Record<AvatarDot, string> = {
-  success: "#34D399",
-  warning: "#FBBF24",
-  error: "#F87171",
-};
+const useDotColours = themed(
+  ({ color }): Record<AvatarDot, string> => ({
+    success: color.$successLine,
+    warning: color.$warningLine,
+    error: color.$errorLine,
+  }),
+);
 
 export function Avatar({
   initials,
@@ -51,12 +62,14 @@ export function Avatar({
   tone = "primary",
   dot,
   badge,
+  badgeTone = "trainer",
   onPress,
   accessibilityLabel,
   testID,
 }: AvatarProps) {
   const inkToken = toneTokens(tone).ink;
-  const [from, to] = GRADIENT[tone];
+  const gradient = useGradientFills()[tone];
+  const dotColours = useDotColours();
   const label = accessibilityLabel ?? `Avatar ${initials}`;
 
   const inner = (
@@ -80,7 +93,7 @@ export function Avatar({
         padding={1.5}
       >
         <LinearGradient
-          colors={[from, to]}
+          colors={gradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={{
@@ -112,7 +125,7 @@ export function Avatar({
           width={Math.max(8, size * 0.28)}
           height={Math.max(8, size * 0.28)}
           borderRadius={9999}
-          backgroundColor={DOT_COLOR[dot]}
+          backgroundColor={dotColours[dot]}
           borderWidth={2}
           borderColor="$bg"
         />
@@ -124,7 +137,9 @@ export function Avatar({
           position="absolute"
           right={-6}
           bottom={-4}
-          backgroundColor="$accentTrainer"
+          backgroundColor={
+            badgeTone === "neutral" ? "$surface3" : "$accentTrainer"
+          }
           borderRadius={4}
           paddingVertical={2}
           paddingHorizontal={5}
@@ -136,7 +151,7 @@ export function Avatar({
             fontWeight="700"
             fontSize={8.5}
             letterSpacing={0.85}
-            color="$bg"
+            color={badgeTone === "neutral" ? "$text2" : "$ink"}
           >
             {badge}
           </Text>

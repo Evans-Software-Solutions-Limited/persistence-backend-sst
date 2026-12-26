@@ -4,7 +4,7 @@
  * supabaseStubs.ts), so the real CHECKs, foreign keys and triggers run —
  * handle_new_user, the registration analytics event, the PR trigger, the
  * trainer slot limit, the subscription role sync, the target-history
- * trigger, form-version immutability and the push-notification trigger.
+ * trigger and form-version immutability.
  *
  * Proves: seeding twice writes no duplicates; the owner's own rows (records,
  * targets, water, habits, sessions, usage counters) are never left changed; a

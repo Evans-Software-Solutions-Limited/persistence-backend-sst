@@ -6,20 +6,12 @@
 import { t } from "@persistence/i18n";
 import { displayLocale } from "@/lib/locale";
 import { weekdayName } from "../lib/schedule";
+import { linkFields, linkFromAttachment, type ChatLink } from "./chatLink";
 
 export const CHAT_CHANNEL_TYPE = "coaching";
 export const CHAT_TEXT_MAX = 2000;
 export const CHAT_MESSAGE_LIMIT = 100;
 export const LINK_ATTACHMENT_TYPE = "persistence_link";
-
-export const LINK_KINDS = ["meal_plan", "workout", "form"] as const;
-export type LinkKind = (typeof LINK_KINDS)[number];
-
-export interface ChatLink {
-  kind: LinkKind;
-  id: string;
-  title: string;
-}
 
 export type ChatAttachment =
   | { type: "image"; url: string }
@@ -76,9 +68,10 @@ const LINK_LABEL = {
   meal_plan: "webCoachTools:say.mealPlan",
   workout: "webCoachTools:say.workout",
   form: "webCoachTools:chat.formLink",
-} as const satisfies Record<LinkKind, string>;
+  finished_workout: "webCoachTools:say.workout",
+} as const satisfies Record<ChatLink["kind"], string>;
 
-export const linkLabel = (kind: LinkKind) => t(LINK_LABEL[kind]);
+export const linkLabel = (kind: ChatLink["kind"]) => t(LINK_LABEL[kind]);
 
 /**
  * C6a quick replies (PER-207). These two fill the message box so the coach
@@ -91,6 +84,21 @@ export const QUICK_TEXT_REPLIES = [
   "webCoachTools:chat.quickMoved",
   "webCoachTools:chat.quickSee",
 ] as const;
+
+/** The two for a client's question about a workout (C13j). */
+export const WORKOUT_TEXT_REPLIES = [
+  "webCoachTools:chat.workout.good",
+  "webCoachTools:chat.workout.look",
+] as const;
+
+/** What a client asks about in this message, if it is about a workout. */
+export function workoutQuestion(m: ChatMessage, me: string): ChatLink | null {
+  if (m.userId === me) return null;
+  for (const a of m.attachments) {
+    if (a.type === "link" && a.link.kind === "workout") return a.link;
+  }
+  return null;
+}
 
 /** Asked before "Send a resource" leaves a thread with an unsent draft. */
 export const leaveDraft = () => t("webCoachTools:chat.leaveDraft");
@@ -117,13 +125,8 @@ function attachmentFrom(raw: unknown): ChatAttachment | null {
     return url ? { type: "image", url } : null;
   }
   if (raw.type === LINK_ATTACHMENT_TYPE) {
-    const id = str(raw.item_id);
-    const title = str(raw.title);
-    const kind = raw.link_kind;
-    if (!id || !title || !(LINK_KINDS as readonly unknown[]).includes(kind)) {
-      return null;
-    }
-    return { type: "link", link: { kind: kind as LinkKind, id, title } };
+    const link = linkFromAttachment(raw);
+    return link && { type: "link", link };
   }
   return null;
 }
@@ -155,16 +158,14 @@ export function fromStreamMessage(raw: unknown): ChatMessage | null {
 export function toStreamAttachments(
   link: ChatLink | null,
   imageUrl: string | null,
-): Record<string, string>[] {
-  const out: Record<string, string>[] = [];
+): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
   if (imageUrl) out.push({ type: "image", image_url: imageUrl });
   if (link) {
-    out.push({
-      type: LINK_ATTACHMENT_TYPE,
-      link_kind: link.kind,
-      item_id: link.id,
-      title: link.title,
-    });
+    const fields = { type: LINK_ATTACHMENT_TYPE, ...linkFields(link) };
+    // The push template reads the first attachment (PER-262).
+    if (link.changes) out.unshift(fields);
+    else out.push(fields);
   }
   return out;
 }
@@ -202,6 +203,18 @@ export function previewOf(m: ChatMessage | null, me: string): string {
         : m.attachments.some((a) => a.type === "image")
           ? t("webCoachTools:chat.photo")
           : t("webCoachTools:chat.message");
+  } else {
+    // "Upper B: could do with a different…" (C13j).
+    const about = m.attachments.find(
+      (a) =>
+        a.type === "link" &&
+        (a.link.kind === "workout" || a.link.kind === "finished_workout"),
+    );
+    if (about?.type === "link" && m.userId !== me)
+      body = t("webCoachTools:chat.workout.preview", {
+        workout: about.link.title,
+        text: body,
+      });
   }
   return m.userId === me ? t("webCoachTools:chat.youSaid", { body }) : body;
 }

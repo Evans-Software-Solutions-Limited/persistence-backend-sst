@@ -14,6 +14,8 @@ import {
   macroCells,
 } from "./MealprintChrome";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { useMacroColours } from "../fuel/FuelLogSummaryPresenter";
 
 /**
  * <MealprintReviewPresenter> — canvas N18 "Review and log" (PER-134): the
@@ -57,6 +59,8 @@ export type MealprintReviewProps = {
 };
 
 export function MealprintReviewPresenter(p: MealprintReviewProps) {
+  const { text: macroText } = useMacroColours();
+  const { color, pick } = usePalette();
   const t = useT();
   const testID = p.testID ?? "mealprint-review";
   const anyOn = p.items.some((i) => i.on);
@@ -79,7 +83,7 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
             <Text
               fontFamily="$body"
               fontSize={13}
-              color="$error"
+              color="$errorText"
               textAlign="center"
               testID={`${testID}-error`}
             >
@@ -111,7 +115,7 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
           alignItems="center"
           justifyContent="center"
         >
-          <Utensils size={24} color="#5C5C68" />
+          <Utensils size={24} color={color.$text4} />
         </View>
         <Text
           flex={1}
@@ -134,7 +138,7 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
           testID={`${testID}-kcal`}
         />
       </View>
-      <StatStrip cells={macroCells(p.totals)} marginTop={10} />
+      <StatStrip cells={macroCells(p.totals, macroText)} marginTop={10} />
 
       <SectionEyebrow marginTop={20}>
         {t("fuel:mealprintReview.whatsInIt")}
@@ -168,17 +172,23 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
                 alignItems="center"
                 justifyContent="center"
                 backgroundColor={item.on ? "$primary" : "transparent"}
+                outlineWidth={item.on ? 1 : 0}
+                outlineStyle="solid"
+                outlineOffset={-1}
+                outlineColor="$primaryEdge"
                 borderWidth={item.on ? 0 : 1.5}
-                borderColor="$text4"
+                borderColor="$controlLine"
               >
-                {item.on ? <IconCheck size={14} color="#042F39" /> : null}
+                {item.on ? (
+                  <IconCheck size={14} color={color.$primaryInk} />
+                ) : null}
               </View>
               <View flex={1} gap={2}>
                 <Text
                   fontFamily="$body"
                   fontSize={15}
                   fontWeight="500"
-                  color={item.on ? "$text" : "$text4"}
+                  color={item.on ? "$text" : pick(color.$text4, color.$text3)}
                   textDecorationLine={item.on ? "none" : "line-through"}
                 >
                   {item.name}
@@ -191,7 +201,7 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
                 fontFamily="$mono"
                 fontSize={14}
                 fontWeight="600"
-                color={item.on ? "$text" : "$text4"}
+                color={item.on ? "$text" : pick(color.$text4, color.$text3)}
                 textDecorationLine={item.on ? "none" : "line-through"}
               >
                 {Math.round(item.kcal)}
@@ -228,7 +238,7 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
             borderRadius={12}
             backgroundColor="$surface2"
             borderWidth={1}
-            borderColor="rgba(255,255,255,0.08)"
+            borderColor="$hairline"
             flexDirection="row"
             alignItems="center"
             justifyContent="flex-end"
@@ -243,7 +253,7 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
             >
               {p.logToName}
             </Text>
-            <IconChevronD size={16} color="#8A8A98" />
+            <IconChevronD size={16} color={color.$text3} />
           </View>
         </View>
       </Pressable>
@@ -287,11 +297,13 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
                     fontFamily="$body"
                     fontSize={15}
                     fontWeight="500"
-                    color={on ? "$primary" : "$text"}
+                    color={on ? "$primaryText" : "$text"}
                   >
                     {meal.name}
                   </Text>
-                  {on ? <IconCheck size={18} color="#22D3EE" /> : null}
+                  {on ? (
+                    <IconCheck size={18} color={color.$primaryText} />
+                  ) : null}
                 </View>
               </Pressable>
             );

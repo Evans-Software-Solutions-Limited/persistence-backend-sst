@@ -28,6 +28,11 @@ import {
   contentTranslationQueue,
 } from "./contentTranslationQueue";
 import { accountsLive } from "./accountsLive";
+import {
+  agreedWith,
+  agreementsMark,
+  writtenToEachOther,
+} from "./translationConsent";
 import { hasWords, isBareAnswer } from "./text";
 import { translationOn } from "./translationSwitch";
 
@@ -164,15 +169,18 @@ export async function translatedAuthors(
 /**
  * `{ translatedInto }` for a list an app keeps and refreshes with `?since=`:
  * when it changes, what the app saved may be missing translations, or hold
- * ones no longer offered, so it reads everything again. `{}` while off, and
- * for someone whose account is set for deletion.
+ * ones no longer offered, so it reads everything again. That includes a coach's
+ * notes, once this person agrees to translate them or stops. `{}` while off,
+ * and for someone whose account is set for deletion.
  */
 export async function translatedInto(
   readerId: string,
-): Promise<{ translatedInto?: Language }> {
+): Promise<{ translatedInto?: string }> {
   if (!translationOn() || !languagesOffered()) return {};
   if (!(await accountsLive(getDb(), [readerId]))) return {};
-  return { translatedInto: (await recipientLanguages([readerId]))(readerId) };
+  const language = (await recipientLanguages([readerId]))(readerId);
+  const mark = await agreementsMark(getDb(), readerId);
+  return { translatedInto: mark ? `${language}:${mark}` : language };
 }
 
 export class Translations {
@@ -245,8 +253,16 @@ async function lookUp(
       items.flatMap((i) => (i.authorId ? [i.authorId] : [])),
     );
     if (!wanted) return new Translations();
+    // Without the client's agreement, what the two write to each other is
+    // neither sent nor shown translated.
+    const agreed = items.some((i) => writtenToEachOther(i.entity))
+      ? await agreedWith(getDb(), readerId, readerIs, [...wanted.authors])
+      : new Set<string>();
     const theirs = items.filter(
-      (i) => i.authorId && wanted.authors.has(i.authorId),
+      (i) =>
+        i.authorId &&
+        wanted.authors.has(i.authorId) &&
+        (!writtenToEachOther(i.entity) || agreed.has(i.authorId)),
     );
     if (theirs.length === 0) return new Translations();
     const rows = await getDb()

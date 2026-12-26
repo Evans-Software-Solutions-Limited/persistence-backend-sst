@@ -6,7 +6,6 @@ import {
   session,
 } from "./coachCalendarFixtures";
 import {
-  KIND_TONE,
   addDays,
   agendaForDay,
   agendaSubtitle,
@@ -190,7 +189,7 @@ describe("agenda", () => {
     });
     expect(items[0]).toMatchObject({
       time: "07:00",
-      tone: KIND_TONE.in_person,
+      tone: "in_person",
     });
     // Another day has no Next.
     const tomorrow = agendaForDay(range, new Date(2026, 9, 29), now);
@@ -217,13 +216,13 @@ describe("agenda", () => {
       formsDue: [form()],
     };
     expect(dayDots(range, new Date(2026, 9, 28))).toEqual([
-      KIND_TONE.in_person,
-      KIND_TONE.video,
-      KIND_TONE.own_training,
+      "in_person",
+      "video",
+      "own_training",
     ]);
     expect(
       dayDots({ sessions: [], formsDue: [form()] }, new Date(2026, 9, 28)),
-    ).toEqual([KIND_TONE.forms]);
+    ).toEqual(["forms"]);
     expect(dayDots(null, new Date())).toEqual([]);
   });
 

@@ -1,0 +1,10 @@
+{
+  "together:review.savedWith_one": {
+    "english": "Saved with {{count}} set",
+    "de": "PER-261: the German already said one set."
+  },
+  "together:review.completed_one": {
+    "english": "{{count}} completed set · {{volume}} {{unit}}",
+    "de": "PER-261: the German already said one set."
+  }
+}

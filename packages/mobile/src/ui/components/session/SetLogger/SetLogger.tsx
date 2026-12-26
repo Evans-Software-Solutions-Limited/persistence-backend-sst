@@ -21,9 +21,9 @@ import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 import { useT } from "@/ui/hooks/useT";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { IconX } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 import type { ExerciseSet } from "@/domain/models/session";
 import {
   weightInUnit,
@@ -49,11 +49,18 @@ import {
 /** Delivery of a set logged for someone else (PER-60 partner view). */
 export type SetSyncState = "saved" | "sending" | "notsent" | "none";
 
-const SYNC_DOT = {
-  saved: { color: color.$success, labelKey: "train:session.set.saved" },
-  sending: { color: color.$primary, labelKey: "train:session.set.sending" },
-  notsent: { color: color.$ember, labelKey: "train:session.set.notSent" },
-  none: { color: color.$surface3, labelKey: "train:session.set.notLogged" },
+const useSyncDotColours = themed(({ color, pick }) => ({
+  saved: color.$successLine,
+  sending: color.$primaryLine,
+  notsent: color.$emberLine,
+  none: pick(color.$surface3, color.$controlLine),
+}));
+
+const SYNC_LABEL = {
+  saved: "train:session.set.saved",
+  sending: "train:session.set.sending",
+  notsent: "train:session.set.notSent",
+  none: "train:session.set.notLogged",
 } as const;
 
 export type SetLoggerProps = {
@@ -104,6 +111,9 @@ const toInputString = (n: number | null): string =>
 
 export function SetLogger(props: SetLoggerProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
+  const syncDotColours = useSyncDotColours();
   const weightUnit = props.weightUnit ?? "kg";
   const preferredUnits = props.preferredUnits ?? "metric";
   const trackingMode = props.trackingMode ?? "strength";
@@ -213,10 +223,10 @@ export function SetLogger(props: SetLoggerProps) {
           <View
             style={[
               styles.syncDot,
-              { backgroundColor: SYNC_DOT[props.syncState].color },
+              { backgroundColor: syncDotColours[props.syncState] },
             ]}
             accessibilityRole="image"
-            accessibilityLabel={t(SYNC_DOT[props.syncState].labelKey)}
+            accessibilityLabel={t(SYNC_LABEL[props.syncState])}
             testID={`set-logger-sync-${props.syncState}`}
           />
           <Text style={styles.setNumberText}>{props.setNumber}</Text>
@@ -269,7 +279,7 @@ export function SetLogger(props: SetLoggerProps) {
             ? t("train:session.set.duration")
             : props.targetReps
         }
-        placeholderTextColor={color.$text4}
+        placeholderTextColor={color.$placeholder}
         // Typing over a pre-filled number replaces it instead of appending.
         selectTextOnFocus
         onFocus={() => {
@@ -354,7 +364,7 @@ export function SetLogger(props: SetLoggerProps) {
             testID="set-logger-remove"
             accessibilityLabel={t("train:session.set.remove")}
           >
-            <IconX size={12} color={color.$error} />
+            <IconX size={12} color={color.$errorText} />
           </TouchableOpacity>
         )}
       </View>

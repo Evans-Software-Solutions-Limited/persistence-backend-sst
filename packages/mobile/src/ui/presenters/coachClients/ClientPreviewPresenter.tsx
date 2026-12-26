@@ -8,6 +8,7 @@ import {
   coachInitials,
 } from "@/ui/presenters/coaching/coachingKit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C11s — Preview as the client: their Coach tab as it will look straight
@@ -35,6 +36,7 @@ function Row(p: {
   action?: string;
   testID?: string;
 }) {
+  const { edge, wash } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -73,15 +75,15 @@ function Row(p: {
           paddingHorizontal={14}
           borderRadius={9999}
           borderWidth={1}
-          borderColor="rgba(34,211,238,0.45)"
-          backgroundColor="rgba(34,211,238,0.10)"
+          borderColor={edge("primary", 0.45)}
+          backgroundColor={wash("primary", 0.1)}
           justifyContent="center"
         >
           <Text
             fontFamily="$body"
             fontWeight="600"
             fontSize={13}
-            color="#67E8F9"
+            color="$primaryBright"
           >
             {p.action}
           </Text>
@@ -158,7 +160,7 @@ export function ClientPreviewPresenter(p: ClientPreviewPresenterProps) {
               fontFamily="$body"
               fontWeight="600"
               fontSize={12.5}
-              color="#C4B5FD"
+              color="$accentTrainerBright"
             >
               {coachFirst}
             </Text>

@@ -166,8 +166,14 @@ async function baseDatabase(): Promise<PGlite> {
   );
   await pg.exec(await read(MIGRATIONS, A1));
   await pg.exec(await read(MIGRATIONS, FORMS));
+  await pg.exec(
+    await read(MIGRATIONS, "20261224181000_athlete_dismissed_forms.sql"),
+  );
   await pg.exec(NOTIFICATION_ENUM);
   await pg.exec(await read(MIGRATIONS, EVENTS));
+  await pg.exec(
+    await read(MIGRATIONS, "20261224182000_coach_events_dismissed_at.sql"),
+  );
   return pg;
 }
 

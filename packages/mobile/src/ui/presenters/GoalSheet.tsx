@@ -5,7 +5,6 @@ import { Text, View } from "@tamagui/core";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { useGoalSheet } from "@/state/goal-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
@@ -14,6 +13,7 @@ import { createGoalCommand, updateGoalCommand } from "@/application/commands";
 import type { GoalType } from "@/domain/ports/api.port";
 import { useT } from "@/ui/hooks/useT";
 import { referenceName } from "@/shared/utils";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <GoalSheet> — the athlete adds a new goal or edits the target date of one it
@@ -42,6 +42,7 @@ const ERRORS = {
 
 export function GoalSheet() {
   const t = useT();
+  const { color, pick } = usePalette();
   const open = useGoalSheet((s) => s.open);
   const editGoal = useGoalSheet((s) => s.editGoal);
   const takenGoalTypeIds = useGoalSheet((s) => s.takenGoalTypeIds);
@@ -216,7 +217,7 @@ export function GoalSheet() {
               >
                 <LoadingSpinner
                   size="sm"
-                  color={toneHex("primary").base}
+                  color={color.$primaryLine}
                   accessibilityLabel={t("train:goals.sheet.loadingTypes")}
                 />
               </View>
@@ -263,11 +264,11 @@ export function GoalSheet() {
                           borderRadius: 12,
                           borderWidth: 1,
                           borderColor: selected
-                            ? toneHex("primary").base
-                            : "#232735",
+                            ? color.$primaryLine
+                            : pick(color.$surface3, color.$border2),
                           backgroundColor: selected
-                            ? toneHex("primary").dim
-                            : "#1A1D29",
+                            ? color.$primaryDim
+                            : color.$cardRaised,
                           paddingHorizontal: 14,
                           paddingVertical: 12,
                         }}
@@ -276,7 +277,7 @@ export function GoalSheet() {
                           fontFamily="$display"
                           fontWeight="600"
                           fontSize={14}
-                          color={selected ? "$primary" : "$text"}
+                          color={selected ? "$primaryText" : "$text"}
                         >
                           {referenceName("goal", gt.name)}
                         </Text>
@@ -318,7 +319,7 @@ export function GoalSheet() {
             value={targetDate}
             onChangeText={setTargetDate}
             placeholder={t("train:goals.sheet.datePlaceholder")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             autoCapitalize="none"
             autoCorrect={false}
             testID="goal-sheet-target-date"
@@ -326,10 +327,10 @@ export function GoalSheet() {
               height: 44,
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: "#232735",
-              backgroundColor: "#1A1D29",
+              borderColor: pick(color.$surface3, color.$border2),
+              backgroundColor: color.$surface2,
               paddingHorizontal: 14,
-              color: "#F4F4F8",
+              color: color.$text,
               fontSize: 14,
             }}
           />
@@ -339,7 +340,7 @@ export function GoalSheet() {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$error"
+            color="$errorText"
             testID="goal-sheet-error"
           >
             {t(ERRORS[error])}

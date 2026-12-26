@@ -35,6 +35,12 @@ import {
   programmeOrderFieldsFor,
   type ProgrammeOrderFields,
 } from "../programs/sequenceProgress";
+import {
+  clientVersionPicker,
+  lockCoachClient,
+  registerQuickEdit,
+  sameWorkoutIds,
+} from "../clientWorkouts/clientVersions";
 import { LIVE_ASSIGNMENT_STATUSES } from "./programRepository";
 
 export interface AssignProgramInput {
@@ -182,6 +188,10 @@ export class ProgramAssignmentRepository {
 
       const showInPlan = input.showInPlan ?? true;
       const showInLibrary = input.showInLibrary ?? true;
+      // PER-262: a client who has their own version of a workout gets it here
+      // too, as they will when an ongoing programme is topped up.
+      await lockCoachClient(tx, trainerId, input.clientId);
+      const pick = await clientVersionPicker(tx, trainerId, input.clientId);
 
       let assignment: ProgramAssignment;
       try {
@@ -228,7 +238,7 @@ export class ProgramAssignmentRepository {
           steps.map((step) => ({
             trainerId,
             clientId: input.clientId,
-            workoutId: step.workoutId,
+            ...pick(step.workoutId),
             assignedDate: today,
             dueDate: null,
             status: "assigned" as const,
@@ -259,7 +269,7 @@ export class ProgramAssignmentRepository {
           occurrences.map((o) => ({
             trainerId,
             clientId: input.clientId,
-            workoutId: o.workoutId,
+            ...pick(o.workoutId),
             assignedDate: today,
             dueDate: o.dueDate,
             status: "assigned" as const,
@@ -412,6 +422,23 @@ export class ProgramAssignmentRepository {
         .orderBy(asc(programWorkouts.position));
       if (cycleRows.length === 0) continue;
 
+      // PER-262: the programme's list names Library workouts. A client with
+      // their own version of one keeps getting that version, read under the
+      // lock a coach's save takes, so neither can miss the other.
+      const insert = (
+        rowsFor: (
+          pick: Awaited<ReturnType<typeof clientVersionPicker>>,
+        ) => (typeof workoutAssignments.$inferInsert)[],
+      ) =>
+        db.transaction(async (tx) => {
+          await lockCoachClient(tx, assignedBy, clientId);
+          const pick = await clientVersionPicker(tx, assignedBy, clientId);
+          await tx
+            .insert(workoutAssignments)
+            .values(rowsFor(pick))
+            .onConflictDoNothing();
+        });
+
       if (a.scheduleMode === "sequence") {
         // Undated: keep INDEFINITE_SEQUENCE_WEEKS of workouts open, in order.
         const steps = buildSequence({
@@ -422,24 +449,21 @@ export class ProgramAssignmentRepository {
           openCount: Number(a.openCount) || 0,
         });
         if (steps.length === 0) continue;
-        await db
-          .insert(workoutAssignments)
-          .values(
-            steps.map((step) => ({
-              trainerId: assignedBy,
-              clientId,
-              workoutId: step.workoutId,
-              assignedDate: today,
-              dueDate: null,
-              status: "assigned" as const,
-              programAssignmentId: a.id,
-              occurrenceIndex: step.sequenceIndex,
-              sequenceIndex: step.sequenceIndex,
-              showInPlan: a.showInPlan,
-              showInLibrary: a.showInLibrary,
-            })),
-          )
-          .onConflictDoNothing();
+        await insert((pick) =>
+          steps.map((step) => ({
+            trainerId: assignedBy,
+            clientId,
+            ...pick(step.workoutId),
+            assignedDate: today,
+            dueDate: null,
+            status: "assigned" as const,
+            programAssignmentId: a.id,
+            occurrenceIndex: step.sequenceIndex,
+            sequenceIndex: step.sequenceIndex,
+            showInPlan: a.showInPlan,
+            showInLibrary: a.showInLibrary,
+          })),
+        );
         continue;
       }
 
@@ -453,23 +477,20 @@ export class ProgramAssignmentRepository {
       });
       if (occurrences.length === 0) continue;
 
-      await db
-        .insert(workoutAssignments)
-        .values(
-          occurrences.map((o) => ({
-            trainerId: assignedBy,
-            clientId,
-            workoutId: o.workoutId,
-            assignedDate: today,
-            dueDate: o.dueDate,
-            status: "assigned" as const,
-            programAssignmentId: a.id,
-            occurrenceIndex: o.occurrenceIndex,
-            showInPlan: a.showInPlan,
-            showInLibrary: a.showInLibrary,
-          })),
-        )
-        .onConflictDoNothing();
+      await insert((pick) =>
+        occurrences.map((o) => ({
+          trainerId: assignedBy,
+          clientId,
+          ...pick(o.workoutId),
+          assignedDate: today,
+          dueDate: o.dueDate,
+          status: "assigned" as const,
+          programAssignmentId: a.id,
+          occurrenceIndex: o.occurrenceIndex,
+          showInPlan: a.showInPlan,
+          showInLibrary: a.showInLibrary,
+        })),
+      );
     }
   }
 
@@ -628,6 +649,12 @@ export class ProgramAssignmentRepository {
    * construction: the `status IN (live)` guard makes a replay that finds no
    * open occurrence a no-op, and an already-completed occurrence can never
    * be re-linked. Zero matches (plain unassigned session) is a no-op.
+   *
+   * PER-262: a coach may have changed the workout while the client was doing
+   * it, so no open workout uses the one they did any more. It then counts for
+   * the client's own version (or Library copy) of the same workout, which
+   * keeps what was really done; one changed "next time only" goes last, so
+   * that change is still there next time.
    */
   async linkCompletedSession(
     clientId: string,
@@ -635,45 +662,61 @@ export class ProgramAssignmentRepository {
     sessionId: string,
     executor: DbOrTx = getDb(),
   ): Promise<void> {
-    const candidates = await executor
-      .select({
-        id: workoutAssignments.id,
-        programAssignmentId: workoutAssignments.programAssignmentId,
-      })
-      .from(workoutAssignments)
-      .where(
-        and(
-          eq(workoutAssignments.clientId, clientId),
-          eq(workoutAssignments.workoutId, workoutId),
-          inArray(workoutAssignments.status, [...LIVE_ASSIGNMENT_STATUSES]),
-        ),
-      )
-      // 1. dated rows due today or earlier (earliest first);
-      // 2. a sequence programme's rows, in programme order (PER-112): Next
-      //    before a dated row that isn't due yet, so doing Next can't
-      //    complete a future dated occurrence of the same workout instead
-      //    (Inspector Brad, #564);
-      // 3. future dated rows (earliest first);
-      // 4. undated ad-hoc rows.
-      // With no sequence rows this is exactly the old `due_date asc nulls
-      // last` order.
-      .orderBy(
-        sql`case
-          when ${workoutAssignments.dueDate} is not null and ${workoutAssignments.dueDate} <= ${new Date().toISOString().slice(0, 10)} then 0
+    const today = new Date().toISOString().slice(0, 10);
+    const openWith = (workoutIds: string[]) =>
+      executor
+        .select({
+          id: workoutAssignments.id,
+          programAssignmentId: workoutAssignments.programAssignmentId,
+          dueDate: workoutAssignments.dueDate,
+        })
+        .from(workoutAssignments)
+        .where(
+          and(
+            eq(workoutAssignments.clientId, clientId),
+            inArray(workoutAssignments.workoutId, workoutIds),
+            inArray(workoutAssignments.status, [...LIVE_ASSIGNMENT_STATUSES]),
+          ),
+        )
+        // 1. dated rows due today or earlier (earliest first);
+        // 2. a sequence programme's rows, in programme order (PER-112): Next
+        //    before a dated row that isn't due yet, so doing Next can't
+        //    complete a future dated occurrence of the same workout instead
+        //    (Inspector Brad, #564);
+        // 3. future dated rows (earliest first);
+        // 4. undated ad-hoc rows.
+        // With no sequence rows this is exactly the old `due_date asc nulls
+        // last` order.
+        .orderBy(
+          sql`case
+          when ${workoutAssignments.dueDate} is not null and ${workoutAssignments.dueDate} <= ${today} then 0
           when ${workoutAssignments.sequenceIndex} is not null then 1
           when ${workoutAssignments.dueDate} is not null then 2
           else 3
         end`,
-        sql`${workoutAssignments.dueDate} asc nulls last`,
-        sql`${workoutAssignments.sequenceIndex} asc nulls last`,
-      )
-      .limit(1);
-    const target = candidates[0];
+          sql`${workoutAssignments.dueDate} asc nulls last`,
+          sql`${workoutAssignments.sequenceIndex} asc nulls last`,
+        )
+        .limit(1);
+    let [target] = await openWith([workoutId]);
+    if (!target || (target.dueDate && target.dueDate > today)) {
+      const { ids, once } = await sameWorkoutIds(executor, clientId, workoutId);
+      const [due] = await openWith(ids);
+      if (due?.dueDate && due.dueDate <= today) {
+        // Another version of this workout is due: that is the one they did,
+        // not a later one, from a phone that hadn't seen the change yet.
+        target = due;
+      } else if (!target) {
+        const others = ids.filter((id) => !once.has(id));
+        [target] = others.length > 0 ? await openWith(others) : [];
+        if (!target && once.size > 0) [target] = await openWith([...once]);
+      }
+    }
     if (!target) return;
 
     const updated = await executor
       .update(workoutAssignments)
-      .set({ status: "completed", completedSessionId: sessionId })
+      .set({ status: "completed", completedSessionId: sessionId, workoutId })
       .where(
         and(
           eq(workoutAssignments.id, target.id),
@@ -772,12 +815,15 @@ export class ProgramAssignmentRepository {
       .limit(1);
     if (!readable[0]) return { error: "invalid_workout" as const };
 
+    // PER-262: their own version of it, if they have one.
+    await lockCoachClient(db, trainerId, clientId);
+    const pick = await clientVersionPicker(db, trainerId, clientId);
     const [assignment] = await db
       .insert(workoutAssignments)
       .values({
         trainerId,
         clientId,
-        workoutId: input.workoutId,
+        ...pick(input.workoutId),
         assignedDate: today,
         dueDate: input.dueDate ?? null,
         status: "assigned",
@@ -1038,13 +1084,20 @@ export class ProgramAssignmentRepository {
       return { result: "not_swappable" as const };
     }
     const fromWorkoutId = existing[0].workoutId;
-    if (fromWorkoutId === newWorkoutId)
+    const toWorkoutId = await this.versionToGive(
+      db,
+      trainerId,
+      clientId,
+      newWorkoutId,
+      existing[0],
+    );
+    if (fromWorkoutId === toWorkoutId)
       return { result: "same_workout" as const };
 
     const updated = await db
       .update(workoutAssignments)
       .set({
-        workoutId: newWorkoutId,
+        workoutId: toWorkoutId,
         // Preserve the TRUE original: only stamp on the first swap.
         swappedFromWorkoutId: existing[0].swappedFromWorkoutId ?? fromWorkoutId,
       })
@@ -1065,6 +1118,13 @@ export class ProgramAssignmentRepository {
     // rows. Treat that as the race-loss case (409 not_swappable) rather than
     // returning a `swapped` result with an undefined assignment.
     if (updated.length === 0) return { result: "not_swappable" as const };
+    await registerQuickEdit(db, {
+      trainerId,
+      clientId,
+      fromWorkoutId,
+      toWorkoutId,
+      scope: "once",
+    });
 
     return { result: "swapped", assignment: updated[0], fromWorkoutId };
   }
@@ -1106,7 +1166,7 @@ export class ProgramAssignmentRepository {
     clientId: string,
     programAssignmentId: string,
     fromAssignmentId: string,
-    toWorkoutId: string,
+    newWorkoutId: string,
     tx?: DbOrTx,
   ): Promise<
     | {
@@ -1114,6 +1174,8 @@ export class ProgramAssignmentRepository {
         assignmentIds: string[];
         /** The workout Next used before the swap. */
         fromWorkoutId: string;
+        /** What they use now: the client's own version if there is one. */
+        toWorkoutId: string;
         /** The workout Next's slot was created with. */
         slotWorkoutId: string;
         nextKept: boolean;
@@ -1132,7 +1194,7 @@ export class ProgramAssignmentRepository {
       .from(workouts)
       .where(
         and(
-          eq(workouts.id, toWorkoutId),
+          eq(workouts.id, newWorkoutId),
           or(
             eq(workouts.createdBy, trainerId),
             eq(workouts.visibility, "public"),
@@ -1186,6 +1248,13 @@ export class ProgramAssignmentRepository {
     // different version.
     const fromWorkoutId = anchor.workoutId;
     const slotWorkoutId = anchor.swappedFromWorkoutId ?? anchor.workoutId;
+    const toWorkoutId = await this.versionToGive(
+      db,
+      trainerId,
+      clientId,
+      newWorkoutId,
+      anchor,
+    );
     if (fromWorkoutId === toWorkoutId)
       return { result: "same_workout" as const };
 
@@ -1217,14 +1286,43 @@ export class ProgramAssignmentRepository {
 
     if (updated.length === 0)
       return { result: "nothing_to_swap" as const, keptDifferent };
+    await registerQuickEdit(db, {
+      trainerId,
+      clientId,
+      fromWorkoutId,
+      toWorkoutId,
+      scope: "ongoing",
+    });
     return {
       result: "swapped",
       assignmentIds: updated.map((r) => r.id),
       fromWorkoutId,
+      toWorkoutId,
       slotWorkoutId,
       // From what the update changed: Next wasn't moved (already started).
       nextKept: !updated.some((r) => r.id === fromAssignmentId),
       keptDifferent,
     };
+  }
+
+  /**
+   * The client's own version of a workout swapped in, if they have one
+   * (PER-262). Where that version already stands in for the same Library
+   * workout, the Library copy was really meant. Anywhere else, the same swap
+   * sent twice stays the same swap.
+   */
+  private async versionToGive(
+    db: DbOrTx,
+    trainerId: string,
+    clientId: string,
+    workoutId: string,
+    from: { workoutId: string; swappedFromWorkoutId: string | null },
+  ): Promise<string> {
+    if (from.workoutId === workoutId) return workoutId;
+    const pick = await clientVersionPicker(db, trainerId, clientId);
+    const version = pick(workoutId).workoutId;
+    return version === from.workoutId && from.swappedFromWorkoutId === workoutId
+      ? workoutId
+      : version;
   }
 }

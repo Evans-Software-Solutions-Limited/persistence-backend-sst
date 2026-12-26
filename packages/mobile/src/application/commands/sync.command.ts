@@ -72,6 +72,8 @@ import {
 } from "./progressPhotos.command";
 import { readLocalFile } from "@/shared/utils/localFile";
 import {
+  applyFormDismissalRefusal,
+  applyFormDismissalSynced,
   applyFormResponseRefusal,
   applyFormResponseSynced,
   FORM_RESPONSE_ENTITY,
@@ -81,6 +83,8 @@ import {
   COACH_RESOURCE_ENTITY,
 } from "./coachResources.command";
 import { isGoneTodayActioned } from "./coachNotifications.command";
+import { isGoneTranslationChoice } from "./translationConsent.command";
+import { isGoneNotificationRemoval } from "@/application/notifications/commands/remove.command";
 import {
   applyLibraryEditSynced,
   isGoneNutritionEntryWrite,
@@ -1601,6 +1605,8 @@ export async function processSyncQueue(
       if (entry.entityType === FORM_RESPONSE_ENTITY) {
         applyFormResponseSynced(storage, entry);
       }
+      // PER-247: a queued dismissal reached the server.
+      applyFormDismissalSynced(storage, entry);
 
       // PER-143: a link made offline synced. Swap its `local-…` id in the
       // library, the client tabs and any queued assign. Non-fatal.
@@ -1699,11 +1705,29 @@ export async function processSyncQueue(
         continue;
       }
 
+      // PER-247: a dismissed form that was answered elsewhere, sent again or
+      // is gone.
+      if (
+        err instanceof SyncHttpError &&
+        applyFormDismissalRefusal(
+          storage,
+          entry,
+          err.status,
+          message.slice(message.indexOf(": ") + 2),
+        )
+      ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
       // PER-131: a queued Today "done" for an item the server no longer has
       // (404 `event_not_found`): nothing left to mark, so it's resolved.
       if (
         err instanceof SyncHttpError &&
-        isGoneTodayActioned(entry, err.status)
+        (isGoneTodayActioned(entry, err.status) ||
+          // PER-242: the same for a notification the user removed.
+          isGoneNotificationRemoval(entry, err.status))
       ) {
         storage.markMutationCompleted(entry.id);
         succeeded++;
@@ -1720,6 +1744,16 @@ export async function processSyncQueue(
           err.status,
           message.slice(message.indexOf(": ") + 2),
         )
+      ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
+      // PER-246: a "Not now" or "Turn off" with nothing left to turn off.
+      if (
+        err instanceof SyncHttpError &&
+        isGoneTranslationChoice(entry, err.status)
       ) {
         storage.markMutationCompleted(entry.id);
         succeeded++;

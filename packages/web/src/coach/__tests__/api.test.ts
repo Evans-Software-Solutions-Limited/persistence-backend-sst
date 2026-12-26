@@ -899,6 +899,24 @@ describe("coach subscription refusals", () => {
 });
 
 describe("chat translation (PER-246)", () => {
+  it("reads which clients agreed", async () => {
+    const consents = [{ relationshipId: "rel-1", state: "on" }];
+    const sent = vi.fn(async (_url: string, _init?: RequestInit) =>
+      res(200, { data: consents }),
+    );
+    vi.stubGlobal("fetch", sent);
+    saveSession({
+      accessToken: "a",
+      refreshToken: null,
+      expiresAt: future(),
+      email: null,
+    });
+    expect(await coachApi.translationConsents()).toEqual(consents);
+    expect(sent.mock.calls[0]![0]).toBe(
+      "https://api.test/translation-consents",
+    );
+  });
+
   it("asks again for one message and unwraps the answer", async () => {
     saveSession({
       accessToken: "a",

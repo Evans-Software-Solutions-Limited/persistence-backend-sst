@@ -95,6 +95,14 @@ export function isCancelledButActive(
   return new Date(subscription.expiresAt) > new Date();
 }
 
+/** In a free trial now: the server's trial end is still to come. */
+export function isInTrial(
+  subscription: MySubscription | null | undefined,
+): boolean {
+  if (!subscription?.trialEndsAt) return false;
+  return Date.parse(subscription.trialEndsAt) > Date.now();
+}
+
 /** Fixed-term founding grants use a server-owned subscription identifier. */
 export function isFoundingAccess(
   subscription: MySubscription | null | undefined,

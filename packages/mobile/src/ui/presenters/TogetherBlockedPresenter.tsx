@@ -47,7 +47,7 @@ export function TogetherBlockedPresenter(p: {
             fontFamily="$body"
             fontSize={12}
             lineHeight={17}
-            color="$warning"
+            color="$warningText"
             accessibilityRole="alert"
           >
             {p.notice}

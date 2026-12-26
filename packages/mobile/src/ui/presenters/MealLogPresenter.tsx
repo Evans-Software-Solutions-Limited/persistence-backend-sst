@@ -3,12 +3,12 @@ import { Text, View } from "@tamagui/core";
 import { Pressable } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { Copy } from "lucide-react-native";
-import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
 import { IconMore, IconPlus, IconTrash } from "@/ui/components/icons";
 import type { MealSlot } from "@/domain/models/nutrition";
 import { displayLocale } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <MealLogPresenter> — Your meals on the Fuel Log, canvas N1 / N5 (PER-172).
@@ -159,6 +159,7 @@ function Chip({
 
 /** The red "Delete" panel revealed by a left-swipe on a logged entry row. */
 function DeleteAction({ id, onDelete }: { id: string; onDelete: () => void }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <Pressable
@@ -176,12 +177,12 @@ function DeleteAction({ id, onDelete }: { id: string; onDelete: () => void }) {
         justifyContent="center"
         gap={3}
       >
-        <IconTrash size={18} color="#fff" strokeWidth={2.2} />
+        <IconTrash size={18} color={color.$onDanger} strokeWidth={2.2} />
         <Text
           fontFamily="$body"
           fontSize={11}
           fontWeight="700"
-          color="#fff"
+          color="$onDanger"
           {...fitWord(t("delete"))}
         >
           {t("delete")}
@@ -309,6 +310,7 @@ export function MealLogPresenter({
   onDeleteEntry,
   testID = "fuel-meal-log",
 }: MealLogProps) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View testID={testID}>
@@ -351,7 +353,7 @@ export function MealLogPresenter({
                 <IconPlus
                   size={16}
                   strokeWidth={1.75}
-                  color={NEUTRAL_HEX.primary}
+                  color={color.$primaryText}
                 />
               </MealHeaderBtn>
               {onMealOptions ? (
@@ -360,11 +362,7 @@ export function MealLogPresenter({
                   onPress={() => onMealOptions(m.key)}
                   testID={`fuel-meal-more-${m.key}`}
                 >
-                  <IconMore
-                    size={16}
-                    strokeWidth={1.75}
-                    color={NEUTRAL_HEX.text2}
-                  />
+                  <IconMore size={16} strokeWidth={1.75} color={color.$text2} />
                 </MealHeaderBtn>
               ) : null}
             </View>
@@ -394,11 +392,7 @@ export function MealLogPresenter({
                 <Chip
                   label={m.copyLabel}
                   icon={
-                    <Copy
-                      size={14}
-                      strokeWidth={1.75}
-                      color={NEUTRAL_HEX.text2}
-                    />
+                    <Copy size={14} strokeWidth={1.75} color={color.$text2} />
                   }
                   onPress={() => onCopyYesterday(m.key)}
                   testID={`fuel-meal-copy-${m.key}`}
@@ -425,11 +419,7 @@ export function MealLogPresenter({
           <Chip
             label={t("fuel:diary.meal.addOrEdit")}
             icon={
-              <IconPlus
-                size={14}
-                strokeWidth={1.75}
-                color={NEUTRAL_HEX.text2}
-              />
+              <IconPlus size={14} strokeWidth={1.75} color={color.$text2} />
             }
             onPress={onEditMeals}
             height={40}

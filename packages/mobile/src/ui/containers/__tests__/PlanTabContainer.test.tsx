@@ -23,7 +23,9 @@ import type {
   PlanMealLogSheetProps,
 } from "@/ui/presenters/fuel/PlanMealSheetsPresenter";
 import type { UserMeal } from "@/domain/models/userMeals";
+import type { TranslationConsent } from "@/domain/models/translationConsent";
 import { useFuelSheets } from "@/state/fuel-sheets";
+import { agreedOn, consentOf } from "./translationConsentKit";
 import { usePlanSheets } from "@/state/plan-sheets";
 import { localDayISO } from "@/shared/utils";
 import {
@@ -102,6 +104,14 @@ jest.mock("@/ui/hooks/useAdapters", () => ({
   useAdapters: () => ({
     storage: { getCachedNutritionTarget: () => mockTarget },
   }),
+}));
+let mockConsents: TranslationConsent[] = [];
+const mockAskedForConsents = jest.fn();
+jest.mock("@/ui/hooks/useTranslationConsents", () => ({
+  useTranslationConsents: (opts: { enabled: boolean }) => {
+    mockAskedForConsents(opts.enabled);
+    return { data: mockConsents };
+  },
 }));
 jest.mock("@/ui/hooks/useAuth", () => ({
   useAuth: () => ({ session: { userId: "u1" } }),
@@ -777,6 +787,32 @@ describe("PlanSheetsContainer", () => {
     expect(mockPlans.answerCoachPlan).toHaveBeenCalledWith("c1", true);
     expect(usePlanSheets.getState().selectedPlanId).toBe("c1");
     expect(usePlanSheets.getState().sheet).toBeNull();
+  });
+
+  it("C6: the note is translated only while that is agreed with this coach (PER-246)", () => {
+    const note = { id: "t1", text: "Trainingstage.", sourceLanguage: "en" };
+    mockPlans.cache = {
+      ...emptyPlansCache(),
+      fromCoaches: [coach({ translations: { note } })],
+    };
+    usePlanSheets.setState({ sheet: "coachPlan", coachPlanId: "c1" });
+    const view = render(<PlanSheetsContainer />);
+    expect(mockAskedForConsents).toHaveBeenLastCalledWith(true);
+    const shown = (consents: TranslationConsent[]) => {
+      mockConsents = consents;
+      view.rerender(<PlanSheetsContainer />);
+      return mockProbe.coach!;
+    };
+    expect(shown([])).toMatchObject({ note: "Lifting days." });
+    expect(shown([]).noteTranslation).toBeUndefined();
+    expect(shown([consentOf({ state: "off" })]).noteTranslation).toBe(
+      undefined,
+    );
+    expect(
+      shown([agreedOn({ other: { id: "coach-2" } })]).noteTranslation,
+    ).toBeUndefined();
+    expect(shown([agreedOn()]).noteTranslation).toEqual(note);
+    mockConsents = [];
   });
 
   it("C6: View plan on a plan already added just shows it", () => {

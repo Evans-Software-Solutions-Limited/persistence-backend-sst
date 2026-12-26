@@ -62,8 +62,9 @@ this checklist. Lower-priced tiers and coached classes are not part of this test
   flags. With cached valid credentials, lose Internet and confirm LAN still works.
 - Deliver a higher minimum policy to that binary: only Update/Check again remain;
   foreground/retry/offline must not reopen the app from an older cached policy.
-- Confirm store links target the installed production app; internal variants show
-  installation guidance for the testing distribution, not the production store.
+- Confirm store links target the installed production app, and that the staging
+  iPhone app opens its own page in TestFlight. Staging Android shows installation
+  guidance for the testing distribution, not the production store.
 - Verify an old native version or missing required native module is blocked even
   when the OTA manifest claims a newer JS version. Preserve local workouts.
 - Record the separate compatible bootstrap rollout for pre-gate 1.1.2 clients;
@@ -97,8 +98,8 @@ on Brad-built devices before physical sign-off.
   Development/web remain unaffected. This needs a deliberately prepared owner
   build; the automated module fixture is not binary-linkage proof.
 - In staging policy configuration, raise and then correct an erroneous minimum.
-  Check again must recover after a valid lower policy response, including after
-  app restart. Do not ask users to reinstall and risk local workout data.
+  The app must recover after a valid lower policy response: on the next return to
+  it, with Check again on staging Android, and after an app restart. Do not ask users to reinstall and risk local workout data.
 
 Deployment rollback accepts true/false, 1/0 and on/off, ignoring surrounding
 whitespace and case. An unrecognised explicit setting aborts configuration rather

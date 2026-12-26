@@ -1,16 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import type { EquipmentScanDraft } from "@/domain/models/loadout";
 import { itemLabel, referenceName } from "@/shared/utils";
 import { BottomSheet } from "@/ui/components/foundation";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 import { buttonHeight } from "@/shared/utils/fitWord";
@@ -141,6 +136,7 @@ export function scanErrorCopy(kind: ScanErrorKind): ScanErrorCopy {
 export function EquipmentScanSheetPresenter(
   props: EquipmentScanSheetPresenterProps,
 ) {
+  const styles = useStyles();
   const t = useT();
   const { visible, onClose, stage, errorKind } = props;
   const title =
@@ -188,6 +184,8 @@ function CaptureStage({
   onPickFromLibrary,
   onPickManually,
 }: EquipmentScanSheetPresenterProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   return (
     <View style={styles.stage} testID="loadout-scan-capture">
@@ -250,7 +248,7 @@ function CaptureStage({
         accessibilityRole="button"
         accessibilityState={{ disabled: offline }}
       >
-        <Ionicons name="image-outline" size={17} color={color.$primary} />
+        <Ionicons name="image-outline" size={17} color={color.$primaryText} />
         <Text style={styles.softCtaText}>{t("account:scan.library")}</Text>
       </TouchableOpacity>
 
@@ -267,12 +265,14 @@ function CaptureStage({
 }
 
 function ScanningStage() {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   return (
     <View style={styles.stage} testID="loadout-scan-scanning">
       <View style={styles.frame}>
         <LoadingSpinner
-          color={color.$primary}
+          color={color.$primaryText}
           accessibilityLabel={t("account:scan.readingLabel")}
         />
       </View>
@@ -289,6 +289,8 @@ function DraftStage({
   onUseDraft,
   onPickManually,
 }: EquipmentScanSheetPresenterProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   if (draft === null) return null;
   const selectedCount = draft.detected.filter(
@@ -328,7 +330,11 @@ function DraftStage({
               }
             >
               {on ? (
-                <Ionicons name="checkmark" size={13} color={color.$primary} />
+                <Ionicons
+                  name="checkmark"
+                  size={13}
+                  color={color.$primaryText}
+                />
               ) : null}
               {/* CATALOGUE name — never the model's label. */}
               <Text style={[styles.chipText, on && styles.chipTextOn]}>
@@ -407,6 +413,8 @@ function ErrorStage({
   onPickManually,
   onUpgrade,
 }: { readonly kind: ScanErrorKind } & EquipmentScanSheetPresenterProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const copy = scanErrorCopy(kind);
   return (
@@ -415,7 +423,7 @@ function ErrorStage({
         <Ionicons
           name={kind === "limit" ? "time-outline" : "alert-circle-outline"}
           size={26}
-          color={kind === "limit" ? color.$gold : color.$warning}
+          color={kind === "limit" ? color.$goldText : color.$warningText}
         />
       </View>
       <Text style={styles.title}>{copy.title}</Text>
@@ -457,7 +465,7 @@ function ErrorStage({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick }) => ({
   scroll: { flex: 1 },
   content: { paddingHorizontal: space.$base, paddingBottom: space.$2xl },
   stage: { gap: space.$md, paddingTop: space.$md },
@@ -492,8 +500,12 @@ const styles = StyleSheet.create({
     color: color.$text2,
     textAlign: "center",
   },
-  scanningSub: { fontSize: 12, color: color.$text4, textAlign: "center" },
-  inlineWarning: { fontSize: 12.5, color: color.$warning, lineHeight: 18 },
+  scanningSub: {
+    fontSize: 12,
+    color: pick(color.$text4, color.$text3),
+    textAlign: "center",
+  },
+  inlineWarning: { fontSize: 12.5, color: color.$warningText, lineHeight: 18 },
   draftHeader: {
     flexDirection: "row",
     alignItems: "baseline",
@@ -505,7 +517,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: color.$text3,
   },
-  draftHint: { fontSize: 10.5, color: color.$text4 },
+  draftHint: { fontSize: 10.5, color: pick(color.$text4, color.$text3) },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.$sm },
   chip: {
     flexDirection: "row",
@@ -518,9 +530,12 @@ const styles = StyleSheet.create({
     borderColor: color.$border2,
     backgroundColor: color.$surface2,
   },
-  chipOn: { borderColor: color.$primary, backgroundColor: color.$primaryDim },
+  chipOn: {
+    borderColor: color.$primaryLine,
+    backgroundColor: color.$primaryDim,
+  },
   chipText: { fontSize: 12.5, fontWeight: "600", color: color.$text2 },
-  chipTextOn: { color: color.$primary },
+  chipTextOn: { color: color.$primaryText },
   unmatched: {
     gap: space.$xs,
     padding: space.$md,
@@ -528,7 +543,11 @@ const styles = StyleSheet.create({
     backgroundColor: color.$surface2,
   },
   unmatchedText: { fontSize: 12, color: color.$text3, lineHeight: 17 },
-  unmatchedNote: { fontSize: 11, color: color.$text4, paddingTop: space.$xs },
+  unmatchedNote: {
+    fontSize: 11,
+    color: pick(color.$text4, color.$text3),
+    paddingTop: space.$xs,
+  },
   note: {
     gap: 3,
     padding: space.$md,
@@ -541,7 +560,7 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     letterSpacing: 0.9,
     fontWeight: "700",
-    color: color.$text4,
+    color: pick(color.$text4, color.$text3),
   },
   noteText: { fontSize: 11.5, color: color.$text3, lineHeight: 16 },
   errorIcon: {
@@ -559,6 +578,9 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: radius.$lg,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -572,8 +594,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  softCtaText: { fontSize: 15, fontWeight: "700", color: color.$primary },
+  softCtaText: { fontSize: 15, fontWeight: "700", color: color.$primaryText },
   ghostCta: { height: 44, alignItems: "center", justifyContent: "center" },
   ghostCtaText: { fontSize: 14, fontWeight: "600", color: color.$text2 },
   ctaDisabled: { opacity: 0.5 },
-});
+}));

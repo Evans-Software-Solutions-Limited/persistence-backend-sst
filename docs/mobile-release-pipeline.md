@@ -148,6 +148,55 @@ Two paths, both gated on a GitHub release:
 - **Android build is wired but unsigned.** The workflows accept `platform: android` but you'll need to set up Android signing via `eas credentials` first. Skip until iOS is shipping cleanly.
 - **EAS env vs `eas.json` env.** Public values (anon keys, API URLs) live in `eas.json`'s `env` block — simplest, fully self-contained. EAS-managed env (`eas env:create` + the `"environment"` field on each profile) is reserved for genuinely sensitive values (Stripe secrets, etc) that shouldn't be in source. EAS env wins over `eas.json` env when both define the same key — useful if you want to override one value without re-deploying code.
 
+## Making a new version required
+
+The app asks `/app-policy` for the oldest version it may run, on each fresh open and
+each return, and asks for an update when it is older. "Update now" opens the App Store,
+Google Play or, for the staging iPhone app, its page in TestFlight. Staging Android has
+no page to open: it says to install the latest test build and offers "Check again".
+
+The minimum is set in one place: the `app_minimum_versions` table in Supabase, one row
+for `ios` and one for `android`. Staging and production each have their own. A change
+applies within about a minute, with no deploy.
+
+**A version in the row** is the minimum on that stage, whether higher or lower than what
+the server would pick.
+
+**A blank row** means the server decides:
+
+- **Production iPhone:** the version live on the App Store, once it has been out for more
+  than 24 hours.
+- **Everything else** (Android, and iPhone on staging and dev): 1.1.3.
+
+> A version in the production `ios` row switches the automatic App Store check off until
+> the row is cleared. Later releases won't be required by themselves while it is there.
+
+To change it, in the [Supabase dashboard](https://supabase.com/dashboard):
+
+1. Open the staging or production project, then **Table Editor** > `app_minimum_versions`.
+2. **Set:** double-click `minimum_version` in the `ios` or `android` row, type the version
+   as three numbers (`1.4.1`) and save. Anything else is refused.
+3. **Clear:** open the same cell, choose **Set to NULL** and save. Leaving the cell empty
+   works too.
+4. **Check:** after a minute, open `/app-policy` on that stage's API address in a browser.
+   `androidMinimumVersion` is what Android gets. `iosMinimumVersion` is what an iPhone
+   whose iOS isn't known gets, so it never shows more than 1.3.0 there; to see the real
+   one, close the app fully on an iPhone with iOS 16.4 or later and open it again.
+
+When to set it by hand:
+
+- **Android release:** once it is available to everyone on Google Play (100% rollout).
+- **Phased iPhone release:** before it starts, set the `ios` row to the current minimum.
+  Otherwise the new version is required of everyone after a day.
+- **A bad forced update:** set the row to a lower version, such as the previous release.
+
+Only require a version people can already install. If the table can't be read, the server
+uses its last answer, blank rows included, or 1.1.3 for both when it has never read it.
+
+An iPhone is never asked for a version its iOS can't install. If a release raises the
+minimum iOS, first update the versions in
+`microservices/core/src/application/appPolicy/iosMinimum.ts`.
+
 ## First-time validation checklist
 
 Before relying on the workflow for an actual TestFlight push:

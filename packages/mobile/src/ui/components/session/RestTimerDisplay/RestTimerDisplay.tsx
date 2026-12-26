@@ -20,9 +20,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type RestTimerDisplayProps = {
   isActive: boolean;
@@ -47,6 +47,8 @@ const formatTime = (seconds: number): string => {
 };
 
 export function RestTimerDisplay(props: RestTimerDisplayProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   if (!props.isActive) return null;
 
@@ -54,7 +56,7 @@ export function RestTimerDisplay(props: RestTimerDisplayProps) {
     <View style={styles.container} testID="rest-timer-display">
       <View style={styles.content}>
         <View style={styles.timerContainer}>
-          <Ionicons name="timer-outline" size={64} color={color.$primary} />
+          <Ionicons name="timer-outline" size={64} color={color.$primaryText} />
           <Text style={styles.timerText}>
             {formatTime(props.remainingSeconds)}
           </Text>

@@ -26,7 +26,7 @@
  */
 
 import React, { useMemo } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { ActiveSupersetExerciseRow } from "./ActiveSupersetExerciseRow";
 import {
   IconNote,
@@ -34,7 +34,7 @@ import {
   IconTimer,
   IconTrash,
 } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import type { ExerciseSet, SessionExercise } from "@/domain/models/session";
 import type { SessionExerciseTemplate } from "@/ui/presenters/ActiveSessionPresenter";
@@ -93,6 +93,8 @@ export type ActiveSupersetRowProps = {
 const DEFAULT_TEMPLATE: SessionExerciseTemplate = { restSeconds: 90 };
 
 export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const weightUnit = props.weightUnit ?? "kg";
   const leadExercise = props.exercises[0];
@@ -178,7 +180,7 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
                     style={styles.actionButton}
                     testID={`superset-${props.supersetGroup}-set-${setNumber}-rest`}
                   >
-                    <IconTimer size={16} color={color.$primary} />
+                    <IconTimer size={16} color={color.$primaryText} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     accessibilityRole="button"
@@ -193,7 +195,9 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
                   >
                     <IconNote
                       size={16}
-                      color={supersetHasNotes ? color.$primary : color.$text3}
+                      color={
+                        supersetHasNotes ? color.$primaryText : color.$text3
+                      }
                     />
                   </TouchableOpacity>
                   {canRemoveSet && (
@@ -212,7 +216,7 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
                       )}
                       testID={`superset-${props.supersetGroup}-set-${setNumber}-remove`}
                     >
-                      <IconTrash size={16} color={color.$error} />
+                      <IconTrash size={16} color={color.$errorText} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -294,7 +298,7 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
                   >
                     <IconPlus
                       size={16}
-                      color={color.$primary}
+                      color={color.$primaryText}
                       strokeWidth={2.5}
                     />
                     <Text style={styles.addExerciseToSupersetText}>
@@ -316,7 +320,7 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
           accessibilityHint={t("train:session.superset.addSetHint")}
           testID={`superset-${props.supersetGroup}-add-set`}
         >
-          <IconPlus size={16} color={color.$primary} strokeWidth={2.5} />
+          <IconPlus size={16} color={color.$primaryText} strokeWidth={2.5} />
           <Text style={styles.buttonText}>
             {t("train:session.card.addSet")}
           </Text>
@@ -326,7 +330,7 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   wrapper: {
     marginBottom: 24,
     gap: 8,
@@ -334,7 +338,7 @@ const styles = StyleSheet.create({
   supersetContent: {
     gap: 16,
     borderLeftWidth: 2,
-    borderLeftColor: color.$primary,
+    borderLeftColor: color.$primaryLine,
   },
   setBlock: {
     gap: 8,
@@ -354,7 +358,7 @@ const styles = StyleSheet.create({
   setHeaderText: {
     fontSize: 16,
     lineHeight: 24,
-    color: color.$primary,
+    color: color.$primaryText,
     fontWeight: "700",
   },
   actionButton: { padding: 4 },
@@ -390,13 +394,13 @@ const styles = StyleSheet.create({
   addExerciseToSupersetText: {
     fontSize: 16,
     lineHeight: 24,
-    color: color.$primary,
+    color: color.$primaryText,
     fontWeight: "600",
   },
   buttonText: {
     fontSize: 12,
     lineHeight: 16,
-    color: color.$primary,
+    color: color.$primaryText,
     fontWeight: "600",
   },
   supersetConnector: {
@@ -408,21 +412,24 @@ const styles = StyleSheet.create({
     // Without an explicit color, RN defaults to black — leaves a 2pt
     // black segment at the top of the rail before `supersetContent`'s
     // cyan border picks up below. Match `supersetContent.borderLeftColor`.
-    borderLeftColor: color.$primary,
+    borderLeftColor: color.$primaryLine,
   },
   supersetLineStart: {
     height: 2,
     flex: 0,
     width: 0,
-    backgroundColor: color.$primary,
+    backgroundColor: color.$primaryLine,
   },
   supersetLineContinue: {
     height: 2,
     flex: 1,
-    backgroundColor: color.$primary,
+    backgroundColor: color.$primaryLine,
   },
   supersetBadge: {
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,
@@ -464,4 +471,4 @@ const styles = StyleSheet.create({
   columnHeaderPrevious: { flex: 2.5, textAlign: "center" },
   columnHeaderReps: { flex: 1, textAlign: "center" },
   columnHeaderWeight: { flex: 1, textAlign: "center" },
-});
+}));

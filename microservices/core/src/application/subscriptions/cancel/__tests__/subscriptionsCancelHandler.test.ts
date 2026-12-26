@@ -326,7 +326,7 @@ describe("subscriptionsCancelHandler", () => {
       const res = await postCancel("us_1");
       expect(res.status).toBe(502);
       expect(await res.json()).toMatchObject({
-        error: expect.stringContaining("Failed to schedule"),
+        error: "Failed to schedule subscription cancellation",
       });
       expect(subscriptionRepositoryMocks.updateById).not.toHaveBeenCalled();
       errSpy.mockRestore();
@@ -433,8 +433,17 @@ describe("subscriptionsCancelHandler", () => {
       const res = await postCancel("us_1", { cancel_immediately: true });
       expect(res.status).toBe(502);
       expect(await res.json()).toMatchObject({
-        error: expect.stringContaining("Failed to cancel"),
+        error: "Failed to cancel subscription",
       });
+      // Off production the answer says why.
+      vi.stubEnv("SST_STAGE", "staging");
+      stripeMock.subscriptions.cancel.mockRejectedValueOnce(
+        new Error("stripe down"),
+      );
+      expect(
+        await (await postCancel("us_1", { cancel_immediately: true })).json(),
+      ).toMatchObject({ error: "Failed to cancel subscription: stripe down" });
+      vi.unstubAllEnvs();
       expect(subscriptionRepositoryMocks.updateById).not.toHaveBeenCalled();
       errSpy.mockRestore();
     });

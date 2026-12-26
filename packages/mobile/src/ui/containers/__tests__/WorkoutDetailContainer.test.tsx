@@ -1,8 +1,10 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
+import { StyleSheet } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
+import { noteSessionSynced } from "@/domain/services/programmeOrder.service";
 import type { AuthSession } from "@/domain/ports/auth.port";
 import type { WorkoutSession } from "@/domain/models/session";
 import type { TogetherLobbyPort } from "@/domain/ports/togetherLobby.port";
@@ -281,6 +283,11 @@ describe("WorkoutDetailContainer", () => {
       await r.findByText("Bench Press");
       // PER-60: the row opens Start a shared session with this workout selected;
       // nothing is created or replaced here, whether or not a workout is open.
+      // PER-261: the strip is flat here; the lobby's copy keeps its box.
+      expect(
+        StyleSheet.flatten(r.getByTestId("together-workout-strip").props.style)
+          .backgroundColor,
+      ).toBeUndefined();
       fireEvent.press(r.getByTestId("together-start"));
       expect(mockRouterPush).toHaveBeenCalledWith(
         "/(app)/together/start?workoutId=w-1",
@@ -738,6 +745,87 @@ describe("WorkoutDetailContainer", () => {
       expect(await findByText("BARBELL · WORKOUT")).toBeTruthy();
     });
 
+    it("leaves muscles and equipment out when the library has no names for them", async () => {
+      const api = new InMemoryApiAdapter();
+      const storage = new InMemoryStorageAdapter();
+      seedOwnedWorkout(api, storage);
+      storage.cacheExercises([
+        {
+          id: "ex-bench",
+          name: "Bench Press",
+          description: null,
+          instructions: null,
+          category: "strength",
+          difficulty: "intermediate",
+          primaryMuscleGroups: ["chest"],
+          secondaryMuscleGroups: [],
+          equipment: ["barbell"],
+          videoUrl: null,
+          thumbnailUrl: null,
+          isCustom: false,
+          createdBy: null,
+        },
+      ]);
+      const { findByText, queryByTestId, queryByText } = renderWithTheme(
+        withAdapters(makeAdapters(api, storage), <WorkoutDetailContainer />),
+      );
+
+      expect(await findByText("WORKOUT")).toBeTruthy();
+      expect(queryByTestId("workout-detail-muscles")).toBeNull();
+      expect(queryByText(/chest$|barbell/i)).toBeNull();
+    });
+
+    it("closes the upsell and goes to the plans when Upgrade is pressed", async () => {
+      const api = new InMemoryApiAdapter();
+      const storage = new InMemoryStorageAdapter();
+      seedOwnedWorkout(api, storage);
+      const { findByTestId } = renderWithTheme(
+        withAdapters(makeAdapters(api, storage), <WorkoutDetailContainer />),
+      );
+      await pressReadyLoadoutCard(findByTestId);
+      mockRouterPush.mockClear();
+
+      fireEvent.press(await findByTestId("loadout-upsell-upgrade"));
+      expect(useLoadoutFlow.getState().upsellOpen).toBe(false);
+      expect(mockRouterPush).toHaveBeenCalledTimes(1);
+      expect(mockRouterPush.mock.calls[0]![0]).toMatch(/subscription|plan/);
+    });
+
+    it.each([
+      ["a saved setup", "Dumbbell Press", "loadout"],
+      ["an ordinary workout", "Bench Press", null],
+    ] as const)(
+      "after a setup is saved over, %s shows %s",
+      async (_name, shown, variationKind) => {
+        const api = new InMemoryApiAdapter();
+        const storage = new InMemoryStorageAdapter();
+        const workout = buildWorkout({ variationKind });
+        const saved = {
+          ...workout,
+          exercises: workout.exercises.map((e) => ({
+            ...e,
+            exercise: { ...e.exercise!, name: "Dumbbell Press" },
+          })),
+        };
+        api.mySubscription = subscription("premium_plus") as never;
+        storage.cacheWorkoutDetail("user-1", workout);
+        const get = jest
+          .spyOn(api, "getWorkout")
+          .mockResolvedValue(ok(workout));
+        const { findByText } = renderWithTheme(
+          withAdapters(makeAdapters(api, storage), <WorkoutDetailContainer />),
+        );
+        await findByText("Bench Press");
+        await settle();
+
+        // The flow on top replaces the setup, then bumps the revision.
+        get.mockResolvedValue(ok(saved));
+        act(() => useLoadoutFlow.setState({ rev: 1 }));
+        await settle();
+        expect(await findByText(shown)).toBeTruthy();
+      },
+    );
+
     it("routes the owner's edit button to the editor", async () => {
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
@@ -967,4 +1055,140 @@ it("closes setup and rejects its action when paid access is lost", async () => {
   expect(r.queryByTestId("together-start")).toBeNull();
   expect(mockRouterPush).not.toHaveBeenCalled();
   expect(storage.getActiveSession("user-1")).toBeNull();
+});
+
+describe("a workout from a coach (PER-262, C15g, C15h)", () => {
+  const COACH = "coach-1";
+  const coachChange = {
+    coachId: COACH,
+    coachName: "Ellie Hart",
+    exerciseIds: ["ex-bench"],
+  };
+  const open = async (
+    o: {
+      workout?: Partial<Workout>;
+      coached?: boolean;
+      thread?: "active" | "frozen" | null;
+      doneAt?: string;
+      from?: string;
+    } = {},
+  ) => {
+    mockUseLocalSearchParams.mockReturnValue({
+      id: "w-1",
+      ...(o.from ? { from: o.from } : {}),
+    });
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    const workout = buildWorkout({ createdBy: COACH, ...o.workout });
+    jest.spyOn(api, "getWorkout").mockResolvedValue(ok(workout));
+    storage.cacheWorkoutDetail("user-1", workout);
+    if (o.coached !== false) {
+      api.myCoaching = {
+        asOf: "2026-11-23T09:00:00Z",
+        coaches: [
+          {
+            relationshipId: "rel-1",
+            trainerId: COACH,
+            name: "Ellie Hart",
+            avatarUrl: null,
+            since: null,
+            features: {} as never,
+            due: { forms: 0 },
+            newPlans: 0,
+            resources: 0,
+          },
+        ],
+      };
+      storage.cacheMyCoaches("user-1", api.myCoaching);
+    }
+    if (o.thread !== null) {
+      storage.cacheChatThreads("user-1", [
+        {
+          relationshipId: "rel-1",
+          channelId: "coach-rel-1",
+          otherParty: { id: COACH, name: "Ellie Hart", avatarUrl: null },
+          state: o.thread ?? "active",
+          lastMessage: null,
+          unread: 0,
+          otherLastReadAt: null,
+        },
+      ]);
+    }
+    if (o.doneAt) {
+      storage.saveTrainingLogEntry("user-1", {
+        id: "s-1",
+        userId: "user-1",
+        workoutId: "w-1",
+        name: "Push Day",
+        status: "completed",
+        startedAt: o.doneAt,
+        completedAt: o.doneAt,
+        exercises: [],
+        notes: null,
+      });
+    }
+    const v = renderWithTheme(
+      withAdapters(makeAdapters(api, storage), <WorkoutDetailContainer />),
+    );
+    await v.findByText("Bench Press");
+    await settle();
+    return v;
+  };
+
+  beforeEach(() => mockRouterPush.mockClear());
+
+  it("asks that coach about it, with the workout ready to send", async () => {
+    const v = await open();
+    fireEvent.press(v.getByTestId("workout-detail-ask-coach"));
+    expect(v.getByText("Ask Ellie about this")).toBeTruthy();
+    expect(mockRouterPush).toHaveBeenCalledTimes(1);
+    expect(String(mockRouterPush.mock.calls[0]![0])).toMatch(
+      /coach-rel-1\?ask=w-1$/,
+    );
+  });
+
+  it.each([
+    ["their own workout", { workout: { createdBy: "user-1" } }],
+    ["a coach who no longer coaches them", { coached: false }],
+    ["an ended thread", { thread: "frozen" as const }],
+    ["no thread yet", { thread: null }],
+    ["a workout opened from that chat", { from: "chat" }],
+  ])("not for %s", async (_, o) => {
+    const v = await open(o);
+    expect(v.queryByTestId("workout-detail-ask-coach")).toBeNull();
+  });
+
+  it("marks what the coach changed until it has been done", async () => {
+    const v = await open({ workout: { coachChange } });
+    expect(v.getByText("Changed by Ellie")).toBeTruthy();
+    v.unmount();
+    const nameless = await open({
+      workout: { coachChange: { ...coachChange, coachName: null } },
+    });
+    expect(nameless.getByText("Changed by your coach")).toBeTruthy();
+    nameless.unmount();
+    // Done before the change: still marked. Done since this copy was read
+    // (no signal to read it again): not.
+    const before = await open({
+      workout: { coachChange },
+      doneAt: "2026-01-01T10:00:00Z",
+    });
+    expect(before.getByText("Changed by Ellie")).toBeTruthy();
+    before.unmount();
+    const after = await open({
+      workout: { coachChange },
+      doneAt: new Date(Date.now() + 60_000).toISOString(),
+    });
+    expect(after.queryByText("Changed by Ellie")).toBeNull();
+    after.unmount();
+    // Finished with no signal; this copy was read before the workout synced.
+    noteSessionSynced("s-1", {
+      at: new Date(Date.now() + 60_000).toISOString(),
+    });
+    const syncedLate = await open({
+      workout: { coachChange },
+      doneAt: "2026-01-01T10:00:00Z",
+    });
+    expect(syncedLate.queryByText("Changed by Ellie")).toBeNull();
+  });
 });

@@ -9,6 +9,7 @@ import {
   type SharingAreas,
 } from "@/domain/models/sharingAreas";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <SharingAreaRows> — canvas C11j's "<coach> can see" rows (PER-212): one
@@ -127,6 +128,7 @@ export function SharingAreaRows(p: {
 
 /** Canvas `.box`: violet when ticked, an outline when not. */
 export function CheckBox(p: { checked: boolean }) {
+  const { color } = usePalette();
   return (
     <View
       width={24}
@@ -135,11 +137,16 @@ export function CheckBox(p: { checked: boolean }) {
       alignItems="center"
       justifyContent="center"
       backgroundColor={p.checked ? "$accentTrainer" : "transparent"}
+      outlineWidth={1}
+      outlineColor={p.checked ? "$accentTrainerEdge" : "transparent"}
+      outlineOffset={-1}
       borderWidth={p.checked ? 0 : 1.5}
-      borderColor="$text4"
+      borderColor="$controlLine"
       testID={p.checked ? "checkbox-on" : "checkbox-off"}
     >
-      {p.checked ? <IconCheck size={14} color="#1E1B4B" /> : null}
+      {p.checked ? (
+        <IconCheck size={14} color={color.$accentTrainerInk} />
+      ) : null}
     </View>
   );
 }

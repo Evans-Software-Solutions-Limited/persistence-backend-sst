@@ -12,7 +12,10 @@ import type {
   ProfilePageData,
 } from "@/domain/models/profilePage";
 import type { OnboardingState } from "@/domain/models/onboarding";
-import type { Notification } from "@/domain/models/notification";
+import type {
+  Notification,
+  NotificationRemovals,
+} from "@/domain/models/notification";
 import type { NotificationPreferences } from "@/domain/models/notification-preferences";
 import type { CoachOverview } from "@/domain/models/coachOverview";
 import type { ClientDetail } from "@/domain/models/clientDetail";
@@ -132,6 +135,7 @@ import type {
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { CoachPractice } from "@/domain/models/coachPractice";
+import type { TranslationConsent } from "@/domain/models/translationConsent";
 
 /**
  * In-memory storage adapter for testing.
@@ -200,6 +204,8 @@ export class InMemoryStorageAdapter implements StoragePort {
   private recentSets: Map<string, RecentSetEntry[]> = new Map();
   private restTimers: Map<string, RestTimerState> = new Map();
   private notificationsCache: Map<string, Notification> = new Map();
+  private removedNotifications: Map<string, string> = new Map();
+  private notificationsClearedUpTo: string | null = null;
   private notificationPreferencesCache: NotificationPreferences | null = null;
   private nextId = 1;
   private storedBackendFingerprint: string | null = null;
@@ -970,6 +976,10 @@ export class InMemoryStorageAdapter implements StoragePort {
     }
   }
 
+  dropCachedNotifications(ids: string[]): void {
+    for (const id of ids) this.notificationsCache.delete(id);
+  }
+
   getCachedUnreadCount(): number {
     return [...this.notificationsCache.values()].filter(
       (n) => n.readAt === null,
@@ -989,6 +999,31 @@ export class InMemoryStorageAdapter implements StoragePort {
         this.notificationsCache.set(id, { ...n, readAt });
       }
     }
+  }
+
+  removeCachedNotification(id: string, seenAt: string): void {
+    const before = this.removedNotifications.get(id);
+    if (!before || before < seenAt) this.removedNotifications.set(id, seenAt);
+    this.notificationsCache.delete(id);
+  }
+
+  removeCachedNotificationsUpTo(seenAt: string): void {
+    if (
+      !this.notificationsClearedUpTo ||
+      this.notificationsClearedUpTo < seenAt
+    )
+      this.notificationsClearedUpTo = seenAt;
+    for (const [id, at] of [...this.removedNotifications])
+      if (at <= seenAt) this.removedNotifications.delete(id);
+    for (const [id, n] of [...this.notificationsCache])
+      if (n.createdAt <= seenAt) this.notificationsCache.delete(id);
+  }
+
+  getNotificationRemovals(): NotificationRemovals {
+    return {
+      upTo: this.notificationsClearedUpTo,
+      ids: new Map(this.removedNotifications),
+    };
   }
 
   getCachedNotificationPreferences(): NotificationPreferences | null {
@@ -1889,6 +1924,7 @@ export class InMemoryStorageAdapter implements StoragePort {
   clearAll(): void {
     this.queue = [];
     this.coachPractice.clear();
+    this.translationConsents.clear();
     this.coachClientProfiles.clear();
     this.coachClientSettings.clear();
     this.nutritionPlansCache.clear();
@@ -1923,6 +1959,8 @@ export class InMemoryStorageAdapter implements StoragePort {
     this.recentSets.clear();
     this.restTimers.clear();
     this.notificationsCache.clear();
+    this.removedNotifications.clear();
+    this.notificationsClearedUpTo = null;
     this.notificationPreferencesCache = null;
     this.fuelTodayCache.clear();
     this.foodsCache.clear();
@@ -2772,6 +2810,19 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   cacheCoachPractice(userId: string, value: CoachPractice): void {
     this.coachPractice.set(userId, JSON.stringify(value));
+  }
+
+  // -- PER-246 --
+  private translationConsents = new Map<string, string>();
+
+  getCachedTranslationConsents(userId: string): TranslationConsent[] | null {
+    const hit = this.translationConsents.get(userId);
+    return hit ? (JSON.parse(hit) as TranslationConsent[]) : null;
+  }
+
+  cacheTranslationConsents(userId: string, value: TranslationConsent[]): void {
+    this.translationConsents.set(userId, JSON.stringify(value));
+    this.emitChange("cached_translation_consents");
   }
 }
 

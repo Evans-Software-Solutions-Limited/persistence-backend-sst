@@ -9,7 +9,7 @@ export { Btn } from "./Btn";
 export type { BtnProps, BtnVariant, BtnTone, BtnSize } from "./Btn";
 export { Pill } from "./Pill";
 export type { PillProps, PillSize } from "./Pill";
-export { IconBtn, iconBtnForeground } from "./IconBtn";
+export { IconBtn } from "./IconBtn";
 export type { IconBtnProps, IconBtnTone } from "./IconBtn";
 export { Avatar } from "./Avatar";
 export type { AvatarProps, AvatarTone, AvatarDot } from "./Avatar";
@@ -60,13 +60,7 @@ export { Stepper } from "./Stepper";
 export type { StepperProps } from "./Stepper";
 export { RepRange } from "./RepRange";
 export type { RepRangeProps } from "./RepRange";
-export {
-  toneTokens,
-  TONE_TOKENS,
-  toneHex,
-  TONE_HEX,
-  NEUTRAL_HEX,
-} from "./tones";
+export { toneTokens, TONE_TOKENS } from "./tones";
 export type { Tone, PillTone } from "./tones";
 export {
   SheetPresenceContext,

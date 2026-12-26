@@ -1,26 +1,21 @@
 {
   "menu": {
     "account": "Account",
-    "profileDetails": "Profile details",
-    "achievements": "Achievements",
-    "unlocked": "{{number}} unlocked",
-    "viewAchievements": "View your achievements",
-    "health": "Health & integrations",
+    "editProfile": "Edit Profile",
+    "connectHealth": "Connect to health data",
+    "health": "Health data",
     "appleHealthConnected": "Apple Health connected",
     "healthConnectConnected": "Health Connect connected",
     "notConnected": "Not connected",
     "subscription": "Subscription",
     "manageSubscription": "Manage subscription",
-    "free": "FREE",
     "freeTrial": "FREE TRIAL",
-    "ends": "Ends {{date}}",
-    "preferences": "Preferences",
     "dailyReminder": "Daily reminder · 7:00 AM",
     "privacy": "Privacy",
     "privacySub": "Data & policy · Account",
-    "deletionSection": "Account deletion",
     "deleteAccount": "Delete account",
     "deleteAccountSub": "Permanently delete your account and data",
+    "signOutSub": "Sign back in any time",
     "loadFailed": "Couldn't load profile",
     "loadFailedBody": "We couldn't load your profile. Check your connection and try again.",
     "retry": "Retry loading profile"
@@ -28,7 +23,7 @@
   "mode": {
     "coaching": "Coaching {{number}} clients",
     "coachingYours": "Coaching your clients",
-    "trainer": "Trainer Mode",
+    "coach": "Coach mode",
     "athleteHint": "Athletes feel like normal users",
     "manageClients": "Switch to manage your clients",
     "toAthlete": "Switch to athlete mode",
@@ -69,20 +64,25 @@
   "language": {
     "englishSub": "English (UK)",
     "germanSub": "German",
-    "note": "Messages and notes from people who write in another language are translated for you. You can always see the original.",
     "footer": "Notifications and emails follow this language too. Your phone’s language is used until you pick one.",
     "footerSwitched": "Notifications and emails now come in English too.",
     "switched": "Persistence is now in English",
     "offline": "You're offline. The app is already in English. Exercise names follow when you're back online."
   },
+  "appearance": {
+    "title": "Appearance",
+    "automatic": "Automatic",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "foodMarket": {
-    "title": "Food market",
+    "title": "Country",
     "uk": "United Kingdom",
     "ukSub": "Foods sold in the UK",
     "germany": "Germany",
     "germanySub": "Foods sold in Germany",
     "note": "Food search looks here first, and Mealprint plans meals with these foods.",
-    "footer": "Your own foods always show, and you can scan products from either country.",
+    "footer": "Your own foods always show, and you can scan products from any country.",
     "switchedUk": "Food search now looks in the UK first",
     "switchedGermany": "Food search now looks in Germany first",
     "offline": "You're offline. Food search changes when you're back online.",
@@ -102,11 +102,10 @@
     "failed": "Couldn't restore your account"
   },
   "update": {
-    "title": "Update Persistence",
-    "body": "Install the latest app to continue. Version {{version}} or later is required.",
-    "saved": "Your saved workouts stay on this device. Updating the app does not require uninstalling it.",
+    "title": "Update required",
+    "body": "A new version of Persistence is ready. Please update to continue.",
     "testing": "Install the latest build from your testing distribution, then reopen the app.",
-    "action": "Update app",
+    "action": "Update now",
     "checkAgain": "Check again",
     "storeFailed": "Could not open the store. Try again, or update Persistence in your app store."
   },
@@ -118,6 +117,51 @@
     "stop": "You can stop sharing at any time by leaving your coach, which immediately ends all data sharing.",
     "agree": "I agree to share the data above with my coach.",
     "policy": "Read our Privacy Policy"
+  },
+  "translationConsent": {
+    "prompt": {
+      "writes": {
+        "de": "{{name}} writes in German",
+        "en": "{{name}} writes in English"
+      },
+      "body": "We can translate what you write to each other.",
+      "turnOn": "Turn on translation",
+      "notNow": "Not now"
+    },
+    "sheet": {
+      "eyebrow": "Translation",
+      "title": "Translate text with your coach",
+      "what": "You and your coach use different languages. We can translate what you write to each other: messages, notes and your form answers. This includes up to 100 of your most recent messages.",
+      "health": "This can include health details, such as injuries or medical conditions. The text is sent to be translated by AI from Anthropic, a company in the US.",
+      "without": "Without it, everything shows as it was written. You can turn it off any time in Language. We then delete the translations already made.",
+      "agree": "I agree that health details in this text can be sent to Anthropic to be translated.",
+      "failed": "Couldn’t turn it on. Check your connection and try again."
+    },
+    "quiet": {
+      "off": "Translation is off",
+      "turnOn": "Turn on"
+    },
+    "form": {
+      "reads": {
+        "de": "{{name}} reads German",
+        "en": "{{name}} reads English"
+      },
+      "body": "Without translation, {{name}} sees your answers as you wrote them."
+    },
+    "page": {
+      "title": "With your coach",
+      "titleNamed": "With {{name}}",
+      "row": "Translate what we write to each other",
+      "what": "Messages, notes and form answers, including health details in them.",
+      "whatOn": "Messages, notes and form answers, including health details in them. On since {{date}}.",
+      "note": "Workouts, forms and meal plans from your coach are always translated. You can always see the original."
+    },
+    "turnOff": {
+      "title": "Turn off translation?",
+      "body": "You and your coach will see messages, notes and form answers as they were written. We’ll delete the translations already made.",
+      "confirm": "Turn off",
+      "keep": "Keep it on"
+    }
   },
   "onboarding": {
     "unlimitedWorkouts": "Unlimited workouts",
@@ -205,6 +249,8 @@
     "step": {
       "profile": "Your profile",
       "profileBody": "Name, date of birth and the units you use",
+      "health": "Health data",
+      "healthBody": "Steps, sleep and weight from your phone",
       "role": "How you'll use it",
       "roleBody": "Training for yourself, or coaching others",
       "habits": "Your daily habits",
@@ -252,7 +298,20 @@
       "manage": "Build programmes and manage your clients",
       "summaries": "AI weekly summaries of each client",
       "covered": "Your current plan already covers these choices"
-    }
+    },
+    "languageAndCountry": "Language and country",
+    "country": {
+      "title": "Where do you live?",
+      "note": "Food search shows foods from here first, and Mealprint plans meals with them. You can scan barcodes from any country."
+    },
+    "health": {
+      "title": "Connect your health data",
+      "body": "Your steps, sleep and weight come in from {{provider}}, so there's less to log yourself.",
+      "connect": "Connect",
+      "notNow": "Not now"
+    },
+    "stepOf": "Step {{step}} of {{total}}",
+    "introWithHealth": "Six short steps, about three minutes. You can change any of it later."
   },
   "auth": {
     "brand": "PERSISTENCE",
@@ -376,6 +435,10 @@
   "notices": {
     "unreadRow": "Unread. {{title}}",
     "markAllRead": "Mark all read",
+    "remove": "Remove",
+    "removeRow": "Remove notification",
+    "clearAll": "Clear all",
+    "clearAllConfirm": "Clear all your notifications?",
     "unread": "{{number}} UNREAD",
     "empty": "No notifications yet",
     "refreshFailed": "Couldn't refresh — showing what we have.",
@@ -385,19 +448,19 @@
     "group": {
       "workouts": "Workouts",
       "goals": "Goals",
-      "trainer": "Trainer & Physio",
+      "trainer": "Coach & Physio",
       "social": "Social"
     },
     "type": {
       "workoutAssigned": "Workout assigned",
       "friendRequest": "Friend requests",
-      "ptRequest": "Trainer requests",
-      "ptAccepted": "Trainer request accepted",
+      "ptRequest": "Coach requests",
+      "ptAccepted": "Client accepted your request",
       "physioRequest": "Physio requests",
       "physioAccepted": "Physio request accepted",
       "workoutReminder": "Workout reminders",
       "goalMilestone": "Goal milestones",
-      "trainerFeedback": "Trainer feedback",
+      "trainerFeedback": "Coach feedback",
       "goalAssigned": "Goals assigned by coach",
       "workoutLogged": "Workouts logged by coach",
       "measurementLogged": "Measurements logged by coach",
@@ -471,7 +534,7 @@
   "page": {
     "role": {
       "user": "User",
-      "trainer": "Personal Trainer",
+      "trainer": "Coach",
       "physio": "Physiotherapist",
       "admin": "Admin"
     },
@@ -501,23 +564,23 @@
     "endsOn": "Ends on {{date}}",
     "renewsOn": "Renews on {{date}}",
     "tapToManage": "Tap to manage your subscription",
-    "areYouTrainer": "Are you a Physio or Personal Trainer?",
-    "trainerBody": "Unlock client slots and manage your clients' progress with our trainer platform",
-    "becomeTrainer": "Become a Trainer",
-    "trainerStats": "Trainer Stats",
+    "areYouTrainer": "Are you a Physio or Coach?",
+    "trainerBody": "Unlock client slots and manage your clients' progress with our coaching platform",
+    "becomeTrainer": "Become a Coach",
+    "trainerStats": "Coach Stats",
     "trainerStatsBody": "Roster overview lights up in M8.",
     "yourStats": "Your Stats",
     "completed": "Workouts Completed",
     "achievements": "Recent Achievements",
-    "activeTrainers": "Active Trainers",
-    "unknownTrainer": "Unknown Trainer",
+    "activeTrainers": "Active Coaches",
+    "unknownTrainer": "Unknown Coach",
     "leaveCoach": "Leave coach",
-    "noTrainers": "No active trainers",
-    "noTrainersBody": "Connect with a trainer to get personalized workout guidance",
-    "pending": "Pending Trainer Requests",
-    "pendingBody": "Trainers requesting to connect with you",
+    "noTrainers": "No active coaches",
+    "noTrainersBody": "Connect with a coach to get personalized workout guidance",
+    "pending": "Pending Coach Requests",
+    "pendingBody": "Coaches requesting to connect with you",
     "noPending": "No pending requests",
-    "noPendingBody": "You'll see trainer connection requests here when they're sent",
+    "noPendingBody": "You'll see coach connection requests here when they're sent",
     "editProfile": "Edit Profile",
     "healthData": "Health Data",
     "notificationPreferences": "Notification Preferences",
@@ -592,12 +655,12 @@
     "workoutAnswer": "Go to the Workouts tab and tap the \"+\" button. You can add exercises, set reps and sets, and customize your workout.",
     "progress": "How do I track my progress?",
     "progressAnswer": "Your progress is automatically tracked when you complete workouts. View your stats, personal records, and body measurements in the Progress tab.",
-    "trainer": "Can I connect with a personal trainer?",
-    "trainerAnswer": "Yes! You can connect with a personal trainer through the app. They can assign workouts and track your progress.",
+    "trainer": "Can I connect with a coach?",
+    "trainerAnswer": "Yes! You can connect with a coach through the app. They can assign workouts and track your progress.",
     "health": "How do I sync my health data?",
-    "healthAnswer": "Go to Profile > Health & integrations to connect Apple Health or Health Connect. This allows us to sync steps, calories, and other health metrics.",
+    "healthAnswer": "Go to Profile > Connect to health data to connect Apple Health or Health Connect. This allows us to sync steps, calories, and other health metrics.",
     "subscription": "How do I change my subscription?",
-    "subscriptionAnswer": "Go to Profile > Subscription and tap \"Manage Subscription\" to upgrade, downgrade, or cancel your subscription.",
+    "subscriptionAnswer": "Go to Profile > Manage subscription to upgrade, downgrade, or cancel your subscription.",
     "title": "Help Center",
     "faq": "Frequently Asked Questions",
     "more": "Need More Help?"
@@ -815,11 +878,11 @@
       "stillLoading": "Still loading subscription information...",
       "loadFailed": "Failed to Load Subscription Options",
       "user": "I'm a User",
-      "trainer": "I'm a Trainer",
+      "trainer": "I'm a Coach",
       "billing": "Billing cycle",
       "twoMonths": "(2 months free)",
       "aiBuddy": "The AI Buddy gives your clients the ability to enhance their training experience with you, giving them support of needing to swap exercises out or ask any generic questions about their program.",
-      "noTiers": "No trainer subscription tiers available. Please check backend configuration."
+      "noTiers": "No coach subscription tiers available. Please check backend configuration."
     },
     "feature": {
       "aiBuddy": "AI Buddy Included",
@@ -850,7 +913,7 @@
       "aiAccess": "AI photo & text food logging",
       "gymBuddy": "Gym Buddy access",
       "library": "Unlimited exercise library",
-      "clients": "Trainer client management"
+      "clients": "Client management for coaches"
     },
     "period": {
       "day_one": "{{count}} day",

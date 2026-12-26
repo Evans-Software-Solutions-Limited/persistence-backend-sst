@@ -4,7 +4,7 @@ import { Switch } from "react-native";
 import type { NotificationType } from "@/domain/models/notification";
 import { notificationTypeLabel } from "@/domain/models/notification";
 import { notificationVisual } from "@/ui/components/notifications/NotificationRow";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <NotificationPreferenceRow> — a per-type opt-in toggle row.
@@ -35,15 +35,16 @@ export function NotificationPreferenceRow({
   disabled = false,
 }: NotificationPreferenceRowProps) {
   const { Icon, tone } = notificationVisual(type);
+  const { color, pick } = usePalette();
   // The registered types only ever map to trainer / primary / gold / success.
   // `trainer` is special-cased because its token family is `$accentTrainer*`
-  // (not `$trainer*`); every other tone follows the `$<tone>Dim` / `$<tone>`
+  // (not `$trainer*`); every other tone follows the `$<tone>Dim` / `$<tone>Text`
   // convention.
   const tileBg = tone === "trainer" ? "$accentTrainerDim" : `$${tone}Dim`;
   const iconColor =
     tone === "trainer"
-      ? color.$accentTrainer
-      : (color as Record<string, string>)[`$${tone}`];
+      ? color.$accentTrainerText
+      : (color as Record<string, string>)[`$${tone}Text`];
   const label = notificationTypeLabel(type);
 
   return (
@@ -52,7 +53,7 @@ export function NotificationPreferenceRow({
       flexDirection="row"
       alignItems="center"
       gap={12}
-      backgroundColor="$surface2"
+      backgroundColor="$cardRaised"
       borderColor="$border"
       borderWidth={1}
       borderRadius={12}
@@ -88,8 +89,11 @@ export function NotificationPreferenceRow({
         value={enabled}
         onValueChange={onToggle}
         disabled={disabled}
-        trackColor={{ false: color.$surface3, true: color.$primary }}
-        thumbColor={color.$text}
+        trackColor={{
+          false: pick(color.$surface3, color.$controlLine),
+          true: color.$primaryLine,
+        }}
+        thumbColor={pick(color.$text, color.$surface)}
         accessibilityLabel={label}
         accessibilityRole="switch"
         accessibilityState={{ checked: enabled, disabled }}

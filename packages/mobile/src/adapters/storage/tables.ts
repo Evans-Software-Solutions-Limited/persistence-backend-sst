@@ -173,3 +173,7 @@ export const COACH_RESOURCE_SHARES_TABLES = [
 export const FORM_HISTORY_TABLES = ["cached_form_history"] as const;
 /** PER-216 the coach's practice numbers (Coach You). */
 export const COACH_PRACTICE_TABLES = ["cached_coach_practice"] as const;
+/** PER-246 where translation stands with each coach or client. */
+export const TRANSLATION_CONSENTS_TABLES = [
+  "cached_translation_consents",
+] as const;

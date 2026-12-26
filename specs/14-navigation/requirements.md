@@ -81,7 +81,7 @@ The prototype is gospel for visual + IA decisions. `01-design-system`'s `<TabBar
 - 3.4 [ ] `switchTo('coach' | 'athlete')` writes the new value to AsyncStorage and triggers a re-render of `<TabsLayout>`, which re-reads `mode` and swaps the tab spec.
 - 3.5 [ ] When the subscription cache transitions from `isTrainerTier === true` to `false` while `mode === 'coach'` (e.g. subscription downgrade), the slice forces `mode → 'athlete'` on the next app foreground.
 - 3.6 [ ] The mode-switch UI (the card inside `<ProfileDrawer>`) lives in `08-profile-settings`. This spec ships only the slice + the tab layout that reacts to it.
-- 3.7 [ ] Tab restructure happens atomically: the user taps "Switch to Coach" → drawer closes → tab bar accent fades cyan → violet (200ms `withTiming`) → tab spec swaps → user lands on Coach Home. No flash of the wrong tabs.
+- 3.7 [ ] Tab restructure happens atomically: the user taps "Switch to Coach" → drawer closes → tab bar accent fades cyan → violet (200ms `withTiming`) → tab spec swaps → user lands on the first tab (Home, or Today for a coach). Revised 2026-12-24 (PER-242): so does every switch, in both directions, wherever it is made, and any page open over the tabs closes. No flash of the wrong tabs.
 
 ### STORY-004: As any user, I want my profile drawer accessible from any screen by tapping my avatar so I can switch modes / manage account without losing my place
 

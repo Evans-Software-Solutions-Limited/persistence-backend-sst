@@ -1,6 +1,7 @@
 import type { Language } from "@persistence/i18n";
 
-import { IconLanguage } from "@/ui/components/icons";
+import type { ReactNode } from "react";
+
 import { useT } from "@/ui/hooks/useT";
 import { ChoicePagePresenter } from "./ChoicePagePresenter";
 
@@ -13,6 +14,8 @@ export type LanguagePresenterProps = {
   offline: boolean;
   toast: string | null;
   onBack: () => void;
+  /** `<CoachTranslationRows>`, while there is something to turn on or off. */
+  children?: ReactNode;
 };
 
 /** The Language setting (canvas L2–L4). */
@@ -24,6 +27,7 @@ export function LanguagePresenter({
   offline,
   toast,
   onBack,
+  children,
 }: LanguagePresenterProps) {
   const t = useT();
   const subs: Record<Language, string> = {
@@ -42,8 +46,6 @@ export function LanguagePresenter({
       selected={selected}
       onChoose={onChoose}
       warning={switched && offline ? t("account:language.offline") : null}
-      icon={IconLanguage}
-      note={t("account:language.note")}
       footer={
         switched
           ? t("account:language.footerSwitched")
@@ -51,6 +53,8 @@ export function LanguagePresenter({
       }
       toast={toast}
       onBack={onBack}
-    />
+    >
+      {children}
+    </ChoicePagePresenter>
   );
 }

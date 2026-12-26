@@ -4,6 +4,7 @@ import { toneTokens, type Tone } from "@/ui/components/foundation/tones";
 import { IconChevronR } from "@/ui/components/icons";
 import { CoachAttribution } from "./CoachAttribution";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <ProgrammeCard> — the "ACTIVE PROGRAMME" block shared by the athlete Home
@@ -47,7 +48,11 @@ export function ProgrammeCard({
   testID,
 }: ProgrammeCardProps) {
   const t = useT();
-  const accentBase = toneTokens(accent).base;
+  const { color, pick } = usePalette();
+  const tokens = toneTokens(accent);
+  const accentLine = tokens.line;
+  // Dark's edge keeps the token it has always had.
+  const edgeColour = pick(tokens.base, tokens.line);
   const isIndefinite = totalWeeks === null;
   const remaining = isIndefinite ? 0 : Math.max(totalWeeks - week, 0);
 
@@ -60,7 +65,7 @@ export function ProgrammeCard({
       accessibilityLabel={t("coachTools:programme.activeNamed", {
         name: programName,
       })}
-      style={{ borderLeftWidth: 3, borderLeftColor: accentBase }}
+      style={{ borderLeftWidth: 3, borderLeftColor: edgeColour }}
     >
       {/* Header: eyebrow + name, optional chevron. */}
       <View
@@ -91,7 +96,7 @@ export function ProgrammeCard({
             {programName}
           </Text>
         </View>
-        {onPress ? <IconChevronR size={16} color="#8A8A98" /> : null}
+        {onPress ? <IconChevronR size={16} color={color.$text3} /> : null}
       </View>
 
       {/* Week line. */}
@@ -125,7 +130,7 @@ export function ProgrammeCard({
                 flex={1}
                 height={6}
                 borderRadius={2}
-                backgroundColor={isDone ? accentBase : "$surface3"}
+                backgroundColor={isDone ? accentLine : "$surface3"}
                 opacity={isCurrent ? 1 : isDone ? 0.5 : 1}
               />
             );

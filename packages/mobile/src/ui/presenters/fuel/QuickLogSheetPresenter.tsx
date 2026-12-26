@@ -4,14 +4,14 @@ import { Text, View } from "@tamagui/core";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCamera, IconCheck } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { GEIST_MONO_FAMILY } from "@/ui/theme/fonts";
 import type { FoodMacros } from "@/domain/services/foodView.service";
 import { QUICK_LOG_NAME_MAX } from "@/domain/services/userMeals.service";
-import { MACRO_HEX } from "./FuelLogSummaryPresenter";
 import { MacroRing } from "./FoodViewPresenter";
 import { MealPickerPresenter, type MealChoice } from "../MealPickerPresenter";
+import { usePalette, themed } from "@/ui/theme/ColourMode";
+import { tint } from "@/ui/theme/tint";
 
 /**
  * <QuickLogSheetPresenter> — canvas N2e "Quick log" (PER-132, PER-176): the
@@ -78,21 +78,13 @@ const ROWS = [
   { field: "fat", textKey: "fuel:macro.fat", unit: "g" },
 ] as const;
 
-const CYAN = MACRO_HEX.carbs;
-const FIELD_BORDER = "rgba(255,255,255,0.08)";
-const ROW_BORDER = "rgba(255,255,255,0.06)";
-
-const LINE_COLOUR: Record<QuickLogLabelLine["tone"], string> = {
-  muted: "$text3",
-  accent: CYAN,
-  warning: "$gold",
-};
-
-const LINE_ICON: Record<QuickLogLabelLine["tone"], string> = {
-  muted: color.$text3,
-  accent: CYAN,
-  warning: color.$gold,
-};
+const useLineColours = themed(
+  ({ color }): Record<QuickLogLabelLine["tone"], string> => ({
+    muted: color.$text3,
+    accent: color.$primaryText,
+    warning: color.$goldText,
+  }),
+);
 
 function RoundButton({
   label,
@@ -107,6 +99,7 @@ function RoundButton({
   testID: string;
   children: React.ReactNode;
 }) {
+  const { color, pick } = usePalette();
   return (
     <Pressable
       onPress={onPress}
@@ -123,9 +116,9 @@ function RoundButton({
         width={44}
         height={44}
         borderRadius={9999}
-        backgroundColor="rgba(255,255,255,0.06)"
+        backgroundColor={pick(color.$border, color.$surface2)}
         borderWidth={1}
-        borderColor={FIELD_BORDER}
+        borderColor="$hairline"
         alignItems="center"
         justifyContent="center"
       >
@@ -149,7 +142,7 @@ function FieldRow({
       justifyContent="space-between"
       paddingVertical={10}
       borderBottomWidth={1}
-      borderColor={ROW_BORDER}
+      borderColor="$border"
     >
       <Text fontFamily="$body" fontSize={15} fontWeight="500" color="$text">
         {label}
@@ -180,6 +173,8 @@ export function QuickLogSheetPresenter({
   reading = false,
   testID = "quick-log-sheet",
 }: QuickLogSheetProps) {
+  const { color } = usePalette();
+  const lineColours = useLineColours();
   const t = useT();
   const logDisabled = !canLog || reading;
   return (
@@ -225,14 +220,14 @@ export function QuickLogSheetPresenter({
               {t("fuel:quickLog.title")}
             </Text>
             <View flexDirection="row" alignItems="center" gap={6} marginTop={6}>
-              <IconCamera size={14} color={LINE_ICON[labelLine.tone]} />
+              <IconCamera size={14} color={lineColours[labelLine.tone]} />
               <Text
                 flexShrink={1}
                 fontFamily="$body"
                 fontSize={12}
                 lineHeight={16}
                 fontWeight="500"
-                color={LINE_COLOUR[labelLine.tone]}
+                color={lineColours[labelLine.tone]}
                 accessibilityLiveRegion="polite"
                 testID={`${testID}-label-line`}
               >
@@ -247,7 +242,7 @@ export function QuickLogSheetPresenter({
               onPress={onCamera}
               testID={`${testID}-camera`}
             >
-              <IconCamera size={20} color={CYAN} />
+              <IconCamera size={20} color={color.$primaryText} />
             </RoundButton>
             <RoundButton
               label={t("fuel:food.logIt")}
@@ -255,13 +250,13 @@ export function QuickLogSheetPresenter({
               onPress={onLog}
               testID={`${testID}-confirm`}
             >
-              <IconCheck size={20} color={CYAN} />
+              <IconCheck size={20} color={color.$primaryText} />
             </RoundButton>
           </View>
         </View>
 
         <View>
-          <View borderBottomWidth={1} borderColor={ROW_BORDER}>
+          <View borderBottomWidth={1} borderColor="$border">
             <MealPickerPresenter
               meals={meals}
               value={selectedMealKey}
@@ -283,7 +278,7 @@ export function QuickLogSheetPresenter({
                     borderRadius={12}
                     backgroundColor="$surface2"
                     borderWidth={1}
-                    borderColor={FIELD_BORDER}
+                    borderColor="$hairline"
                     flexDirection="row"
                     alignItems="center"
                     justifyContent={isName ? "flex-start" : "flex-end"}
@@ -295,7 +290,7 @@ export function QuickLogSheetPresenter({
                       editable={!reading}
                       keyboardType={isName ? "default" : "decimal-pad"}
                       placeholder={isName ? t("fuel:quickLog.optional") : "0"}
-                      placeholderTextColor="#8A8A98"
+                      placeholderTextColor={color.$text3}
                       maxLength={isName ? QUICK_LOG_NAME_MAX : 7}
                       accessibilityLabel={
                         unit
@@ -307,7 +302,7 @@ export function QuickLogSheetPresenter({
                         flex: isName ? 1 : undefined,
                         width: isName ? undefined : 64,
                         padding: 0,
-                        color: "#F4F4F8",
+                        color: color.$text,
                         fontSize: 15,
                         fontWeight: isName ? "600" : "700",
                         fontFamily: isName ? undefined : GEIST_MONO_FAMILY,
@@ -335,7 +330,7 @@ export function QuickLogSheetPresenter({
                       borderRadius={12}
                       backgroundColor="$surface2"
                       borderWidth={1}
-                      borderColor={FIELD_BORDER}
+                      borderColor="$hairline"
                       alignItems="flex-end"
                       justifyContent="center"
                     >
@@ -364,7 +359,7 @@ export function QuickLogSheetPresenter({
               bottom={0}
               alignItems="center"
               justifyContent="center"
-              backgroundColor="rgba(18,20,29,0.82)"
+              backgroundColor={tint(color.$surface, 0.82)}
               borderRadius={12}
               onStartShouldSetResponder={() => true}
               accessibilityRole="progressbar"
@@ -374,7 +369,7 @@ export function QuickLogSheetPresenter({
             >
               <LoadingSpinner
                 size="lg"
-                color={CYAN}
+                color={color.$primaryLine}
                 accessibilityLabel={labelLine.text}
                 testID={`${testID}-reading-spinner`}
               />
@@ -405,7 +400,7 @@ export function QuickLogSheetPresenter({
             fontSize={12}
             lineHeight={16}
             fontWeight="500"
-            color="$gold"
+            color="$goldText"
             testID={`${testID}-warning`}
           >
             {warning}

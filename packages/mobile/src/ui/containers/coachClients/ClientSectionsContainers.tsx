@@ -255,6 +255,8 @@ export function ClientTrainingContainer(p: {
   prs: PrHighlight[] | null;
   prsError: ApiError | null;
   onRetryRecords: () => void;
+  /** PER-262 (C14a → C14g): open a finished workout. */
+  onOpenSession: (sessionId: string) => void;
   weightUnit: WeightUnit;
   /** PER-142's Muscles section, passed through to its slot. */
   muscles?: ReactNode;
@@ -294,6 +296,7 @@ export function ClientTrainingContainer(p: {
             weightUnit={p.weightUnit}
             onRetry={() => void week.refresh()}
             sixWeek={sixWeek}
+            onOpenSession={p.onOpenSession}
           />
         ),
         records: (

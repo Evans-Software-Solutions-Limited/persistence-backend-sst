@@ -25,10 +25,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useFocusEffect } from "expo-router";
 
-import {
-  applyPendingReads,
-  optimisticUnread,
-} from "@/application/notifications/pending-reads";
+import { settlePage } from "@/application/notifications/pending-reads";
 import { getNotificationsQuery } from "@/application/notifications/queries/list-notifications.query";
 import { bootstrapSettled } from "@/application/bootstrap/gate";
 import { fetchUnreadCount } from "@/application/notifications/unread-count";
@@ -47,10 +44,7 @@ export function useUnreadNotificationCount(): number {
   // the bell for a frame before the userId-gated `sync` reconciles.
   const [count, setCount] = useState(() => {
     if (!userId) return 0;
-    const cached = getNotificationsQuery(storage);
-    const now = new Date().toISOString();
-    const page = applyPendingReads(cached.notifications, storage, now);
-    return optimisticUnread(cached.unreadCount, page, storage);
+    return settlePage(getNotificationsQuery(storage), storage).unreadCount;
   });
 
   const sync = useCallback(

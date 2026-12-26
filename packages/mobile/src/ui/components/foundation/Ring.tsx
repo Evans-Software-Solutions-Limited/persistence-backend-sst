@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <Ring> + <MultiRing> — Apple-style activity rings.
@@ -19,14 +20,11 @@ import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
  * The fill animates via Reanimated 3 `useAnimatedProps` on `strokeDasharray`
  * (800ms cubic-bezier 0.2,0.7,0.2,1). When reduce-motion is enabled the fill
  * jumps to its final state. Colours are concrete strings (SVG stroke doesn't
- * resolve Tamagui tokens); defaults are the resolved $primary / $surface3.
+ * resolve Tamagui tokens); defaults are the resolved $primaryLine / $surface3.
  */
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-const FILL_DEFAULT = "#22D3EE"; // $primary
-const TRACK_DEFAULT = "#232735"; // $surface3
-const MULTI_TRACK_DEFAULT = "rgba(255,255,255,0.08)";
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 export type RingProps = {
@@ -36,7 +34,7 @@ export type RingProps = {
   size?: number;
   /** Stroke width. Default 9. */
   stroke?: number;
-  /** Fill colour. Default resolved $primary. */
+  /** Fill colour. Default resolved $primaryLine. */
   color?: string;
   /** Track colour. Default resolved $surface3. */
   track?: string;
@@ -121,13 +119,16 @@ export function Ring({
   pct,
   size = 80,
   stroke = 9,
-  color = FILL_DEFAULT,
-  track = TRACK_DEFAULT,
+  color: fillColor,
+  track: trackColor,
   glow = false,
   children,
   testID,
   accessibilityLabel,
 }: RingProps) {
+  const palette = usePalette();
+  const color = fillColor ?? palette.color.$primaryLine;
+  const track = trackColor ?? palette.color.$surface3;
   const radius = (size - stroke) / 2;
 
   return (
@@ -201,8 +202,6 @@ export type MultiRingProps = {
   rings: MultiRingSpec[];
   /** Glow on every ring. Default true. */
   glow?: boolean;
-  /** Centre overlay. */
-  children?: ReactNode;
   testID?: string;
   accessibilityLabel?: string;
 };
@@ -216,11 +215,11 @@ export function MultiRing({
   stroke = 11,
   rings,
   glow = true,
-  children,
   testID,
   accessibilityLabel,
 }: MultiRingProps) {
   const center = size / 2;
+  const { color } = usePalette();
 
   return (
     <View
@@ -255,7 +254,7 @@ export function MultiRing({
               size={size}
               stroke={stroke}
               color={ring.color}
-              track={ring.track ?? MULTI_TRACK_DEFAULT}
+              track={ring.track ?? color.$hairline}
               radius={radius}
             />
           );
@@ -263,21 +262,6 @@ export function MultiRing({
         {/* keep `center` referenced for parity with the prototype geometry */}
         <Circle cx={center} cy={center} r={0} stroke="transparent" />
       </Svg>
-      {children !== undefined ? (
-        <View
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {children}
-        </View>
-      ) : null}
     </View>
   );
 }

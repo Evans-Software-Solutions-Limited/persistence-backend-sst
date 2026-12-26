@@ -9,6 +9,7 @@ import type {
 import { PLogoDrawLoader } from "@/ui/components";
 import { EyebrowHead, ListRow, OfflineNote, StatusPill } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C3.3b — iPhone Check-ins: the latest response first (a "New · {date}" card
@@ -35,6 +36,7 @@ export type CheckInsTabPresenterProps = {
 };
 
 export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   if (p.isLoading) {
     return (
@@ -64,7 +66,7 @@ export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
               lineHeight={14}
               letterSpacing={2.6}
               textTransform="uppercase"
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {p.latest.eyebrow}
             </Text>
@@ -118,9 +120,9 @@ export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
               key={h.id}
               leading={
                 h.toReview ? (
-                  <IconClipboard size={18} color="#A78BFA" />
+                  <IconClipboard size={18} color={color.$accentTrainerText} />
                 ) : (
-                  <IconCheck size={18} color="#8A8A98" />
+                  <IconCheck size={18} color={color.$text3} />
                 )
               }
               title={h.title}
@@ -161,7 +163,7 @@ export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
           p.sentTo.map((f) => (
             <ListRow
               key={f.formId}
-              leading={<IconClipboard size={18} color="#8A8A98" />}
+              leading={<IconClipboard size={18} color={color.$text3} />}
               title={f.title}
               subtitle={f.subtitle}
               right={<StatusPill tone={f.pill.tone} text={f.pill.text} />}

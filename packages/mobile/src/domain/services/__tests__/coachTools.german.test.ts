@@ -328,15 +328,16 @@ describe("coach tools text in German", () => {
       }),
     ).toBe("Fortlaufend · 4 Tage · Entwurf");
     expect(assignedLine(2, 1)).toBe("Zugewiesen · 2 Programme, 1 Workout");
+    expect(workoutMeta({ exerciseCount: 1 })).toBe("1 Übung");
     expect(
-      workoutMeta({ exerciseCount: 1, estimatedDurationMinutes: 45 }),
-    ).toBe("1 Übung · ca. 45 Min.");
-    expect(workoutStatus({ state: "next", slot: null })?.text).toBe(
-      "Als Nächstes",
-    );
-    expect(workoutStatus({ state: "done", slot: null })?.text).toBe("Erledigt");
+      workoutStatus({ state: "next", slot: null, doneAt: null })?.text,
+    ).toBe("Als Nächstes");
     expect(
-      workoutStatus({ state: "done", slot: "s" }, new Set(["s"]))?.text,
+      workoutStatus({ state: "done", slot: null, doneAt: null })?.text,
+    ).toBe("Erledigt");
+    expect(
+      workoutStatus({ state: "done", slot: "s", doneAt: null }, new Set(["s"]))
+        ?.text,
     ).toBe("Erledigt · Rekord");
     const single = {
       assignmentId: "a",

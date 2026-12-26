@@ -20,10 +20,10 @@
  */
 
 import { Text, View } from "@tamagui/core";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles } from "@/ui/theme/ColourMode";
 
 export type EndConfirmDialogPresenterProps = {
   /** Formatted elapsed string shown in the body, e.g. "12:30". */
@@ -43,6 +43,7 @@ export function EndConfirmDialogPresenter({
   onEnd,
   testID = "end-confirm-dialog",
 }: EndConfirmDialogPresenterProps) {
+  const styles = useStyles();
   const t = useT();
   return (
     <Pressable
@@ -102,14 +103,14 @@ export function EndConfirmDialogPresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick, shadowOpacity }) => ({
   backdrop: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.65)",
+    backgroundColor: pick("rgba(0,0,0,0.65)", color.$scrim),
     zIndex: 90, // $modal
     alignItems: "center",
     justifyContent: "center",
@@ -123,10 +124,10 @@ const styles = StyleSheet.create({
     padding: 22,
     maxWidth: 320,
     width: "100%",
-    shadowColor: "#000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.6,
+    shadowOpacity: shadowOpacity(0.6),
     shadowRadius: 30,
     elevation: 24,
   },
-});
+}));

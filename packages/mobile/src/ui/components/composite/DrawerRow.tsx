@@ -1,21 +1,41 @@
 import { Text, View } from "@tamagui/core";
-import type { ReactNode } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { Pressable } from "react-native";
 
 import { IconChevronR, iconDefaults } from "../icons";
 import { Skeleton } from "../Skeleton";
-import { fitWord } from "@/shared/utils/fitWord";
+import { type Tone, toneTokens, useToneColours } from "../foundation/tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
- * <DrawerRow> — icon tile + title/sub stack + trailing slot + chevron.
- * Used by ProfileDrawer rows + ProfileScreen rows.
+ * <DrawerRow> — icon + title/sub stack + trailing slot + chevron. A row of
+ * the profile menu, straight on the panel like a <FlatRow>, with no box of its
+ * own (PER-242). <DrawerSection> draws the hairlines between rows.
  * Source: extra.jsx:119.
  * Implements 01-design-system/design.md § Composite primitives #2 +
  * STORY-004 AC 4.6 (loading skeleton).
  */
 
+/**
+ * One word stays whole and more take two lines, getting smaller only when the
+ * phone's text size leaves no room for that.
+ */
+const fitTitle = (title: string) => ({
+  numberOfLines: /\s/.test(title.trim()) ? 2 : 1,
+  adjustsFontSizeToFit: true,
+  minimumFontScale: 0.45,
+});
+
 export type DrawerRowProps = {
+  /** Drawn in the tone's colour: an icon alone has none, and comes out black. */
   icon: ReactNode;
+  /** The icon and its square. `error` colours the title too. */
+  tone?: Extract<Tone, "primary" | "trainer" | "error">;
   title: string;
   sub?: string;
   trailing?: ReactNode;
@@ -28,6 +48,7 @@ export type DrawerRowProps = {
 
 export function DrawerRow({
   icon,
+  tone = "primary",
   title,
   sub,
   trailing,
@@ -36,29 +57,30 @@ export function DrawerRow({
   testID,
   accessibilityLabel,
 }: DrawerRowProps) {
+  const { color } = usePalette();
+  const tones = useToneColours();
   const body = (
     <View
       flexDirection="row"
       alignItems="center"
       gap={12}
       width="100%"
-      backgroundColor="$surface2"
-      borderColor="$border"
-      borderWidth={1}
-      borderRadius={12}
-      paddingVertical={10}
-      paddingHorizontal={12}
-      minHeight={44}
+      paddingVertical={12}
+      minHeight={52}
     >
       <View
-        width={32}
-        height={32}
-        borderRadius={8}
-        backgroundColor="$surface3"
+        width={36}
+        height={36}
+        borderRadius={10}
+        backgroundColor={toneTokens(tone).dim}
         alignItems="center"
         justifyContent="center"
       >
-        {icon}
+        {isValidElement(icon)
+          ? cloneElement(icon as ReactElement<{ color?: string }>, {
+              color: tones[tone].text,
+            })
+          : icon}
       </View>
 
       <View flex={1}>
@@ -79,9 +101,8 @@ export function DrawerRow({
               fontWeight="600"
               fontSize={20}
               letterSpacing={-0.3}
-              color="$text"
-              numberOfLines={1}
-              {...fitWord(title)}
+              color={tone === "error" ? "$errorText" : "$text"}
+              {...fitTitle(title)}
             >
               {title}
             </Text>
@@ -91,7 +112,8 @@ export function DrawerRow({
                 fontSize={11}
                 color="$text3"
                 marginTop={1}
-                numberOfLines={1}
+                // Past 3x (33pt) "Permanently" is wider than the row and splits.
+                maxFontSizeMultiplier={3}
               >
                 {sub}
               </Text>
@@ -101,7 +123,7 @@ export function DrawerRow({
       </View>
 
       {trailing}
-      <IconChevronR {...iconDefaults({ size: 14 })} color="#8A8A98" />
+      <IconChevronR {...iconDefaults({ size: 14 })} color={color.$text3} />
     </View>
   );
 

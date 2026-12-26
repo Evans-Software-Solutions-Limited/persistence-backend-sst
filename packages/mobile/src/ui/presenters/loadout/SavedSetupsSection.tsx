@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import type { WorkoutVariationSummary } from "@/domain/models/loadout";
 import { hasGymEquipmentChanged } from "@/domain/services/loadout.service";
 import { Pill } from "@/ui/components/foundation";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -37,6 +38,8 @@ export function SavedSetupsSection({
   variations,
   onOpenVariation,
 }: SavedSetupsSectionProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   if (variations.length === 0) return null;
 
@@ -51,7 +54,7 @@ export function SavedSetupsSection({
         </Text>
       </View>
 
-      <View style={styles.baseRow}>
+      <View style={styles.row}>
         <View style={styles.baseIcon}>
           <Ionicons name="barbell-outline" size={16} color={color.$text2} />
         </View>
@@ -63,9 +66,11 @@ export function SavedSetupsSection({
             {t("account:loadout.setups.originalBody")}
           </Text>
         </View>
-        <Pill tone="neutral" size="xs">
-          {t("account:loadout.setups.base")}
-        </Pill>
+        <View>
+          <Pill tone="neutral" size="xs">
+            {t("account:loadout.setups.base")}
+          </Pill>
+        </View>
       </View>
 
       {variations.map((variation) => {
@@ -73,7 +78,7 @@ export function SavedSetupsSection({
         return (
           <TouchableOpacity
             key={variation.id}
-            style={styles.variationRow}
+            style={styles.row}
             onPress={() => onOpenVariation(variation.id)}
             testID={`loadout-variation-${variation.id}`}
             accessibilityRole="button"
@@ -89,7 +94,7 @@ export function SavedSetupsSection({
               <Ionicons
                 name={gymUpdated ? "refresh-outline" : "location-outline"}
                 size={16}
-                color={color.$primary}
+                color={color.$primaryText}
               />
             </View>
             <View style={styles.rowBody}>
@@ -116,7 +121,7 @@ export function SavedSetupsSection({
                   : swapLabel(variation.swapCount)}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={15} color={color.$text4} />
+            <Ionicons name="chevron-forward" size={15} color={color.$text3} />
           </TouchableOpacity>
         );
       })}
@@ -124,52 +129,47 @@ export function SavedSetupsSection({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   // No horizontal padding: this section is composed INTO an already-padded
   // scroll body (workout detail's `scrollContent`), and padding it again would
-  // inset it from every sibling card on that screen.
-  section: { gap: space.$sm },
+  // inset it from everything else on that screen.
+  section: { marginTop: 28 },
   headerRow: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "space-between",
+    gap: space.$sm,
+    paddingBottom: 6,
   },
   eyebrow: {
     fontSize: 10.5,
+    lineHeight: 14,
     letterSpacing: 1,
-    fontWeight: "700",
+    fontWeight: "600",
     color: color.$text3,
   },
-  headerNote: { fontSize: 10.5, color: color.$text4 },
-  baseRow: {
+  headerNote: {
+    flexShrink: 1,
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: color.$text3,
+  },
+  row: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.$md,
-    padding: space.$md,
-    borderRadius: radius.$lg,
-    backgroundColor: color.$surface2,
-    borderWidth: 1,
-    borderColor: color.$border,
+    minHeight: 60,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: color.$border2,
   },
   baseIcon: {
     width: 34,
     height: 34,
     borderRadius: radius.$md,
-    backgroundColor: color.$surface3,
+    backgroundColor: color.$surface2,
     alignItems: "center",
     justifyContent: "center",
-  },
-  variationRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.$md,
-    padding: space.$md,
-    borderRadius: radius.$lg,
-    backgroundColor: color.$surface,
-    borderWidth: 1,
-    borderColor: color.$border,
-    borderLeftWidth: 3,
-    borderLeftColor: color.$primary,
   },
   variationIcon: {
     width: 34,
@@ -180,7 +180,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   rowBody: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 13.5, fontWeight: "700", color: color.$text },
-  rowSub: { fontSize: 11, color: color.$text3 },
-  rowSubUpdated: { color: color.$warning, fontWeight: "600" },
-});
+  rowTitle: {
+    fontSize: 13.5,
+    lineHeight: 18,
+    fontWeight: "700",
+    color: color.$text,
+  },
+  rowSub: { fontSize: 11, lineHeight: 15, color: color.$text3 },
+  rowSubUpdated: { color: color.$warningText, fontWeight: "600" },
+}));

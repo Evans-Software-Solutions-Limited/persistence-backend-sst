@@ -9,6 +9,7 @@ import {
   NO_FEED_FILTER,
   calendarDate,
   channelOptions,
+  clearTarget,
   settingsRows,
   dayTime,
   describeEvent,
@@ -694,5 +695,51 @@ describe("settings", () => {
     expect(quietSummary({ enabled: true, from: null, until: "07:00" })).toBe(
       "Off",
     );
+  });
+});
+
+describe("clearTarget (PER-242)", () => {
+  const feed = (nextCursor: string | null): CoachFeedPage => ({
+    data: [
+      event({ id: "s1" }),
+      event({ id: "s2", kind: "record_hit" }),
+      event({ id: "p1", client: null, payload: { profileId: "prof-1" } }),
+    ],
+    nextCursor,
+    unreadCount: 3,
+  });
+  const than = { occurredAt: event().occurredAt, id: "p1" };
+  const sam = "client:c-sam";
+
+  it("names every loaded event, and the older ones when there are more", () => {
+    const ids = ["s1", "s2", "p1"];
+    expect(clearTarget(feed(null), NO_FEED_FILTER)).toEqual({ ids });
+    expect(clearTarget(feed("c"), NO_FEED_FILTER)).toEqual({
+      ids,
+      older: { than },
+    });
+  });
+
+  it("follows the filter", () => {
+    expect(clearTarget(feed("c"), { types: ["workouts"], who: [sam] })).toEqual(
+      {
+        ids: ["s2"],
+        older: {
+          than,
+          kinds: ["workout_completed", "record_hit"],
+          clientIds: ["c-sam"],
+        },
+      },
+    );
+    // Never wider than the filter: this person isn't a client yet.
+    const invited = "profile:prof-1";
+    expect(clearTarget(feed("c"), { types: [], who: [sam, invited] })).toEqual({
+      ids: ["s1", "s2", "p1"],
+      older: { than, clientIds: ["c-sam"] },
+    });
+    expect(clearTarget(feed("c"), { types: [], who: [invited] })).toEqual({
+      ids: ["p1"],
+    });
+    expect(clearTarget(feed("c"), { types: ["missed"], who: [] })).toBeNull();
   });
 });

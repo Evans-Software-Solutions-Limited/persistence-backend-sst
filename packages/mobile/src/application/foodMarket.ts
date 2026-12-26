@@ -30,6 +30,14 @@ export function marketsOffered(): readonly SupportedLocale[] {
     : [DEFAULT_MARKET];
 }
 
+/** The market for the phone's region, for an account that has none. */
+export function phoneMarket(): SupportedLocale {
+  const german = getLocales()[0]?.regionCode === "DE";
+  return german && marketsOffered().includes("de-DE")
+    ? "de-DE"
+    : DEFAULT_MARKET;
+}
+
 /** The account's market as this phone knows it, unsent choices included. */
 export function savedMarket(
   storage: StoragePort,
@@ -87,13 +95,9 @@ export function marketChangeFailed(
 export function marketChangeGivenUp(
   storage: StoragePort,
   userId: string,
+  shown = savedMarket(storage, userId),
 ): boolean {
-  return preferenceGivenUp(
-    storage,
-    userId,
-    "nutritionMarket",
-    savedMarket(storage, userId),
-  );
+  return preferenceGivenUp(storage, userId, "nutritionMarket", shown);
 }
 
 /** Each person's newest choice since the app opened. */
@@ -118,12 +122,8 @@ export function saveDefaultMarket(deps: {
   /** False once this account is no longer the one signed in. */
   isCurrent: () => boolean;
 }): Promise<void> {
-  const market: SupportedLocale = "de-DE";
-  if (
-    getLocales()[0]?.regionCode !== "DE" ||
-    !marketsOffered().includes(market)
-  )
-    return Promise.resolve();
+  const market = phoneMarket();
+  if (market === DEFAULT_MARKET) return Promise.resolve();
   const { api, storage, userId, isCurrent } = deps;
   const pickedHere = () =>
     unsavedChanges(storage, userId).length > 0 ||

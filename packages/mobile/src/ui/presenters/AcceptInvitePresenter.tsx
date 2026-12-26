@@ -3,7 +3,7 @@ import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { WarnNote } from "./coaching/coachingKit";
 import { useT } from "@/ui/hooks/useT";
 
@@ -44,6 +44,7 @@ export function AcceptInvitePresenter({
   isOffline,
 }: AcceptInvitePresenterProps) {
   const t = useT();
+  const { color, pick } = usePalette();
   const submitDisabled = code.trim() === "" || isSubmitting || isOffline;
 
   return (
@@ -62,7 +63,7 @@ export function AcceptInvitePresenter({
             value={code}
             onChangeText={(v) => onCodeChange(v.toUpperCase())}
             placeholder={t("coach:join.codeExample")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={6}
@@ -73,10 +74,12 @@ export function AcceptInvitePresenter({
               height: 56,
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: errorMessage ? toneHex("error").base : "#232735",
-              backgroundColor: "#181B26",
+              borderColor: errorMessage
+                ? color.$errorLine
+                : pick(color.$surface3, color.$border2),
+              backgroundColor: pick("#181B26", color.$surface2),
               paddingHorizontal: 14,
-              color: "#F4F4F8",
+              color: color.$text,
               fontFamily: "Geist Mono",
               fontSize: 22,
               fontWeight: "700",
@@ -88,7 +91,7 @@ export function AcceptInvitePresenter({
             <Text
               fontFamily="$body"
               fontSize={12}
-              color="$error"
+              color="$errorText"
               testID="accept-invite-error"
             >
               {errorMessage}
@@ -112,7 +115,7 @@ export function AcceptInvitePresenter({
             isSubmitting ? (
               <LoadingSpinner
                 size="sm"
-                color={toneHex("trainer").ink}
+                color={color.$accentTrainerInk}
                 accessibilityLabel={t("coach:join.checking")}
               />
             ) : undefined

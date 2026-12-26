@@ -6,6 +6,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { Text, Input, Button, Column } from "@/ui/components";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 type SetNewPasswordPresenterProps = {
   password: string;
@@ -35,6 +36,7 @@ export function SetNewPasswordPresenter({
   isSuccess,
 }: SetNewPasswordPresenterProps) {
   const t = useT();
+  const { edge, pick } = usePalette();
   const insets = useSafeAreaInsets();
   const headerStyle = useStaggeredEntry(0);
   const formStyle = useStaggeredEntry(1);
@@ -70,17 +72,17 @@ export function SetNewPasswordPresenter({
           {error && (
             <Animated.View entering={FadeIn.duration(200)}>
               <View
-                backgroundColor="rgba(239, 68, 68, 0.1)"
+                backgroundColor={pick("rgba(239, 68, 68, 0.1)", "$errorDim")}
                 borderRadius="$md"
                 paddingHorizontal="$base"
                 paddingVertical="$md"
                 marginBottom="$base"
                 borderWidth={1}
-                borderColor="rgba(239, 68, 68, 0.2)"
+                borderColor={pick("rgba(239, 68, 68, 0.2)", edge("error", 0.2))}
               >
                 <Text
                   variant="bodySmall"
-                  color="$error"
+                  color="$errorText"
                   align="center"
                   testID="error-message"
                 >

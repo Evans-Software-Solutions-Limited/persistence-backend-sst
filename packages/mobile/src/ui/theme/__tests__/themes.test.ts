@@ -33,13 +33,24 @@ describe("themes", () => {
   });
 
   it("light theme has light backgrounds", () => {
-    expect(lightTheme.background).toBe("#F5F5F7");
-    expect(lightTheme.color).toBe("#0A0B12");
+    expect(lightTheme.background).toBe("#F4F5F9");
+    expect(lightTheme.color).toBe("#0F1118");
   });
 
-  it("both themes share the refreshed brand cyan (#22D3EE)", () => {
-    expect(darkTheme.primary).toBe(lightTheme.primary);
+  it("keeps the brand cyan in dark and deepens it a little in light", () => {
     expect(darkTheme.primary).toBe("#22D3EE");
+    expect(lightTheme.primary).toBe("#06B6D4");
+  });
+
+  it("keeps the older dark names as they were", () => {
+    expect(darkTheme).toMatchObject({
+      primaryDark: "#0E7490",
+      errorDark: "#DC2626",
+      colorInverse: "#0A0B12",
+      backgroundPress: "rgba(34, 211, 238, 0.12)",
+      overlay: "rgba(10, 11, 18, 0.8)",
+      shadowColor: "rgba(0, 0, 0, 0.4)",
+    });
   });
 
   it("refreshes semantic tones to the handoff palette", () => {

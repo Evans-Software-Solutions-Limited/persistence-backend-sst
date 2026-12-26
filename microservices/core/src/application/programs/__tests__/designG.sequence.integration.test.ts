@@ -95,6 +95,7 @@ const MIGRATION = "20261125101831_programme_sequence_mode.sql";
 const dialect = new PgDialect();
 
 const BASE_TABLES = [
+  schema.clientWorkouts,
   schema.profiles,
   schema.ptClientRelationships,
   schema.coachDataSharingAreas,
@@ -312,10 +313,16 @@ beforeAll(async () => {
   );
   await pg.exec(await read(MIGRATIONS, "20261120235941_coach_forms.sql"));
   await pg.exec(
+    await read(MIGRATIONS, "20261224181000_athlete_dismissed_forms.sql"),
+  );
+  await pg.exec(
     "DO $$ BEGIN CREATE TYPE notification_type AS ENUM ('coach_brief'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;",
   );
   await pg.exec(
     await read(MIGRATIONS, "20261123120117_coach_events_notifications.sql"),
+  );
+  await pg.exec(
+    await read(MIGRATIONS, "20261224182000_coach_events_dismissed_at.sql"),
   );
   await pg.exec(await read(MIGRATIONS, MIGRATION));
   db = drizzle(pg, { schema });

@@ -6,6 +6,7 @@ import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapt
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
 import type { Exercise } from "@/domain/models/exercise";
+import type { PersonalRecord } from "@/domain/models/record";
 import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
@@ -100,6 +101,7 @@ jest.mock("expo-router", () => ({
     push: (...args: unknown[]) => mockRouterPush(...args),
   },
   useLocalSearchParams: () => mockUseLocalSearchParams(),
+  useIsFocused: () => true,
 }));
 
 describe("ExerciseDetailContainer", () => {
@@ -173,7 +175,9 @@ describe("ExerciseDetailContainer", () => {
     const { findByTestId, findByText, queryByText } = renderWithTheme(
       withAdapters(makeAdapters(api, storage), <ExerciseDetailContainer />),
     );
-    expect(await findByTestId("exercise-personal-records")).toBeTruthy();
+    expect(
+      await findByTestId("exercise-records-longest_distance"),
+    ).toBeTruthy();
     expect(await findByText("5.00")).toBeTruthy();
     expect(queryByText("20")).toBeNull();
   });
@@ -214,6 +218,40 @@ describe("ExerciseDetailContainer", () => {
 
     expect(await findByText("5.00")).toBeTruthy();
     expect(getRecentPRs).toHaveBeenCalledWith(50, "ex-1");
+  });
+
+  it("opens the exercise's own history", async () => {
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheExercises([buildExercise()]);
+    const { findByTestId } = renderWithTheme(
+      withAdapters(
+        makeAdapters(new InMemoryApiAdapter(), storage),
+        <ExerciseDetailContainer />,
+      ),
+    );
+    fireEvent.press(await findByTestId("exercise-detail-history"));
+    expect(mockRouterPush).toHaveBeenCalledWith(
+      "/(app)/exercises/ex-1/history",
+    );
+    await settle();
+  });
+
+  it("says there are no records only once the server has answered", async () => {
+    const api = new InMemoryApiAdapter();
+    let answer!: (value: ReturnType<typeof ok<PersonalRecord[]>>) => void;
+    jest
+      .spyOn(api, "getRecentPRs")
+      .mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheExercises([buildExercise()]);
+    const view = renderWithTheme(
+      withAdapters(makeAdapters(api, storage), <ExerciseDetailContainer />),
+    );
+    expect(await view.findByTestId("exercise-records-loading")).toBeTruthy();
+    await settle();
+    expect(view.queryByTestId("exercise-records-none")).toBeNull();
+    await act(async () => answer(ok([])));
+    expect(await view.findByText(/^No records yet\./)).toBeTruthy();
   });
 
   it("hides Edit for a system exercise the user doesn't own", async () => {

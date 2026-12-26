@@ -133,6 +133,20 @@ export type LocalFormState = {
    * drafts.
    */
   language?: Language;
+  /**
+   * PER-247: dismissed on this phone. `sentAt` is the send it was for, so a
+   * form the coach sends again shows again. `synced` once the server has it.
+   */
+  dismissed?: { sentAt: string; synced: boolean };
+};
+
+/** What dismissing a form needs to know about it: a due or a past one. */
+export type DismissibleForm = {
+  requestId: string;
+  title: string;
+  coachId: string;
+  trigger: FormTrigger;
+  sentAt: string;
 };
 
 /**

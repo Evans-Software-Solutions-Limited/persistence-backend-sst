@@ -45,12 +45,32 @@ export function updateRequired(
 ) {
   return !nativeReady || !isVersion(installed) || olderThan(installed, minimum);
 }
-export function storeUrl(
+/** Where a build is updated from, and what to say when that can't be opened. */
+export type UpdatePage = {
+  url: string;
+  failure: "account:update.storeFailed" | "account:update.testing";
+};
+/** Null for builds with nowhere to go: staging Android and development. */
+export function updatePage(
   platform: "ios" | "android",
   applicationId: string | null,
-): string | null {
-  if (applicationId !== "com.bradleyevans96.persistence") return null;
-  return platform === "ios"
-    ? "https://apps.apple.com/app/id6755091280"
-    : "https://play.google.com/store/apps/details?id=com.bradleyevans96.persistence";
+): UpdatePage | null {
+  if (applicationId === "com.bradleyevans96.persistence")
+    return {
+      url:
+        platform === "ios"
+          ? "https://apps.apple.com/app/id6755091280"
+          : "https://play.google.com/store/apps/details?id=com.bradleyevans96.persistence",
+      failure: "account:update.storeFailed",
+    };
+  // The staging app in TestFlight. Apple doesn't document this link.
+  if (
+    platform === "ios" &&
+    applicationId === "com.bradleyevans96.persistence.staging"
+  )
+    return {
+      url: "itms-beta://beta.itunes.apple.com/v1/app/6790912063",
+      failure: "account:update.testing",
+    };
+  return null;
 }

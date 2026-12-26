@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Text, View } from "@tamagui/core";
 import { IconCheck } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * Canvas row 3 `.toast` (phones 3 and 5): one line over the workout after
@@ -18,6 +18,7 @@ export function TogetherToast({
   icon?: ReactNode;
   borderHex?: string;
 }) {
+  const { color, pick } = usePalette();
   if (!message) return null;
   return (
     <View
@@ -34,21 +35,21 @@ export function TogetherToast({
       borderRadius={14}
       borderWidth={1}
       borderColor="$border2"
-      backgroundColor="$surface4"
+      backgroundColor="$floating"
       pointerEvents="none"
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
       testID="together-toast"
       style={{
         ...(borderHex ? { borderColor: borderHex } : {}),
-        shadowColor: color.$bg,
-        shadowOpacity: 0.4,
+        shadowColor: pick(color.$bg, color.$shadow),
+        shadowOpacity: pick(0.4, 0.16),
         shadowRadius: 24,
         shadowOffset: { width: 0, height: 8 },
       }}
     >
       {icon ?? (
-        <IconCheck size={16} color={color.$success} strokeWidth={1.75} />
+        <IconCheck size={16} color={color.$successText} strokeWidth={1.75} />
       )}
       <Text
         flex={1}

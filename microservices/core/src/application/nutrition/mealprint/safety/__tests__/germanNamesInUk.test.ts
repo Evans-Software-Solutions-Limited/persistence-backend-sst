@@ -261,7 +261,7 @@ describe("a claim clears only the food it describes", () => {
 describe("English words that only look German", () => {
   /** Every exemption, and every diet the food still breaks. */
   it.each<[string, DietaryPattern[]]>([
-    ["Bone broth", []],
+    ["Bone broth", ["pescatarian", "vegan", "vegetarian"]],
     ["Beef broth", ["pescatarian", "vegan", "vegetarian"]],
     ["Chicken broths", ["pescatarian", "vegan", "vegetarian"]],
     ["Fish broth", ["vegan", "vegetarian"]],

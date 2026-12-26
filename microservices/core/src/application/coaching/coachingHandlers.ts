@@ -32,7 +32,7 @@ const authed = () =>
 
 const notATrainer = {
   code: "not_a_trainer",
-  message: "Coach actions require a trainer role",
+  message: "Coach actions require a coach account",
 };
 
 /** `GET/PATCH /trainers/me/clients/:clientId/settings` (C3.9). */
@@ -169,7 +169,7 @@ export const invitePreviewHandler = authed().get(
       return {
         code: "invalid_code",
         message:
-          "Invalid or expired invite code. Ask your trainer for a new one.",
+          "Invalid or expired invite code. Ask your coach for a new one.",
       };
     }
     return { data: preview };

@@ -75,7 +75,6 @@
     "inDevelopment": "In development. Not in this build yet.",
     "inDevelopmentTicket": "In development ({{ticket}}). Not in this build yet.",
     "signedOut": "Signed out",
-    "minutesAbout": "~{{number}} min",
     "minutes": "{{number}} min",
     "kcal": "{{kcal}} kcal",
     "error": "Error",
@@ -162,7 +161,10 @@
     "toFill": "{{number}} to fill in",
     "fill": "Fill in",
     "fillTitle": "Fill in {{title}}",
-    "waiting": "Waiting"
+    "waiting": "Waiting",
+    "past": "Past check-ins",
+    "dismiss": "Dismiss",
+    "dismissTitle": "Dismiss {{title}}"
   },
   "question": {
     "type": {
@@ -260,15 +262,12 @@
     "back": "Back to Check-ins",
     "missing": "This check-in isn't on this phone yet.",
     "late": "{{date}} · late",
-    "latest": "Latest",
     "compareWith": "Compare with {{date}}",
     "compareNothing": "nothing",
     "versus": "vs {{date}}",
     "compare": "Compare",
     "noComparison": "No comparison",
     "youReplied": "You replied",
-    "reviewAndReply": "Review and reply",
-    "replyPlaceholder": "Write a reply",
     "reply": "Reply",
     "markReviewed": "Mark reviewed",
     "sendReply": "Send reply"

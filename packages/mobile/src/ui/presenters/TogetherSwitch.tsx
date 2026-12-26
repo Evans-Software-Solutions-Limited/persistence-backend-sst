@@ -1,5 +1,6 @@
 import { Pressable } from "react-native";
 import { View } from "@tamagui/core";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * The canvas `.sw` switch (row 4): a 51 × 31 track, 27pt thumb, primary when
@@ -13,6 +14,7 @@ export function TogetherSwitch(p: {
   disabled?: boolean;
   testID?: string;
 }) {
+  const { color, pick, shadowOpacity } = usePalette();
   return (
     <Pressable
       accessibilityRole="switch"
@@ -31,17 +33,30 @@ export function TogetherSwitch(p: {
         height={31}
         borderRadius={999}
         padding={2}
-        backgroundColor={p.value ? "$primary" : "$surface3"}
+        backgroundColor={
+          p.value ? "$primary" : pick("$surface3", "$controlLine")
+        }
         alignItems={p.value ? "flex-end" : "flex-start"}
         justifyContent="center"
+        {...(p.value
+          ? pick(
+              {},
+              {
+                outlineWidth: 1,
+                outlineColor: color.$primaryEdge,
+                outlineOffset: -1,
+              },
+            )
+          : {})}
       >
         <View
           width={27}
           height={27}
           borderRadius={999}
-          backgroundColor="$text"
-          shadowColor="rgba(0,0,0,0.4)"
-          shadowOpacity={1}
+          // The thumb is white in both modes.
+          backgroundColor={pick("$text", "$surface")}
+          shadowColor={pick("rgba(0,0,0,0.4)", color.$shadow)}
+          shadowOpacity={pick(1, shadowOpacity(0.4))}
           shadowRadius={3}
           shadowOffset={{ width: 0, height: 1 }}
         />

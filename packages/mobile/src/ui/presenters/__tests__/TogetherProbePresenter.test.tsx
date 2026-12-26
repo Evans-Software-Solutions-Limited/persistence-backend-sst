@@ -1,4 +1,5 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { TogetherProbePresenter } from "../TogetherProbePresenter";
@@ -97,6 +98,18 @@ describe("TogetherProbePresenter", () => {
     expect(p.onShare).not.toHaveBeenCalled();
     expect(r.queryByTestId("together-probe-table")).toBeNull();
     expect(r.queryByTestId("together-probe-error")).toBeNull();
+  });
+
+  it("dims Run while it's held", () => {
+    const r = renderWithTheme(<TogetherProbePresenter {...props()} />);
+    const run = () => r.getByTestId("together-probe-run");
+    expect(StyleSheet.flatten(run().props.style).opacity).toBeUndefined();
+    fireEvent(run(), "responderGrant", {
+      nativeEvent: {},
+      persist: () => {},
+      currentTarget: { measure: () => {} },
+    });
+    expect(StyleSheet.flatten(run().props.style).opacity).toBe(0.7);
   });
 
   it("renders the report table, skipped rows, estimates, errors and the debug warning", () => {

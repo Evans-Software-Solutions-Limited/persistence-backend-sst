@@ -7,7 +7,7 @@ import { Bar } from "@/ui/components/foundation/Bar";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconBtn } from "@/ui/components/foundation/IconBtn";
 import { Pill } from "@/ui/components/foundation/Pill";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
 import {
   IconChevronD,
   IconChevronR,
@@ -23,6 +23,7 @@ import { AdherenceFigures } from "./AdherencePresenters";
 import { BAND_DISPLAY } from "./clientBand";
 import { clientFlagText } from "./clientFlagText";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <ClientRow> — a single roster row. Ports the prototype `ClientRowV2`
@@ -87,7 +88,7 @@ export function buildClientSubtitle(client: TrainerClient): string {
 
 const CHECK_IN_COLOR: Record<CheckInTone, string> = {
   review: "$accentTrainerBright",
-  overdue: "$error",
+  overdue: "$errorText",
   reviewed: "$text3",
 };
 
@@ -104,6 +105,8 @@ function ClientRowBase({
   expanded = false,
   expandedArea,
 }: ClientRowProps) {
+  const tones = useToneColours();
+  const { color } = usePalette();
   const t = useT();
   // PER-127 (C8c): with the server's per-area adherence, the row shows one
   // figure per tracked area in place of the flags and the blended % bar. A
@@ -234,7 +237,7 @@ function ClientRowBase({
               <View flex={1}>
                 <Bar
                   pct={client.adherence / 100}
-                  color={toneHex(display.tone).base}
+                  color={tones[display.tone].line}
                   height={4}
                   accessibilityLabel={t("coach:row.adherence", {
                     name: displayName,
@@ -246,7 +249,7 @@ function ClientRowBase({
                 fontFamily="$mono"
                 fontSize={10.5}
                 fontWeight="600"
-                color={toneHex(display.tone).base}
+                color={tones[display.tone].text}
                 fontVariant={TABULAR}
               >
                 {`${client.adherence}% · ${display.label}`}
@@ -282,7 +285,7 @@ function ClientRowBase({
             testID={testID ? `${testID}-expand` : undefined}
           />
         ) : (
-          <IconChevronR {...iconDefaults({ size: 14 })} color="#8A8A98" />
+          <IconChevronR {...iconDefaults({ size: 14 })} color={color.$text3} />
         )}
       </View>
     </Pressable>

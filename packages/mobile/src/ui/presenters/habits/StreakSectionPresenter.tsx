@@ -3,21 +3,10 @@ import { Pressable } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { Card } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
 import { IconFire } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
-
-// Freeze tokens use the prototype's `--info` blue, a distinct accent from the
-// app's cyan `$primary`. The design-system token surface defines `$info` (base)
-// only, so base usages take the `$info` token and the dim/soft treatments here
-// use literal rgba at the prototype's alphas (dim ≈ 0.10, soft-fill ≈ 0.14) —
-// rgba, not hex, so no token is invented. Kept local to this presenter.
-const INFO_TOKEN = "$info";
-const INFO_DIM = "rgba(96,165,250,0.10)";
-const INFO_SOFT = "rgba(96,165,250,0.14)";
-// The ink colour on a filled info button — matches `$bg` (the app background),
-// passed as a concrete value to a Tamagui Text `color` prop.
-const INFO_INK = "$bg";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <StreakSectionPresenter> — the COLLECTION streak hero + freeze tokens on the
@@ -51,6 +40,9 @@ export function StreakSectionPresenter({
   testID = "habit-streak-section",
 }: StreakSectionProps) {
   const t = useT();
+  const tones = useToneColours();
+  // Freeze tokens are the prototype's blue, apart from the app's cyan.
+  const { color, pick, wash } = usePalette();
   const hasTokens = freezeTokens > 0;
 
   return (
@@ -62,7 +54,7 @@ export function StreakSectionPresenter({
         overflow: "hidden",
         // The prototype's radial wash is approximated by the border tint +
         // the flame tile's gradient; RN has no radial-gradient background.
-        borderColor: atRisk ? toneHex("error").dim : toneHex("ember").dim,
+        borderColor: atRisk ? tones.error.dim : tones.ember.dim,
       }}
     >
       {/* Streak hero */}
@@ -83,11 +75,11 @@ export function StreakSectionPresenter({
             justifyContent="center"
             backgroundColor="$surface3"
           >
-            <IconFire size={30} strokeWidth={2} color={toneHex("gold").base} />
+            <IconFire size={30} strokeWidth={2} color={tones.gold.text} />
           </View>
         ) : (
           <LinearGradient
-            colors={[toneHex("ember").base, "#B8860B"]}
+            colors={[color.$ember, pick("#B8860B", color.$goldLine)]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={{
@@ -98,7 +90,7 @@ export function StreakSectionPresenter({
               justifyContent: "center",
             }}
           >
-            <IconFire size={30} strokeWidth={2} color="#0A0B12" />
+            <IconFire size={30} strokeWidth={2} color={color.$ink} />
           </LinearGradient>
         )}
         <View flex={1}>
@@ -108,7 +100,7 @@ export function StreakSectionPresenter({
             fontWeight="600"
             letterSpacing={1.7}
             textTransform="uppercase"
-            color={atRisk ? "$warning" : "$ember"}
+            color={atRisk ? "$warningText" : "$emberText"}
             testID={testID ? `${testID}-eyebrow` : undefined}
           >
             {atRisk
@@ -132,7 +124,7 @@ export function StreakSectionPresenter({
           </View>
           <Text fontFamily="$body" fontSize={11.5} color="$text3" marginTop={2}>
             {t("train:habits.streak.longest")}{" "}
-            <Text fontFamily="$body" fontSize={11.5} color="$gold">
+            <Text fontFamily="$body" fontSize={11.5} color="$goldText">
               {longest}
             </Text>
           </Text>
@@ -184,8 +176,8 @@ export function StreakSectionPresenter({
                   alignItems="center"
                   justifyContent="center"
                   borderWidth={1}
-                  backgroundColor={filled ? INFO_DIM : "$surface2"}
-                  borderColor={filled ? INFO_TOKEN : "$border2"}
+                  backgroundColor={filled ? wash("info", 0.1) : "$surface2"}
+                  borderColor={filled ? "$infoLine" : "$border2"}
                   style={{ opacity: filled ? 1 : 0.4 }}
                 >
                   <Text fontSize={14}>🧊</Text>
@@ -217,7 +209,7 @@ export function StreakSectionPresenter({
                 fontFamily="$body"
                 fontSize={12}
                 fontWeight="600"
-                color="$warning"
+                color="$warningText"
               >
                 {t("train:habits.streak.dayStreak", { count: streak })}
               </Text>
@@ -259,16 +251,16 @@ export function StreakSectionPresenter({
                 alignItems="center"
                 justifyContent="center"
                 gap={7}
-                backgroundColor={filled ? INFO_TOKEN : INFO_SOFT}
+                backgroundColor={filled ? "$info" : wash("info", 0.14)}
                 borderWidth={1}
-                borderColor="transparent"
+                borderColor={filled ? "$infoEdge" : "transparent"}
               >
                 <Text fontSize={14}>🧊</Text>
                 <Text
                   fontFamily="$display"
                   fontWeight="600"
                   fontSize={14}
-                  color={filled ? INFO_INK : INFO_TOKEN}
+                  color={filled ? "$ink" : "$infoText"}
                 >
                   {label}
                 </Text>
@@ -279,7 +271,7 @@ export function StreakSectionPresenter({
         <Text
           fontFamily="$body"
           fontSize={10.5}
-          color="$text4"
+          color="$placeholder"
           marginTop={8}
           textAlign="center"
         >

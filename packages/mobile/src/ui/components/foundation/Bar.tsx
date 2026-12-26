@@ -7,6 +7,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <Bar> — linear progress bar with an animated fill.
@@ -19,17 +20,17 @@ import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
  *
  * Note: the fill/track take concrete colour strings (not Tamagui tokens)
  * because the animated fill renders through an Animated.View which doesn't
- * resolve the token theme. Defaults are the resolved $primary / $surface3.
+ * resolve the token theme. Defaults are the resolved $primaryLine / $surface3.
  */
 
 export type BarProps = {
   /** 0..1. Clamped. */
   pct: number;
-  /** Fill colour. Default resolved $primary (#22D3EE). */
+  /** Fill colour. Default resolved $primaryLine. */
   color?: string;
   /** Bar height. Default 6. */
   height?: number;
-  /** Track colour. Default resolved $surface3 (#232735). */
+  /** Track colour. Default resolved $surface3. */
   track?: string;
   /** Adds a coloured glow shadow on the fill. */
   glow?: boolean;
@@ -37,18 +38,18 @@ export type BarProps = {
   accessibilityLabel?: string;
 };
 
-const FILL_DEFAULT = "#22D3EE"; // $primary
-const TRACK_DEFAULT = "#232735"; // $surface3
-
 export function Bar({
   pct,
-  color = FILL_DEFAULT,
+  color: fillColor,
   height = 6,
-  track = TRACK_DEFAULT,
+  track: trackColor,
   glow = false,
   testID,
   accessibilityLabel,
 }: BarProps) {
+  const palette = usePalette();
+  const color = fillColor ?? palette.color.$primaryLine;
+  const track = trackColor ?? palette.color.$surface3;
   const clamped = Math.min(1, Math.max(0, pct));
   const gate = useReducedMotionGate();
   const reduceMotion = gate.reduced;

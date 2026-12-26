@@ -704,7 +704,7 @@ const NEGATING_WORDS: ReadonlySet<string> = new Set([
 ]);
 
 /** "nicht vegan" is not a claim to be vegan. */
-const DENYING_WORDS: ReadonlySet<string> = new Set([
+export const DENYING_WORDS: ReadonlySet<string> = new Set([
   ...NEGATING_WORDS,
   "nicht",
   "non",
@@ -742,7 +742,7 @@ const UNITS: readonly string[] = [
   "stuck",
 ];
 
-interface NameWord {
+export interface NameWord {
   text: string;
   /** `text`, plus what is left of it without a unit glued to its front. */
   readings: readonly string[];
@@ -754,7 +754,7 @@ interface NameWord {
 
 /** The words of a name. Amounts ("200g", "100%") are left out, but
  * not a word glued to one: "2Hähnchenbrustfilets". */
-function nameWords(name: string): NameWord[] {
+export function nameWords(name: string): NameWord[] {
   const joined = name
     .normalize("NFC")
     // "Gelatine-frei" is one word. The "frei" in "Hähnchen frei von

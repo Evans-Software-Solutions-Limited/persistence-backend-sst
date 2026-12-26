@@ -22,7 +22,8 @@ import {
   IconUsers,
   iconDefaults,
 } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { useSwipeRowAccessibility } from "@/ui/components/composite/SwipeToRemove";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -50,14 +51,19 @@ type Visual = {
   tone: NotifTone;
 };
 
-const TONE_VISUAL: Record<NotifTone, { tileBg: string; iconColor: string }> = {
-  primary: { tileBg: "$primaryDim", iconColor: color.$primary },
-  gold: { tileBg: "$goldDim", iconColor: color.$gold },
-  trainer: { tileBg: "$accentTrainerDim", iconColor: color.$accentTrainer },
-  ember: { tileBg: "$emberDim", iconColor: color.$ember },
-  success: { tileBg: "$successDim", iconColor: color.$success },
-  neutral: { tileBg: "$surface3", iconColor: color.$text2 },
-};
+const useToneVisuals = themed(
+  ({ color }): Record<NotifTone, { tileBg: string; iconColor: string }> => ({
+    primary: { tileBg: "$primaryDim", iconColor: color.$primaryText },
+    gold: { tileBg: "$goldDim", iconColor: color.$goldText },
+    trainer: {
+      tileBg: "$accentTrainerDim",
+      iconColor: color.$accentTrainerText,
+    },
+    ember: { tileBg: "$emberDim", iconColor: color.$emberText },
+    success: { tileBg: "$successDim", iconColor: color.$successText },
+    neutral: { tileBg: "$surface3", iconColor: color.$text2 },
+  }),
+);
 
 /**
  * Map a notification type to its row icon + tone. Data-driven: registering
@@ -143,9 +149,12 @@ function NotificationRowPresenterBase({
   now,
 }: NotificationRowProps) {
   const t = useT();
+  const { color } = usePalette();
+  const visuals = useToneVisuals();
+  const swipeActions = useSwipeRowAccessibility();
   const unread = isUnread(notification);
   const { Icon, tone } = notificationVisual(notification.type);
-  const visual = TONE_VISUAL[tone];
+  const visual = visuals[tone];
   const time = relativeTime(notification.createdAt, now);
   const title = notification.title || notificationTypeLabel(notification.type);
 
@@ -153,6 +162,7 @@ function NotificationRowPresenterBase({
     <Pressable
       testID={`notification-row-${notification.id}`}
       onPress={() => onPress(notification)}
+      {...swipeActions}
       accessibilityRole="button"
       // Fold unread into the label rather than `accessibilityState.selected`
       // (which screen readers announce as multi-select, the wrong semantic).

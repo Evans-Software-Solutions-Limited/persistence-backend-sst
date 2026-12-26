@@ -795,6 +795,42 @@ describe("useSyncWorker", () => {
       expect(mockFetch).toHaveBeenCalledTimes(1);
     });
 
+    it("PER-247: revives a dismissal that ran out of tries, and sends it", async () => {
+      const storage = new InMemoryStorageAdapter();
+      void storage.initialize();
+      storage.enqueueMutation({
+        entityType: "form_dismissal",
+        entityId: "user-1:req-1",
+        operation: "update",
+        payload: {},
+        endpoint: "/users/me/form-requests/req-1/dismiss",
+        method: "POST",
+      });
+      const id = storage.getPendingMutations().slice(-1)[0].id;
+      for (const e of ["e1", "e2", "e3"]) storage.markMutationFailed(id, e);
+      mockFetch.mockResolvedValue({ ok: true, json: async () => ({}) });
+      const netInfo = new InMemoryNetInfoAdapter(true);
+      const adapters = makeAdapters(
+        storage,
+        new InMemoryAuthAdapter(),
+        session,
+        netInfo,
+      );
+      renderHook(() => useSyncWorker(), { wrapper: wrap(adapters) });
+      await settleMount();
+      mockFetch.mockClear();
+      act(() => netInfo.setConnected(false));
+      act(() => netInfo.setConnected(true));
+      act(() => {
+        jest.advanceTimersByTime(SYNC_RECONNECT_DEBOUNCE_MS);
+      });
+      await waitFor(() =>
+        expect(mockFetch.mock.calls.map((c) => c[0])).toEqual([
+          "https://api.test/users/me/form-requests/req-1/dismiss",
+        ]),
+      );
+    });
+
     it("PER-130: never revives a form response refused for good (400) or one the athlete discarded", async () => {
       const storage = new InMemoryStorageAdapter();
       void storage.initialize();

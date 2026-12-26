@@ -39,6 +39,19 @@ export const CHAT_PUSH_PROVIDER_NAMES = {
 } as const satisfies Record<ChatPushDeviceProvider, readonly string[]>;
 
 /**
+ * The stage chat push acts as: every one, production too, as "not production".
+ * So production registers its phones without a name (Stream's default config)
+ * and never uses `*-production`. That is how it has always run, because
+ * functions were deployed without SST_STAGE until `infra/stage.ts`.
+ *
+ * Don't read SST_STAGE here before someone has checked in Stream's Prod app
+ * that `ios-production` and `android-production` exist and deliver a push.
+ * Stream accepts a phone under a configuration with bad credentials, and that
+ * phone then gets no messages, with no error for the server to see.
+ */
+export const CHAT_PUSH_STAGE: string | undefined = undefined;
+
+/**
  * The phone's name if this stage's Stream app has that configuration, else
  * undefined (Stream's default config, as before names existed). Production
  * uses the Prod Stream app (`*-production`); every other stage uses the Dev
@@ -49,7 +62,7 @@ export const CHAT_PUSH_PROVIDER_NAMES = {
  */
 export function pushProviderNameForStage(
   name: string | undefined,
-  stage: string | undefined = process.env.SST_STAGE,
+  stage: string | undefined = CHAT_PUSH_STAGE,
 ): string | undefined {
   if (name === undefined) return undefined;
   const isProdApp = stage === "production";

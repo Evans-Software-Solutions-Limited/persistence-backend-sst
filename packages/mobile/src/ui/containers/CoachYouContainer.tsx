@@ -149,7 +149,7 @@ export function CoachYouContainer({
       mealPlan={mealPlan}
       isRefreshing={practice.isRefreshing}
       onRefresh={onRefresh}
-      onOpenAthleteMode={() => void switchMode("athlete", "index")}
+      onOpenAthleteMode={() => void switchMode("athlete")}
       onStart={onStart}
       onPlanTraining={() => openLibrary("programmes")}
       onPlanMeals={() => openLibrary("meals")}

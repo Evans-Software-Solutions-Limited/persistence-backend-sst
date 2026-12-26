@@ -27,7 +27,7 @@ type Breadcrumb = Parameters<BeforeBreadcrumb>[0];
  *     `scrubBreadcrumb` (breadcrumbs) — to strip emails, names, bearer tokens,
  *     JWTs, request bodies, cookies, auth headers, and span data (the channels
  *     through which health/nutrition payloads would otherwise leak).
- *   - `environment` is tagged off the SST stage (`SST_STAGE`, already present on
+ *   - `environment` is tagged off the SST stage (`SST_STAGE`, given to
  *     the Lambda — see errorHandler.ts).
  *   - Minimal cold-start overhead: `Sentry.init` is only called when a DSN is
  *     present; the SDK is otherwise dormant and every capture/flush is a no-op.

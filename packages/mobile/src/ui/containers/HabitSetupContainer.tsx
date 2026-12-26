@@ -61,6 +61,7 @@ export function HabitSetupContainer({
   clientId,
   clientName,
   onboarding = false,
+  step,
   onComplete,
   onBack: onBackOverride,
   onSkip,
@@ -68,6 +69,8 @@ export function HabitSetupContainer({
   clientId?: string;
   clientName?: string;
   onboarding?: boolean;
+  /** Which onboarding step this is, when it isn't the usual one. */
+  step?: string;
   onComplete?: () => void;
   onBack?: () => void;
   onSkip?: () => void;
@@ -521,6 +524,7 @@ export function HabitSetupContainer({
       skipped={skipped}
       isCoach={isCoachView}
       onboarding={onboarding}
+      step={step}
       volumeUnit={volumeUnit}
       canSave={canSave}
       saving={saving}

@@ -9,8 +9,11 @@ import {
   ONBOARDING_INTENT_KEYS,
   ONBOARDING_PAGES,
 } from "../repositories/onboardingStateRepository";
+import { forApp } from "./pagesForApp";
 
 const page = t.Union(ONBOARDING_PAGES.map((value) => t.Literal(value)));
+/** The added pages this app has, comma-separated. Older apps leave it out. */
+const query = t.Object({ pages: t.Optional(t.String()) });
 const intentKey = t.Union(
   ONBOARDING_INTENT_KEYS.map((value) => t.Literal(value)),
 );
@@ -21,24 +24,29 @@ export const onboardingRoutes = new Elysia()
   }))
   .onBeforeHandle(requireAuth)
   .use(OnboardingStateService)
-  .get("/users/me/onboarding", async (ctx) => {
-    const { sub: userId } = getUser(ctx);
-    return { data: await ctx.OnboardingStateRepository.get(userId) };
-  })
+  .get(
+    "/users/me/onboarding",
+    async (ctx) => {
+      const { sub: userId } = getUser(ctx);
+      const state = await ctx.OnboardingStateRepository.get(userId);
+      return { data: forApp(state, ctx.query.pages) };
+    },
+    { query },
+  )
   .put(
     "/users/me/onboarding",
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
-      return {
-        data: await ctx.OnboardingStateRepository.put(userId, {
-          ...ctx.body,
-          completedPages: [...ctx.body.completedPages],
-          skippedPages: [...ctx.body.skippedPages],
-          intentKeys: [...ctx.body.intentKeys],
-        }),
-      };
+      const state = await ctx.OnboardingStateRepository.put(userId, {
+        ...ctx.body,
+        completedPages: [...ctx.body.completedPages],
+        skippedPages: [...ctx.body.skippedPages],
+        intentKeys: [...ctx.body.intentKeys],
+      });
+      return { data: forApp(state, ctx.query.pages) };
     },
     {
+      query,
       body: t.Object({
         version: t.Literal(1),
         currentPage: page,

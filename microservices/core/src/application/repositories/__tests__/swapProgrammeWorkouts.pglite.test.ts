@@ -99,6 +99,8 @@ beforeAll(async () => {
     schema.workouts,
     schema.programAssignments,
     schema.workoutAssignments,
+    schema.programWorkouts,
+    schema.clientWorkouts,
   ])
     await pg.exec(ddl(t));
   db = drizzle(pg, { schema });

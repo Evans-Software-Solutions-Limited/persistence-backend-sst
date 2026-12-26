@@ -19,7 +19,8 @@ import { BackHandler, useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
-import { toneHex, toneTokens } from "./tones";
+import { usePalette } from "@/ui/theme/ColourMode";
+import { toneTokens, useToneColours } from "./tones";
 import { useReportSheetPresence } from "./SheetPresence";
 
 /**
@@ -141,14 +142,7 @@ function resolveSnap(height: Exclude<BottomSheetHeight, "content">): string {
 /** Accent as a Tamagui token — for the eyebrow <Text> (resolves the theme). */
 function accentToken(accent?: BottomSheetAccent): string {
   if (!accent) return "$text3";
-  return toneTokens(accent).base;
-}
-
-/** Accent as a concrete colour — for the gorhom drag-handle (plain RN, no
- * Tamagui token resolution). */
-function accentHex(accent?: BottomSheetAccent): string {
-  if (!accent) return "rgba(255,255,255,0.16)";
-  return toneHex(accent).base;
+  return toneTokens(accent).text;
 }
 
 /**
@@ -229,6 +223,8 @@ export function BottomSheet({
   // sliding. gorhom drives the mount + expand/close transitions through
   // `animationConfigs`; a zero-duration timing config makes them instant while
   // leaving the slide default untouched when reduce-motion is off.
+  const { color, pick } = usePalette();
+  const tones = useToneColours();
   const gate = useReducedMotionGate();
   const animationConfigs = useMemo(
     () => (gate.sheetAnimation === "snap" ? { duration: 0 } : undefined),
@@ -341,10 +337,15 @@ export function BottomSheet({
         appearsOnIndex={0}
         disappearsOnIndex={-1}
         pressBehavior={dismissible ? "close" : "none"}
-        opacity={0.6}
+        // Dark is the library's black at 60%; light's scrim has its own alpha.
+        opacity={pick(0.6, 1)}
+        style={pick(props.style, [
+          props.style,
+          { backgroundColor: color.$scrim },
+        ])}
       />
     ),
-    [dismissible],
+    [dismissible, color, pick],
   );
 
   // Once the close animation settles on the closed index (-1), drop the sheet
@@ -401,11 +402,11 @@ export function BottomSheet({
       onClose={onClose}
       backdropComponent={renderBackdrop}
       handleIndicatorStyle={{
-        backgroundColor: accentHex(accent),
+        backgroundColor: accent ? tones[accent].line : color.$border3,
         width: 40,
         height: 4,
       }}
-      backgroundStyle={{ backgroundColor: "#12141D" }}
+      backgroundStyle={{ backgroundColor: color.$surface }}
       style={{
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,

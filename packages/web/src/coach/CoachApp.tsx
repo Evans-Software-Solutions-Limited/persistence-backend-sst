@@ -3,6 +3,9 @@ import type { ComponentType } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router";
 import { CalendarContainer } from "./calendar/CalendarContainer";
 import { ClientPage } from "./clients/ClientPage";
+import { ClientWorkoutContainer } from "./clients/workout/ClientWorkoutContainer";
+import { FinishedWorkoutContainer } from "./clients/workout/FinishedWorkoutContainer";
+import { CheckinReviewContainer } from "./checkins/CheckinReviewContainer";
 import { ClientsListContainer } from "./clients/ClientsListContainer";
 import { FormEditorContainer } from "./forms/FormEditorContainer";
 import { FormsLibraryContainer } from "./forms/FormsLibraryContainer";
@@ -81,6 +84,19 @@ export default function CoachApp() {
           element={<PerProfile screen={InviteContainer} />}
         />
         <Route path="clients/:clientId/:tab?" element={<ClientPage />} />
+        {/* PER-262: change a client's workout (C13). */}
+        <Route
+          path="clients/:clientId/training/workouts/:workoutId"
+          element={<ClientWorkoutContainer />}
+        />
+        <Route
+          path="clients/:clientId/training/sessions/:sessionId"
+          element={<FinishedWorkoutContainer />}
+        />
+        <Route
+          path="clients/:clientId/check-ins/:responseId"
+          element={<CheckinReviewContainer />}
+        />
         {/* PER-129: Library → Forms (C10a–c). */}
         <Route
           path="library"

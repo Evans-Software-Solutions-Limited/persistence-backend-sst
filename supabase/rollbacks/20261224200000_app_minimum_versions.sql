@@ -1,0 +1,33 @@
+-- Rollback for 20261224200000_app_minimum_versions.sql (PER-164).
+--
+-- Any minimum set by hand is lost. A server instance that has read the table
+-- keeps its last answer until it is replaced: a version set by hand, or blank
+-- rows, which leave the App Store check on for production iPhones. Only one
+-- that has never read it answers 1.1.3.
+--
+-- First prepare a revert of the change on top of main, without the migration
+-- file. An older tag won't do: it lacks later migrations, and the deploy's
+-- `supabase db push` refuses when one it has applied is missing. The reverted
+-- core reads its minimums from the APP_MIN_* GitHub variables again and turns
+-- the App Store check back on in production. To keep that check off, set
+-- APP_MIN_IOS_FROM_APP_STORE to `false` before step 4.
+--
+-- Then, for each Supabase project, staging before production, in this order:
+--
+-- 1. Set both rows to 1.1.3 and wait about a minute, so that instances in use
+--    read it.
+-- 2. Run this file in that project's SQL editor.
+-- 3. With the CLI linked to that project (`supabase link --project-ref <ref>`),
+--    run `supabase migration repair --status reverted 20261224200000 --linked`.
+--    It only edits the migration history, so `supabase db push` in the deploy
+--    doesn't refuse the missing file.
+-- 4. Deploy the revert. Merging it to main deploys staging at once, so finish
+--    steps 1 to 3 on staging before merging. Don't deploy anything that still
+--    has the migration file in between: it could create the table again. This
+--    deploy also replaces any instance that was idle during step 1 and still
+--    has an older answer.
+--
+-- To bring the table back later, add the migration under a new timestamp:
+-- `supabase db push` refuses a file older than the last one applied. Both rows
+-- start blank again, so set any minimum again afterwards.
+DROP TABLE IF EXISTS app_minimum_versions;

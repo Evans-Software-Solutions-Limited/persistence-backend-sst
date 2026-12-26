@@ -18,6 +18,7 @@ import { ActPill } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
 import { useT } from "@/ui/hooks/useT";
 import { aroundPlaceholder } from "./aroundPlaceholder";
 import { fitWord } from "@/shared/utils/fitWord";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-128: the coach's AI weekly summary on iPhone. Pure.
@@ -37,9 +38,9 @@ import { fitWord } from "@/shared/utils/fitWord";
 export type WeeklySummaryPlace = "overview" | "row";
 
 const DOT: Record<WeeklySummaryStatus, string> = {
-  good: "$success",
-  check: "$warning",
-  info: "$accentTrainer",
+  good: "$successLine",
+  check: "$warningLine",
+  info: "$accentTrainerLine",
 };
 
 export function ClientWeeklySummaryPresenter(p: {
@@ -50,13 +51,14 @@ export function ClientWeeklySummaryPresenter(p: {
   /** PER-190: "Ask Sam" on the Overview opens the message thread. */
   onAsk?: () => void;
 }) {
+  const { color, wash } = usePalette();
   const t = useT();
   const id = p.place === "row" ? "row-ai-summary" : "ai-summary";
   const body = <Body {...p} id={id} />;
   if (p.place === "row") {
     return (
       <View
-        backgroundColor="rgba(167,139,250,0.06)"
+        backgroundColor={wash("accentTrainer", 0.06)}
         borderRadius={14}
         paddingTop={10}
         paddingHorizontal={12}
@@ -81,7 +83,10 @@ export function ClientWeeklySummaryPresenter(p: {
   return (
     <View gap={10} testID={`section-${id}`}>
       <View flexDirection="row" alignItems="center" gap={8}>
-        <IconSparkles {...iconDefaults({ size: 16 })} color="#A78BFA" />
+        <IconSparkles
+          {...iconDefaults({ size: 16 })}
+          color={color.$accentTrainerText}
+        />
         <Text
           flex={1}
           fontFamily="$body"
@@ -90,7 +95,7 @@ export function ClientWeeklySummaryPresenter(p: {
           lineHeight={14}
           letterSpacing={2.6}
           textTransform="uppercase"
-          color="$accentTrainer"
+          color="$accentTrainerText"
           accessibilityRole="header"
           testID={`section-${id}-title`}
         >
@@ -136,6 +141,7 @@ function Body(p: {
   onRetry: () => void;
   onAsk?: () => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const v = p.view;
   const at = (s: string) => `section-${p.id}-${s}`;
@@ -183,7 +189,10 @@ function Body(p: {
         : null;
       return (
         <View flexDirection="row" gap={10} testID={at("first-week")}>
-          <IconClock {...iconDefaults({ size: 18 })} color="#A78BFA" />
+          <IconClock
+            {...iconDefaults({ size: 18 })}
+            color={color.$accentTrainerText}
+          />
           <Text
             flex={1}
             fontFamily="$body"
@@ -269,6 +278,7 @@ function OverviewSummary(p: {
   id: string;
   onAsk?: () => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const v = p.view;
   return (
@@ -305,7 +315,10 @@ function OverviewSummary(p: {
           testID={`section-${p.id}-ask`}
         >
           <View marginTop={2}>
-            <IconMessage {...iconDefaults({ size: 14 })} color="#A78BFA" />
+            <IconMessage
+              {...iconDefaults({ size: 14 })}
+              color={color.$accentTrainerText}
+            />
           </View>
           <Text
             flex={1}
@@ -315,7 +328,7 @@ function OverviewSummary(p: {
             lineHeight={18}
             color="$text"
           >
-            <Text color="$accentTrainer">{t("coach:summary.worth")}</Text>{" "}
+            <Text color="$accentTrainerText">{t("coach:summary.worth")}</Text>{" "}
             {v.ask}
           </Text>
         </View>
@@ -325,7 +338,10 @@ function OverviewSummary(p: {
           <ActPill
             label={t("coach:summary.ask", { name: p.clientFirst })}
             icon={
-              <IconMessage {...iconDefaults({ size: 14 })} color="#C4B5FD" />
+              <IconMessage
+                {...iconDefaults({ size: 14 })}
+                color={color.$accentTrainerBright}
+              />
             }
             onPress={p.onAsk}
             accessibilityLabel={t("coach:summary.askLabel", {
@@ -477,7 +493,7 @@ function Retry(p: { onPress: () => void; testID: string }) {
         fontFamily="$body"
         fontWeight="600"
         fontSize={13}
-        color="$accentTrainer"
+        color="$accentTrainerText"
       >
         {t("tryAgain")}
       </Text>

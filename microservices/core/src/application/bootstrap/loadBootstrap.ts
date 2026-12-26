@@ -12,6 +12,7 @@ import {
 import type { ProfileRepository } from "../repositories/profileRepository";
 import type { WorkoutRepository } from "../repositories/workoutRepository";
 import type { NotificationRepository } from "../repositories/notificationRepository";
+import { forApp } from "../onboarding/pagesForApp";
 import type { OnboardingStateRepository } from "../repositories/onboardingStateRepository";
 import type { ExerciseRepository } from "../repositories/exerciseRepository";
 import type { SubscriptionRepository } from "../repositories/subscriptionRepository";
@@ -22,6 +23,7 @@ import type { safeReconcileWorkoutStreak } from "../streaks/evaluate";
 import { mapTierRowToWire } from "../subscriptions/tiers/subscriptionsTiersHandler";
 import { habitsGridWindow } from "../habits/habitsView";
 import { parseBodyTrendWindow } from "../progress/getBodyTrendHandler";
+import { showsErrorDetails } from "../../shared/stage";
 import { BOOTSTRAP_SECTIONS, type BootstrapSection } from "./sections";
 
 /**
@@ -92,7 +94,10 @@ const loaders: Record<BootstrapSection, Loader> = {
     return sub;
   },
   tiers: async (d) => (await d.tiers.listActive()).map(mapTierRowToWire),
-  onboarding: (d, r) => d.OnboardingStateRepository.get(r.userId),
+  // No app reads its place in onboarding from here, so it gets the page names
+  // every version knows.
+  onboarding: async (d, r) =>
+    forApp(await d.OnboardingStateRepository.get(r.userId), undefined),
   workouts: async (d, r) => {
     const verdict = await d.assertEntitlement(r.userId, "loadout");
     const list = (type: "mine" | "assigned" | "default") =>
@@ -179,8 +184,12 @@ const loaders: Record<BootstrapSection, Loader> = {
     })),
 };
 
+/** Our own codes (`not_found`) as they are; a driver's words only off production. */
 function errorMessage(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : "failed";
+  if (!(error instanceof Error) || !error.message) return "failed";
+  return /^[a-z_]+$/.test(error.message) || showsErrorDetails()
+    ? error.message
+    : "failed";
 }
 
 /**

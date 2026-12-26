@@ -1,7 +1,7 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -21,24 +21,30 @@ import { useT } from "@/ui/hooks/useT";
  */
 export function OfflineBanner() {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   return (
     <View style={styles.banner} testID="subscription-offline-banner">
-      <Ionicons name="cloud-offline-outline" size={16} color={color.$warning} />
+      <Ionicons
+        name="cloud-offline-outline"
+        size={16}
+        color={color.$warningText}
+      />
       <Text style={styles.text}>{t("account:plan.offline.title")}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, edge, pick, wash }) => ({
   banner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: color.$warning + "1A",
+    backgroundColor: pick(color.$warning + "1A", wash("warning", 0.102)),
     borderWidth: 1,
-    borderColor: color.$warning + "40",
+    borderColor: pick(color.$warning + "40", edge("warning", 0.251)),
     borderRadius: 12,
     marginHorizontal: 24,
     marginTop: 8,
@@ -46,6 +52,6 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 13,
     fontWeight: "600",
-    color: color.$warning,
+    color: color.$warningText,
   },
-});
+}));

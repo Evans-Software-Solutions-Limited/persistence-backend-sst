@@ -6,13 +6,16 @@ import type { Language } from "@persistence/i18n";
 import { BottomSheet } from "@/ui/components/foundation";
 import { IconCopy, IconFlag, IconLanguage } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
-const CYAN = { color: "#22D3EE", backgroundColor: "rgba(34,211,238,0.10)" };
-const ORANGE = { color: "#FB923C", backgroundColor: "rgba(251,146,60,0.10)" };
+const useTones = themed(({ color }) => ({
+  cyan: { color: color.$primaryText, backgroundColor: color.$primaryDim },
+  orange: { color: color.$emberText, backgroundColor: color.$emberDim },
+}));
 
 function Option(p: {
   icon: ComponentType<{ size?: number; color?: string }>;
-  tone: typeof CYAN;
+  tone: { color: string; backgroundColor: string };
   title: string;
   note?: string;
   first?: boolean;
@@ -20,6 +23,7 @@ function Option(p: {
   testID: string;
 }) {
   const Icon = p.icon;
+  const { line } = usePalette();
   return (
     <Pressable
       onPress={p.onPress}
@@ -34,7 +38,7 @@ function Option(p: {
         minHeight={52}
         paddingVertical={12}
         borderTopWidth={p.first ? 0 : 1}
-        borderTopColor="rgba(255,255,255,0.07)"
+        borderTopColor={line(0.07)}
       >
         <View
           width={36}
@@ -89,6 +93,7 @@ export function ChatTranslationSheet(p: {
   onReport(): void;
 }) {
   const t = useT();
+  const tones = useTones();
   return (
     <BottomSheet
       visible={p.visible}
@@ -101,7 +106,7 @@ export function ChatTranslationSheet(p: {
         <Option
           first
           icon={IconLanguage}
-          tone={CYAN}
+          tone={tones.cyan}
           title={
             p.showsOriginal
               ? t("together:chat.translation.showTranslation")
@@ -119,7 +124,7 @@ export function ChatTranslationSheet(p: {
         />
         <Option
           icon={IconCopy}
-          tone={CYAN}
+          tone={tones.cyan}
           title={
             p.showsOriginal
               ? t("together:chat.translation.copyOriginal")
@@ -130,7 +135,7 @@ export function ChatTranslationSheet(p: {
         />
         <Option
           icon={IconFlag}
-          tone={ORANGE}
+          tone={tones.orange}
           title={t("together:chat.translation.report")}
           note={
             p.name

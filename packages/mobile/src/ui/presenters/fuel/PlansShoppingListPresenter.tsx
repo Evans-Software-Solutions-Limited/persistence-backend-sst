@@ -8,6 +8,7 @@ import { Btn } from "@/ui/components/foundation";
 import { IconCheck, IconPlus, IconTrash } from "@/ui/components/icons";
 import { shoppingAisleLabel } from "@/domain/models/shoppingList";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlansShoppingListPresenter> — canvas N23 "Shopping list · new scope"
@@ -80,6 +81,7 @@ function Row({
   row: PlansShoppingRowVM;
   onToggle: (id: string) => void;
 }) {
+  const { color, pick } = usePalette();
   return (
     <Pressable
       onPress={() => onToggle(row.id)}
@@ -103,12 +105,20 @@ function Row({
           alignItems="center"
           justifyContent="center"
           backgroundColor={row.ticked ? "$success" : "transparent"}
+          outlineWidth={row.ticked ? 1 : 0}
+          outlineStyle="solid"
+          outlineOffset={-1}
+          outlineColor="$successEdge"
           borderWidth={row.ticked ? 0 : 1.5}
-          borderColor="$text4"
+          borderColor="$controlLine"
           testID={`plans-shopping-box-${row.id}`}
         >
           {row.ticked ? (
-            <IconCheck size={14} strokeWidth={3} color="#04261A" />
+            <IconCheck
+              size={14}
+              strokeWidth={3}
+              color={pick("#04261A", color.$ink)}
+            />
           ) : null}
         </View>
         <View flex={1} paddingVertical={5}>
@@ -117,7 +127,7 @@ function Row({
             fontSize={15}
             lineHeight={20}
             fontWeight="500"
-            color={row.ticked ? "$text4" : "$text"}
+            color={row.ticked ? pick(color.$text4, color.$text3) : "$text"}
             textDecorationLine={row.ticked ? "line-through" : "none"}
           >
             {row.name}
@@ -202,6 +212,7 @@ export function PlansShoppingListPresenter({
   sheet,
   testID = "plans-shopping",
 }: PlansShoppingListProps) {
+  const { color, edge, wash } = usePalette();
   const t = useT();
   const pct = total > 0 ? Math.min(100, (done / total) * 100) : 0;
 
@@ -271,7 +282,11 @@ export function PlansShoppingListPresenter({
               gap={6}
               testID={`${testID}-chip-${c.key}`}
             >
-              <CalendarCheck size={14} color="#22D3EE" strokeWidth={1.75} />
+              <CalendarCheck
+                size={14}
+                color={color.$primaryText}
+                strokeWidth={1.75}
+              />
               <Text
                 fontFamily="$body"
                 fontSize={12}
@@ -323,18 +338,22 @@ export function PlansShoppingListPresenter({
               paddingHorizontal={12}
               borderRadius={9999}
               borderWidth={1}
-              borderColor="rgba(248,113,113,0.35)"
-              backgroundColor="rgba(248,113,113,0.10)"
+              borderColor={edge("error", 0.35)}
+              backgroundColor={wash("error", 0.1)}
               flexDirection="row"
               alignItems="center"
               gap={6}
             >
-              <IconTrash size={14} color="#F87171" strokeWidth={1.75} />
+              <IconTrash
+                size={14}
+                color={color.$errorText}
+                strokeWidth={1.75}
+              />
               <Text
                 fontFamily="$body"
                 fontSize={13}
                 fontWeight="600"
-                color="$error"
+                color="$errorText"
               >
                 {t("fuel:shopping.clear")}
               </Text>
@@ -352,7 +371,7 @@ export function PlansShoppingListPresenter({
             height={6}
             borderRadius={9999}
             width={`${pct}%`}
-            backgroundColor="$success"
+            backgroundColor="$successLine"
             testID={`${testID}-bar`}
           />
         </View>
@@ -417,7 +436,7 @@ export function PlansShoppingListPresenter({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#8A8A98"
+            tintColor={color.$text3}
           />
         }
         testID={`${testID}-scroll`}
