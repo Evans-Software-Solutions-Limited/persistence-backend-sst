@@ -128,10 +128,7 @@ Never put a `<StatusBar>` in a screen: `<AppMode>` at the root keeps it right.
 Appearance (Automatic, Light, Dark) is in the side menu. The choice is kept on
 the phone, in [appearance.ts](./appearance.ts), and everyone starts on dark.
 
-**It's hidden in production until every screen has been checked in light.**
-`isAppearanceOffered()` decides, and a build that doesn't say what it is counts
-as production. While it's hidden the app is dark, whatever is saved or set on
-the phone. To release it, change that one function.
+It's the same in every build, production included.
 
 `<AppMode>` in `app/_layout.tsx` also tells the phone which mode to use, so
 keyboards, alerts, action sheets and date pickers match without any code of

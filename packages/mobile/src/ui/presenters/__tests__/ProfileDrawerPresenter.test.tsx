@@ -32,6 +32,7 @@ const baseProps: ProfileDrawerPresenterProps = {
   healthConnected: true,
   mode: "athlete",
   appearance: "dark" as const,
+  onOpenAppearance: jest.fn(),
   isTrainerEligible: false,
   clientCount: undefined,
   onSwitchMode: jest.fn(),
@@ -366,12 +367,6 @@ describe("the Language row (PER-246, canvas L1 and L5)", () => {
 });
 
 describe("the Appearance row (PER-261)", () => {
-  it("is left out where it can't be chosen", () => {
-    const view = renderDrawer({});
-    expect(view.queryByTestId("row-appearance")).toBeNull();
-    expect(view.queryByText("Appearance")).toBeNull();
-  });
-
   it.each([
     ["dark", "Dark"],
     ["light", "Light"],

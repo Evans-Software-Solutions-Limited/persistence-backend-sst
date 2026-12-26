@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { Appearance, useColorScheme } from "react-native";
 import { create } from "zustand";
 
-import { isDiagnosticsAllowed } from "@/diagnostics/allowed";
 import type { EffectiveTheme, ThemePreference } from "./theme.types";
 
 const STORAGE_KEY = "@persistence/theme-preference";
@@ -26,17 +25,6 @@ export const useAppearance = create<AppearanceState>(() => ({
   isLoaded: false,
 }));
 
-/**
- * Whether Appearance can be chosen. Staging and development builds only, until
- * every screen has been checked in light. A build that doesn't say what it is
- * counts as production.
- *
- * While this is false the app is dark, whatever is saved or set on the phone.
- */
-export function isAppearanceOffered(): boolean {
-  return isDiagnosticsAllowed();
-}
-
 const isPreference = (value: unknown): value is ThemePreference =>
   value === "dark" || value === "light" || value === "system";
 
@@ -47,20 +35,18 @@ const isPreference = (value: unknown): value is ThemePreference =>
 export async function loadAppearance(): Promise<void> {
   if (useAppearance.getState().isLoaded) return;
   let stored: string | null = null;
-  if (isAppearanceOffered()) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      stored = await Promise.race([
-        AsyncStorage.getItem(STORAGE_KEY),
-        new Promise<null>((resolve) => {
-          timer = setTimeout(() => resolve(null), APPEARANCE_WAIT_MS);
-        }),
-      ]);
-    } catch {
-      // Open in dark, the default.
-    } finally {
-      clearTimeout(timer);
-    }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    stored = await Promise.race([
+      AsyncStorage.getItem(STORAGE_KEY),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), APPEARANCE_WAIT_MS);
+      }),
+    ]);
+  } catch {
+    // Open in dark, the default.
+  } finally {
+    clearTimeout(timer);
   }
   if (useAppearance.getState().isLoaded) return;
   useAppearance.setState({
@@ -81,7 +67,6 @@ export function chooseAppearance(preference: ThemePreference): void {
 export function useAppMode(): EffectiveTheme {
   const preference = useAppearance((s) => s.preference);
   const phone = useColorScheme();
-  if (!isAppearanceOffered()) return "dark";
   if (preference === "system") return phone === "light" ? "light" : "dark";
   return preference;
 }
@@ -92,9 +77,10 @@ export function useAppMode(): EffectiveTheme {
  */
 export function usePhoneFollowsApp(): void {
   const { preference, isLoaded } = useAppearance();
-  const wanted = isAppearanceOffered() ? preference : "dark";
   useEffect(() => {
     if (isLoaded)
-      Appearance.setColorScheme(wanted === "system" ? "unspecified" : wanted);
-  }, [isLoaded, wanted]);
+      Appearance.setColorScheme(
+        preference === "system" ? "unspecified" : preference,
+      );
+  }, [isLoaded, preference]);
 }

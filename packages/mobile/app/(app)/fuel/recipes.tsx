@@ -1,3 +1,4 @@
+import { StayDark } from "@/ui/components/StayDark";
 import { RecipesLibraryContainer } from "@/ui/containers/RecipesLibraryContainer";
 
 /**
@@ -7,5 +8,10 @@ import { RecipesLibraryContainer } from "@/ui/containers/RecipesLibraryContainer
  * Spec: specs/milestones (Fuel → Recipes PR1 brief) § Recipes library
  */
 export default function RecipesScreen() {
-  return <RecipesLibraryContainer />;
+  // Old page, never drawn for light mode (PER-261).
+  return (
+    <StayDark>
+      <RecipesLibraryContainer />
+    </StayDark>
+  );
 }
