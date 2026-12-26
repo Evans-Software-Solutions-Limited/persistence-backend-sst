@@ -59,9 +59,7 @@ export function PrivacyPolicyPresenter({
       backTestID="privacy-policy-back"
     >
       <ScrollView style={styles.content} testID="privacy-policy-scroll">
-        <Text style={styles.lastUpdated}>
-          Last Updated: [date to be set when this ships]
-        </Text>
+        <Text style={styles.lastUpdated}>Last Updated: 26 December 2026</Text>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>1. Who we are</Text>
@@ -176,10 +174,9 @@ export function PrivacyPolicyPresenter({
           <Text style={styles.bodyText}>
             Several features in the app use an AI model to interpret something
             you have given us. In every case the processing is carried out by
-            our AI provider (Amazon Web Services) in UK or EEA regions, and
-            nothing you send is used to train AI models, ours or anyone
-            else&apos;s. Translation between you and your coach also uses AI,
-            from a different provider: see section 7.
+            our AI provider, Anthropic (Claude), and nothing you send is used to
+            train AI models, ours or anyone else&apos;s. Translation between you
+            and your coach uses the same provider: see section 7.
           </Text>
           <Text style={styles.listItem}>
             • Food logging from a photo — the meal photo you capture is analysed
@@ -233,13 +230,14 @@ export function PrivacyPolicyPresenter({
             your account.
           </Text>
           <Text style={styles.bodyText}>
-            The images and text you submit are not stored. They are held only in
-            memory for as long as the analysis takes, and are then discarded —
-            there is no photo library of your meals, recipes or gym on our
-            servers. What is kept is only the result you choose to save (for
-            example the nutritional values in your food log), the coach summary
-            described above, and the link to any recipe you imported, which we
-            keep on the saved recipe so you can find the original.
+            We do not store the images and text you submit. On our servers they
+            are held only in memory for as long as the analysis takes, and are
+            then discarded — there is no photo library of your meals, recipes or
+            gym on our servers. What is kept is only the result you choose to
+            save (for example the nutritional values in your food log), the
+            coach summary described above, and the link to any recipe you
+            imported, which we keep on the saved recipe so you can find the
+            original.
           </Text>
           <Text style={styles.bodyText}>
             Importing a recipe from a link does not involve AI. When you give us
@@ -250,6 +248,12 @@ export function PrivacyPolicyPresenter({
             not from you. No AI model is involved, and we do not keep a copy of
             the page — only the ingredients and method you choose to save, and
             the link itself.
+          </Text>
+          <Text style={styles.bodyText}>
+            Anthropic deletes what we send, and what it sends back, within 30
+            days. It may keep it for longer where the law requires, or for up to
+            two years where its safety systems flag it as breaking its usage
+            policy.
           </Text>
           <Text style={styles.bodyText}>
             Everything these features produce is a suggestion, not a
@@ -386,9 +390,28 @@ export function PrivacyPolicyPresenter({
             not translated.
           </Text>
           <Text style={styles.bodyText}>
-            [TO CONFIRM: the legal basis for sending health details to be
-            translated. The app does not currently ask for a separate consent
-            for this.]
+            Because these can include health details, we translate chat
+            messages, the briefs and notes your coach writes to you, your
+            workout notes and your typed answers only if you, the client, give
+            your explicit consent. The app asks you separately for each coach,
+            and separately from sharing your data with them. Without it, none of
+            that text is sent and you both see it as it was written. Your
+            coaching does not depend on it. When you agree, up to 100 of the
+            most recent messages between you are translated too.
+          </Text>
+          <Text style={styles.bodyText}>
+            You can withdraw at any time in Settings, under Language. We then
+            stop sending new text straight away and delete the saved
+            translations. Those in chat are hidden at once and removed from
+            Stream shortly afterwards. Your consent also ends when coaching
+            ends, and we ask again for a new coach or if the wording changes. We
+            keep a record of what you chose and when, until your account or your
+            coach&apos;s is erased.
+          </Text>
+          <Text style={styles.bodyText}>
+            Workouts, programmes, forms, meal plans and resources that a coach
+            writes to use with their clients are translated without this
+            consent.
           </Text>
           <Text style={styles.bodyText}>
             Chat messages are translated when they are sent or edited. Other
@@ -398,21 +421,21 @@ export function PrivacyPolicyPresenter({
           <Text style={styles.bodyText}>
             Anthropic may process what we send in the United States, Europe,
             Asia or Australia, and stores data in the United States. It does not
-            use it to train AI models. [TO CONFIRM: how long Anthropic keeps
-            what we send, and whether our agreement with Anthropic covers health
-            information.]
+            use it to train AI models. It deletes what we send within 30 days,
+            with the exceptions described above.
           </Text>
           <Text style={styles.bodyText}>
             Who can see a translation, and how long we keep it:
           </Text>
           <Text style={styles.listItem}>
             • Chat — stored by Stream, beside the original message, and seen by
-            the people who can read that chat. After coaching ends the client
-            loses access, while the coach can still read the chat, including
-            translations already made. A translation is kept with its message
-            and deleted when the account of the person who wrote the message is
-            erased. If a message is edited and not translated again, the earlier
-            translation is hidden but kept with the message.
+            the people who can read that chat. When the client withdraws
+            consent, or coaching ends, the translations are removed for both
+            people; the coach can still read the original messages. Otherwise a
+            translation is kept with its message and deleted when the account of
+            the person who wrote the message is erased. If a message is edited
+            and not translated again, the earlier translation is hidden but kept
+            with the message.
           </Text>
           <Text style={styles.listItem}>
             • What your coach writes — stored in our database and shown only to
@@ -493,17 +516,15 @@ export function PrivacyPolicyPresenter({
             If you have a coaching chat and use the app in German, your Stream
             profile also records that you read German, so that chat
             notifications reach you in German and the other person&apos;s app
-            knows which language you use. [TO CONFIRM: the region Stream stores
-            this in, and whether our agreement with Stream covers health details
-            in messages.]
+            knows which language you use. Stream may process this in the United
+            States.
           </Text>
           <Text style={styles.listItem}>
-            • Amazon Web Services (AWS) — hosting, and the AI processing behind
-            the features described in section 5, apart from translation.
+            • Amazon Web Services (AWS) — hosting.
           </Text>
           <Text style={styles.listItem}>
-            • Anthropic — translation of the text exchanged between you and your
-            coach.
+            • Anthropic — the AI processing behind the features described in
+            section 5, and translation between you and your coach.
           </Text>
           <Text style={styles.listItem}>
             • Sentry — error and crash reporting to help us keep the app
@@ -524,13 +545,12 @@ export function PrivacyPolicyPresenter({
             9. Where your data is stored and international transfers
           </Text>
           <Text style={styles.bodyText}>
-            Your personal data is stored and processed within the United Kingdom
-            and the European Economic Area, including the AI processing
-            described in section 5, except for the following. Text sent to be
-            translated is processed by Anthropic, which may process it in the
-            United States, Europe, Asia or Australia and stores data in the
+            Your personal data is stored in the United Kingdom and the European
+            Economic Area, except as described here. The AI processing described
+            in section 5 is carried out by Anthropic, which may process data in
+            the United States, Europe, Asia or Australia, and stores data in the
             United States. Messages, and their translations, are stored by
-            Stream [TO CONFIRM: region].
+            Stream, which may process them in the United States.
           </Text>
           <Text style={styles.bodyText}>
             Some of our providers are based outside the UK, and their support or

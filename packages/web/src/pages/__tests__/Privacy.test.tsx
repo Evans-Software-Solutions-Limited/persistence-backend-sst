@@ -171,7 +171,7 @@ describe("Privacy", () => {
     // it to Bedrock and persist nothing: `Avatars` is the only bucket, and
     // `ai_usage_log` records sizes and duration only.
     expect(
-      screen.getByText(/The images and text you submit are not stored/),
+      screen.getByText(/We do not store the images and text you submit/),
     ).toBeTruthy();
     expect(
       screen.getByText(/nothing you send is used to train AI models/),
@@ -245,9 +245,7 @@ describe("Privacy", () => {
 
   it("discloses grant and optional-contribution retention", () => {
     renderPage(<Privacy />);
-    expect(
-      screen.getByText("Last updated: [date to be set when this ships]"),
-    ).toBeTruthy();
+    expect(screen.getByText("Last updated: 26 December 2026")).toBeTruthy();
     expect(
       screen.getByText(/Administrative access grants and contributions/),
     ).toBeTruthy();
@@ -310,5 +308,22 @@ describe("Privacy", () => {
     // The 16+ floor was replaced by 13+ (Brad, 2026-08-03) — a stale 16 in
     // either copy is the divergence this suite exists to catch.
     expect(screen.queryByText(/aged 16 or over/)).toBeNull();
+  });
+
+  it("PER-104 / PER-246: names who runs the AI, how long it keeps data, and the consent to translate", () => {
+    renderPage(<Privacy />);
+    for (const text of [
+      /our AI\s+provider, Anthropic \(Claude\)/,
+      /Anthropic deletes what we send, and what it sends back, within 30\s+days/,
+      /only if you, the client, give your explicit\s+consent/,
+      /up to 100 of the most recent messages/,
+      /You can withdraw at any time in Settings, under Language/,
+      /stored by\s+Stream, which may process them in the United States/,
+    ]) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+    // AI no longer runs on AWS, and no gap in the draft may ship.
+    expect(screen.queryByText(/UK or EEA regions/)).toBeNull();
+    expect(screen.queryByText(/TO CONFIRM/)).toBeNull();
   });
 });
