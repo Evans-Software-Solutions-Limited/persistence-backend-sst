@@ -74,6 +74,9 @@ export const reorderableTestApi = {
   /** Finalize the pan. Omit `positions` to leave the order alone. */
   drop(id: string, position: number, positions?: Record<string, number>) {
     act(() => {
+      // The library moves the rows as they are dragged, before it says so.
+      if (positions && mockSortableList.positions)
+        mockSortableList.positions.value = { ...positions };
       mockSortableRows.get(id)?.onDrop?.(id, position, positions);
     });
   },
