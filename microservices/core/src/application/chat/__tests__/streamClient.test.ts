@@ -185,7 +185,7 @@ describe("StreamChatClient", () => {
     ).rejects.toMatchObject({ status: 400 });
 
     await client.ensureChannelType();
-    await client.ensureChannelType(); // idempotent: exists → grants set again
+    await client.ensureChannelType(); // idempotent
     const grants = stream.channelTypes.get("coaching")!.grants;
     expect(grants).toEqual(COACHING_GRANTS);
     for (const role of ["user", "guest", "anonymous"]) {
@@ -205,7 +205,9 @@ describe("StreamChatClient", () => {
     ]) {
       expect(member).not.toContain(forbidden);
     }
-    const creates = stream.calls.filter((c) => c.path === "/channeltypes");
+    const creates = stream.calls.filter(
+      (c) => c.method === "POST" && c.path === "/channeltypes",
+    );
     expect(creates[0]!.body).toMatchObject({ name: "coaching" });
   });
 
@@ -243,7 +245,78 @@ describe("StreamChatClient", () => {
     const client = new StreamChatClient(config, stream.fetch);
     await client.ensureChannelType();
     expect(stream.channelTypes.get("commerce")!.grants.user).toEqual([]);
+    stream.channelTypes.get("commerce")!.grants.user = ["create-channel"];
     stream.failOn(/PUT \/channeltypes\/livestream/);
+    await expect(client.ensureChannelType()).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
+  it("only reads when nothing changed, whatever order Stream lists grants in", async () => {
+    const stream = new FakeStream();
+    stream.channelTypes.delete("gaming");
+    const client = new StreamChatClient(config, stream.fetch);
+    await client.ensureChannelType();
+    stream.channelTypes.get("coaching")!.grants.channel_member!.reverse();
+    stream.calls = [];
+    await client.ensureChannelType();
+    expect(stream.calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      "GET /channeltypes",
+    ]);
+  });
+
+  it.each<[string, (stream: FakeStream) => void]>([
+    [
+      "a built-in type was unlocked",
+      (s) => (s.channelTypes.get("team")!.grants.user = ["create-channel"]),
+    ],
+    [
+      "members can do more than we grant",
+      (s) =>
+        s.channelTypes
+          .get("coaching")!
+          .grants.channel_member!.push("create-channel"),
+    ],
+    [
+      "one grant was swapped for another",
+      (s) =>
+        (s.channelTypes.get("coaching")!.grants.channel_member![0] =
+          "create-channel"),
+    ],
+    [
+      "Stream doesn't say what a role may do",
+      (s) => delete s.channelTypes.get("messaging")!.grants.guest,
+    ],
+    ["the coaching type is gone", (s) => s.channelTypes.delete("coaching")],
+  ])("sets them again when %s", async (_, change) => {
+    const stream = new FakeStream();
+    const client = new StreamChatClient(config, stream.fetch);
+    await client.ensureChannelType();
+    change(stream);
+    await client.ensureChannelType();
+    expect(stream.channelTypes.get("coaching")!.grants).toEqual(
+      COACHING_GRANTS,
+    );
+    for (const type of BUILT_IN_CHANNEL_TYPES)
+      expect(stream.channelTypes.get(type)!.grants).toMatchObject(
+        LOCKED_TYPE_GRANTS,
+      );
+  });
+
+  it("sets them when Stream's list can't be understood", async () => {
+    const calls: string[] = [];
+    const client = new StreamChatClient(config, async (url, init) => {
+      calls.push(`${init.method} ${new URL(url).pathname}`);
+      return { ok: true, status: 200, text: async () => "" };
+    });
+    await client.ensureChannelType();
+    expect(calls).toHaveLength(8);
+  });
+
+  it("throws when the types can't be read, so no token is given out", async () => {
+    const stream = new FakeStream();
+    stream.failOn(/GET \/channeltypes/);
+    const client = new StreamChatClient(config, stream.fetch);
     await expect(client.ensureChannelType()).rejects.toMatchObject({
       status: 503,
     });
