@@ -31,6 +31,9 @@ export function MarketingFooter() {
             <SectionLink hash="pillars">
               {t("marketing:footer.features")}
             </SectionLink>
+            <SectionLink hash="together">
+              {t("marketing:nav.together")}
+            </SectionLink>
             <SectionLink hash="loadout">
               {t("marketing:nav.loadout")}
             </SectionLink>

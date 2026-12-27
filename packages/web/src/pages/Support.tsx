@@ -1,5 +1,6 @@
 import { useT } from "@/lib/useT";
 import { Link } from "react-router";
+import { COACH_SIGN_IN_PATH } from "@/lib/coachPlans";
 import type { CSSProperties } from "react";
 import { MarketingLayout } from "@/marketing/MarketingLayout";
 import { useReveal } from "@/marketing/hooks";
@@ -113,6 +114,23 @@ export function Support() {
               </h2>
             </div>
             <div className="faq-grid" data-reveal style={d(80)}>
+              {(["how", "who", "see"] as const).map((question) => (
+                <div className="faq-item" key={question}>
+                  <h4>{t(`marketing:support.together.${question}`)}</h4>
+                  <p>{t(`marketing:support.together.${question}Body`)}</p>
+                </div>
+              ))}
+              <div className="faq-item">
+                <h4>{t("marketing:support.coachSignIn.title")}</h4>
+                <p>
+                  {t("marketing:support.coachSignIn.before")}{" "}
+                  {/* A full page load, so no marketing script carries over. */}
+                  <a href={COACH_SIGN_IN_PATH}>
+                    {t("marketing:nav.coachSignIn")}
+                  </a>
+                  .
+                </p>
+              </div>
               <div className="faq-item">
                 <h4>{t("marketing:support.cancel.title")}</h4>
                 <p>

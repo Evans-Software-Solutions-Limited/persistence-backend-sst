@@ -50,8 +50,8 @@ export function MarketingNav({ current }: { current?: "pricing" }) {
             <SectionLink hash="pillars">
               {t("marketing:nav.product")}
             </SectionLink>
-            <SectionLink hash="loadout">
-              {t("marketing:nav.loadout")}
+            <SectionLink hash="together">
+              {t("marketing:nav.together")}
             </SectionLink>
             <SectionLink hash="coach">{t("marketing:nav.coaches")}</SectionLink>
             <Link
