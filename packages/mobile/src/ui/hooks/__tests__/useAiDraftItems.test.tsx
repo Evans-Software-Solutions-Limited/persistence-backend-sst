@@ -960,35 +960,33 @@ describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
     box,
   };
 
-  it("asks with the row's portion, unless one was typed or there is none", () => {
+  it("asks with the row's portion, unless there is none", () => {
     expect(describeRow(scallop, "chicken thigh")).toBe("40 g chicken thigh");
-    expect(describeRow(scallop, "200 g chicken")).toBe("200 g chicken");
     expect(describeRow({ ...scallop, estimatedGrams: 0 }, "duck")).toBe("duck");
     const cup = { ...scallop, byQuantity: true, quantity: 1.25, unit: "cup" };
     expect(describeRow(cup, "soy milk")).toBe("1.25 cup soy milk");
   });
 
-  it.each(["200g duck", "duck, 200 ml", "2 slices toast", "½ cup rice"])(
-    "%s carries its own amount",
-    (typed) => expect(describeRow(scallop, typed)).toBe(typed),
-  );
-
   it.each([
+    "200g duck",
     "2 eggs",
     "two eggs",
-    "half an avocado",
-    "a half avocado",
-    "eine halbe Avocado",
     "1½ eggs",
-    "1 ½ eggs",
     "⅓ avocado",
+    "half an avocado",
+    "a cup of milk",
+    "a slice of pizza",
     "a dozen wings",
     "zwölf Nüsse",
-    "1/2 avocado",
-    "zwei Eier",
+    "eine halbe Avocado",
+    "eine Scheibe Brot",
+    "ein Glas Milch",
+    "ein Stück Kuchen",
+    // Names that only look like amounts go the same way.
+    "2% milk",
     "7 Up",
     "4 cheese pizza",
-  ])("%s may hold a count, so the AI is told both and decides", (typed) => {
+  ])("%s may hold an amount, so the AI is told both and decides", (typed) => {
     const asked = describeRow(scallop, typed);
     expect(asked.startsWith(`${typed} (`)).toBe(true);
     expect(asked).toContain("40 g");
@@ -999,16 +997,18 @@ describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
   });
 
   it.each([
-    "a chicken thigh",
-    "ein Hähnchenschenkel",
-    "2% milk",
-    "Milch 1,5 %",
-    "7up",
-    "omega 3 eggs",
-    "85% chocolate",
-  ])("%s holds no amount, so the row's portion stays", (typed) =>
-    expect(describeRow(scallop, typed)).toBe(`40 g ${typed}`),
-  );
+    ["a chicken thigh", "Chicken thigh"],
+    ["An egg", "Egg"],
+    ["ein Hähnchenschenkel", "Hähnchenschenkel"],
+    ["eintopf", "Eintopf"],
+    ["bone marrow", "Bone marrow"],
+    ["cupcake", "Cupcake"],
+  ])("%s holds no amount, so the row's portion stays", (typed, name) => {
+    expect(describeRow(scallop, typed)).toMatch(/^40 g \S/);
+    expect(
+      draftItemDescribed(scallop, scallop, typed, answer(thigh)),
+    ).toMatchObject({ name, estimatedGrams: 40, kcal: 84 });
+  });
 
   it("small macros survive a later, bigger amount", async () => {
     const { adapters } = makeAdapters();

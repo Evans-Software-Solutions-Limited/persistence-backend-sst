@@ -199,43 +199,49 @@ export function draftItemReplacing(
   };
 }
 
-/** "200g chicken", "chicken 200 g": a number with a unit, anywhere. */
-const WITH_UNIT =
-  /[\d½¼¾⅓⅔⅛]\s*(?:k?g|mg|[mcd]?l|oz|lbs?|cups?|tbsp|tsp|slices?|pieces?|el|tl|tassen?|scheiben?|stück)(?!\p{L})/iu;
 /**
- * "2 eggs", "1 ½ eggs", "a half avocado", "zwei Eier": a count in front. The
- * same shape can be a name ("7 Up", "4 cheese pizza"), so on its own it isn't
- * proof. "A chicken thigh" is no count: it only names the food.
+ * Any sign of an amount in the typed words, in English or German: a number, a
+ * number word or a measure. It needn't be one ("2% milk", "7 Up", "cup
+ * noodles"): the AI is then given the row's portion as well, and decides.
  */
-const COUNT_FIRST =
-  /^(?:[\d½¼¾⅓⅔⅛][\d.,/½¼¾⅓⅔⅛\s]*|(?:(?:an?|ein(?:e[nrs]?)?)\s+)?(?:half|dozen|halbe[nrs]?|dutzend)|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)\s+\p{L}/iu;
+const MAY_HOLD_AMOUNT = new RegExp(
+  `[\\d½¼¾⅓⅔⅛]|(?<!\\p{L})(?:${[
+    "half|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve",
+    "dozen|couple|few|some|double|triple|quarter|third",
+    "cups?|glass(?:es)?|mugs?|bowls?|plates?|slices?|pieces?|cans?|tins?",
+    "bottles?|packs?|packets?|bags?|bars?|scoops?|handfuls?|spoon(?:ful)?s?",
+    "tablespoons?|teaspoons?|servings?|portions?|small|medium|large|whole",
+    "halbe[nrs]?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf",
+    "dutzend|paar|doppelte[nrs]?|viertel|drittel|tassen?|gl[aä]s(?:er)?",
+    "becher|schüsseln?|schalen?|teller|scheiben?|stücke?|dosen?|flaschen?",
+    "packung(?:en)?|beutel|riegel|kugeln?|handvoll|löffel|esslöffel",
+    "teelöffel|portion(?:en)?|kleine[nrs]?|große[nrs]?|ganze[nrs]?",
+  ].join("|")})(?!\\p{L})`,
+  "iu",
+);
 
-/** Whether typed words carry their own amount: yes, maybe, or no. */
-function amountIn(typed: string): "yes" | "maybe" | "no" {
-  if (WITH_UNIT.test(typed)) return "yes";
-  return COUNT_FIRST.test(typed) ? "maybe" : "no";
-}
+/** "a chicken thigh", "ein Hähnchenschenkel": the article isn't the food. */
+const ARTICLE = /^(?:an?|the|eine?[nrs]?|der|die|das)\s+(?=\S)/iu;
 
 /**
  * Brad, 27 Dec: what the AI is asked when a wrong food is typed over
  * ("chicken thigh"). The row's own portion goes with it, so only the food
- * changes, unless the person typed an amount or the row has none. When the
- * words may hold a count, the AI gets both and decides.
+ * changes; words that may hold an amount go with that portion as a fallback.
  */
 export function describeRow(row: AiDraftItem, typed: string): string {
   const { amount, unit } = portionOf(row);
-  const own = amountIn(typed);
-  if (own === "yes" || amount <= 0) return typed;
-  return own === "maybe"
-    ? `${typed} (a photo of it was guessed at ${amount} ${unit}; use that only if no count is given)`
-    : `${amount} ${unit} ${typed}`;
+  if (amount <= 0) return typed;
+  return MAY_HOLD_AMOUNT.test(typed)
+    ? `${typed} (portion guessed from a photo: ${amount} ${unit}. Use it unless the words before say how much.)`
+    : `${amount} ${unit} ${typed.replace(ARTICLE, "")}`;
 }
 
 /**
  * The row once the AI has worked out the typed food. It stays ONE row even if
  * the AI split the words into several foods, under the person's own words, at
- * the grams it had (or the AI's, when the words may hold an amount). Null when the AI found no food in them. This is the row's
- * basis, unrounded; `asShown` is what the row holds.
+ * the grams it had (or the AI's, when the words may hold an amount). Null when
+ * the AI found no food in them. This is the row's basis, unrounded; `asShown`
+ * is what the row holds.
  */
 export function draftItemDescribed(
   current: AiDraftItem,
@@ -263,10 +269,12 @@ export function draftItemDescribed(
           fatG: sum("fatG"),
           confidence: Math.min(...all.map((f) => f.confidence)),
         };
+  const mayHoldAmount = MAY_HOLD_AMOUNT.test(typed);
+  const words = typed.replace(ARTICLE, "");
   const name =
-    amountIn(typed) !== "no" && rest.length === 0
+    mayHoldAmount && rest.length === 0
       ? first.name
-      : typed.charAt(0).toUpperCase() + typed.slice(1);
+      : words.charAt(0).toUpperCase() + words.slice(1);
   const [base] = draftItemsFromEstimate({
     ...estimate,
     foods: [{ ...food, name }],
@@ -279,7 +287,7 @@ export function draftItemDescribed(
     base.estimatedGrams > 0 &&
     amount > 0 &&
     isWholeUnit(unit) &&
-    amountIn(typed) === "no";
+    !mayHoldAmount;
   const ratio = keepsPortion ? amount / base.estimatedGrams : 1;
   const portioned = {
     ...base,
