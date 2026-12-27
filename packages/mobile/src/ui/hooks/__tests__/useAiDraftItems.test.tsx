@@ -10,6 +10,7 @@ import { localDayISO, previousDayISO } from "@/shared/utils";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import {
+  asShown,
   describeRow,
   draftItemDescribed,
   draftItemFromFood,
@@ -967,14 +968,48 @@ describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
     expect(describeRow(cup, "soy milk")).toBe("1.25 cup soy milk");
   });
 
+  it.each(["2 eggs", "1/2 avocado", "½ avocado", "200g duck", "duck, 200 ml"])(
+    "%s carries its own amount",
+    (typed) => expect(describeRow(scallop, typed)).toBe(typed),
+  );
+
+  it.each(["2% milk", "Milch 1,5 %", "7up", "omega 3 eggs", "85% chocolate"])(
+    "the number in %s is part of the food, so the row's portion stays",
+    (typed) => expect(describeRow(scallop, typed)).toBe(`40 g ${typed}`),
+  );
+
+  it("small macros survive a later, bigger amount", async () => {
+    const { adapters } = makeAdapters();
+    const { result } = renderHook(() => useAiDraftItems(), {
+      wrapper: wrapper(adapters),
+    });
+    act(() => result.current.setItems([{ ...scallop, estimatedGrams: 5 }]));
+    await settle();
+    const mayo = { ...thigh, estimatedGrams: 5, kcal: 36, proteinG: 0.1 };
+    act(() => {
+      result.current.replaceWithEstimate(
+        0,
+        "mayonnaise",
+        answer({ ...mayo, fatG: 3.8 }),
+      );
+    });
+    expect(result.current.items[0]).toMatchObject({ proteinG: 0, fatG: 4 });
+    act(() => result.current.onEditGrams(0, 50));
+    expect(result.current.items[0]).toMatchObject({
+      kcal: 360,
+      proteinG: 1,
+      fatG: 38,
+    });
+  });
+
   it("keeps the row's grams, box and tick, whatever portion the AI answers for", () => {
     const next = draftItemDescribed(
       { ...scallop, off: true, on: false },
       scallop,
       "chicken thigh",
       answer(thigh),
-    );
-    expect(next).toMatchObject({
+    )!;
+    expect(asShown(next)).toMatchObject({
       name: "Chicken thigh",
       estimatedGrams: 40,
       kcal: 84,
@@ -986,7 +1021,7 @@ describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
       on: false,
       aiOriginal: scallop,
     });
-    expect(next?.foodId).toBeUndefined();
+    expect(next.foodId).toBeUndefined();
   });
 
   it("takes a typed amount over the row's, under the AI's name for it", () => {
@@ -1007,11 +1042,13 @@ describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
   it("stays one row when the AI splits the words into several foods", () => {
     const rice = { ...thigh, name: "Rice", kcal: 130, confidence: 0.5 };
     expect(
-      draftItemDescribed(
-        scallop,
-        scallop,
-        "chicken and rice",
-        answer(thigh, rice),
+      asShown(
+        draftItemDescribed(
+          scallop,
+          scallop,
+          "chicken and rice",
+          answer(thigh, rice),
+        )!,
       ),
     ).toMatchObject({
       name: "Chicken and rice",

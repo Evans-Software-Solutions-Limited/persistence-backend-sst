@@ -1338,6 +1338,49 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
       await settle();
     });
 
+    it("closing the sheet drops the answer, on that open and the next", async () => {
+      const made = mount();
+      await typeFood(made);
+      let answer!: (v: unknown) => void;
+      jest
+        .spyOn(made.api, "estimateFromText")
+        .mockReturnValue(new Promise((r) => (answer = r)) as never);
+      await estimateAgain();
+      act(() => mockProbe.last!.onClose());
+      expect(mockProbe.last?.describing).toBe(false);
+      await openReview(made.api);
+      await act(async () => answer(ok(THIGH)));
+      expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+      await settle();
+    });
+
+    it("renaming a food estimated again keeps its calories, and can be undone", async () => {
+      const made = mount();
+      await typeFood(made);
+      await estimateAgain();
+      act(() => mockProbe.last!.onFixFood(0));
+      act(() => mockProbe.last!.onRename("Thigh, grilled"));
+      expect(mockProbe.last?.items[0]).toMatchObject({
+        name: "Thigh, grilled",
+        kcal: 252,
+      });
+      act(() => mockProbe.last!.onFixFood(0));
+      expect(mockProbe.last?.fixName).toBe(TWO_FOODS.foods[0]!.name);
+      act(() => mockProbe.last!.onKeepAi());
+      expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+      await settle();
+    });
+
+    it("a renamed food still shows what the AI thought", async () => {
+      const made = mount();
+      await typeFood(made);
+      act(() => mockProbe.last!.onRename("Ribeye"));
+      act(() => mockProbe.last!.onFixFood(0));
+      expect(mockProbe.last?.fixName).toBe(TWO_FOODS.foods[0]!.name);
+      expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+      await settle();
+    });
+
     it("asks nothing for a single letter", async () => {
       const made = mount();
       await typeFood(made);

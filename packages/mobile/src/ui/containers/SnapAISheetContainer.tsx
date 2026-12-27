@@ -214,11 +214,11 @@ export function SnapAISheetContainer() {
     // Any open or close makes in-flight estimates and captures stale.
     requestIdRef.current += 1;
     openRef.current += 1;
+    endDescribe();
     if (!visible) return;
     setItems([]);
     setQuery("");
     setFixIndex(null);
-    endDescribe();
     setAmountEdit(null);
     setErrorMessage(null);
     setPhoto(null);
@@ -399,8 +399,9 @@ export function SnapAISheetContainer() {
   const onRename = useCallback(
     (name: string) => {
       if (fixIndex !== null) {
-        // A corrected row goes back to an estimate under the new name.
-        if (fixItem?.aiOriginal) restoreAi(fixIndex);
+        // A row that became a listed food goes back to the AI's estimate under
+        // the new name; one estimated again keeps its new calories.
+        if (fixItem?.foodId) restoreAi(fixIndex);
         rename(fixIndex, name);
       }
       leaveFix();

@@ -432,6 +432,18 @@ describe("AiDraftConfirmPresenter — Brad, 15 Dec", () => {
     expect(said(2)[1]).toBe("Likely · 92% · calories as estimated");
   });
 
+  it("a changed food says when its calories won't follow the amount", () => {
+    const v = render({
+      onFixFood: jest.fn(),
+      items: [item({ name: "Duck", aiOriginal: item(), fixedKcal: true })],
+    });
+    expect(
+      v.getByText(
+        "Changed from “Chicken breast, grilled” · calories as estimated",
+      ),
+    ).toBeTruthy();
+  });
+
   it("an unticked food can still be swapped", () => {
     const v = render({
       onFixFood: jest.fn(),

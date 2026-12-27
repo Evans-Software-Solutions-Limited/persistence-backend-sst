@@ -701,7 +701,7 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
         offline: true,
       });
       for (const text of [
-        "Was ist es?",
+        "Was ist das?",
         "KI-Vermutung: Steak",
         "Neu schätzen",
         "Du bist offline. Stelle eine Verbindung her, um neu zu schätzen.",

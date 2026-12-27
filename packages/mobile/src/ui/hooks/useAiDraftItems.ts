@@ -199,8 +199,18 @@ export function draftItemReplacing(
   };
 }
 
-/** Typed words with their own amount in them, such as "200 g chicken". */
-const hasAmount = (typed: string) => /\d/.test(typed);
+/** "2 eggs", "1/2 avocado": a number, then a word. */
+const COUNT_FIRST = /^[\d½¼¾][\d.,/]*\s+\p{L}/u;
+/** "200g chicken", "chicken 200 g": a number with a unit, anywhere. */
+const WITH_UNIT =
+  /[\d½¼¾]\s*(?:k?g|mg|[mcd]?l|oz|lbs?|cups?|tbsp|tsp|slices?|pieces?|el|tl|tassen?|scheiben?|stück)(?!\p{L})/iu;
+
+/**
+ * Typed words that carry their own amount. A number that is part of the food
+ * is not one: "2% milk", "7up", "omega 3 eggs".
+ */
+const hasAmount = (typed: string) =>
+  COUNT_FIRST.test(typed) || WITH_UNIT.test(typed);
 
 /**
  * Brad, 27 Dec: what the AI is asked when a wrong food is typed over
@@ -215,7 +225,8 @@ export function describeRow(row: AiDraftItem, typed: string): string {
 /**
  * The row once the AI has worked out the typed food. It stays ONE row even if
  * the AI split the words into several foods, under the person's own words, at
- * the grams it had. Null when the AI found no food in them.
+ * the grams it had. Null when the AI found no food in them. This is the row's
+ * basis, unrounded; `asShown` is what the row holds.
  */
 export function draftItemDescribed(
   current: AiDraftItem,
@@ -254,13 +265,22 @@ export function draftItemDescribed(
   if (!base) return null;
   const { amount, unit } = portionOf(current);
   // The AI may answer for a rounder portion than the one it was given.
-  const portioned =
+  // Unrounded, as the row's basis: later amounts scale from it.
+  const keepsPortion =
     base.estimatedGrams > 0 &&
     amount > 0 &&
     isWholeUnit(unit) &&
-    !hasAmount(typed)
-      ? withPortion(base, amount)
-      : base;
+    !hasAmount(typed);
+  const ratio = keepsPortion ? amount / base.estimatedGrams : 1;
+  const portioned = {
+    ...base,
+    quantity: base.quantity * ratio,
+    estimatedGrams: keepsPortion ? amount : base.estimatedGrams,
+    kcal: base.kcal * ratio,
+    proteinG: base.proteinG * ratio,
+    carbsG: base.carbsG * ratio,
+    fatG: base.fatG * ratio,
+  };
   const off = current.off === true;
   return {
     ...portioned,
@@ -269,6 +289,13 @@ export function draftItemDescribed(
     on: portioned.on && !off,
     aiOriginal,
   };
+}
+
+/** A described row's basis as the row shows it: whole kcal and macros. */
+export function asShown(basis: AiDraftItem): AiDraftItem {
+  const { amount } = portionOf(basis);
+  if (amount <= 0) return { ...basis, ...scaledMacros(basis, 1) };
+  return { ...withPortion(basis, amount), on: basis.on };
 }
 
 export type UseAiDraftItems = {
@@ -366,14 +393,18 @@ export function useAiDraftItems(): UseAiDraftItems {
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
-  /** Set row `index` and its basis together. */
+  /** Set row `index` and its basis (the row itself, unless given). */
   const putRow = useCallback(
-    (index: number, make: (current: AiDraftItem) => AiDraftItem) => {
+    (
+      index: number,
+      make: (current: AiDraftItem) => AiDraftItem,
+      basis?: AiDraftItem,
+    ) => {
       const current = itemsRef.current[index];
       if (!current) return;
       const next = make(current);
       const originals = [...originalsRef.current];
-      originals[index] = next;
+      originals[index] = basis ?? next;
       originalsRef.current = originals;
       const rows = itemsRef.current.map((it, i) => (i === index ? next : it));
       itemsRef.current = rows;
@@ -398,14 +429,14 @@ export function useAiDraftItems(): UseAiDraftItems {
     (index: number, typed: string, estimate: AiEstimate) => {
       const current = itemsRef.current[index];
       if (!current) return false;
-      const next = draftItemDescribed(
+      const basis = draftItemDescribed(
         current,
         current.aiOriginal ?? originalsRef.current[index] ?? current,
         typed,
         estimate,
       );
-      if (!next) return false;
-      putRow(index, () => next);
+      if (!basis) return false;
+      putRow(index, () => asShown(basis), basis);
       return true;
     },
     [putRow],
@@ -427,13 +458,15 @@ export function useAiDraftItems(): UseAiDraftItems {
     const current = itemsRef.current[index];
     if (!trimmed || !current) return;
     const basis = originalsRef.current[index];
+    // What the AI said stays known, so the rename can be undone.
+    const aiOriginal = current.aiOriginal ?? basis ?? current;
     if (basis) {
       const originals = [...originalsRef.current];
-      originals[index] = { ...basis, name: trimmed };
+      originals[index] = { ...basis, name: trimmed, aiOriginal };
       originalsRef.current = originals;
     }
     const rows = itemsRef.current.map((it, i) =>
-      i === index ? { ...it, name: trimmed } : it,
+      i === index ? { ...it, name: trimmed, aiOriginal } : it,
     );
     itemsRef.current = rows;
     setItemsState(rows);
