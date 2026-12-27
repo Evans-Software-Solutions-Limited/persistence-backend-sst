@@ -155,6 +155,39 @@ describe("createSingleAttempt (spec-21 T-E1.6)", () => {
   });
 });
 
+describe("the cause of an unavailable answer is logged", () => {
+  // The handlers answer 503 and drop the message, so this line is the only
+  // record of why.
+  it.each([
+    [
+      "createWithRetry",
+      (c: MinimalBedrockClient) => createWithRetry(c, PARAMS),
+    ],
+    [
+      "createSingleAttempt",
+      (c: MinimalBedrockClient) =>
+        createSingleAttempt(c, PARAMS, 20_000, {
+          minUsefulTokens: TEST_MIN_USEFUL,
+        }),
+    ],
+  ])("%s logs the status, model and message", async (_name, call) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const create = vi.fn(async () => {
+      throw Object.assign(new Error("credit balance is too low"), {
+        status: 400,
+      });
+    });
+    await expect(call(client(create))).rejects.toThrow(
+      "credit balance is too low",
+    );
+    const line = String(log.mock.calls[0]?.[0]);
+    log.mockRestore();
+    expect(line).toContain("status=400");
+    expect(line).toContain(`model=${PARAMS.model}`);
+    expect(line).toContain("credit balance is too low");
+  });
+});
+
 describe("createWithRetry (contrast — the retrying path is unchanged)", () => {
   it("retries once on a 5xx and succeeds", async () => {
     let calls = 0;

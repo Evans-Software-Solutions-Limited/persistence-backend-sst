@@ -10,7 +10,10 @@ import type { Language } from "@persistence/i18n";
 import { answerIn } from "../../ai/answerLanguage";
 import {
   getDefaultClient,
+  createSingleAttempt,
   createWithRetry,
+  OPUS_OUTPUT_TOKENS_PER_SECOND,
+  PHOTO_TIMEOUT_MS,
   findToolUse,
   clamp01,
   clampNonNegative,
@@ -39,6 +42,8 @@ const FOOD_MACROS_MODEL_ID =
 // budget than the 1500-token nutrition estimate (which returns at most a
 // handful of food items).
 export const RECIPE_MAX_TOKENS = 2500;
+/** Room a full recipe page needs. An estimate: no measured set exists. */
+export const REALISTIC_RECIPE_OUTPUT_TOKENS = 900;
 // A single food-macros lookup returns six scalar fields — comfortably
 // fits in a small budget.
 const FOOD_MACROS_MAX_TOKENS = 400;
@@ -220,14 +225,22 @@ export async function extractRecipeFromPhoto(
     },
   ];
 
-  const response = await createWithRetry(client, {
-    model: RECIPE_MODEL_ID,
-    max_tokens: RECIPE_MAX_TOKENS,
-    messages: [{ role: "user", content }],
-    tools: [REPORT_RECIPE_TOOL],
-    tool_choice: { type: "tool", name: REPORT_RECIPE_TOOL_NAME },
-    effort: "low",
-  });
+  const response = await createSingleAttempt(
+    client,
+    {
+      model: RECIPE_MODEL_ID,
+      max_tokens: RECIPE_MAX_TOKENS,
+      messages: [{ role: "user", content }],
+      tools: [REPORT_RECIPE_TOOL],
+      tool_choice: { type: "tool", name: REPORT_RECIPE_TOOL_NAME },
+      effort: "low",
+    },
+    PHOTO_TIMEOUT_MS,
+    {
+      minUsefulTokens: REALISTIC_RECIPE_OUTPUT_TOKENS,
+      tokensPerSecond: OPUS_OUTPUT_TOKENS_PER_SECOND,
+    },
+  );
 
   const rawInput = findToolUse(response, REPORT_RECIPE_TOOL_NAME);
   const recipe = validateExtractedRecipeShape(rawInput);

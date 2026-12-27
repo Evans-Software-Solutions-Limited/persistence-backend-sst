@@ -12,7 +12,10 @@ import type { Language } from "@persistence/i18n";
 import { answerIn } from "../../ai/answerLanguage";
 import {
   getDefaultClient,
+  createSingleAttempt,
   createWithRetry,
+  OPUS_OUTPUT_TOKENS_PER_SECOND,
+  PHOTO_TIMEOUT_MS,
   findToolUse,
   clamp01,
   clampNonNegative,
@@ -34,6 +37,11 @@ const TEXT_MODEL_ID =
   process.env.AI_TEXT_MODEL_ID ?? "eu.anthropic.claude-haiku-4-5-20251001-v1:0";
 
 export const MAX_TOKENS = 1500;
+/**
+ * Room a busy plate needs: the largest production answers are about 2 KB of
+ * JSON. Only decides whether a quick failure is worth resending.
+ */
+export const REALISTIC_PHOTO_OUTPUT_TOKENS = 800;
 const TOOL_NAME = "report_estimate";
 
 export type AiFoodItem = {
@@ -195,14 +203,22 @@ export async function estimateFromPhoto(
     },
   ];
 
-  const response = await createWithRetry(client, {
-    model: PHOTO_MODEL_ID,
-    max_tokens: MAX_TOKENS,
-    messages: [{ role: "user", content }],
-    tools: [REPORT_PHOTO_ESTIMATE_TOOL],
-    tool_choice: { type: "tool", name: TOOL_NAME },
-    effort: "low",
-  });
+  const response = await createSingleAttempt(
+    client,
+    {
+      model: PHOTO_MODEL_ID,
+      max_tokens: MAX_TOKENS,
+      messages: [{ role: "user", content }],
+      tools: [REPORT_PHOTO_ESTIMATE_TOOL],
+      tool_choice: { type: "tool", name: TOOL_NAME },
+      effort: "low",
+    },
+    PHOTO_TIMEOUT_MS,
+    {
+      minUsefulTokens: REALISTIC_PHOTO_OUTPUT_TOKENS,
+      tokensPerSecond: OPUS_OUTPUT_TOKENS_PER_SECOND,
+    },
+  );
 
   return parseEstimateResponse(response, { boxes: true });
 }

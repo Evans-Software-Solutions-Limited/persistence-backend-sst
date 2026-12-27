@@ -216,6 +216,37 @@ describe("estimateFromPhoto", () => {
     expect(estimate.overallConfidence).toBe(0);
   });
 
+  it("gives a slow photo one 24 s attempt instead of two at 12 s", async () => {
+    // PER-104: the first production scan on the Claude API ran past 12 s twice.
+    const create = vi.fn(async () => toolUseResponse(VALID_ESTIMATE_INPUT));
+    await estimateFromPhoto(
+      { imageBase64: "ZmFrZQ==", mediaType: "image/jpeg" },
+      { client: { messages: { create } } },
+    );
+    expect(create).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      timeout: 24_000,
+    });
+  });
+
+  it("does not start a second paid attempt after a full-length timeout", async () => {
+    vi.useFakeTimers();
+    try {
+      const create = vi.fn(async () => {
+        vi.advanceTimersByTime(24_000);
+        throw new Error("Request timed out.");
+      });
+      await expect(
+        estimateFromPhoto(
+          { imageBase64: "ZmFrZQ==", mediaType: "image/jpeg" },
+          { client: { messages: { create } } },
+        ),
+      ).rejects.toThrow(AiUnavailableError);
+      expect(create).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("retries once on a 5xx error and succeeds on the second attempt", async () => {
     const serverError = Object.assign(new Error("internal error"), {
       status: 500,
@@ -235,7 +266,7 @@ describe("estimateFromPhoto", () => {
     expect(result).toEqual(VALID_ESTIMATE_INPUT);
   });
 
-  it("retries once on a timeout-shaped error (no status) and succeeds", async () => {
+  it("resends once after a quick connection failure (no status) and succeeds", async () => {
     const timeoutError = new Error("The operation was aborted");
     const create = vi
       .fn()

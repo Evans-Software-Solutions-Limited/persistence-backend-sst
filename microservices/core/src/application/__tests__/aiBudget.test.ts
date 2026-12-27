@@ -4,6 +4,8 @@ import { join } from "node:path";
 import {
   CLIENT_TIMEOUT_MS,
   maxTokensForBudget,
+  OPUS_OUTPUT_TOKENS_PER_SECOND,
+  PHOTO_TIMEOUT_MS,
   ROUTE_TIMEOUT_MS,
 } from "../nutrition/services/aiBedrockClient";
 import { REMAP_TIMEOUT_MS, remapMaxTokens } from "../loadout/engine/remapModel";
@@ -11,8 +13,14 @@ import {
   EQUIPMENT_SCAN_MAX_TOKENS,
   EQUIPMENT_SCAN_TIMEOUT_MS,
 } from "../loadout/scan/equipmentScanModel";
-import { RECIPE_MAX_TOKENS } from "../nutrition/services/recipeExtraction";
-import { MAX_TOKENS as ESTIMATE_MAX_TOKENS } from "../nutrition/services/aiEstimation";
+import {
+  REALISTIC_RECIPE_OUTPUT_TOKENS,
+  RECIPE_MAX_TOKENS,
+} from "../nutrition/services/recipeExtraction";
+import {
+  MAX_TOKENS as ESTIMATE_MAX_TOKENS,
+  REALISTIC_PHOTO_OUTPUT_TOKENS,
+} from "../nutrition/services/aiEstimation";
 import { COACH_SUMMARY_MAX_TOKENS } from "../trainers/services/clientSummaryAi";
 
 /**
@@ -65,6 +73,7 @@ describe("AI budgets — every attempt fits its route", () => {
   it.each([
     { surface: "loadout re-map", attemptMs: REMAP_TIMEOUT_MS },
     { surface: "equipment scan", attemptMs: EQUIPMENT_SCAN_TIMEOUT_MS },
+    { surface: "food and recipe photos", attemptMs: PHOTO_TIMEOUT_MS },
     {
       surface: "retrying callers (2 attempts)",
       attemptMs: CLIENT_TIMEOUT_MS * 2,
@@ -101,34 +110,58 @@ describe("AI budgets — max_tokens is a wall-clock commitment", () => {
     // revisits, wearing a comment that says it isn't — worse than no test, since
     // the next reader trusts it.
     //
-    // Rates: Haiku ~122 tok/s, Opus ~45 tok/s, both measured 2026-07-28.
-    // `maxTokensForBudget` defaults to the (conservative) Haiku figure, so for
-    // the Opus surfaces the real receivable count is well below what it returns.
-    const KNOWN_OVER_BUDGET = [
+    // `maxTokensForBudget` defaults to the Haiku rate, so Opus rows state theirs.
+    const KNOWN_OVER_BUDGET: Array<{
+      surface: string;
+      maxTokens: number;
+      attemptMs: number;
+      tokensPerSecond?: number;
+    }> = [
       {
         surface: "equipment scan (Opus)",
         maxTokens: EQUIPMENT_SCAN_MAX_TOKENS,
         attemptMs: EQUIPMENT_SCAN_TIMEOUT_MS,
+        tokensPerSecond: OPUS_OUTPUT_TOKENS_PER_SECOND,
       },
       {
         surface: "recipe extraction (Opus)",
         maxTokens: RECIPE_MAX_TOKENS,
-        attemptMs: CLIENT_TIMEOUT_MS,
+        attemptMs: PHOTO_TIMEOUT_MS,
+        tokensPerSecond: OPUS_OUTPUT_TOKENS_PER_SECOND,
       },
       {
         // ⚠ Was missing from the first version of this list, which claimed to
         // document "the surfaces still over budget". An inventory that asserts
         // completeness and isn't is how the next one gets missed.
-        surface: "nutrition estimate (Opus)",
+        surface: "food photo (Opus)",
+        maxTokens: ESTIMATE_MAX_TOKENS,
+        attemptMs: PHOTO_TIMEOUT_MS,
+        tokensPerSecond: OPUS_OUTPUT_TOKENS_PER_SECOND,
+      },
+      {
+        surface: "nutrition text estimate (Haiku)",
         maxTokens: ESTIMATE_MAX_TOKENS,
         attemptMs: CLIENT_TIMEOUT_MS,
       },
     ];
     for (const entry of KNOWN_OVER_BUDGET) {
       expect(entry.maxTokens).toBeGreaterThan(
-        maxTokensForBudget(entry.attemptMs),
+        maxTokensForBudget(entry.attemptMs, entry.tokensPerSecond),
       );
     }
+  });
+
+  it.each([
+    ["food photo", REALISTIC_PHOTO_OUTPUT_TOKENS],
+    ["recipe photo", REALISTIC_RECIPE_OUTPUT_TOKENS],
+  ])("receives a full-size %s answer at the Opus rate", (_name, tokens) => {
+    expect(tokens).toBeLessThanOrEqual(
+      maxTokensForBudget(PHOTO_TIMEOUT_MS, OPUS_OUTPUT_TOKENS_PER_SECOND),
+    );
+    // What 12 s allowed, and why a busy plate failed.
+    expect(tokens).toBeGreaterThan(
+      maxTokensForBudget(CLIENT_TIMEOUT_MS, OPUS_OUTPUT_TOKENS_PER_SECOND),
+    );
   });
 
   it("keeps a surface that DOES fit actually fitting", () => {
