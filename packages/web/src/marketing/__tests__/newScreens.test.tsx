@@ -127,20 +127,25 @@ describe("the hero phone", () => {
     expect(shown()).toBe("home");
   });
 
-  it("stays on the screen someone picks until they press Play", async () => {
+  it("shows the screen someone picks, and moves on once their mouse leaves", async () => {
     render(<HeroPhone />);
     await wait(2500);
+    const phone = document.querySelector(".hm-hero-phone")!;
+    fireEvent.pointerEnter(phone, { pointerType: "mouse" });
     const fuel = screen.getByRole("button", { name: /^Fuel/ });
     fireEvent.click(fuel);
     expect(fuel.getAttribute("aria-pressed")).toBe("true");
     await wait(20_000);
     expect(shown()).toBe("fuel");
-    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    fireEvent.pointerLeave(phone);
     await wait(5000);
     expect(shown()).toBe("coach");
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
-    await wait(20_000);
-    expect(shown()).toBe("coach");
+  });
+
+  it("has a button for each screen and no Pause button", () => {
+    render(<HeroPhone />);
+    expect(screen.getAllByRole("button")).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: /pause|play/i })).toBeNull();
   });
 
   it.each([
@@ -151,7 +156,6 @@ describe("the hero phone", () => {
     render(<HeroPhone />);
     await wait(60_000);
     expect(shown()).toBe("alex");
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Coach/ }));
     expect(shown()).toBe("coach");
   });

@@ -83,6 +83,7 @@ export function Home() {
                   <br />
                   <span className="it">{t("marketing:home.hero.line3")}</span>
                 </h1>
+                <p className="hm-payoff">{t("marketing:home.hero.payoff")}</p>
                 <p className="hero-sub">{t("marketing:home.hero.body")}</p>
                 <div className="hero-ctas">
                   <AppStoreCta variant="hero" />

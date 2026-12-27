@@ -117,18 +117,17 @@
     },
     "hero": {
       "kicker": "Solo · Together · With a coach",
-      "line1": "Train together.",
+      "line1": "Train smarter.",
       "line2": "Fuel better.",
       "line3": "Track everything.",
-      "body": "Log your training and food on your own, lift live with up to three friends wherever they are, or coach your clients. All in one app.",
+      "payoff": "Get consistent. Use Persistence.",
+      "body": "Log your training and food on your own, lift live with up to three friends, or coach your clients. All in one app.",
       "plans": "See plans",
       "offlineAfter": "— train with zero signal",
       "free": "Start free",
       "freeAfter": "— no card needed",
       "seeTogether": "See Train Together",
       "screens": "Screens of the app",
-      "pause": "Pause",
-      "play": "Play",
       "step": {
         "together": "Together",
         "togetherBody": "Up to four people, live",
@@ -216,8 +215,8 @@
       "enquiry": "Bringing a roster with you? Tell us about your practice and we'll help you get set up."
     },
     "store": {
-      "line1": "Your best training,",
-      "line2": "in your pocket.",
+      "line1": "Get consistent.",
+      "line2": "Use Persistence.",
       "body": "Built offline-first, so your training never waits for a signal.",
       "both": "Out now on the App Store and Google Play — free to start, no card needed.",
       "ios": "Out now on the App Store — free to start, no card needed.",
@@ -235,21 +234,21 @@
       "subscription": "Subscription management via App Store or Google Play"
     },
     "together": {
-      "line1": "Same workout.",
-      "line2": "Different gyms.",
-      "body": "Start a session, share the code, and up to four of you lift live. Everyone logs on their own phone, with their own weights.",
+      "line1": "One workout.",
+      "line2": "Four logs.",
+      "body": "Start a session, share the code, and up to four of you lift live, side by side or miles apart. Everyone logs their own sets and weights.",
       "alexPlace": "City gym · hosting",
-      "joPlace": "Garage at home",
+      "joPlace": "City gym",
       "samPlace": "Hotel gym",
-      "jadePlace": "University gym",
+      "jadePlace": "Garage at home",
       "notJoined": "Not joined yet",
       "threeWays": "Three ways",
       "twoWays": "Two ways",
       "waysAccent": "to train together.",
       "online": {
         "kicker": "Online",
-        "title": "Different gyms",
-        "body": "Share a code and train from anywhere. Every phone needs internet."
+        "title": "A phone each",
+        "body": "Share a code and train live, in the same gym or miles apart. Every phone needs internet."
       },
       "nearby": {
         "kicker": "Nearby",
