@@ -18,18 +18,20 @@ const LOAD_AFTER_MS = 2500;
 
 /**
  * The large phone, and the names of its five screens. It moves on by itself
- * every five seconds, but not while someone's pointer or keyboard is on it,
- * and never again once they pick a name or press Pause. On a phone, or with
- * Reduce Motion, it only changes when a name is picked.
+ * every five seconds, and waits while someone's pointer or keyboard is on it.
+ * On a touch screen, or with Reduce Motion, it only changes when a name is picked.
  */
 export function HeroPhone() {
   const t = useT();
   const [step, setStep] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [held, setHeld] = useState(false);
+  // Two holds, so letting go of one never ends the other.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  // A finger never leaves the way a mouse does, so one touch holds for good.
+  const [touched, setTouched] = useState(false);
   const [settled, setSettled] = useState(false);
   const still = useMedia(
-    "(max-width: 960px), (prefers-reduced-motion: reduce)",
+    "(max-width: 960px), (hover: none), (prefers-reduced-motion: reduce)",
   );
   const loaded = useExtraScreens(step > 0 || (settled && !still));
 
@@ -38,7 +40,7 @@ export function HeroPhone() {
     return () => window.clearTimeout(id);
   }, []);
 
-  const moving = !still && !paused && !held && loaded !== null;
+  const moving = !still && !hovered && !focused && !touched && loaded !== null;
   useEffect(() => {
     if (!moving) return;
     const id = window.setTimeout(
@@ -51,10 +53,11 @@ export function HeroPhone() {
   return (
     <div
       className="hm-hero-phone"
-      onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-      onFocus={(e) => e.target.matches(":focus-visible") && setHeld(true)}
-      onBlur={() => setHeld(false)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+      onPointerDown={(e) => e.pointerType !== "mouse" && setTouched(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
+      onBlur={() => setFocused(false)}
     >
       <div className={`hm-glow${SCREENS[step] === "coach" ? " violet" : ""}`} />
       <Phone screen={SCREENS[step]!} screens={SCREENS} />
@@ -69,33 +72,12 @@ export function HeroPhone() {
             type="button"
             className={screen === "coach" ? "violet" : undefined}
             aria-pressed={i === step}
-            onClick={() => {
-              setStep(i);
-              setPaused(true);
-            }}
+            onClick={() => setStep(i)}
           >
             <b>{t(`marketing:home.hero.step.${name}`)}</b>
             <span>{t(`marketing:home.hero.step.${name}Body`)}</span>
           </button>
         ))}
-        {!still && (
-          <button
-            type="button"
-            className="hm-pause"
-            onClick={() => setPaused(!paused)}
-          >
-            <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-              <path
-                d={
-                  paused ? "M2 0l10 6-10 6z" : "M1 0h3.5v12H1zM7.5 0H11v12H7.5z"
-                }
-              />
-            </svg>
-            {paused
-              ? t("marketing:home.hero.play")
-              : t("marketing:home.hero.pause")}
-          </button>
-        )}
       </div>
     </div>
   );

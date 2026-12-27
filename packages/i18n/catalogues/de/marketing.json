@@ -117,18 +117,17 @@
     },
     "hero": {
       "kicker": "Allein · Gemeinsam · Mit Coach",
-      "line1": "Trainiert gemeinsam.",
+      "line1": "Trainier smarter.",
       "line2": "Iss besser.",
       "line3": "Behalte alles im Blick.",
-      "body": "Erfasse Training und Ernährung allein, trainiere live mit bis zu drei Freunden, egal wo sie sind, oder coache deine Kunden. Alles in einer App.",
+      "payoff": "Bleib dran. Mit Persistence.",
+      "body": "Erfasse Training und Ernährung allein, trainiere live mit bis zu drei Freunden oder coache deine Kunden. Alles in einer App.",
       "plans": "Abos ansehen",
       "offlineAfter": "– trainiere auch ganz ohne Empfang",
       "free": "Gratis starten",
       "freeAfter": "– ohne Karte",
       "seeTogether": "Train Together ansehen",
       "screens": "Ansichten der App",
-      "pause": "Pause",
-      "play": "Abspielen",
       "step": {
         "together": "Gemeinsam",
         "togetherBody": "Bis zu vier Personen, live",
@@ -216,8 +215,8 @@
       "enquiry": "Bringst du schon Kunden mit? Erzähl uns von deinem Coaching und wir helfen dir beim Einrichten."
     },
     "store": {
-      "line1": "Dein bestes Training,",
-      "line2": "in deiner Tasche.",
+      "line1": "Bleib dran.",
+      "line2": "Mit Persistence.",
       "body": "Auch offline nutzbar, damit dein Training nie auf Empfang wartet.",
       "both": "Jetzt im App Store und bei Google Play. Gratis starten, ohne Karte.",
       "ios": "Jetzt im App Store. Gratis starten, ohne Karte.",
@@ -235,21 +234,21 @@
       "subscription": "Abo über den App Store oder Google Play verwalten"
     },
     "together": {
-      "line1": "Gleiches Workout.",
-      "line2": "Verschiedene Studios.",
-      "body": "Starte eine Session, teile den Code, und bis zu vier von euch trainieren live. Alle tragen auf ihrem eigenen Handy ein, mit ihren eigenen Gewichten.",
+      "line1": "Ein Workout.",
+      "line2": "Vier Logs.",
+      "body": "Starte eine Session, teile den Code, und bis zu vier von euch trainieren live, nebeneinander oder weit voneinander entfernt. Alle tragen ihre eigenen Sätze und Gewichte ein.",
       "alexPlace": "Studio in der Stadt · startet",
-      "joPlace": "Garage zu Hause",
+      "joPlace": "Studio in der Stadt",
       "samPlace": "Hotelstudio",
-      "jadePlace": "Unistudio",
+      "jadePlace": "Garage zu Hause",
       "notJoined": "Noch nicht dabei",
       "threeWays": "Drei Wege,",
       "twoWays": "Zwei Wege,",
       "waysAccent": "gemeinsam zu trainieren.",
       "online": {
         "kicker": "Online",
-        "title": "Verschiedene Studios",
-        "body": "Teile einen Code und trainiert, wo ihr wollt. Jedes Handy braucht Internet."
+        "title": "Jeder am eigenen Handy",
+        "body": "Teile einen Code und trainiert live, im selben Studio oder weit voneinander entfernt. Jedes Handy braucht Internet."
       },
       "nearby": {
         "kicker": "In der Nähe",

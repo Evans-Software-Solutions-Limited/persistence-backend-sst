@@ -21,10 +21,20 @@ import { forgetScreens, screenLoader, type ScreenName } from "../phone/extras";
 import { Phone } from "../phone/Phone";
 import { SCREENS } from "../phone/screens";
 
-type Media = { width: number; height?: number; reduce?: boolean };
+type Media = {
+  width: number;
+  height?: number;
+  reduce?: boolean;
+  touch?: boolean;
+};
 
 /** Answers the page's media queries for a window like this. */
-function windowIs({ width, height = 900, reduce = false }: Media) {
+function windowIs({
+  width,
+  height = 900,
+  reduce = false,
+  touch = false,
+}: Media) {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.split(",").some((part) =>
       part.split(" and ").every((raw) => {
@@ -33,6 +43,7 @@ function windowIs({ width, height = 900, reduce = false }: Media) {
         if (rule.startsWith("(max-width")) return width <= px;
         if (rule.startsWith("(min-width")) return width >= px;
         if (rule.startsWith("(min-height")) return height >= px;
+        if (rule === "(hover: none)") return touch;
         if (rule.includes("no-preference")) return !reduce;
         if (rule.includes("reduce")) return reduce;
         return false;
@@ -96,6 +107,7 @@ afterEach(() => {
   screenLoader.load = realLoad;
   trainTogether.nearby = nearbyOnSite;
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -127,31 +139,92 @@ describe("the hero phone", () => {
     expect(shown()).toBe("home");
   });
 
-  it("stays on the screen someone picks until they press Play", async () => {
+  it("shows the screen someone picks, and moves on once their mouse leaves", async () => {
     render(<HeroPhone />);
     await wait(2500);
+    const phone = document.querySelector(".hm-hero-phone")!;
+    fireEvent.pointerEnter(phone, { pointerType: "mouse" });
     const fuel = screen.getByRole("button", { name: /^Fuel/ });
     fireEvent.click(fuel);
     expect(fuel.getAttribute("aria-pressed")).toBe("true");
     await wait(20_000);
     expect(shown()).toBe("fuel");
-    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    fireEvent.pointerLeave(phone);
     await wait(5000);
     expect(shown()).toBe("coach");
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+  });
+
+  /** Whether focus counts as the keyboard's, which jsdom can't tell. */
+  const focusIs = (visible: boolean) => {
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ":focus-visible"
+        ? visible
+        : matches.call(this, selector);
+    });
+  };
+
+  it("stays on a second pick while the mouse is still on it", async () => {
+    focusIs(false);
+    render(<HeroPhone />);
+    await wait(2500);
+    fireEvent.pointerEnter(document.querySelector(".hm-hero-phone")!, {
+      pointerType: "mouse",
+    });
+    for (const name of [/^Fuel/, /^Today/]) {
+      const button = screen.getByRole("button", { name });
+      act(() => button.focus());
+      fireEvent.click(button);
+    }
     await wait(20_000);
-    expect(shown()).toBe("coach");
+    expect(shown()).toBe("home");
+  });
+
+  it("waits while the keyboard is on it, even if a mouse passes over", async () => {
+    focusIs(true);
+    render(<HeroPhone />);
+    await wait(2500);
+    const phone = document.querySelector(".hm-hero-phone")!;
+    const fuel = screen.getByRole("button", { name: /^Fuel/ });
+    act(() => fuel.focus());
+    fireEvent.pointerEnter(phone, { pointerType: "mouse" });
+    fireEvent.pointerLeave(phone);
+    await wait(20_000);
+    expect(shown()).toBe("alex");
+    act(() => fuel.blur());
+    await wait(5000);
+    expect(shown()).toBe("home");
+  });
+
+  it("stays on a screen tapped on a touchscreen laptop", async () => {
+    render(<HeroPhone />);
+    await wait(2500);
+    const fuel = screen.getByRole("button", { name: /^Fuel/ });
+    fireEvent.pointerDown(fuel, { pointerType: "touch" });
+    fireEvent.pointerLeave(document.querySelector(".hm-hero-phone")!);
+    fireEvent.click(fuel);
+    await wait(20_000);
+    expect(shown()).toBe("fuel");
+  });
+
+  it("has a button for each screen and no Pause button", () => {
+    render(<HeroPhone />);
+    expect(screen.getAllByRole("button")).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: /pause|play/i })).toBeNull();
   });
 
   it.each([
     ["on a phone", { width: 390 }],
+    ["on a tablet held sideways", { width: 1180, touch: true }],
     ["with Reduce Motion", { width: 1440, reduce: true }],
   ])("never moves by itself %s, but can be changed", async (_, media) => {
     windowIs(media);
     render(<HeroPhone />);
     await wait(60_000);
     expect(shown()).toBe("alex");
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Coach/ }));
     expect(shown()).toBe("coach");
   });

@@ -6,7 +6,10 @@ import { playStore } from "@/marketing/config";
 describe("Home", () => {
   it("renders the hero and core sections", () => {
     renderPage(<Home />);
-    expect(screen.getByText("Track everything.")).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Train smarter.Fuel better.Track everything.",
+    );
+    expect(screen.getByText("Get consistent. Use Persistence.")).toBeDefined();
     expect(screen.getByText("One loop.")).toBeDefined();
     expect(screen.getByText("Same programme.")).toBeDefined();
     // Feature brands are Loadout + Mealprint (renamed from AnyGym/AnyMeal
@@ -123,7 +126,7 @@ describe("Home", () => {
     const target = document.querySelector(
       link.getAttribute("href")!.replace(/^\//, ""),
     );
-    expect(target?.textContent).toContain("Same workout.");
+    expect(target?.textContent).toContain("One workout.");
     // It comes before everything else the page sells.
     for (const later of ["#pillars", "#loadout", "#coach"])
       expect(
