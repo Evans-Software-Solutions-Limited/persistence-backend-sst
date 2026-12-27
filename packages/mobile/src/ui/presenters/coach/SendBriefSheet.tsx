@@ -7,6 +7,7 @@ import { useSendBriefSheet } from "@/state/send-brief-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <SendBriefSheet> — coach sends a client a short free-text brief (M17).
@@ -22,6 +23,7 @@ import { useT } from "@/ui/hooks/useT";
 export const BRIEF_MAX_LENGTH = 500;
 
 export function SendBriefSheet() {
+  const { color } = usePalette();
   const t = useT();
   const open = useSendBriefSheet((s) => s.open);
   const clientId = useSendBriefSheet((s) => s.clientId);
@@ -87,7 +89,7 @@ export function SendBriefSheet() {
             value={message}
             onChangeText={setMessage}
             placeholder={t("coachTools:brief.placeholder")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             multiline
             autoCorrect
             maxLength={BRIEF_MAX_LENGTH}
@@ -96,12 +98,12 @@ export function SendBriefSheet() {
               minHeight: 120,
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: "#232735",
-              backgroundColor: "#1A1D29",
+              borderColor: color.$surface3,
+              backgroundColor: color.$surface2,
               paddingHorizontal: 14,
               paddingTop: 12,
               paddingBottom: 12,
-              color: "#F4F4F8",
+              color: color.$text,
               fontSize: 14,
               textAlignVertical: "top",
             }}
@@ -125,7 +127,7 @@ export function SendBriefSheet() {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$error"
+            color="$errorText"
             testID="send-brief-error"
           >
             {t("coachTools:brief.failed")}

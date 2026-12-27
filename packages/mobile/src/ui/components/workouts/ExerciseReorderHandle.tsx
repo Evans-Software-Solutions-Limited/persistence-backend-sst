@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { IconGrip } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 export type ExerciseReorderHandleProps = {
@@ -16,6 +16,8 @@ export type ExerciseReorderHandleProps = {
    * what the hint says.
    */
   draggable?: boolean;
+  /** True while this row is being dragged. */
+  lifted?: boolean;
 };
 
 /** The grip: what it looks like, what it says, and its Move actions. */
@@ -25,8 +27,10 @@ export function ExerciseReorderHandle({
   total,
   onMove,
   draggable = false,
+  lifted = false,
 }: ExerciseReorderHandleProps) {
   const t = useT();
+  const { color } = usePalette();
   const move = useCallback(
     (direction: -1 | 1) => {
       const next = position + direction;
@@ -99,7 +103,7 @@ export function ExerciseReorderHandle({
         justifyContent: "center",
       }}
     >
-      <IconGrip size={20} color={color.$text3} />
+      <IconGrip size={20} color={lifted ? color.$primaryLine : color.$text3} />
     </View>
   );
 }

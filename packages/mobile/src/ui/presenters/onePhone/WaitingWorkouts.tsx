@@ -37,7 +37,7 @@ export function HubWaitingWorkouts(p: Props) {
         fontWeight="600"
         letterSpacing={1.7}
         textTransform="uppercase"
-        color="$primary"
+        color="$primaryText"
         accessibilityRole="header"
       >
         {t("together:waiting.count", { number: p.waiting.length })}
@@ -86,7 +86,7 @@ function ReviewPill(p: { label: string; onPress(): void }) {
           fontFamily="$display"
           fontWeight="600"
           fontSize={13}
-          color="$primary"
+          color="$primaryText"
         >
           {t("together:waiting.review")}
         </Text>
@@ -118,7 +118,7 @@ export function HomeWaitingWorkouts(p: Props & { onTogether(): void }) {
         <Text
           fontFamily="$body"
           fontSize={12}
-          color="$primary"
+          color="$primaryText"
           accessibilityRole="button"
           onPress={p.onTogether}
         >

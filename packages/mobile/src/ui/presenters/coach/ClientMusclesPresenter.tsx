@@ -8,10 +8,7 @@ import type {
   CoachWorkedRow,
 } from "@/domain/models/coachTrainingReview";
 import {
-  REVIEW_COLORS,
-  TONE_COLOR,
   TOP_ROWS,
-  VIOLET_SHADES,
   changeText,
   drawerSubtitle,
   liftText,
@@ -25,16 +22,19 @@ import {
   strengthRegions,
   strengthTone,
   topRows,
-  violetShade,
   workedLabel,
   workedRegions,
   type MusclesPlace,
+  type ReviewRegion,
+  type StrengthTone,
 } from "@/domain/services/coachTrainingReview.service";
 import { MUSCLE_DISPLAY_LABELS } from "@persistence/training-metrics";
 import { notSharedLine } from "@/domain/models/coachSharing";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
+import { tint } from "@/ui/theme/tint";
 
 /**
  * PER-142 (APP-H2): the client's muscle map on iPhone (canvas C3c Overview,
@@ -208,7 +208,7 @@ function Link(p: { label: string; onPress: () => void; testID?: string }) {
         fontFamily="$body"
         fontWeight="600"
         fontSize={13}
-        color="$accentTrainer"
+        color="$accentTrainerText"
       >
         {p.label}
       </Text>
@@ -243,7 +243,7 @@ function MapTabs(p: {
               paddingHorizontal={10}
               justifyContent="center"
               borderBottomWidth={2}
-              borderBottomColor={on ? "$accentTrainer" : "transparent"}
+              borderBottomColor={on ? "$accentTrainerLine" : "transparent"}
             >
               <Text
                 fontFamily="$body"
@@ -276,8 +276,34 @@ function Eyebrow(p: { children: string; color?: string; flex?: number }) {
   );
 }
 
-const swatch = (r: CoachWorkedRow) =>
-  r.pr ? REVIEW_COLORS.gold : violetShade((r.level || 1) as 1 | 2 | 3 | 4);
+/**
+ * Level 1–4 is violet at 25 / 50 / 75 / 100 % (canvas `n3b_shade`). Light
+ * starts stronger, so level 1 stands off an idle muscle.
+ */
+const useVioletShades = themed(({ color, pick }) => [
+  tint(color.$accentTrainerLine, pick(0.25, 0.34)),
+  tint(color.$accentTrainerLine, pick(0.5, 0.56)),
+  tint(color.$accentTrainerLine, pick(0.75, 0.78)),
+  tint(color.$accentTrainerLine, 1),
+]);
+
+/** Gold for a PR; green, red or grey for the change in a muscle's main lift. */
+const useToneMarks = themed(
+  ({ color }): Record<StrengthTone, { mark: string; text: string }> => ({
+    record: { mark: color.$goldLine, text: color.$goldText },
+    up: { mark: color.$successLine, text: color.$successText },
+    down: { mark: color.$errorLine, text: color.$errorText },
+    flat: { mark: color.$text4, text: color.$text3 },
+  }),
+);
+
+/** The map's regions, each with its tone's colour where it has one. */
+function useRegionFills(regions: ReviewRegion[]) {
+  const marks = useToneMarks();
+  return regions.map(({ tone, ...r }) =>
+    tone ? { ...r, fill: marks[tone].mark } : r,
+  );
+}
 
 function MuscleRow(p: {
   r: CoachWorkedRow;
@@ -285,6 +311,8 @@ function MuscleRow(p: {
   testID: string;
 }) {
   const { r } = p;
+  const marks = useToneMarks();
+  const shades = useVioletShades();
   const t = useT();
   return (
     <View
@@ -309,7 +337,11 @@ function MuscleRow(p: {
         width={10}
         height={10}
         borderRadius={3}
-        style={{ backgroundColor: swatch(r) }}
+        style={{
+          backgroundColor: r.pr
+            ? marks.record.mark
+            : shades[(r.level || 1) - 1],
+        }}
       />
       <Text
         flex={1}
@@ -344,6 +376,8 @@ function Worked(p: {
   testID: string;
 }) {
   const t = useT();
+  const shades = useVioletShades();
+  const regions = useRegionFills(workedRegions(p.review.worked));
   const { shown, more } = topRows(p.review.worked, TOP_ROWS[p.place]);
   return (
     <View
@@ -353,10 +387,10 @@ function Worked(p: {
     >
       <MuscleMap
         muscles={{
-          regions: workedRegions(p.review.worked),
+          regions,
           accessibilityLabel: workedLabel(p.review),
         }}
-        colors={VIOLET_SHADES}
+        colors={shades}
         height={MAP_HEIGHT[p.place]}
         gap={4}
         gender={p.review.bodyType}
@@ -397,7 +431,7 @@ function Worked(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={12.5}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {t("coach:today.moreCount", { number: more.length })}
             </Text>
@@ -413,15 +447,18 @@ function Strength(p: {
   unit: "kg" | "lb";
   testID: string;
 }) {
+  const marks = useToneMarks();
+  const shades = useVioletShades();
+  const regions = useRegionFills(strengthRegions(p.review.strength));
   const t = useT();
   return (
     <View flexDirection="row" alignItems="center" gap={16}>
       <MuscleMap
         muscles={{
-          regions: strengthRegions(p.review.strength),
+          regions,
           accessibilityLabel: strengthLabel(p.review.strength),
         }}
-        colors={VIOLET_SHADES}
+        colors={shades}
         height={MAP_HEIGHT.training}
         gap={4}
         gender={p.review.bodyType}
@@ -454,7 +491,7 @@ function Strength(p: {
                   width={10}
                   height={10}
                   borderRadius={3}
-                  style={{ backgroundColor: TONE_COLOR[tone] }}
+                  style={{ backgroundColor: marks[tone].mark }}
                 />
                 <View flex={1} minWidth={0}>
                   <Text
@@ -473,7 +510,7 @@ function Strength(p: {
                   >
                     {liftText(r, p.unit)}
                     {r.record ? (
-                      <Text color="$gold">{t("coach:muscles.record")}</Text>
+                      <Text color="$goldText">{t("coach:muscles.record")}</Text>
                     ) : null}
                   </Text>
                 </View>
@@ -482,7 +519,7 @@ function Strength(p: {
                   fontWeight="600"
                   fontSize={12}
                   style={{
-                    color: tone === "flat" ? "#8A8A98" : TONE_COLOR[tone],
+                    color: marks[tone].text,
                   }}
                 >
                   {changeText(r.change1RmPct)}
@@ -502,13 +539,16 @@ function PrsCarousel(p: {
   unit: "kg" | "lb";
   testID: string;
 }) {
+  const { color, edge, wash } = usePalette();
+  const goldWash = wash("gold", 0.08);
+  const goldEdge = edge("gold", 0.3);
   const t = useT();
   const cards = prCards(p.prs);
   if (cards.length === 0) return null;
   return (
     <View gap={8} marginTop={4}>
       <View flexDirection="row" alignItems="baseline" gap={8}>
-        <Eyebrow flex={1} color="$gold">
+        <Eyebrow flex={1} color="$goldText">
           {t("coach:muscles.prs", { number: cards.length })}
         </Eyebrow>
         <Text fontFamily="$body" fontWeight="500" fontSize={11} color="$text3">
@@ -536,12 +576,12 @@ function PrsCarousel(p: {
             borderWidth={1}
             gap={3}
             style={{
-              backgroundColor: "rgba(245,197,24,0.08)",
-              borderColor: "rgba(245,197,24,0.3)",
+              backgroundColor: goldWash,
+              borderColor: goldEdge,
             }}
             testID={`${p.testID}-pr-${c.exerciseId}`}
           >
-            <Trophy size={16} color={REVIEW_COLORS.gold} strokeWidth={1.75} />
+            <Trophy size={16} color={color.$goldText} strokeWidth={1.75} />
             <Text
               fontFamily="$body"
               fontWeight="600"

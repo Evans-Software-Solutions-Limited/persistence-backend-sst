@@ -4,6 +4,8 @@ import type {
   ProgramDetail,
 } from "@/domain/models/program";
 import type { CoachClientAssignment } from "@/domain/ports/api.port";
+import type { ClientWorkoutRow } from "@/domain/models/clientWorkout";
+import { recentDay } from "@/domain/services/coachForms.service";
 
 /**
  * C3.1 Programmes on iPhone (PER-140): the client's programmes from this
@@ -11,8 +13,8 @@ import type { CoachClientAssignment } from "@/domain/ports/api.port";
  * single workouts. No weekdays or dates (Brad, 3 Dec: there are no dates on
  * assigned programme work): PER-191 follows C3.1b's
  * "Week 6 of 12 · 4 a week · 4 workouts" without its "ends 7 Dec", and each
- * workout reads "6 exercises · ~50 min" with Done (or "Done · record"), Next
- * or nothing, without the canvas's days and times. A dated (1.2.0)
+ * workout reads "6 exercises · Next" (PER-262, C14a): Done with the day it was
+ * done, "Done · record", Next, After that, or nothing. A dated (1.2.0)
  * assignment keeps its calendar week and shows no Next.
  *
  * Built from existing reads only: the coach's programme list, each live
@@ -22,7 +24,7 @@ import type { CoachClientAssignment } from "@/domain/ports/api.port";
 
 const LIVE = new Set(["assigned", "started"]);
 
-export type ProgrammeWorkoutState = "done" | "next" | "later";
+export type ProgrammeWorkoutState = "done" | "next" | "after" | "later";
 
 export type ClientProgrammeWorkout = {
   /** Stable key (the programme slot's row id). */
@@ -40,6 +42,10 @@ export type ClientProgrammeWorkout = {
    * "Done · record". Null for a dated programme.
    */
   slot: string | null;
+  /** PER-262: the client has their own version of it ("Sam's version"). */
+  ownVersion: boolean;
+  /** PER-262: when the client last did it, if they share workouts. */
+  doneAt: string | null;
 };
 
 export type ClientProgramme = {
@@ -90,7 +96,8 @@ export function programmeLine(
 /**
  * Each workout's state in the current round. Next is the lowest workout not
  * done, so every workout before it in the round is done; the ones after it
- * read nothing (they may be done out of order).
+ * may be done out of order, so only the one right after Next reads anything
+ * ("After that").
  */
 export function workoutStates(
   cycleLength: number,
@@ -100,7 +107,7 @@ export function workoutStates(
   if (!a.next) return Array.from({ length: cycleLength }, () => "done");
   const at = (a.next.number - 1) % Math.max(cycleLength, 1);
   return Array.from({ length: cycleLength }, (_, i) =>
-    i < at ? "done" : i === at ? "next" : "later",
+    i < at ? "done" : i === at ? "next" : i === at + 1 ? "after" : "later",
   );
 }
 
@@ -129,10 +136,15 @@ export function roundStart(
   return last - (last % cycleLength);
 }
 
-/** The client's programmes, in the order the coach's list gives them. */
+/**
+ * The client's programmes, in the order the coach's list gives them. `rows`
+ * is what the client has for each workout now (PER-262); without it the rows
+ * still open, with no version or day.
+ */
 export function clientProgrammes(
   details: readonly ProgramDetail[],
   clientId: string,
+  rows: readonly ClientWorkoutRow[] = [],
 ): ClientProgramme[] {
   const out: ClientProgramme[] = [];
   for (const d of details) {
@@ -148,15 +160,24 @@ export function clientProgrammes(
       line: programmeLine(d, a),
       sequence: a.scheduleMode === "sequence",
       nextWorkoutId: a.next?.workoutId ?? null,
-      workouts: ordered.map((w, i) => ({
-        key: w.id,
-        workoutId: w.workoutId,
-        name: w.name,
-        estimatedDurationMinutes: w.estimatedDurationMinutes,
-        exerciseCount: w.exerciseCount ?? null,
-        state: states ? states[i]! : null,
-        slot: start === null ? null : slotKey(a.id, start + i),
-      })),
+      workouts: ordered.map((w, i) => {
+        const now = rows.find(
+          (r) =>
+            r.programme?.programmeAssignmentId === a.id &&
+            (r.libraryWorkoutId === w.workoutId || r.workoutId === w.workoutId),
+        );
+        return {
+          key: w.id,
+          workoutId: now?.workoutId ?? w.workoutId,
+          name: now?.name ?? w.name,
+          estimatedDurationMinutes: w.estimatedDurationMinutes,
+          exerciseCount: now?.exerciseCount ?? w.exerciseCount ?? null,
+          state: states ? states[i]! : null,
+          slot: start === null ? null : slotKey(a.id, start + i),
+          ownVersion: now?.version === "ongoing",
+          doneAt: now?.lastDone?.completedAt ?? null,
+        };
+      }),
     });
   }
   return out;
@@ -169,47 +190,46 @@ export function singleWorkouts(
   return open.filter((a) => !a.isProgrammeOccurrence);
 }
 
-/** C3.1b's grey part: "6 exercises · ~50 min". */
+/** The row's first part: "6 exercises". */
 export function workoutMeta(
-  w: Pick<ClientProgrammeWorkout, "exerciseCount" | "estimatedDurationMinutes">,
+  w: Pick<ClientProgrammeWorkout, "exerciseCount">,
 ): string {
-  return [
-    w.exerciseCount
-      ? t("coachTools:count.exercises", { count: w.exerciseCount })
-      : "",
-    w.estimatedDurationMinutes
-      ? t("coachTools:common.minutesAbout", {
-          number: w.estimatedDurationMinutes,
-        })
-      : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  return w.exerciseCount
+    ? t("coachTools:count.exercises", { count: w.exerciseCount })
+    : "";
 }
 
 export type WorkoutStatus = {
-  /** "Done", "Done · record" or "Next". */
+  /** "Done Mon", "Done · record", "Next" or "After that". */
   text: string;
-  /** The canvas colour: green Done, gold record, violet Next. */
-  tone: "done" | "record" | "next";
+  /** C14a's colours: grey, with gold for a record and violet for Next. */
+  tone: "plain" | "record" | "next";
 };
 
 /**
- * C3.1b's coloured part, with no day or time: Done (gold "Done · record"
- * when the session that completed this round's slot set a record), Next,
- * or nothing.
+ * The row's second part (C14a). Done names the day it was done, which is a
+ * finished workout's own date; the session that completed this round's slot
+ * and set a record reads "Done · record" in gold.
  */
 export function workoutStatus(
-  w: Pick<ClientProgrammeWorkout, "state" | "slot">,
+  w: Pick<ClientProgrammeWorkout, "state" | "slot" | "doneAt">,
   recordSlots: ReadonlySet<string> = new Set(),
 ): WorkoutStatus | null {
   if (w.state === "next") {
     return { text: t("coachTools:programme.next"), tone: "next" };
   }
+  if (w.state === "after") {
+    return { text: t("coach:clientWorkout.afterThat"), tone: "plain" };
+  }
   if (w.state !== "done") return null;
   return w.slot !== null && recordSlots.has(w.slot)
     ? { text: t("coachTools:programme.doneRecord"), tone: "record" }
-    : { text: t("coachTools:programme.done"), tone: "done" };
+    : {
+        text: w.doneAt
+          ? t("coach:clientWorkout.doneOn", { when: recentDay(w.doneAt) })
+          : t("coachTools:programme.done"),
+        tone: "plain",
+      };
 }
 
 /**
@@ -255,4 +275,57 @@ export function assignedLine(programmes: number, workouts: number): string {
     programmes: t("coachTools:count.programmes", { count: programmes }),
     workouts: t("coachTools:count.workouts", { count: workouts }),
   });
+}
+
+/** What the client does next and after that, to change from a check-in. */
+export type ComingWorkout = {
+  workoutId: string;
+  name: string;
+  ownVersion: boolean;
+  /** "Next" or "After that"; null for a single workout. */
+  when: { text: string; tone: "next" | "plain" } | null;
+};
+
+/**
+ * PER-262 (C14h): the client's Next and the workout after it, going round to
+ * the programme's first after its last. With no Next, the single workouts
+ * still to do.
+ */
+export function comingWorkouts(
+  rows: readonly ClientWorkoutRow[],
+): ComingWorkout[] {
+  const row = (
+    r: ClientWorkoutRow,
+    when: ComingWorkout["when"],
+  ): ComingWorkout => ({
+    workoutId: r.workoutId,
+    name: r.name,
+    ownVersion: r.version === "ongoing",
+    when,
+  });
+  const next = rows.find((r) => r.isNext);
+  if (!next)
+    return rows
+      .filter((r) => r.programme === null && r.openCount > 0)
+      .map((r) => row(r, null));
+  const round = rows
+    .filter(
+      (r) =>
+        next.programme !== null &&
+        r.programme?.programmeAssignmentId ===
+          next.programme.programmeAssignmentId,
+    )
+    .sort((a, b) => a.programme!.position - b.programme!.position);
+  const after = round[(round.indexOf(next) + 1) % round.length];
+  return [
+    row(next, { text: t("coachTools:programme.next"), tone: "next" }),
+    ...(after && after !== next && after.openCount > 0
+      ? [
+          row(after, {
+            text: t("coach:clientWorkout.afterThat"),
+            tone: "plain",
+          }),
+        ]
+      : []),
+  ];
 }

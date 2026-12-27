@@ -1,5 +1,5 @@
 import { fireEvent } from "@testing-library/react-native";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { Btn, type BtnSize, type BtnTone, type BtnVariant } from "../Btn";
@@ -143,5 +143,21 @@ describe("Btn", () => {
       ? Object.assign({}, ...getByTestId("btn").props.style)
       : getByTestId("btn").props.style;
     expect(flat.width).toBe("100%");
+  });
+
+  it("keeps its height in English, unless it is told to grow", () => {
+    const boxOf = (grows: boolean) => {
+      const { getByText } = renderWithTheme(
+        <Btn full size="lg" grows={grows} onPress={jest.fn()}>
+          Update workout
+        </Btn>,
+      );
+      let node = getByText("Update workout").parent;
+      while (node && !StyleSheet.flatten(node.props.style)?.minHeight)
+        node = node.parent;
+      return StyleSheet.flatten(node!.props.style);
+    };
+    expect(boxOf(false).height).toBe(52);
+    expect(boxOf(true)).toMatchObject({ height: "auto", minHeight: 52 });
   });
 });

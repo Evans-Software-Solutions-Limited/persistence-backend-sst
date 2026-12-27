@@ -6,6 +6,7 @@ import type { OnboardingBenefit } from "@/domain/services/onboardingBenefits";
 
 import { Btn, HeaderBar, IconBtn } from "@/ui/components/foundation";
 import {
+  ICON_COLOR_DEFAULT,
   IconBack,
   IconCheck,
   IconDumbbell,
@@ -18,6 +19,7 @@ import type {
   OnboardingPath,
 } from "@/domain/models/onboarding";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { t } from "@persistence/i18n";
 import { displayLocale } from "@/shared/utils/locale";
 
@@ -231,6 +233,7 @@ export function OnboardingWelcomePresenter({
   onSkip: () => void;
 }) {
   const t = useT();
+  const { color, pick } = usePalette();
   const insets = useSafeAreaInsets();
   const steps = [
     [
@@ -290,12 +293,14 @@ export function OnboardingWelcomePresenter({
             source={require("../../../assets/icons/splash-icon-dark.png")}
             style={{ width: 96, height: 96 }}
             contentFit="contain"
+            // The picture is one flat blue: light draws it in its own.
+            tintColor={pick(undefined, color.$primaryLine)}
             accessibilityLabel={t("account:onboarding.logo")}
           />
         </View>
         <Text
           textAlign="center"
-          color="$primary"
+          color="$primaryText"
           fontSize={11}
           fontWeight="700"
           letterSpacing={1.6}
@@ -415,10 +420,13 @@ export function OnboardingRolePresenter({
   onSkip: () => void;
 }) {
   const t = useT();
+  const { color, pick } = usePalette();
   const insets = useSafeAreaInsets();
   const tile = (value: OnboardingPath, title: string, body: string) => {
     const selected = path === value;
     const coach = value === "coach";
+    const accent = coach ? color.$accentTrainerText : color.$primaryText;
+    const icon = pick(ICON_COLOR_DEFAULT, selected ? accent : color.$text2);
     return (
       <Pressable
         onPress={() => onPathChange(value)}
@@ -432,9 +440,17 @@ export function OnboardingRolePresenter({
           borderRadius={16}
           borderWidth={selected ? 2 : 1}
           borderColor={
-            selected ? (coach ? "$accentTrainer" : "$primary") : "$border"
+            selected
+              ? coach
+                ? "$accentTrainerLine"
+                : "$primaryLine"
+              : pick("$border", "$border2")
           }
-          backgroundColor="$surface2"
+          backgroundColor={
+            selected
+              ? pick("$surface2", coach ? "$accentTrainerDim" : "$primaryDim")
+              : "$cardRaised"
+          }
           flexDirection="row"
           gap={12}
         >
@@ -452,7 +468,11 @@ export function OnboardingRolePresenter({
             alignItems="center"
             justifyContent="center"
           >
-            {coach ? <IconUsers size={20} /> : <IconDumbbell size={20} />}
+            {coach ? (
+              <IconUsers size={20} color={icon} />
+            ) : (
+              <IconDumbbell size={20} color={icon} />
+            )}
           </View>
           <View flex={1}>
             <Text
@@ -473,9 +493,7 @@ export function OnboardingRolePresenter({
               {body}
             </Text>
           </View>
-          {selected ? (
-            <IconCheck size={20} color={coach ? "#A78BFA" : "#22D3EE"} />
-          ) : null}
+          {selected ? <IconCheck size={20} color={accent} /> : null}
         </View>
       </Pressable>
     );
@@ -523,7 +541,7 @@ export function OnboardingRolePresenter({
             padding={16}
             borderRadius={16}
             borderWidth={1}
-            borderColor="$accentTrainer"
+            borderColor="$accentTrainerLine"
             backgroundColor="$surface"
           >
             <Text
@@ -532,7 +550,7 @@ export function OnboardingRolePresenter({
               fontWeight="700"
               letterSpacing={1.4}
               textTransform="uppercase"
-              color="$accentTrainer"
+              color="$accentTrainerText"
               marginBottom={10}
             >
               {t("account:onboarding.role.clients")}
@@ -553,7 +571,7 @@ export function OnboardingRolePresenter({
                       minHeight={44}
                       borderRadius={12}
                       borderWidth={1}
-                      borderColor={selected ? "$accentTrainer" : "$border"}
+                      borderColor={selected ? "$accentTrainerLine" : "$border"}
                       backgroundColor={
                         selected ? "$accentTrainerDim" : "$surface2"
                       }
@@ -561,7 +579,7 @@ export function OnboardingRolePresenter({
                       justifyContent="center"
                     >
                       <Text
-                        color={selected ? "$accentTrainer" : "$text2"}
+                        color={selected ? "$accentTrainerText" : "$text2"}
                         fontWeight="700"
                       >
                         {value.replace("_", "–")}
@@ -577,7 +595,7 @@ export function OnboardingRolePresenter({
               fontWeight="700"
               letterSpacing={1.4}
               textTransform="uppercase"
-              color="$accentTrainer"
+              color="$accentTrainerText"
               marginTop={16}
               marginBottom={10}
             >
@@ -605,7 +623,7 @@ export function OnboardingRolePresenter({
                       minHeight={44}
                       borderRadius={12}
                       borderWidth={1}
-                      borderColor={selected ? "$accentTrainer" : "$border"}
+                      borderColor={selected ? "$accentTrainerLine" : "$border"}
                       backgroundColor={
                         selected ? "$accentTrainerDim" : "$surface2"
                       }
@@ -613,7 +631,7 @@ export function OnboardingRolePresenter({
                       justifyContent="center"
                     >
                       <Text
-                        color={selected ? "$accentTrainer" : "$text2"}
+                        color={selected ? "$accentTrainerText" : "$text2"}
                         fontWeight="700"
                       >
                         {label}
@@ -667,6 +685,7 @@ export function OnboardingIntentPresenter({
   onSkip: () => void;
 }) {
   const t = useT();
+  const { color, pick } = usePalette();
   const insets = useSafeAreaInsets();
   const nutrition = kind === "nutrition";
   const options = nutrition
@@ -729,8 +748,12 @@ export function OnboardingIntentPresenter({
                 padding={16}
                 borderRadius={16}
                 borderWidth={selected ? 2 : 1}
-                borderColor={selected ? "$primary" : "$border"}
-                backgroundColor="$surface2"
+                borderColor={
+                  selected ? "$primaryLine" : pick("$border", "$border2")
+                }
+                backgroundColor={
+                  selected ? pick("$surface2", "$primaryDim") : "$cardRaised"
+                }
                 flexDirection="row"
                 gap={12}
               >
@@ -739,7 +762,9 @@ export function OnboardingIntentPresenter({
                   height={20}
                   borderRadius={10}
                   borderWidth={2}
-                  borderColor={selected ? "$primary" : "$border2"}
+                  borderColor={
+                    selected ? "$primaryLine" : pick("$border2", "$controlLine")
+                  }
                   alignItems="center"
                   justifyContent="center"
                 >
@@ -748,7 +773,7 @@ export function OnboardingIntentPresenter({
                       width={10}
                       height={10}
                       borderRadius={5}
-                      backgroundColor="$primary"
+                      backgroundColor="$primaryLine"
                     />
                   ) : null}
                 </View>
@@ -784,9 +809,9 @@ export function OnboardingIntentPresenter({
                         fontWeight="700"
                         color={
                           option.tier === "Premium+"
-                            ? "$gold"
+                            ? "$goldText"
                             : option.tier === "Premium"
-                              ? "$primary"
+                              ? "$primaryText"
                               : "$text3"
                         }
                       >
@@ -817,10 +842,10 @@ export function OnboardingIntentPresenter({
                             size={13}
                             color={
                               option.tier === "Premium+"
-                                ? "#FACC15"
+                                ? pick("#FACC15", color.$goldText)
                                 : option.tier === "Premium"
-                                  ? "#22D3EE"
-                                  : "#8B93A1"
+                                  ? color.$primaryText
+                                  : pick("#8B93A1", color.$text3)
                             }
                           />
                         </View>
@@ -884,6 +909,7 @@ export function OnboardingAccountConfirmationPresenter({
   onContinue: () => void;
 }) {
   const t = useT();
+  const { color } = usePalette();
   const insets = useSafeAreaInsets();
   const expiresAtLabel = expiresAt
     ? new Date(expiresAt).toLocaleDateString(displayLocale("en-GB"), {
@@ -913,12 +939,12 @@ export function OnboardingAccountConfirmationPresenter({
             alignItems="center"
             justifyContent="center"
           >
-            <IconCheck size={32} color="#22D3EE" />
+            <IconCheck size={32} color={color.$primaryText} />
           </View>
         </View>
         <Text
           textAlign="center"
-          color="$primary"
+          color="$primaryText"
           fontSize={11}
           fontWeight="700"
           letterSpacing={1.6}
@@ -973,7 +999,7 @@ export function OnboardingAccountConfirmationPresenter({
               gap={12}
             >
               <View paddingTop={2}>
-                <IconCheck size={20} color="#22D3EE" />
+                <IconCheck size={20} color={color.$primaryText} />
               </View>
               <View flex={1} gap={4}>
                 <Text
@@ -1036,6 +1062,7 @@ export function OnboardingOfflinePlansPresenter({
   onBack: () => void;
 }) {
   const t = useT();
+  const { color, pick, wash } = usePalette();
   const insets = useSafeAreaInsets();
   return (
     <View flex={1} paddingTop={insets.top} testID="onboarding-offline-plans">
@@ -1061,16 +1088,19 @@ export function OnboardingOfflinePlansPresenter({
             width={64}
             height={64}
             borderRadius={32}
-            backgroundColor="rgba(251,191,36,0.10)"
+            backgroundColor={pick(
+              "rgba(251,191,36,0.10)",
+              wash("warning", 0.1),
+            )}
             alignItems="center"
             justifyContent="center"
           >
-            <IconWifiOff size={32} color="#FBBF24" />
+            <IconWifiOff size={32} color={color.$warningText} />
           </View>
         </View>
         <Text
           textAlign="center"
-          color="$warning"
+          color="$warningText"
           fontSize={11}
           fontWeight="700"
           letterSpacing={1.6}

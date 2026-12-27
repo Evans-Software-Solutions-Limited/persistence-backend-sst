@@ -1,5 +1,6 @@
 import {
   CHAT_PUSH_PROVIDER_NAMES,
+  CHAT_PUSH_STAGE,
   pushProviderNameForStage,
   safeErrorSummary,
 } from "./chatDevices";
@@ -51,13 +52,18 @@ const pushTitle = (both: boolean) =>
 /**
  * Stream template: the text, else "Sent a photo" for a photo (the app puts
  * the image attachment first), else a generic line (a shared workout card).
+ *
+ * PER-262: a message about a workout says only the generic line, never the
+ * workout, the exercise or the comment. The apps put such a link first and
+ * mark it `general_push`.
  */
 const pushBody = (both: boolean) =>
+  `{{#if message.attachments.[0].general_push}}${words("message", both)}{{else}}` +
   `{{#if message.text}}{{ truncate message.text ${MESSAGE_PREVIEW_MAX} }}` +
   `{{else}}{{#if message.attachments.[0].image_url}}${words("photo", both)}` +
-  `{{else}}${words("message", both)}{{/if}}{{/if}}`;
+  `{{else}}${words("message", both)}{{/if}}{{/if}}{{/if}}`;
 
-/** The English-only template, which production sends. */
+/** The template sent while English is the only language on offer. */
 export const PUSH_TITLE = pushTitle(false);
 export const PUSH_BODY = pushBody(false);
 
@@ -105,7 +111,7 @@ export function messageNewTemplate(type: ChatPushProvider): string {
 
 /** The named configurations this stage's Stream app has, per type. */
 export function pushConfigsForStage(
-  stage: string | undefined = process.env.SST_STAGE,
+  stage: string | undefined = CHAT_PUSH_STAGE,
 ): { type: ChatPushProvider; name: string }[] {
   return (["apn", "firebase"] as const).flatMap((type) =>
     CHAT_PUSH_PROVIDER_NAMES[type]
@@ -138,7 +144,7 @@ export const defaultConfigLabel = (type: ChatPushProvider): string =>
  */
 export async function ensureMessagePushTemplates(
   client: StreamChatClient,
-  stage: string | undefined = process.env.SST_STAGE,
+  stage: string | undefined = CHAT_PUSH_STAGE,
 ): Promise<PushTemplateResult> {
   const version = await client.pushVersion();
   if (version === "v1" || version === "v2") {
@@ -216,16 +222,27 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
+ * The client asked about a workout or shared one (PER-262). Only their coach
+ * reads this push, and a client's app sends no other workout link.
+ */
+const isAboutWorkout = (a: Record<string, unknown>): boolean =>
+  a.type === "persistence_link" && a.link_kind === "workout";
+
+/**
  * Our own push's preview of a Stream message (the coach's push): the text,
  * whitespace collapsed and cut at {@link MESSAGE_PREVIEW_MAX} with "…";
  * "Sent a photo" for a photo with no text; null when there is nothing to
- * show (the push keeps its generic line).
+ * show, or it is about a workout (the push keeps its generic line).
  */
 export function messagePreview(
   message: unknown,
   language: Language = "en",
 ): string | null {
   if (!isRecord(message)) return null;
+  const attachments = Array.isArray(message.attachments)
+    ? message.attachments.filter(isRecord)
+    : [];
+  if (attachments.some(isAboutWorkout)) return null;
   const text =
     typeof message.text === "string"
       ? message.text.replace(/\s+/g, " ").trim()
@@ -239,9 +256,6 @@ export function messagePreview(
           .trimEnd()}…`
       : text;
   }
-  const attachments = Array.isArray(message.attachments)
-    ? message.attachments.filter(isRecord)
-    : [];
   if (attachments.some((a) => a.type === "image"))
     return translator(language)("notifications:chatPush.photo");
   return null;

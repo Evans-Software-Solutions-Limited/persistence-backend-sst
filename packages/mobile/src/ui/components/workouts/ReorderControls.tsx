@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconCheck, IconGrip } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -18,12 +18,13 @@ export function ReorderButton({
   testID?: string;
 }) {
   const t = useT();
+  const { color } = usePalette();
   return (
     <Btn
       variant="ghost"
       tone="primary"
       size="sm"
-      icon={<IconGrip size={15} color={color.$primary} />}
+      icon={<IconGrip size={15} color={color.$primaryText} />}
       onPress={onPress}
       accessibilityLabel={t("train:workout.reorder.exercisesLabel")}
       testID={testID}
@@ -41,6 +42,8 @@ export function ReorderModeBar({
   testID?: string;
 }) {
   const t = useT();
+  const { color } = usePalette();
+  const styles = useStyles();
   return (
     <View style={styles.bar} testID={testID}>
       <View style={styles.text}>
@@ -64,7 +67,7 @@ export function ReorderModeBar({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   bar: {
     flexDirection: "row",
     alignItems: "center",
@@ -87,4 +90,4 @@ const styles = StyleSheet.create({
     fontFamily: "Geist",
     fontSize: 12,
   },
-});
+}));

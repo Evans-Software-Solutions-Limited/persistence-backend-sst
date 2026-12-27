@@ -3,6 +3,7 @@ import { Text, View } from "@tamagui/core";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { formatSessionCode } from "@/adapters/together/planDetails";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -107,6 +108,7 @@ export function TogetherOnlineSheetPresenter(p: {
   /** Nearby only (TOGETHER_NEARBY_ENABLED): back to the Nearby lobby. */
   onLocal?(): void;
 }) {
+  const { color, pick } = usePalette();
   const t = useT();
   const reconnecting = p.reconnecting && (
     <Text
@@ -193,7 +195,7 @@ export function TogetherOnlineSheetPresenter(p: {
             <View
               padding={14}
               borderRadius={14}
-              backgroundColor="white"
+              backgroundColor={pick("white", color.$surface)}
               overflow="hidden"
               accessibilityRole="image"
               accessibilityLabel={t("together:invite.qr")}

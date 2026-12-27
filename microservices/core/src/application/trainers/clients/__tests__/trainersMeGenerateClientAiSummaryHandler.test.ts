@@ -171,6 +171,11 @@ import { ClientSummaryUnavailableError } from "../../services/clientSummaryAi";
 import { evidenceKey } from "../../services/weeklySummaryCache";
 import { SUMMARY_READ_TIMING } from "../../services/weeklySummaryRead";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 // Thursday 26 Nov 2026, 10:00 London: today 26th, concluded day 25th.
 const NOW = new Date("2026-11-26T10:00:00Z");
 const LEGACY =

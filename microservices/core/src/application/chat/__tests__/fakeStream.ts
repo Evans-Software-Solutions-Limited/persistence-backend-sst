@@ -155,6 +155,11 @@ export class FakeStream {
       }
       return reply(201, { users: body.users });
     }
+    if (method === "GET" && path === "/channeltypes") {
+      return reply(200, {
+        channel_types: Object.fromEntries(this.channelTypes),
+      });
+    }
     if (method === "POST" && path === "/channeltypes") {
       const name = body.name as string;
       if (this.channelTypes.has(name)) {

@@ -18,6 +18,13 @@ vi.mock("drizzle-orm", async (importOriginal) => {
   };
 });
 
+// PER-262: both are proved on a real Postgres in
+// `clientWorkouts/__tests__/clientWorkouts.integration.test.ts`.
+vi.mock("../../clientWorkouts/clientVersions", () => ({
+  notClientCopy: () => undefined,
+  notReplacedForClient: () => undefined,
+}));
+
 import { getDb } from "@persistence/db/client";
 
 const baseWorkout = {
@@ -229,6 +236,13 @@ function makeQuotaTierChain(workoutLimit: number | null) {
 describe("WorkoutRepository", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // PER-262: the kept plan is proved on a real Postgres too.
+    vi.spyOn(
+      WorkoutRepository.prototype as unknown as {
+        keepRevision: () => Promise<void>;
+      },
+      "keepRevision",
+    ).mockResolvedValue();
   });
 
   describe("list", () => {

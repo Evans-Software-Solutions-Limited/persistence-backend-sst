@@ -20,6 +20,7 @@ import {
 import type { DismissibleForm } from "@/domain/models/athleteForms";
 import type { DoneRow, FormCard } from "@/domain/services/athleteForms.service";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * "Check-ins" in Train › Plan (PER-247, canvas T1): the forms to fill in, then
@@ -74,12 +75,13 @@ function doneIcon(row: DoneRow) {
 
 function WaitingPill() {
   const t = useT();
+  const { line } = usePalette();
   return (
     <View
       height={22}
       paddingHorizontal={8}
       borderRadius={9999}
-      backgroundColor="rgba(255,255,255,0.06)"
+      backgroundColor={line(0.06)}
       alignItems="center"
       justifyContent="center"
     >
@@ -115,6 +117,7 @@ function Dismissable(p: {
 
 export function CoachFormsSection(p: CoachFormsSectionProps) {
   const t = useT();
+  const { color } = usePalette();
   const rows = p.toFill.length + p.done.length + (p.hasPast ? 1 : 0);
   if (rows === 0 && !p.offlineNote) return null;
   return (
@@ -138,7 +141,7 @@ export function CoachFormsSection(p: CoachFormsSectionProps) {
           accessibilityRole="alert"
           testID="coach-forms-offline"
         >
-          <IconWifiOff size={16} color="#C2C2CE" />
+          <IconWifiOff size={16} color={color.$text2} />
           <Text
             flex={1}
             fontFamily="$body"

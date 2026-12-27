@@ -1,39 +1,23 @@
 import { t } from "@persistence/i18n";
 import type { ProgramDetail } from "@/domain/models/program";
 import type {
-  CreateWorkoutInput,
-  SetTarget,
-  Workout,
   WorkoutExercise,
   WorkoutExerciseInput,
 } from "@/domain/models/workout";
 import { clientAssignment } from "@/domain/services/coachClientProgrammes.service";
 import {
-  deriveFromSetRanges,
   rangeOfTarget,
-  setRangesOf,
-  setTargetLabels,
   toSetTargets,
 } from "@/domain/services/setTargets.service";
 
 /**
- * PER-214 (canvas K3b, C5d, C5e): the coach's Next session hero on the
- * client's Training tab and the Quick edit of that workout.
+ * PER-214 (canvas K3b): the coach's Next session hero on the client's Training
+ * tab, and small pieces the workout screen shares (PER-262).
  *
  * No dates (product rule, 17–18 Nov; Brad, 3 Dec): the canvas's "Thu 07:00"
- * and "Thu 30 Oct" read as programme order instead ("Next", "Workout 22 of
- * 48"). Next is the client's lowest open workout in a `sequence` programme
- * (PER-112), as the programme detail already reports it (PER-152).
- *
- * Quick edit reuses the existing endpoints:
- * - "This session only": the edited workout is saved as a new workout the
- *   coach owns (hidden from their Library), and Next is swapped onto it
- *   (`PATCH …/workout-assignments/:id`).
- * - "Rest of Sam's programme": the same copy, then every open workout of
- *   this client's programme on that workout moves to it
- *   (`PATCH …/program-assignments/:id/workouts`, PER-214).
- * - "The programme in your Library": the programme's own workout is edited
- *   (`PATCH /workouts/:id`), so every client on it gets the change.
+ * reads as programme order instead. Next is the client's lowest open workout
+ * in a `sequence` programme (PER-112), as the programme detail already reports
+ * it (PER-152).
  */
 
 /** Where the client is up to in one of this coach's programmes. */
@@ -100,32 +84,29 @@ export function nextSession(
   return null;
 }
 
-/** "Lean bulk · week 6 · 7 exercises" (K3b); no count until it's read. */
+/** "Lean bulk · week 6 · 7 exercises", without the parts that aren't known. */
+export function workoutLine(
+  programmeName: string | null,
+  week: number | null,
+  exerciseCount: number | null,
+): string {
+  return [
+    programmeName,
+    programmeName && week !== null ? t("coach:words.week", { week }) : null,
+    exerciseCount !== null
+      ? t("coach:words.exercises", { count: exerciseCount })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** The Next hero's line (K3b); no count until it's read. */
 export function heroLine(
   next: Pick<NextSession, "programmeName" | "week">,
   exerciseCount: number | null,
 ): string {
-  const parts = [
-    next.programmeName,
-    t("coach:words.week", { week: next.week }),
-  ];
-  if (exerciseCount !== null)
-    parts.push(t("coach:words.exercises", { count: exerciseCount }));
-  return parts.join(" · ");
-}
-
-/** "Lean bulk · week 6 · 7 exercises · ~55 min" (C5d). */
-export function quickEditLine(
-  next: Pick<NextSession, "programmeName" | "week">,
-  workout: Pick<Workout, "exercises" | "estimatedDurationMinutes">,
-): string {
-  const line = heroLine(next, workout.exercises.length);
-  return workout.estimatedDurationMinutes > 0
-    ? t("coach:quickEdit.lineMinutes", {
-        line,
-        number: workout.estimatedDurationMinutes,
-      })
-    : line;
+  return workoutLine(next.programmeName, next.week, exerciseCount);
 }
 
 /** First name for the copy ("Rest of Sam's programme"), else "the client". */
@@ -139,77 +120,6 @@ export function restLabel(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
-}
-
-const MAX_SETS = 20;
-const MAX_REPS = 100;
-
-/** Reps per set as the coach edits them (one number per set). */
-export function setReps(
-  we: Pick<
-    WorkoutExercise,
-    "setTargets" | "targetSets" | "targetRepsMin" | "targetRepsMax"
-  >,
-): number[] {
-  if (we.setTargets && we.setTargets.length > 0)
-    return we.setTargets.map((s) => s.reps);
-  const sets = Math.min(Math.max(we.targetSets ?? 1, 1), MAX_SETS);
-  return Array.from({ length: sets }, () => Math.max(we.targetRepsMin, 1));
-}
-
-/**
- * "4 sets · 8, 6, 6, 5 reps · 2:30 rest" (C5d). An old range with no
- * per-set reps reads "3 sets · 8–12 reps"; a timed one "3 sets · 45s".
- */
-export function setsLine(
-  we: Pick<
-    WorkoutExercise,
-    | "setTargets"
-    | "targetSets"
-    | "targetRepsMin"
-    | "targetRepsMax"
-    | "targetDurationSeconds"
-    | "restSeconds"
-  >,
-): string {
-  const reps = setReps(we);
-  const sets = t("coach:words.sets", { count: reps.length });
-  let what: string;
-  if (we.targetDurationSeconds && !(we.setTargets && we.setTargets.length)) {
-    what = t("coach:quickEdit.seconds", { number: we.targetDurationSeconds });
-  } else if (
-    !(we.setTargets && we.setTargets.length) &&
-    we.targetRepsMin !== we.targetRepsMax
-  ) {
-    what = t("coach:quickEdit.reps", {
-      reps: `${we.targetRepsMin}–${we.targetRepsMax}`,
-    });
-  } else {
-    // Per-set ranges read "8–10, 10–12, 12 reps".
-    what = t("coach:quickEdit.reps", {
-      reps: (setTargetLabels(we) ?? reps.map(String)).join(", "),
-    });
-  }
-  const rest = we.restSeconds
-    ? ` · ${t("coach:quickEdit.restOf", { time: restLabel(we.restSeconds) })}`
-    : "";
-  return `${sets} · ${what}${rest}`;
-}
-
-/** One reps stepper press, kept to the server's 1–100. */
-export function stepReps(reps: number, delta: number): number {
-  return Math.min(Math.max(reps + delta, 1), MAX_REPS);
-}
-
-/** "Add set": repeats the last set's reps, up to 20 sets. */
-export function addSet(reps: readonly number[]): number[] {
-  if (reps.length >= MAX_SETS) return [...reps];
-  return [...reps, reps[reps.length - 1] ?? 10];
-}
-
-/** "Same reps for all": every set takes set 1's reps. */
-export function sameRepsForAll(reps: readonly number[]): number[] {
-  return reps.map(() => reps[0] ?? 10);
 }
 
 /** A workout exercise as the create/update body sends it, unchanged. */
@@ -229,229 +139,4 @@ export function toExerciseInput(we: WorkoutExercise): WorkoutExerciseInput {
       ? { setTargets: toSetTargets(we.setTargets.map(rangeOfTarget)) }
       : {}),
   };
-}
-
-/**
- * The edited exercise's per-set targets. Quick edit steps exact reps; a set
- * whose reps the coach left alone keeps its range ("8–10" stays 8–10 when
- * only another set or the rest changed), as long as it is still the same
- * exercise.
- */
-function editedSetTargets(
-  original: WorkoutExercise | undefined,
-  edit: ExerciseEdit,
-): SetTarget[] {
-  const kept =
-    original && original.exerciseId === edit.exerciseId
-      ? (setRangesOf(original) ?? [])
-      : [];
-  return toSetTargets(
-    edit.reps.map((reps, i) => {
-      const before = kept[i];
-      return before && before.min === reps ? before : { min: reps, max: reps };
-    }),
-  );
-}
-
-/** One Quick edit change: an exercise's reps per set, or its swap. */
-export type ExerciseEdit = {
-  /** Index into the workout's exercises; null adds a new one at the end. */
-  index: number | null;
-  exerciseId: string;
-  reps: number[];
-};
-
-/** Reps for a newly added exercise (three sets of ten). */
-export const NEW_EXERCISE_REPS = [10, 10, 10];
-
-/** The workout's full exercise list with one change made. */
-export function editedExercises(
-  workout: Pick<Workout, "exercises">,
-  edit: ExerciseEdit,
-): WorkoutExerciseInput[] {
-  const ordered = [...workout.exercises].sort(
-    (a, b) => a.sortOrder - b.sortOrder,
-  );
-  const setTargets = editedSetTargets(
-    edit.index === null ? undefined : ordered[edit.index],
-    edit,
-  );
-  const prescribed = {
-    ...deriveFromSetRanges(setTargets.map(rangeOfTarget)),
-    setTargets,
-  };
-  const out = ordered.map((we, i) =>
-    i === edit.index
-      ? {
-          ...toExerciseInput(we),
-          exerciseId: edit.exerciseId,
-          // Reps replace a timed prescription.
-          targetDurationSeconds: null,
-          ...prescribed,
-        }
-      : toExerciseInput(we),
-  );
-  if (edit.index === null) {
-    const last = ordered[ordered.length - 1];
-    out.push({
-      exerciseId: edit.exerciseId,
-      sortOrder: last ? last.sortOrder + 1 : 0,
-      supersetGroup: null,
-      targetDurationSeconds: null,
-      restSeconds: 90,
-      notes: null,
-      ...prescribed,
-    });
-  }
-  return out;
-}
-
-/**
- * The body for the client-only copy: the same workout with the change,
- * private and kept out of the coach's own Library. The duration is left
- * for the server to work out from the new plan.
- */
-export function copyInput(
-  workout: Pick<Workout, "name" | "description">,
-  exercises: WorkoutExerciseInput[],
-): CreateWorkoutInput {
-  return {
-    name: workout.name,
-    description: workout.description,
-    visibility: "private",
-    showInOwnerLibrary: false,
-    exercises,
-  };
-}
-
-/** How far a Quick edit goes (C5e "Apply to"). */
-export type ApplyScope = "session" | "rest" | "library";
-
-export type ApplyOption = {
-  scope: ApplyScope;
-  title: string;
-  detail: string;
-  /** False when this option can't be used (shown dimmed). */
-  enabled: boolean;
-};
-
-/**
- * The three C5e options. The Library option needs Next to still be on the
- * programme's own workout: after a client-only edit it can't be changed
- * from here without overwriting the programme with the client's version.
- */
-export function applyOptions(
-  next: NextSession,
-  clientName: string | null,
-): ApplyOption[] {
-  const who = firstName(clientName);
-  const position =
-    next.of !== null
-      ? t("coach:quickEdit.workoutOf", { number: next.number, total: next.of })
-      : t("coach:quickEdit.workoutNumber", { number: next.number });
-  const weeks =
-    next.weeksOf === null
-      ? t("coach:quickEdit.fromWeek", { week: next.week })
-      : next.weeksOf > next.week
-        ? t("coach:quickEdit.weeks", { from: next.week, to: next.weeksOf })
-        : t("coach:quickEdit.week", { week: next.week });
-  const libraryReady = next.onProgrammeWorkout;
-  return [
-    {
-      scope: "session",
-      title: t("coach:quickEdit.sessionOnly"),
-      detail: position,
-      enabled: true,
-    },
-    {
-      scope: "rest",
-      title: who
-        ? t("coach:quickEdit.restOfNamed", { name: who })
-        : t("coach:quickEdit.restOfTheir"),
-      detail: who
-        ? t("coach:quickEdit.onlyNamed", { weeks, name: who })
-        : t("coach:quickEdit.onlyClient", { weeks }),
-      enabled: true,
-    },
-    {
-      scope: "library",
-      title: t("coach:quickEdit.inLibrary"),
-      detail: libraryReady
-        ? t("coach:quickEdit.clientsUse", { count: next.activeClients })
-        : who
-          ? t("coach:quickEdit.ownVersionNamed", { name: who })
-          : t("coach:quickEdit.ownVersion"),
-      enabled: libraryReady,
-    },
-  ];
-}
-
-/**
- * What a "Rest of the programme" save left alone, said plainly rather than
- * as a full success; null when it all applied. Two things are kept:
- * - Next, when the client has already started it (the server never changes
- *   a started workout).
- * - Later sessions on a different version of this workout (an earlier edit,
- *   a one-off, a swap): the copy was built from Next's version, so the
- *   server never overwrites them.
- */
-export function restNotice(
-  clientName: string | null,
-  kept: { nextKept: boolean; keptDifferent: number },
-): string | null {
-  const who = firstName(clientName);
-  const count = kept.keptDifferent;
-  if (kept.nextKept && count > 0) {
-    return who
-      ? t("coach:quickEdit.kept.startedLaterNamed", { name: who, count })
-      : t("coach:quickEdit.kept.startedLater", { count });
-  }
-  if (kept.nextKept) {
-    return who
-      ? t("coach:quickEdit.kept.startedNamed", { name: who })
-      : t("coach:quickEdit.kept.started");
-  }
-  if (count > 0) {
-    return who
-      ? t("coach:quickEdit.kept.laterNamed", { name: who, count })
-      : t("coach:quickEdit.kept.later", { count });
-  }
-  return null;
-}
-
-/**
- * The code a failed save is described by: the server's domain code first,
- * then a 403 (not the coach's own workout), then the transport code.
- */
-export function quickEditErrorCode(error: {
-  programCode?: string;
-  status?: number;
-  code: string;
-}): string {
-  if (error.programCode) return error.programCode;
-  if (error.status === 403) return "forbidden";
-  return error.code;
-}
-
-/** A Quick edit failure as one line in the sheet. */
-export function quickEditErrorCopy(code: string | undefined): string {
-  switch (code) {
-    case "not_swappable":
-      return t("coach:quickEdit.error.started");
-    case "nothing_to_swap":
-      return t("coach:quickEdit.error.nothing");
-    case "not_found":
-      return t("coach:quickEdit.error.gone");
-    case "not_your_client":
-      return t("coach:quickEdit.error.notClient");
-    case "invalid_workout":
-      return t("coach:quickEdit.error.notYours");
-    case "forbidden":
-      return t("coach:quickEdit.error.notYourLibrary");
-    case "network":
-    case "timeout":
-      return t("coach:quickEdit.error.offline");
-    default:
-      return t("coach:quickEdit.error.failed");
-  }
 }

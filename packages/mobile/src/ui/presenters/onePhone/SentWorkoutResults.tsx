@@ -1,5 +1,5 @@
 import { IconCheck, IconClock, IconX } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { TogetherBtn } from "../TogetherBtn";
 import { TogetherEyebrow } from "../TogetherEyebrow";
 import { GhostBtn, Notice, ResultScreen } from "./onePhoneKit";
@@ -27,12 +27,13 @@ export function PreviousNumbersOffer(p: {
   onShow(): void;
   onNotNow(): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const { first } = personNames(p.senderName);
   return (
     <ResultScreen
       success
-      icon={<IconCheck {...icon} color={color.$success} />}
+      icon={<IconCheck {...icon} color={color.$successText} />}
       eyebrow={
         <TogetherEyebrow>{t("together:review.savedTo")}</TogetherEyebrow>
       }
@@ -57,11 +58,12 @@ export function PreviousNumbersOffer(p: {
 
 /** Saved, with nothing to offer. The canvas's own words on its result layout. */
 export function SavedResult(p: Omit<Result, "senderName">) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <ResultScreen
       success
-      icon={<IconCheck {...icon} color={color.$success} />}
+      icon={<IconCheck {...icon} color={color.$successText} />}
       eyebrow={
         <TogetherEyebrow>{t("together:review.savedTo")}</TogetherEyebrow>
       }
@@ -75,6 +77,7 @@ export function SavedResult(p: Omit<Result, "senderName">) {
 
 /** Canvas P12. */
 export function NotSavedResult(p: Result) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <ResultScreen
@@ -93,6 +96,7 @@ export function NotSavedResult(p: Result) {
 
 /** Canvas P13; with no workout to name (withdrawn, or not theirs) only its title. */
 export function RemovedResult(p: Partial<Result> & { onDone(): void }) {
+  const { color } = usePalette();
   const t = useT();
   const { first } = personNames(p.senderName);
   return (

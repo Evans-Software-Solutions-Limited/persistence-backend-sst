@@ -3,8 +3,6 @@ import {
   REVIEW,
 } from "@/ui/containers/coachTraining/__tests__/fixtures";
 import {
-  REVIEW_COLORS,
-  VIOLET_SHADES,
   asOfTime,
   changeText,
   drawerSubtitle,
@@ -43,12 +41,6 @@ describe("coach training review (PER-142)", () => {
   });
 
   it("worked regions: violet steps by level, gold where a PR trains it", () => {
-    expect(VIOLET_SHADES).toEqual([
-      "rgba(167,139,250,0.25)",
-      "rgba(167,139,250,0.5)",
-      "rgba(167,139,250,0.75)",
-      "rgba(167,139,250,1)",
-    ]);
     const regions = workedRegions([
       ...REVIEW.worked,
       { ...REVIEW.worked[1]!, muscle: "forearms", level: 0, pr: false },
@@ -57,7 +49,7 @@ describe("coach training review (PER-142)", () => {
     expect(regions).toContainEqual({
       slug: "quadriceps",
       intensity: 4,
-      fill: REVIEW_COLORS.gold,
+      tone: "record",
     });
     expect(regions).toContainEqual({ slug: "chest", intensity: 4 });
     expect(regions).toContainEqual({ slug: "deltoids", intensity: 3 });
@@ -65,7 +57,7 @@ describe("coach training review (PER-142)", () => {
     expect(regions).toContainEqual({
       slug: "calves",
       intensity: 1,
-      fill: REVIEW_COLORS.gold,
+      tone: "record",
     });
   });
 
@@ -81,12 +73,12 @@ describe("coach training review (PER-142)", () => {
     expect(regions).toContainEqual({
       slug: "deltoids",
       intensity: 4,
-      fill: REVIEW_COLORS.red,
+      tone: "down",
     });
     expect(regions).toContainEqual({
       slug: "upper-back",
       intensity: 4,
-      fill: REVIEW_COLORS.flat,
+      tone: "flat",
     });
   });
 

@@ -130,7 +130,7 @@ export function HomePresenter(props: HomePresenterProps) {
         user.name ? (
           <>
             {`${greeting}, `}
-            <Text color="$primary">{user.name}</Text>
+            <Text color="$primaryText">{user.name}</Text>
           </>
         ) : (
           greeting

@@ -1,9 +1,9 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { EntitlementFeature } from "@/domain/models/entitlement";
 import type { SubscriptionTierName } from "@/domain/models/subscription";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { planName, pricePerMonth } from "./planText";
 import { useLanguage, useT } from "@/ui/hooks/useT";
 
@@ -31,7 +31,7 @@ import { useLanguage, useT } from "@/ui/hooks/useT";
  *      gate with nowhere to dismiss to).
  *
  * Style mirrors `SubscriptionCard` / `CurrentSubscriptionStatusCard` —
- * legacy theme tokens, dark surface, primary-coloured CTA. No
+ * theme colours, card surface, primary-coloured CTA. No
  * /frontend-design polish per the brief; M11 takes that pass.
  */
 
@@ -60,11 +60,13 @@ export function FeatureGatePrompt({
   const priceLabel =
     upgradePriceMonthly === null ? null : pricePerMonth(upgradePriceMonthly);
   const hasUpgradePath = upgradeTo !== null;
+  const styles = useStyles();
+  const { color } = usePalette();
 
   return (
     <View style={styles.card} testID={`feature-gate-prompt-${feature}`}>
       <View style={styles.iconWrapper}>
-        <Ionicons name="lock-closed" size={28} color={color.$primary} />
+        <Ionicons name="lock-closed" size={28} color={color.$primaryText} />
       </View>
 
       <Text style={styles.title}>{featureDisplayName}</Text>
@@ -138,14 +140,14 @@ export function FeatureGatePrompt({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, pick, shadowOpacity }) => ({
   card: {
     backgroundColor: color.$surface,
     borderRadius: 16,
     padding: 24,
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOpacity: shadowOpacity(0.15),
     shadowRadius: 8,
     elevation: 4,
     alignItems: "stretch",
@@ -201,7 +203,7 @@ const styles = StyleSheet.create({
   upgradePreviewPrice: {
     fontSize: 16,
     fontWeight: "600",
-    color: color.$primary,
+    color: color.$primaryText,
   },
   upgradePreviewBlurb: {
     fontSize: 13,
@@ -230,11 +232,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
+    ...pick(
+      {},
+      {
+        outlineWidth: 1,
+        outlineColor: color.$primaryEdge,
+        outlineOffset: -1,
+      },
+    ),
   },
   primaryButtonText: {
     fontSize: 15,
     fontWeight: "600",
-    color: color.$bg,
+    color: color.$ink,
   },
   secondaryButton: {
     paddingVertical: 8,
@@ -248,4 +258,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: color.$text2,
   },
-});
+}));

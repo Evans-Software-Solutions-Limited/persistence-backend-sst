@@ -3,7 +3,7 @@ import { Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import {
   sharingAreasNote,
@@ -56,6 +56,7 @@ export type InvitePreviewPresenterProps = {
 
 export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
   const t = useT();
+  const { color } = usePalette();
   const insets = useSafeAreaInsets();
   const canAccept = p.agreed && !p.isSubmitting && !p.isOffline && !p.isExpired;
 
@@ -173,7 +174,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
             fontFamily="$body"
             fontWeight="600"
             fontSize={13}
-            color="$accentTrainer"
+            color="$accentTrainerText"
             textDecorationLine="underline"
           >
             {t("coach:join.privacy")}
@@ -224,7 +225,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
                 p.isSubmitting ? (
                   <LoadingSpinner
                     size="sm"
-                    color={toneHex("primary").ink}
+                    color={color.$primaryInk}
                     accessibilityLabel={t("coach:join.accepting")}
                   />
                 ) : undefined

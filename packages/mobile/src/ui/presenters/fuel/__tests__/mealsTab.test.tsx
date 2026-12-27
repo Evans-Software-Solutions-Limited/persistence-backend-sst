@@ -17,7 +17,7 @@ import {
   AddToPlanSheetPresenter,
   type AddToPlanSheetProps,
 } from "../AddToPlanSheetPresenter";
-import { MACRO_HEX } from "../FuelLogSummaryPresenter";
+import { darkColours } from "@/ui/theme/colours";
 
 /** The photo tile is aria-hidden, as on the canvas. */
 const HIDDEN = { includeHiddenElements: true };
@@ -81,13 +81,13 @@ describe("MealsTabPresenter (N11 / N12)", () => {
     expect(getByText("Bagel breakfast")).toBeTruthy();
     expect(getByText("4 foods")).toBeTruthy();
     expect(getByText("48g C").props.style).toEqual(
-      expect.objectContaining({ color: MACRO_HEX.carbs }),
+      expect.objectContaining({ color: darkColours.$primary }),
     );
     expect(getByText("21g F").props.style).toEqual(
-      expect.objectContaining({ color: MACRO_HEX.fat }),
+      expect.objectContaining({ color: darkColours.$ember }),
     );
     expect(getByText("34g P").props.style).toEqual(
-      expect.objectContaining({ color: MACRO_HEX.protein }),
+      expect.objectContaining({ color: darkColours.$success }),
     );
     expect(getByText("1,234")).toBeTruthy();
   });

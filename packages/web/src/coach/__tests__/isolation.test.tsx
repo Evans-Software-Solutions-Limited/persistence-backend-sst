@@ -2,6 +2,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderPage } from "@/test-utils";
 import App from "@/App";
+// The coach site is its own chunk. Loaded here, so a busy machine's slow
+// import isn't part of the wait for the page below.
+import "../CoachApp";
+import "../lib/nameLanguage";
 import { initMetaPixel, trackPageView } from "@/lib/metaPixel";
 import { initTradedoubler } from "@/lib/tradedoubler";
 import { setConsent } from "@/lib/consent";

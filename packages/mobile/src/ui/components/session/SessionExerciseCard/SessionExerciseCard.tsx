@@ -18,7 +18,7 @@ import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { Image } from "expo-image";
 import { SetLogger, type SetSyncState } from "../SetLogger";
-import { styles } from "./styles";
+import { useStyles } from "./styles";
 import {
   IconDumbbell,
   IconNote,
@@ -27,7 +27,7 @@ import {
   IconTimer,
   IconTrash,
 } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import type { ExerciseSet, SessionExercise } from "@/domain/models/session";
 import type { WeightUnit } from "@/shared/utils";
 import { formatDurationInput } from "@/shared/utils/activityUnits";
@@ -121,6 +121,8 @@ const formatRepsLabel = (
 
 export function SessionExerciseCard(props: SessionExerciseCardProps) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const weightUnit = props.weightUnit ?? "kg";
   const trackingMode =
     props.category === "cardio"
@@ -203,7 +205,7 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
           />
         ) : (
           <View style={styles.iconTile}>
-            <IconDumbbell size={14} color={color.$primary} />
+            <IconDumbbell size={14} color={color.$primaryText} />
           </View>
         )}
 
@@ -236,7 +238,7 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
             >
               <IconNote
                 size={15}
-                color={hasNotes ? color.$primary : color.$text3}
+                color={hasNotes ? color.$primaryText : color.$text3}
               />
             </TouchableOpacity>
             <TouchableOpacity
@@ -253,7 +255,7 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
               testID="session-exercise-remove"
               accessibilityLabel={t("train:session.card.removeExercise")}
             >
-              <IconTrash size={15} color={color.$error} />
+              <IconTrash size={15} color={color.$errorText} />
             </TouchableOpacity>
           </View>
         )}
@@ -357,7 +359,11 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
               testID="session-exercise-add-set"
               accessibilityLabel={t("train:session.card.addNewSet")}
             >
-              <IconPlus size={12} color={color.$primary} strokeWidth={2.5} />
+              <IconPlus
+                size={12}
+                color={color.$primaryText}
+                strokeWidth={2.5}
+              />
               <Text style={styles.footerButtonText}>
                 {t("train:session.card.addSet")}
               </Text>
@@ -371,7 +377,7 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
                   seconds: props.restSeconds,
                 })}
               >
-                <IconTimer size={12} color={color.$primary} />
+                <IconTimer size={12} color={color.$primaryText} />
                 <Text style={styles.footerButtonText}>
                   {t("train:session.card.rest", { seconds: props.restSeconds })}
                 </Text>

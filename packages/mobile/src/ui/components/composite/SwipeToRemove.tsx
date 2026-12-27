@@ -22,6 +22,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 import { IconTrash } from "@/ui/components/icons";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { fitWord } from "@/shared/utils/fitWord";
 
 /** How much of the row is uncovered while it rests open. */
@@ -161,6 +162,8 @@ function RemovePanel({
   onFullSwipe: (isFull: boolean) => void;
   onPress: () => void;
 }) {
+  const { color, pick } = usePalette();
+  const ink = pick("#fff", color.$onDanger);
   // Sent to JS as it changes, so it is there before the release is: by the time
   // the release arrives, the row is already moving back.
   useAnimatedReaction(
@@ -203,12 +206,12 @@ function RemovePanel({
               justifyContent="center"
               gap={3}
             >
-              <IconTrash size={18} color="#fff" strokeWidth={2.2} />
+              <IconTrash size={18} color={ink} strokeWidth={2.2} />
               <Text
                 fontFamily="$body"
                 fontSize={11}
                 fontWeight="700"
-                color="#fff"
+                color={ink}
                 {...fitWord(label)}
               >
                 {label}

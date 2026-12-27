@@ -1,21 +1,36 @@
 import { StyleSheet } from "react-native";
 import { Defs, Ellipse, RadialGradient, Stop, Svg } from "react-native-svg";
-import { color } from "@/ui/theme/tokens";
+import { themed } from "@/ui/theme/ColourMode";
+import type { Palette } from "@/ui/theme/palette";
 
 /** Athlete screens glow cyan; coach-mode screens glow violet. */
 export type ScreenGlowTone = "athlete" | "coach";
 
 /**
  * Canvas glow colours. Athlete: `primary` at 9%. Coach: the trainer violet
- * `rgba(167,139,250,.11)` (PER-167).
+ * `rgba(167,139,250,.11)` (PER-167). On the light page they
+ * are a little stronger (PER-261).
  */
-export const SCREEN_GLOW_TONES: Record<
+export const screenGlowTones = ({
+  color,
+  pick,
+}: Palette): Record<
   ScreenGlowTone,
-  { stopColor: string; stopOpacity: number }
-> = {
-  athlete: { stopColor: color.$primary, stopOpacity: 0.09 },
-  coach: { stopColor: color.$accentTrainer, stopOpacity: 0.11 },
-};
+  { stopColor: string; stopOpacity: number; page: string }
+> => ({
+  athlete: {
+    stopColor: color.$primary,
+    stopOpacity: pick(0.09, 0.14),
+    page: color.$bg,
+  },
+  coach: {
+    stopColor: color.$accentTrainer,
+    stopOpacity: pick(0.11, 0.18),
+    page: color.$bg,
+  },
+});
+
+const useScreenGlowTones = themed(screenGlowTones);
 
 /**
  * <ScreenGlow> — the one screen background: a faint glow at the top of every
@@ -28,7 +43,7 @@ export const SCREEN_GLOW_TONES: Record<
  * per screen from the navigators (PER-167).
  */
 export function ScreenGlow({ tone = "athlete" }: { tone?: ScreenGlowTone }) {
-  const stop = SCREEN_GLOW_TONES[tone];
+  const stop = useScreenGlowTones()[tone];
   return (
     <Svg
       style={StyleSheet.absoluteFill}
@@ -46,8 +61,8 @@ export function ScreenGlow({ tone = "athlete" }: { tone?: ScreenGlowTone }) {
             stopColor={stop.stopColor}
             stopOpacity={stop.stopOpacity}
           />
-          <Stop offset="0.7" stopColor={color.$bg} stopOpacity={0} />
-          <Stop offset="1" stopColor={color.$bg} stopOpacity={0} />
+          <Stop offset="0.7" stopColor={stop.page} stopOpacity={0} />
+          <Stop offset="1" stopColor={stop.page} stopOpacity={0} />
         </RadialGradient>
       </Defs>
       <Ellipse cx="50%" cy="12%" rx="90%" ry="40%" fill="url(#screen-glow)" />

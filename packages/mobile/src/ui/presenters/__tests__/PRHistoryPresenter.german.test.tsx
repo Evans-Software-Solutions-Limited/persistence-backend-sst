@@ -33,3 +33,16 @@ it("writes values and units in the language on screen", async () => {
   await act(async () => setCurrentLanguage("de"));
   for (const text of ["92,5", "Wdh.", "5,25"]) view.getByText(text);
 });
+
+it("writes weight and distance in the units of someone who uses pounds", () => {
+  const view = renderWithTheme(
+    <PRHistoryPresenter
+      weightUnit="lb"
+      prs={[
+        record("Bench", "1rm", 100),
+        record("Run", "longest_distance", 1609.344),
+      ]}
+    />,
+  );
+  for (const text of ["220.5", "lb", "1.00", "mi"]) view.getByText(text);
+});

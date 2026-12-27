@@ -3,6 +3,7 @@ import { Btn } from "@/ui/components/foundation";
 import { IconCheck, IconCrown } from "@/ui/components/icons";
 import { MealprintPage, MealprintTitle } from "./MealprintChrome";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <MealprintLockedPresenter> — canvas N26 (PER-134): the full-page locked
@@ -29,6 +30,8 @@ export function MealprintLockedPresenter({
   onUpgrade,
   testID = "mealprint-locked",
 }: MealprintLockedProps) {
+  const { color, wash } = usePalette();
+  const pillBg = wash("gold", 0.12);
   const t = useT();
   return (
     <MealprintPage
@@ -70,17 +73,17 @@ export function MealprintLockedPresenter({
         height={22}
         paddingHorizontal={9}
         borderRadius={9999}
-        backgroundColor="rgba(245,197,24,0.12)"
+        backgroundColor={pillBg}
         testID={`${testID}-pill`}
       >
-        <IconCrown size={12} color="#F5C518" />
+        <IconCrown size={12} color={color.$goldText} />
         <Text
           fontFamily="$body"
           fontSize={10}
           fontWeight="700"
           letterSpacing={1.4}
           textTransform="uppercase"
-          color="$gold"
+          color="$goldText"
         >
           {t("fuel:mealprint.premiumPlus")}
         </Text>
@@ -108,7 +111,7 @@ export function MealprintLockedPresenter({
             borderBottomWidth={1}
             borderColor="$border"
           >
-            <IconCheck size={18} color="#22D3EE" />
+            <IconCheck size={18} color={color.$primaryText} />
             <View flex={1} gap={2}>
               <Text
                 fontFamily="$body"

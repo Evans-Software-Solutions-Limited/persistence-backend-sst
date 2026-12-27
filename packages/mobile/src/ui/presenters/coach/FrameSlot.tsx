@@ -54,7 +54,7 @@ export function FrameSlot(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={13}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {p.link.label}
             </Text>

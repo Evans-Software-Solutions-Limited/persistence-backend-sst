@@ -18,6 +18,7 @@ import {
 import { IconCheck, IconClock } from "@/ui/components/icons";
 import { EyebrowHead, LinkButton } from "@/ui/presenters/coachForms/kit";
 import { useT } from "@/ui/hooks/useT";
+import { themed } from "@/ui/theme/ColourMode";
 
 /**
  * PER-127: per-area adherence on iPhone — the C8c row figures, the C10m
@@ -72,7 +73,7 @@ export function AdherenceFigures(p: {
  * clock when not, none when neutral. Words and an icon, not colour alone.
  */
 function BandPill(p: { text: string; tone: StatusTone; testID: string }) {
-  const c = BAND_PILL[p.tone];
+  const c = useBandPill()[p.tone];
   const Icon =
     p.tone === "ok" ? IconCheck : p.tone === "warn" ? IconClock : null;
   return (
@@ -102,11 +103,13 @@ function BandPill(p: { text: string; tone: StatusTone; testID: string }) {
   );
 }
 
-const BAND_PILL: Record<StatusTone, { bg: string; fg: string }> = {
-  ok: { bg: "rgba(52,211,153,0.12)", fg: "#34D399" },
-  warn: { bg: "rgba(251,191,36,0.12)", fg: "#FBBF24" },
-  idle: { bg: "rgba(255,255,255,0.06)", fg: "#C2C2CE" },
-};
+const useBandPill = themed(
+  ({ color, line, wash }): Record<StatusTone, { bg: string; fg: string }> => ({
+    ok: { bg: wash("success", 0.12), fg: color.$successText },
+    warn: { bg: wash("warning", 0.12), fg: color.$warningText },
+    idle: { bg: line(0.06), fg: color.$text2 },
+  }),
+);
 
 /** One C10m row: label and line, then the mono figure and its pill. */
 function BandRowView(p: { row: BandRow }) {

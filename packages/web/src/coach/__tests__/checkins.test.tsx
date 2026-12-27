@@ -127,37 +127,13 @@ describe("Client → Check-ins (C3.3a)", () => {
     expect(within(cmp).getByText("Nice week")).toBeTruthy();
     expect(within(cmp).getByText("Reviewed")).toBeTruthy();
     expect(
-      within(cmp).getByRole("button", { name: "Change reply" }),
+      within(cmp)
+        .getByRole("link", { name: "Change reply" })
+        .getAttribute("href"),
     ).toBeTruthy();
     expect(
       within(cmp).queryByRole("button", { name: "Mark reviewed" }),
     ).toBeNull();
-  });
-
-  it("a 422 on the reply shows under the form's own words (PER-147)", async () => {
-    const reviewResponse = vi.fn().mockRejectedValue(
-      apiError(422, {
-        code: "VALIDATION",
-        validation: [{ path: "/replyText", message: "too long" }],
-      }),
-    );
-    open(fakeApi({ reviewResponse }));
-    const cmp = await screen.findByRole("region", { name: "Weekly check-in" });
-    fireEvent.click(
-      within(cmp).getByRole("button", { name: "Review and reply" }),
-    );
-    fireEvent.change(within(cmp).getByLabelText("Reply to Sam"), {
-      target: { value: "Well done" },
-    });
-    fireEvent.click(
-      within(cmp).getByRole("button", { name: "Send reply and mark reviewed" }),
-    );
-    expect(
-      await screen.findByText("Keep the reply under 2,000 characters."),
-    ).toBeTruthy();
-    expect(
-      (within(cmp).getByLabelText("Reply to Sam") as HTMLTextAreaElement).value,
-    ).toBe("Well done");
   });
 
   it("Mark reviewed, and Review and reply", async () => {
@@ -181,23 +157,12 @@ describe("Client → Check-ins (C3.3a)", () => {
       ),
     );
     expect(await within(cmp).findByText("Reviewed")).toBeTruthy();
-    fireEvent.click(
-      within(cmp).getByRole("button", { name: "Review and reply" }),
-    );
-    fireEvent.change(within(cmp).getByLabelText("Reply to Sam"), {
-      target: { value: "  Great work  " },
-    });
-    fireEvent.click(
-      within(cmp).getByRole("button", { name: "Send reply and mark reviewed" }),
-    );
-    await waitFor(() =>
-      expect(reviewResponse).toHaveBeenLastCalledWith(
-        CLIENT_ID,
-        "resp-1",
-        "Great work",
-      ),
-    );
-    expect(await within(cmp).findByText("Great work")).toBeTruthy();
+    // PER-262: the reply is on the check-in's own page (C13i).
+    expect(
+      within(cmp)
+        .getByRole("link", { name: "Review and reply" })
+        .getAttribute("href"),
+    ).toBe(`/coach/clients/${CLIENT_ID}/check-ins/resp-1`);
   });
 
   it("reviewing refreshes Today and the feed, so it leaves Needs you", async () => {
@@ -228,34 +193,6 @@ describe("Client → Check-ins (C3.3a)", () => {
     expect(
       queryClient.getQueryState(notificationKeys.feed)!.isInvalidated,
     ).toBe(true);
-  });
-
-  it("offline: the reply stays and it says why; Cancel closes the reply box", async () => {
-    open(
-      fakeApi({
-        reviewResponse: vi.fn().mockRejectedValue(apiError(0, null, true)),
-      }),
-    );
-    const cmp = await screen.findByRole("region", { name: "Weekly check-in" });
-    fireEvent.click(
-      within(cmp).getByRole("button", { name: "Review and reply" }),
-    );
-    fireEvent.change(within(cmp).getByLabelText("Reply to Sam"), {
-      target: { value: "Hi" },
-    });
-    fireEvent.click(
-      within(cmp).getByRole("button", { name: "Send reply and mark reviewed" }),
-    );
-    expect(
-      await screen.findByText(
-        /Reviewing needs a connection; your reply is still here/,
-      ),
-    ).toBeTruthy();
-    expect(
-      (within(cmp).getByLabelText("Reply to Sam") as HTMLTextAreaElement).value,
-    ).toBe("Hi");
-    fireEvent.click(within(cmp).getByRole("button", { name: "Cancel" }));
-    expect(within(cmp).queryByLabelText("Reply to Sam")).toBeNull();
   });
 
   it("other review errors", async () => {

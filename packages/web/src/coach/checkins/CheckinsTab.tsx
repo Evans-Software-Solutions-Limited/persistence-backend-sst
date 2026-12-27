@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useT } from "@/lib/useT";
 import type { ClientFormEntry, CoachForm, FormResponse } from "../api/types";
 import {
@@ -21,7 +22,8 @@ import {
   IconX,
 } from "../ui/icons";
 import { Dialog, Notice, OfflineBanner } from "../ui/parts";
-import { useTranslatedText } from "../ui/useTranslatedText";
+import { checkInPath } from "../clients/workout/openClientWorkout";
+import { AnswerRow } from "./AnswerRow";
 
 /**
  * Client → Check-ins (C3.3a): "Sent to {name}" with last-done pills,
@@ -36,8 +38,6 @@ export interface CheckinsTabProps {
   shown: FormResponse | null;
   compareWith: FormResponse | null;
   earlier: FormResponse[];
-  replyOpen: boolean;
-  reply: string;
   busy: boolean;
   offlineAsOf: string | null;
   notice: string | null;
@@ -46,9 +46,6 @@ export interface CheckinsTabProps {
   onShow: (responseId: string) => void;
   onCompare: (responseId: string) => void;
   onAddForm: () => void;
-  onReplyOpen: (open: boolean) => void;
-  onReply: (text: string) => void;
-  onSendReply: () => void;
   onMarkReviewed: () => void;
 }
 
@@ -187,48 +184,6 @@ export function CheckinsTab(p: CheckinsTabProps) {
   );
 }
 
-/** One question. While an answer is translated, one line stands for the row. */
-function AnswerRow({
-  row: { q, now, before, trend, ...of },
-  clientId,
-}: {
-  clientId: string;
-  row: ReturnType<typeof compareRows>[number];
-}) {
-  const t = useT();
-  const { texts, line } = useTranslatedText(
-    [
-      { original: now, translation: of.nowTranslation, typed: of.nowTyped },
-      {
-        original: before,
-        translation: of.beforeTranslation,
-        typed: of.beforeTyped,
-      },
-    ],
-    clientId,
-  );
-  return (
-    <div className="cmp">
-      <span>{q.prompt}</span>
-      <span>
-        {texts[0] || <span style={{ color: "var(--faint)" }}>—</span>}
-        {trend && (
-          <span className={`pl ${trend === "up" ? "ok" : "warn"}`}>
-            <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
-            <span className="sr-only">
-              {trend === "up"
-                ? t("webCoach:checkins.upFromBefore")
-                : t("webCoach:checkins.downFromBefore")}
-            </span>
-          </span>
-        )}
-      </span>
-      <span>{texts[1]}</span>
-      {line}
-    </div>
-  );
-}
-
 function Comparison(p: CheckinsTabProps) {
   const t = useT();
   const r = p.shown;
@@ -317,64 +272,24 @@ function Comparison(p: CheckinsTabProps) {
           </p>
         </div>
       )}
-      {p.replyOpen ? (
-        <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
-          <label className="fl" htmlFor="checkin-reply">
-            {t("webCoach:checkins.replyTo", { name: p.clientFirst })}
-          </label>
-          <textarea
-            id="checkin-reply"
-            className="fld"
-            rows={4}
-            maxLength={2000}
-            style={{ height: "auto", padding: 12 }}
-            value={p.reply}
-            disabled={p.busy}
-            onChange={(e) => p.onReply(e.target.value)}
-          />
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              type="button"
-              className="btn v sm"
-              disabled={p.busy || !p.reply.trim()}
-              onClick={p.onSendReply}
-            >
-              {t("webCoach:checkins.sendReply")}
-            </button>
-            <button
-              type="button"
-              className="btn sm ghost"
-              disabled={p.busy}
-              onClick={() => p.onReplyOpen(false)}
-            >
-              {t("common:cancel")}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+        {/* PER-262: the reply is on the check-in's own page (C13i). */}
+        <Link className="btn v sm" to={checkInPath(p.clientId, r.id)}>
+          {r.replyText
+            ? t("webCoach:checkins.changeReply")
+            : t("webCoach:checkins.reviewAndReply")}
+        </Link>
+        {!r.reviewedAt && (
           <button
             type="button"
-            className="btn v sm"
+            className="btn sm ghost"
             disabled={p.busy}
-            onClick={() => p.onReplyOpen(true)}
+            onClick={p.onMarkReviewed}
           >
-            {r.replyText
-              ? t("webCoach:checkins.changeReply")
-              : t("webCoach:checkins.reviewAndReply")}
+            {t("webCoach:checkins.markReviewed")}
           </button>
-          {!r.reviewedAt && (
-            <button
-              type="button"
-              className="btn sm ghost"
-              disabled={p.busy}
-              onClick={p.onMarkReviewed}
-            >
-              {t("webCoach:checkins.markReviewed")}
-            </button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

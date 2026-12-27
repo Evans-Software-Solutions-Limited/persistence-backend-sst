@@ -99,11 +99,15 @@ import { useModeSwitch } from "../../src/ui/hooks/useModeSwitch";
 
 // eslint-disable-next-line import/first
 import {
-  MOVING_TABS,
-  STILL_TABS,
   TAB_SHIFT,
   TAB_SHIFT_MS,
+  tabOptions,
 } from "../../src/ui/navigation/tabMotion";
+// eslint-disable-next-line import/first
+import { PALETTES } from "../../src/ui/theme/palette";
+
+const MOVING_TABS = tabOptions(TAB_SHIFT_MS, PALETTES.dark);
+const STILL_TABS = tabOptions(0, PALETTES.dark);
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -300,7 +304,7 @@ it("doesn't move with Reduce Motion on", async () => {
 });
 
 it("turning it on or off never takes the pages' native view away", () => {
-  // `none` on every tab would: see STILL_TABS.
+  // `none` on every tab would: see useTabOptions.
   expect(STILL_TABS.animation).toBe(MOVING_TABS.animation);
   const styleAt = (value: number) =>
     MOVING_TABS.sceneStyleInterpolator!({

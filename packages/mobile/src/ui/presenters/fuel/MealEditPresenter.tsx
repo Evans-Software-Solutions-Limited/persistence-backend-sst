@@ -6,6 +6,7 @@ import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScr
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { IconX } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <MealEditPresenter> — Edit meal: the saved meal's name and its foods and
@@ -40,17 +41,20 @@ const LABEL = {
   color: "$text3",
 } as const;
 
-const FIELD = {
-  height: 44,
-  borderRadius: 10,
-  borderWidth: 1,
-  borderColor: "#232735",
-  backgroundColor: "#181B26",
-  paddingHorizontal: 12,
-  color: "#F4F4F8",
-  fontFamily: "Geist",
-  fontSize: 13,
-} as const;
+const useField = themed(
+  ({ color, pick }) =>
+    ({
+      height: 44,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: color.$surface3,
+      backgroundColor: pick("#181B26", color.$surface2),
+      paddingHorizontal: 12,
+      color: color.$text,
+      fontFamily: "Geist",
+      fontSize: 13,
+    }) as const,
+);
 
 export function MealEditPresenter({
   name,
@@ -88,6 +92,8 @@ export function MealEditPresenter({
   onBack: () => void;
   testID?: string;
 }) {
+  const { color, pick } = usePalette();
+  const FIELD = useField();
   const t = useT();
   return (
     <ScreenShell
@@ -123,7 +129,7 @@ export function MealEditPresenter({
             value={name}
             onChangeText={onNameChange}
             placeholder={t("fuel:mealsEdit.namePlaceholder")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             editable={!isSaving}
             accessibilityLabel={t("fuel:mealsEdit.nameLabel")}
             testID="meal-edit-name-input"
@@ -136,7 +142,7 @@ export function MealEditPresenter({
           <View
             borderWidth={1}
             borderColor="$border"
-            backgroundColor="$surface2"
+            backgroundColor="$cardRaised"
             borderRadius={14}
             padding={14}
             gap={6}
@@ -157,7 +163,7 @@ export function MealEditPresenter({
                   flexDirection="row"
                   alignItems="center"
                   gap={10}
-                  backgroundColor="$surface3"
+                  backgroundColor={pick(color.$surface3, color.$surface2)}
                   borderWidth={1}
                   borderColor="$border2"
                   borderRadius={10}
@@ -194,7 +200,7 @@ export function MealEditPresenter({
                     hitSlop={6}
                     style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
                   >
-                    <IconX size={16} color="#8A8A98" />
+                    <IconX size={16} color={color.$text3} />
                   </Pressable>
                 </View>
               ))
@@ -216,7 +222,7 @@ export function MealEditPresenter({
             value={query}
             onChangeText={onQueryChange}
             placeholder={t("fuel:mealsEdit.search")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             editable={!isSaving}
             accessibilityLabel={t("fuel:mealsEdit.search")}
             testID="meal-edit-search"
@@ -240,7 +246,7 @@ export function MealEditPresenter({
               style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
             >
               <View
-                backgroundColor="$surface3"
+                backgroundColor={pick(color.$surface3, color.$surface2)}
                 borderWidth={1}
                 borderColor="$border2"
                 borderRadius={10}

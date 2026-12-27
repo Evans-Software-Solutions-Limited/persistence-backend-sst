@@ -13,7 +13,7 @@ import {
 import { Section } from "@/ui/components/composite/Section";
 import { IconAlert } from "@/ui/components/icons";
 import { NotificationPreferenceRow } from "@/ui/components/notifications/NotificationPreferenceRow";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -45,6 +45,7 @@ export function NotificationPreferencesPresenter({
   categories = CATEGORIES,
 }: NotificationPreferencesProps) {
   const t = useT();
+  const { color } = usePalette();
   const insets = useSafeAreaInsets();
 
   return (
@@ -68,12 +69,12 @@ export function NotificationPreferencesPresenter({
               alignItems="center"
               gap={10}
               backgroundColor="$goldDim"
-              borderColor="$gold"
+              borderColor="$goldLine"
               borderWidth={1}
               borderRadius={12}
               padding={12}
             >
-              <IconAlert size={18} color={color.$gold} />
+              <IconAlert size={18} color={color.$goldText} />
               <Text flex={1} fontFamily="$body" fontSize={13} color="$text">
                 {t("account:notices.off")}
               </Text>

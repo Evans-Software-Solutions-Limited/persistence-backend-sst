@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SupportedLocale } from "@/domain/models/mealprint";
 import { Btn, HeaderBar } from "@/ui/components/foundation";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { StickyActions } from "@/ui/presenters/OnboardingPresenter";
 
 export type OnboardingLanguagePresenterProps = {
@@ -97,7 +98,7 @@ export function OnboardingLanguagePresenter({
               <Text
                 fontSize={12.5}
                 lineHeight={18}
-                color="$warning"
+                color="$warningText"
                 paddingHorizontal={4}
                 testID="onboarding-country-waiting"
               >
@@ -135,6 +136,7 @@ function Choices<Id extends string>({
   selected: Id;
   onChange: (id: Id) => void;
 }) {
+  const { pick } = usePalette();
   return (
     <View gap={12} accessibilityRole="radiogroup">
       {label ? (
@@ -164,8 +166,10 @@ function Choices<Id extends string>({
               padding={16}
               borderRadius={16}
               borderWidth={on ? 2 : 1}
-              borderColor={on ? "$primary" : "$border"}
-              backgroundColor="$surface2"
+              borderColor={on ? "$primaryLine" : pick("$border", "$border2")}
+              backgroundColor={
+                on ? pick("$surface2", "$primaryDim") : "$cardRaised"
+              }
               flexDirection="row"
               alignItems="center"
               gap={12}
@@ -175,7 +179,9 @@ function Choices<Id extends string>({
                 height={20}
                 borderRadius={10}
                 borderWidth={2}
-                borderColor={on ? "$primary" : "$border2"}
+                borderColor={
+                  on ? "$primaryLine" : pick("$border2", "$controlLine")
+                }
                 alignItems="center"
                 justifyContent="center"
               >
@@ -184,7 +190,7 @@ function Choices<Id extends string>({
                     width={10}
                     height={10}
                     borderRadius={5}
-                    backgroundColor="$primary"
+                    backgroundColor="$primaryLine"
                   />
                 ) : null}
               </View>

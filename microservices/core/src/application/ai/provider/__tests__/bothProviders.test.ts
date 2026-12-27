@@ -473,7 +473,7 @@ describe("the client", () => {
   });
 });
 
-// PER-259 — production is on Bedrock and staging on the Claude API.
+// PER-259 — the rule must reach the model on either provider.
 it.each(["bedrock", "anthropic"] as const)(
   "the day plan's breakfast rule reaches the model on %s",
   async (provider) => {

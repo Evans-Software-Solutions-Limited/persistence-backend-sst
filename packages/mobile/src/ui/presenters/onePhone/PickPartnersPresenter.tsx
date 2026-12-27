@@ -23,8 +23,7 @@ import {
   type OnePhoneContact,
   type OnePhonePerson,
 } from "@/domain/services/onePhoneSession";
-import { tint } from "@/ui/theme/tint";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   TOGETHER_PARTNER_TONES,
   TogetherAthleteAvatar,
@@ -46,22 +45,24 @@ import { useT } from "@/ui/hooks/useT";
 
 /** Canvas `.cb`: 24pt r8. */
 function Tick({ on }: { on: boolean }) {
+  const { color } = usePalette();
   return (
     <View
       width={24}
       height={24}
       borderRadius={8}
       borderWidth={1.5}
-      borderColor={on ? "$primary" : "$text4"}
+      borderColor={on ? "$primaryLine" : "$controlLine"}
       backgroundColor={on ? "$primary" : "transparent"}
       alignItems="center"
       justifyContent="center"
     >
-      {on && <IconCheck size={14} color={color.$bg} strokeWidth={2.5} />}
+      {on && <IconCheck size={14} color={color.$ink} strokeWidth={2.5} />}
     </View>
   );
 }
 function CyanTile({ children }: { children: ReactNode }) {
+  const { wash } = usePalette();
   return (
     <View
       width={36}
@@ -70,16 +71,21 @@ function CyanTile({ children }: { children: ReactNode }) {
       flexShrink={0}
       alignItems="center"
       justifyContent="center"
-      style={{ backgroundColor: tint(color.$primary, 0.1) }}
+      style={{ backgroundColor: wash("primary", 0.1) }}
     >
       {children}
     </View>
   );
 }
-const chevron = (
-  <IconChevronR size={16} color={color.$text4} strokeWidth={1.75} />
-);
-const cyan = { color: color.$primary, size: 18, strokeWidth: 1.75 } as const;
+
+/** The chevron and the cyan icon look the rows on this page and its sheet share. */
+function useRowIcons() {
+  const { color } = usePalette();
+  return {
+    chevron: <IconChevronR size={16} color={color.$text4} strokeWidth={1.75} />,
+    cyan: { color: color.$primaryText, size: 18, strokeWidth: 1.75 } as const,
+  };
+}
 
 /** Canvas A2, A4–A7: who's training with you. The add sheet (A3) sits on top. */
 export function PickPartnersPresenter(p: {
@@ -106,7 +112,9 @@ export function PickPartnersPresenter(p: {
   notice?: string;
   toast: { kind: "sent" | "accepted"; message: string } | null;
 }) {
+  const { color, edge } = usePalette();
   const t = useT();
+  const { chevron, cyan } = useRowIcons();
   const full = p.selected.length >= MAX_ONE_PHONE_PARTNERS;
   const names = p.selected.map((c) => personNames(c.displayName).first);
   const seat = (userId: string) =>
@@ -214,7 +222,7 @@ export function PickPartnersPresenter(p: {
               >
                 <IconWifiOff
                   size={16}
-                  color={color.$ember}
+                  color={color.$emberText}
                   strokeWidth={1.75}
                 />
                 <Text
@@ -402,13 +410,13 @@ export function PickPartnersPresenter(p: {
       </Footer>
       <TogetherToast
         message={p.toast?.message ?? null}
-        borderHex={tint(
-          p.toast?.kind === "accepted" ? color.$success : color.$primary,
+        borderHex={edge(
+          p.toast?.kind === "accepted" ? "success" : "primary",
           0.35,
         )}
         icon={
           p.toast?.kind === "sent" ? (
-            <IconSend size={16} color={color.$primary} strokeWidth={1.75} />
+            <IconSend size={16} color={color.$primaryText} strokeWidth={1.75} />
           ) : undefined
         }
       />
@@ -443,18 +451,26 @@ function DimBtn({ children }: { children: string }) {
   );
 }
 
+const CHIP_ACCENT = {
+  cyan: "primary",
+  green: "success",
+  grey: null,
+  amber: "ember",
+} as const;
 /** Canvas `.chip`: a status in a word. */
 export function StatusChip(p: {
   children: string;
   tone: "cyan" | "green" | "grey" | "amber";
   icon?: ReactNode;
 }) {
-  const hex = {
-    cyan: color.$primary,
-    green: color.$success,
+  const { color, edge, wash } = usePalette();
+  const text = {
+    cyan: color.$primaryText,
+    green: color.$successText,
     grey: color.$text3,
-    amber: color.$ember,
+    amber: color.$emberText,
   }[p.tone];
+  const accent = CHIP_ACCENT[p.tone];
   return (
     <View
       flexDirection="row"
@@ -466,8 +482,8 @@ export function StatusChip(p: {
       borderWidth={1}
       flexShrink={0}
       style={{
-        borderColor: p.tone === "grey" ? color.$border2 : tint(hex, 0.4),
-        backgroundColor: p.tone === "grey" ? "transparent" : tint(hex, 0.07),
+        borderColor: accent ? edge(accent, 0.4) : color.$border2,
+        backgroundColor: accent ? wash(accent, 0.07) : "transparent",
       }}
     >
       {p.icon}
@@ -476,7 +492,7 @@ export function StatusChip(p: {
         fontWeight="600"
         fontSize={11}
         lineHeight={11}
-        style={{ color: hex }}
+        style={{ color: text }}
       >
         {p.children}
       </Text>
@@ -496,6 +512,8 @@ export function AddPartnerSheet(p: {
   onShareLink(): void;
   onClose(): void;
 }) {
+  const { pick } = usePalette();
+  const { chevron, cyan } = useRowIcons();
   const t = useT();
   const dismissed = useSheetDismiss(p.visible, p.onClose);
   return (
@@ -528,7 +546,7 @@ export function AddPartnerSheet(p: {
               height={188}
               padding={10}
               borderRadius={16}
-              backgroundColor="$text"
+              backgroundColor={pick("$text", "$surface")}
               alignItems="center"
               justifyContent="center"
               accessible

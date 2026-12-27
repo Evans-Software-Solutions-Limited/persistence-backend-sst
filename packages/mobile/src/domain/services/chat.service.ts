@@ -5,7 +5,6 @@
  */
 import type { MyCoach } from "@/domain/models/myCoaching";
 import {
-  CHAT_LINK_KINDS,
   CHAT_MESSAGE_LIMIT,
   CHAT_TEXT_MAX,
   type ChatAttachment,
@@ -18,6 +17,11 @@ import {
   type ChatThread,
   type ChatTranslation,
 } from "@/domain/models/chat";
+import {
+  isPrivateLink,
+  linkFields,
+  linkFromAttachment,
+} from "@/domain/services/chatLink.service";
 import { t, translator } from "@persistence/i18n";
 import { displayLocale } from "@/shared/utils/locale";
 
@@ -39,6 +43,9 @@ const LINK_LABEL: Record<ChatLinkKind, string> = {
   },
   get form() {
     return t("together:chat.kind.form");
+  },
+  get finished_workout() {
+    return t("together:chat.kind.workout");
   },
 };
 
@@ -96,9 +103,6 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 const str = (v: unknown): string | null =>
   typeof v === "string" && v.length > 0 ? v : null;
 
-const isLinkKind = (v: unknown): v is ChatLinkKind =>
-  typeof v === "string" && (CHAT_LINK_KINDS as readonly string[]).includes(v);
-
 function toIso(v: unknown): string | null {
   if (v instanceof Date) {
     return Number.isNaN(v.getTime()) ? null : v.toISOString();
@@ -116,10 +120,8 @@ function attachmentFrom(raw: unknown): ChatAttachment | null {
     return url ? { type: "image", url } : null;
   }
   if (raw.type === LINK_ATTACHMENT_TYPE) {
-    const id = str(raw.item_id);
-    const title = str(raw.title);
-    if (!isLinkKind(raw.link_kind) || !id || !title) return null;
-    return { type: "link", link: { kind: raw.link_kind, id, title } };
+    const link = linkFromAttachment(raw);
+    return link && { type: "link", link };
   }
   return null;
 }
@@ -165,22 +167,18 @@ export function fromStreamMessage(
   };
 }
 
-/** The Stream attachments for a message we send. */
+/**
+ * The Stream attachments for a message we send. A link from PER-262 goes
+ * first, because the push template can only look at the first attachment.
+ */
 export function toStreamAttachments(
   link: ChatLink | null,
   imageUrl: string | null,
-): Record<string, string>[] {
-  const out: Record<string, string>[] = [];
-  if (imageUrl) out.push({ type: "image", image_url: imageUrl });
-  if (link) {
-    out.push({
-      type: LINK_ATTACHMENT_TYPE,
-      link_kind: link.kind,
-      item_id: link.id,
-      title: link.title,
-    });
-  }
-  return out;
+): Record<string, unknown>[] {
+  const image = imageUrl ? [{ type: "image", image_url: imageUrl }] : [];
+  if (!link) return image;
+  const card = { type: LINK_ATTACHMENT_TYPE, ...linkFields(link) };
+  return isPrivateLink(link) ? [card, ...image] : [...image, card];
 }
 
 // ─── Messages and the outbox ────────────────────────────────────────────────
@@ -619,6 +617,12 @@ export const quickTextReplies = () => [
   t("together:chat.quick.seeYou"),
 ];
 
+/** The two that answer a client's question about a workout (C14i). */
+export const workoutQuestionReplies = () => [
+  t("together:chat.workout.good"),
+  t("together:chat.workout.look"),
+];
+
 /**
  * The message box after a quick reply: the reply alone when the box is
  * empty (spaces count as empty), otherwise the reply in front of what the
@@ -629,22 +633,17 @@ export function withQuickReply(current: string, reply: string): string {
   return typed ? `${reply} ${typed}` : reply;
 }
 
-export type AvatarTone = { bg: string; fg: string };
+/** How many avatar tints there are (C6c). `useAvatarTones()` has them. */
+export const AVATAR_TONE_COUNT = 5;
 
-/** The C6c avatar tints: blue, violet, green, orange and grey. */
-export const AVATAR_TONES: readonly AvatarTone[] = [
-  { bg: "rgba(96,165,250,0.16)", fg: "#93C5FD" },
-  { bg: "rgba(167,139,250,0.16)", fg: "#C4B5FD" },
-  { bg: "rgba(52,211,153,0.14)", fg: "#6EE7B7" },
-  { bg: "rgba(251,146,60,0.14)", fg: "#FDBA74" },
-  { bg: "#232735", fg: "#C2C2CE" },
-];
-
-/** One person always gets the same tint (a small hash of their id). */
-export function avatarTone(id: string): AvatarTone {
+/**
+ * Which of the tints a person gets, for `useAvatarTones()`: always the same one
+ * (a small hash of their id).
+ */
+export function avatarToneIndex(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return AVATAR_TONES[h % AVATAR_TONES.length]!;
+  return h % AVATAR_TONE_COUNT;
 }
 
 export type NewMessageTarget = {

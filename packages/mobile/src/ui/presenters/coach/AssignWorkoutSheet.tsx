@@ -10,6 +10,7 @@ import { useAssignWorkoutSheet } from "@/state/assign-workout-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <AssignWorkoutSheet> — minimal ad-hoc single-workout assignment (specs/
@@ -36,6 +37,7 @@ export function assignWorkoutErrorCopy(
 }
 
 export function AssignWorkoutSheet() {
+  const { color } = usePalette();
   const t = useT();
   const open = useAssignWorkoutSheet((s) => s.open);
   const clientId = useAssignWorkoutSheet((s) => s.clientId);
@@ -147,7 +149,7 @@ export function AssignWorkoutSheet() {
                     padding={12}
                     borderRadius={12}
                     borderWidth={1}
-                    borderColor={selected ? "$accentTrainer" : "$border"}
+                    borderColor={selected ? "$accentTrainerLine" : "$border"}
                     backgroundColor={
                       selected ? "$accentTrainerDim" : "$surface2"
                     }
@@ -162,7 +164,9 @@ export function AssignWorkoutSheet() {
                     >
                       {w.name}
                     </Text>
-                    {selected ? <IconCheck size={16} color="#A78BFA" /> : null}
+                    {selected ? (
+                      <IconCheck size={16} color={color.$accentTrainerText} />
+                    ) : null}
                   </View>
                 </Pressable>
               );
@@ -185,7 +189,7 @@ export function AssignWorkoutSheet() {
             value={dueDate}
             onChangeText={setDueDate}
             placeholder={t("coachTools:common.isoDate")}
-            placeholderTextColor="#8A8A98"
+            placeholderTextColor={color.$text3}
             autoCapitalize="none"
             autoCorrect={false}
             testID="assign-workout-due"
@@ -193,10 +197,10 @@ export function AssignWorkoutSheet() {
               height: 44,
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: "#232735",
-              backgroundColor: "#1A1D29",
+              borderColor: color.$surface3,
+              backgroundColor: color.$surface2,
               paddingHorizontal: 14,
-              color: "#F4F4F8",
+              color: color.$text,
               fontSize: 14,
             }}
           />
@@ -206,7 +210,7 @@ export function AssignWorkoutSheet() {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$error"
+            color="$errorText"
             testID="assign-workout-error"
           >
             {error.text(t)}

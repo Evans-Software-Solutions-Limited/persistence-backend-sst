@@ -4,14 +4,12 @@ import { Pressable, ScrollView } from "react-native";
 
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { type IconBasket, IconWifiOff } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { TogetherToast } from "./TogetherToast";
-
-const HAIRLINE = "rgba(255,255,255,0.08)";
 
 export type ChoicePagePresenterProps<Id extends string> = {
   title: string;
-  choices: readonly { id: Id; name: string; sub: string }[];
+  choices: readonly { id: Id; name: string; sub?: string }[];
   selected: Id;
   onChoose: (id: Id) => void;
   /** Shown above the choices: what has to wait, and for what. */
@@ -19,7 +17,7 @@ export type ChoicePagePresenterProps<Id extends string> = {
   /** A boxed note under the choices. */
   icon?: typeof IconBasket;
   note?: string;
-  footer: string;
+  footer?: string;
   toast: string | null;
   onBack: () => void;
   /** Anything else on the page, under the footer. */
@@ -28,7 +26,7 @@ export type ChoicePagePresenterProps<Id extends string> = {
   testID: string;
 };
 
-/** A setting with one choice (canvas L2–L4): Language and Country. */
+/** A setting with one choice (canvas L2–L4): Language, Country and Appearance. */
 export function ChoicePagePresenter<Id extends string>({
   title,
   choices,
@@ -43,6 +41,7 @@ export function ChoicePagePresenter<Id extends string>({
   children,
   testID,
 }: ChoicePagePresenterProps<Id>) {
+  const { color, edge } = usePalette();
   return (
     <ScreenShell
       template="pushed"
@@ -55,9 +54,13 @@ export function ChoicePagePresenter<Id extends string>({
       >
         {warning ? (
           <Note
-            borderColor="rgba(251,146,60,0.35)"
+            borderColor={edge("ember", 0.35)}
             icon={
-              <IconWifiOff size={16} color={color.$ember} strokeWidth={1.75} />
+              <IconWifiOff
+                size={16}
+                color={color.$emberText}
+                strokeWidth={1.75}
+              />
             }
             testID={`${testID}-offline`}
           >
@@ -71,7 +74,7 @@ export function ChoicePagePresenter<Id extends string>({
               onPress={() => onChoose(id)}
               accessibilityRole="radio"
               accessibilityState={{ checked: id === selected }}
-              accessibilityLabel={`${name}, ${sub}`}
+              accessibilityLabel={sub ? `${name}, ${sub}` : name}
               testID={`${testID}-${id}`}
             >
               <View
@@ -81,7 +84,7 @@ export function ChoicePagePresenter<Id extends string>({
                 paddingVertical={12}
                 minHeight={52}
                 borderTopWidth={i === 0 ? 0 : 1}
-                borderColor={HAIRLINE}
+                borderColor="$hairline"
               >
                 <View flex={1} gap={2}>
                   <Text
@@ -93,14 +96,16 @@ export function ChoicePagePresenter<Id extends string>({
                   >
                     {name}
                   </Text>
-                  <Text
-                    fontFamily="$body"
-                    fontSize={12}
-                    lineHeight={17}
-                    color="$text3"
-                  >
-                    {sub}
-                  </Text>
+                  {sub ? (
+                    <Text
+                      fontFamily="$body"
+                      fontSize={12}
+                      lineHeight={17}
+                      color="$text3"
+                    >
+                      {sub}
+                    </Text>
+                  ) : null}
                 </View>
                 <Radio on={id === selected} />
               </View>
@@ -109,24 +114,28 @@ export function ChoicePagePresenter<Id extends string>({
         </View>
         {note && Icon ? (
           <Note
-            borderColor={HAIRLINE}
-            icon={<Icon size={16} color={color.$primary} strokeWidth={1.75} />}
+            borderColor="$hairline"
+            icon={
+              <Icon size={16} color={color.$primaryText} strokeWidth={1.75} />
+            }
           >
             {note}
           </Note>
         ) : null}
-        <Text
-          fontFamily="$body"
-          fontSize={12}
-          lineHeight={17}
-          color="$text3"
-          testID={`${testID}-footer`}
-        >
-          {footer}
-        </Text>
+        {footer ? (
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={17}
+            color="$text3"
+            testID={`${testID}-footer`}
+          >
+            {footer}
+          </Text>
+        ) : null}
         {children}
       </ScrollView>
-      <TogetherToast message={toast} borderHex="rgba(52,211,153,0.35)" />
+      <TogetherToast message={toast} borderHex={edge("success", 0.35)} />
     </ScreenShell>
   );
 }
@@ -138,7 +147,7 @@ function Radio({ on }: { on: boolean }) {
       height={22}
       borderRadius={11}
       borderWidth={1.5}
-      borderColor={on ? "$primary" : "$text4"}
+      borderColor={on ? "$primaryLine" : "$controlLine"}
       alignItems="center"
       justifyContent="center"
     >
@@ -147,7 +156,7 @@ function Radio({ on }: { on: boolean }) {
           width={10}
           height={10}
           borderRadius={5}
-          backgroundColor="$primary"
+          backgroundColor="$primaryLine"
         />
       ) : null}
     </View>

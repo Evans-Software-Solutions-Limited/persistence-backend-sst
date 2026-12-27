@@ -332,6 +332,19 @@ describe("StreamChatAdapter", () => {
       id: "msg-1",
       userId: "coach",
     });
+    // PER-262: the server matches this to the change it holds a push for.
+    await adapter.sendMessage("coach-1", {
+      id: "msg-2",
+      text: "Swapped it",
+      attachments: [],
+      workoutChangeId: "chg-1",
+    });
+    expect(f.channel.sendMessage).toHaveBeenLastCalledWith({
+      id: "msg-2",
+      text: "Swapped it",
+      attachments: [],
+      workout_change_id: "chg-1",
+    });
 
     const up = await adapter.uploadImage("coach-1", "file:///a/b/photo.jpg");
     expect(f.channel.sendImage).toHaveBeenCalledWith(

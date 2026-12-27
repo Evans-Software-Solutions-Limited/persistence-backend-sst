@@ -2,7 +2,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { CryptoProbeReport } from "@/diagnostics/together/cryptoProbe";
 import type { CryptoBackendName } from "@/adapters/together/security/cryptoBackend";
-import { colorPalette } from "@/ui/theme";
+import { themedStyles } from "@/ui/theme/ColourMode";
 
 export interface TogetherProbePresenterProps {
   engine: string;
@@ -36,6 +36,7 @@ export function TogetherProbePresenter({
   onShare,
   onToggleBackend,
 }: TogetherProbePresenterProps) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -128,33 +129,48 @@ export function TogetherProbePresenter({
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colorPalette.black },
+const useStyles = themedStyles(({ color, pick }) => ({
+  safe: { flex: 1, backgroundColor: pick("#000000", color.$bg) },
   content: { padding: 16, gap: 12 },
-  title: { color: colorPalette.white, fontSize: 20, fontWeight: "600" },
-  meta: { color: colorPalette.white, fontSize: 12, opacity: 0.8 },
+  title: {
+    color: pick("#FFFFFF", color.$text),
+    fontSize: 20,
+    fontWeight: "600",
+  },
+  meta: { color: pick("#FFFFFF", color.$text), fontSize: 12, opacity: 0.8 },
   row: { flexDirection: "row", gap: 12 },
   button: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: "center",
-    backgroundColor: colorPalette.info,
+    backgroundColor: pick("#00D4FF", color.$primary),
+    ...pick(
+      {},
+      {
+        outlineWidth: 1,
+        outlineColor: color.$primaryEdge,
+        outlineOffset: -1,
+      },
+    ),
   },
   pressed: { opacity: 0.7 },
-  secondary: { backgroundColor: colorPalette.white, opacity: 0.85 },
+  secondary: {
+    backgroundColor: pick("#FFFFFF", color.$surface3),
+    opacity: 0.85,
+  },
   disabled: { opacity: 0.4 },
-  buttonText: { color: colorPalette.black, fontWeight: "600" },
-  progress: { color: colorPalette.white, fontSize: 14 },
-  error: { color: colorPalette.error, fontSize: 13 },
+  buttonText: { color: pick("#000000", color.$primaryInk), fontWeight: "600" },
+  progress: { color: pick("#FFFFFF", color.$text), fontSize: 14 },
+  error: { color: pick("#EF4444", color.$errorText), fontSize: 13 },
   table: { gap: 4 },
   tr: { flexDirection: "row", gap: 6, paddingVertical: 4 },
   th: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colorPalette.white,
+    borderColor: pick("#FFFFFF", color.$border3),
   },
-  td: { color: colorPalette.white, fontSize: 11 },
+  td: { color: pick("#FFFFFF", color.$text), fontSize: 11 },
   name: { flex: 3 },
   num: { flex: 1, textAlign: "right", fontVariant: ["tabular-nums"] },
   estimate: { paddingTop: 8 },
-});
+}));

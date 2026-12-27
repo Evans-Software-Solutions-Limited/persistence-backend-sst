@@ -17,6 +17,7 @@ import {
   UpdatedElsewhere,
 } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C11g — Set up (checklist). Each row opens its own page (C11l–r); Preview
@@ -54,6 +55,7 @@ export type SetupChecklistPresenterProps = {
 };
 
 export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const [copyOpen, setCopyOpen] = useState(false);
@@ -130,12 +132,12 @@ export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
             style={{ minHeight: 36, justifyContent: "center" }}
           >
             <View flexDirection="row" alignItems="center" gap={4}>
-              <IconLayers size={14} color="#A78BFA" />
+              <IconLayers size={14} color={color.$accentTrainerText} />
               <Text
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={13}
-                color="$accentTrainer"
+                color="$accentTrainerText"
               >
                 {t("coach:setup.copyFrom")}
               </Text>

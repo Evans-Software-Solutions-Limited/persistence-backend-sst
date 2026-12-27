@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { View } from "@tamagui/core";
 import * as AppleAuthentication from "expo-apple-authentication";
 
+import { usePalette } from "@/ui/theme/ColourMode";
 import { radius } from "@/ui/theme/tokens";
 
 /**
@@ -94,6 +95,7 @@ export function AppleSignInButton({
   marginTop = "none",
 }: AppleSignInButtonProps) {
   const isAvailable = useAppleAuthAvailable();
+  const { pick } = usePalette();
 
   if (!isAvailable) return null;
 
@@ -124,11 +126,12 @@ export function AppleSignInButton({
         // "Continue with Apple" — keeps the copy identical to the Google
         // button beside it, and to what this screen shipped before.
         buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-        // V2 is dark-only (locked decision #6), and white-on-dark is Apple's
-        // prescribed pairing. If a light theme ever ships, this has to become
-        // BLACK on light — a white button on a white background is a
-        // Guideline 4 failure in its own right.
-        buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+        // Apple's prescribed pairing: white on dark, black on light. A white
+        // button on a light page is a Guideline 4 failure in its own right.
+        buttonStyle={pick(
+          AppleAuthentication.AppleAuthenticationButtonStyle.WHITE,
+          AppleAuthentication.AppleAuthenticationButtonStyle.BLACK,
+        )}
         cornerRadius={radius.$lg}
         style={styles.button}
         onPress={handlePress}

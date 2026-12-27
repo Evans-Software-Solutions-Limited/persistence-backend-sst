@@ -6,6 +6,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { Text, Input, Button, Column, Row } from "@/ui/components";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 type ForgotPasswordPresenterProps = {
   email: string;
@@ -27,6 +28,7 @@ export function ForgotPasswordPresenter({
   isSuccess,
 }: ForgotPasswordPresenterProps) {
   const t = useT();
+  const { edge, pick } = usePalette();
   const insets = useSafeAreaInsets();
   const headerStyle = useStaggeredEntry(0);
   const formStyle = useStaggeredEntry(1);
@@ -67,13 +69,19 @@ export function ForgotPasswordPresenter({
                   width={64}
                   height={64}
                   borderRadius="$full"
-                  backgroundColor="rgba(34, 197, 94, 0.1)"
+                  backgroundColor={pick(
+                    "rgba(34, 197, 94, 0.1)",
+                    "$successDim",
+                  )}
                   alignItems="center"
                   justifyContent="center"
                   borderWidth={1}
-                  borderColor="rgba(34, 197, 94, 0.2)"
+                  borderColor={pick(
+                    "rgba(34, 197, 94, 0.2)",
+                    edge("success", 0.2),
+                  )}
                 >
-                  <Text variant="h2" color="$success" testID="success-icon">
+                  <Text variant="h2" color="$successText" testID="success-icon">
                     ✓
                   </Text>
                 </View>
@@ -104,17 +112,23 @@ export function ForgotPasswordPresenter({
               {error && (
                 <Animated.View entering={FadeIn.duration(200)}>
                   <View
-                    backgroundColor="rgba(239, 68, 68, 0.1)"
+                    backgroundColor={pick(
+                      "rgba(239, 68, 68, 0.1)",
+                      "$errorDim",
+                    )}
                     borderRadius="$md"
                     paddingHorizontal="$base"
                     paddingVertical="$md"
                     marginBottom="$base"
                     borderWidth={1}
-                    borderColor="rgba(239, 68, 68, 0.2)"
+                    borderColor={pick(
+                      "rgba(239, 68, 68, 0.2)",
+                      edge("error", 0.2),
+                    )}
                   >
                     <Text
                       variant="bodySmall"
-                      color="$error"
+                      color="$errorText"
                       align="center"
                       testID="error-message"
                     >
@@ -166,7 +180,7 @@ export function ForgotPasswordPresenter({
                     <Row gap="xs">
                       <Text
                         variant="bodySmall"
-                        color="$primary"
+                        color="$primaryText"
                         fontWeight="500"
                       >
                         {t("account:auth.backArrow")}

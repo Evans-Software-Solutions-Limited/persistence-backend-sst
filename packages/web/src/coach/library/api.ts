@@ -123,13 +123,13 @@ export const libraryApi = {
     ).data.data;
   },
 
-  /** One exercise, for its name after the language changes. */
+  /**
+   * One exercise: its name after the language changes, and the muscles it
+   * works for the close matches in a swap (PER-262).
+   */
   exercise: async (id: string) =>
-    (
-      await coachFetch<Data<{ id: string; name: string }>>(
-        withLang(`/exercises/${q(id)}`),
-      )
-    ).data,
+    (await coachFetch<Data<LibraryExercise>>(withLang(`/exercises/${q(id)}`)))
+      .data,
 
   muscleGroups: async () =>
     (await coachFetch<Data<ReferenceItem[]>>("/exercises/muscle-groups")).data,

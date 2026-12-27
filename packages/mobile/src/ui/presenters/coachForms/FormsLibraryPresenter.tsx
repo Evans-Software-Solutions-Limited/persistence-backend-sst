@@ -9,6 +9,7 @@ import type {
 import { PLogoDrawLoader } from "@/ui/components";
 import { CountText, ListRow, OfflineNote, SectionHead } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C10g — Library → Forms: forms grouped by when they go out, each with its
@@ -25,6 +26,7 @@ export type FormsLibraryPresenterProps = {
 };
 
 export function FormsLibraryPresenter(p: FormsLibraryPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   if (p.isLoading) {
     return (
@@ -72,7 +74,7 @@ export function FormsLibraryPresenter(p: FormsLibraryPresenterProps) {
             section.rows.map((row) => (
               <ListRow
                 key={row.key}
-                leading={<IconClipboard size={20} color="#8A8A98" />}
+                leading={<IconClipboard size={20} color={color.$text3} />}
                 title={row.title}
                 subtitle={
                   row.conflict

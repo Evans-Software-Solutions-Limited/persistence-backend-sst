@@ -39,6 +39,11 @@ import {
 import { StreamChatClient } from "../streamClient";
 import { FakeStream, TEST_STREAM_KEY, TEST_STREAM_SECRET } from "./fakeStream";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 const dialect = new PgDialect();
 const ddl = (table: PgTable) => {
   const { name, columns } = getTableConfig(table);
@@ -279,6 +284,17 @@ describe.each(["apn", "firebase"] as const)("the %s template", (type) => {
       ).toEqual(["Ellie", "New message at 6?"]);
   });
 
+  it("says nothing of a message about a workout, in either language (PER-262)", () => {
+    const about = {
+      text: "Cable curl hurts my elbow",
+      attachments: [{ title: "Upper B", general_push: true }],
+    };
+    expect(show({ id: greta, reads_german: true }, about)[1]).toBe(
+      "Hat dir eine Nachricht geschickt",
+    );
+    expect(show({ id: coach }, about)[1]).toBe("Sent you a message");
+  });
+
   it("is exactly today's while German is hidden", () => {
     vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "");
     expect(alertOf(type)).toEqual({ title: PUSH_TITLE, body: PUSH_BODY });
@@ -286,7 +302,7 @@ describe.each(["apn", "firebase"] as const)("the %s template", (type) => {
       "{{#if sender.name}}{{ sender.name }}{{else}}New message{{/if}}",
     );
     expect(PUSH_BODY).toBe(
-      "{{#if message.text}}{{ truncate message.text 150 }}{{else}}{{#if message.attachments.[0].image_url}}Sent a photo{{else}}Sent you a message{{/if}}{{/if}}",
+      "{{#if message.attachments.[0].general_push}}Sent you a message{{else}}{{#if message.text}}{{ truncate message.text 150 }}{{else}}{{#if message.attachments.[0].image_url}}Sent a photo{{else}}Sent you a message{{/if}}{{/if}}{{/if}}",
     );
     expect(messageNewTemplate(type)).not.toContain("german");
   });

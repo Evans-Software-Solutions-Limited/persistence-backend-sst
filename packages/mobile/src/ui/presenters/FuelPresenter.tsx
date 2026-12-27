@@ -33,6 +33,7 @@ import {
   ShoppingListEntryPresenter,
   type ShoppingListEntryVM,
 } from "./fuel/ShoppingListEntryPresenter";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <FuelPresenter> — the Fuel tab, canvas N1 (PER-132): the app header with
@@ -123,6 +124,7 @@ export type FuelPresenterProps = {
 };
 
 export function FuelPresenter(props: FuelPresenterProps) {
+  const { color } = usePalette();
   const {
     dateLabel,
     selectedDate,
@@ -237,7 +239,7 @@ export function FuelPresenter(props: FuelPresenterProps) {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={onRefresh}
-            tintColor="#22D3EE"
+            tintColor={color.$primaryText}
           />
         }
       >
@@ -282,7 +284,7 @@ export function FuelPresenter(props: FuelPresenterProps) {
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={onRefresh}
-          tintColor="#22D3EE"
+          tintColor={color.$primaryText}
         />
       }
     >

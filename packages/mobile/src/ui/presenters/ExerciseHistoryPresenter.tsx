@@ -21,7 +21,7 @@ import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   columnUnit,
   metricLabel,
@@ -320,7 +320,7 @@ function Notice(p: { text: string; onRetry: () => void; testID: string }) {
           fontFamily="$body"
           fontWeight="600"
           fontSize={13}
-          color="$primary"
+          color="$primaryText"
         >
           {t("retry")}
         </Text>
@@ -344,6 +344,7 @@ const Workout = memo(function Workout({
   isOpening: boolean;
   onOpen: (id: string) => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   const open = () => onOpen(workout.id);
   return (

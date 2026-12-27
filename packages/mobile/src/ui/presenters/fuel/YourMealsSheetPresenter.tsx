@@ -10,6 +10,7 @@ import { ExerciseReorderHandle } from "@/ui/components/workouts/ExerciseReorderH
 import { USER_MEAL_NAME_MAX } from "@/domain/models/userMeals";
 import { mealNameResolver, type MealNameValues } from "@/ui/forms/fuelForms";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <YourMealsSheetPresenter> — canvas N1b "Your meals" (PER-132, PER-176):
@@ -65,6 +66,7 @@ function NameInput({
   onCancel: () => void;
   testID: string;
 }) {
+  const { color, edge } = usePalette();
   // A react-hook-form (PER-147): a name the schema refuses (blank) cancels,
   // as before; a good one is saved trimmed.
   const form = useForm<MealNameValues>({
@@ -96,7 +98,7 @@ function NameInput({
       autoFocus
       maxLength={USER_MEAL_NAME_MAX}
       placeholder={placeholder}
-      placeholderTextColor="#8A8A98"
+      placeholderTextColor={color.$text3}
       returnKeyType="done"
       accessibilityLabel={placeholder}
       testID={testID}
@@ -105,10 +107,10 @@ function NameInput({
         height: 40,
         paddingHorizontal: 12,
         borderRadius: 12,
-        backgroundColor: "#1A1D29",
+        backgroundColor: color.$surface2,
         borderWidth: 1,
-        borderColor: "rgba(34,211,238,0.55)",
-        color: "#F4F4F8",
+        borderColor: edge("primary", 0.55),
+        color: color.$text,
         fontSize: 15,
       }}
     />
@@ -127,6 +129,7 @@ export function YourMealsSheetPresenter({
   onRemove,
   testID = "your-meals-sheet",
 }: YourMealsSheetProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -187,13 +190,13 @@ export function YourMealsSheetPresenter({
               width={44}
               height={44}
               borderRadius={9999}
-              backgroundColor="rgba(255,255,255,0.06)"
+              backgroundColor={pick(color.$border, color.$surface2)}
               borderWidth={1}
-              borderColor="rgba(255,255,255,0.08)"
+              borderColor="$hairline"
               alignItems="center"
               justifyContent="center"
             >
-              <IconX size={20} color="#F4F4F8" />
+              <IconX size={20} color={color.$text} />
             </View>
           </Pressable>
         </View>
@@ -321,7 +324,7 @@ export function YourMealsSheetPresenter({
                           alignItems="center"
                           justifyContent="center"
                         >
-                          <IconX size={14} color="#8A8A98" />
+                          <IconX size={14} color={color.$text3} />
                         </View>
                       </Pressable>
                     ) : null}
@@ -359,7 +362,7 @@ export function YourMealsSheetPresenter({
             height: 52,
             borderRadius: 14,
             borderWidth: 1,
-            borderColor: "rgba(255,255,255,0.16)",
+            borderColor: color.$border3,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
@@ -367,7 +370,7 @@ export function YourMealsSheetPresenter({
             opacity: addOff ? 0.4 : pressed ? 0.7 : 1,
           })}
         >
-          <IconPlus size={16} color="#F4F4F8" />
+          <IconPlus size={16} color={color.$text} />
           <Text fontFamily="$body" fontSize={15} fontWeight="600" color="$text">
             {t("fuel:mealsYours.addMeal")}
           </Text>

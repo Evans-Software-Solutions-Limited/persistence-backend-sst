@@ -1,8 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 export function AIFailsafePresenter({
@@ -12,6 +12,8 @@ export function AIFailsafePresenter({
   onDismiss: () => void;
   onBuildManually: () => void;
 }) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   return (
     <SafeAreaView style={styles.safeArea} testID="ai-failsafe">
@@ -22,11 +24,15 @@ export function AIFailsafePresenter({
         <Text style={styles.title}>{t("fuel:ai.failsafe.title")}</Text>
         <Text style={styles.body}>{t("fuel:ai.failsafe.body")}</Text>
         <View style={styles.fact}>
-          <Ionicons name="checkmark" size={16} color={color.$primary} />
+          <Ionicons name="checkmark" size={16} color={color.$primaryText} />
           <Text style={styles.factText}>{t("fuel:ai.failsafe.untouched")}</Text>
         </View>
         <View style={styles.fact}>
-          <Ionicons name="swap-horizontal" size={16} color={color.$primary} />
+          <Ionicons
+            name="swap-horizontal"
+            size={16}
+            color={color.$primaryText}
+          />
           <Text style={styles.factText}>{t("fuel:ai.failsafe.manual")}</Text>
         </View>
       </View>
@@ -52,7 +58,7 @@ export function AIFailsafePresenter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   safeArea: { flex: 1 },
   content: {
     flex: 1,
@@ -112,8 +118,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 13,
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
   },
   primaryText: { color: color.$primaryInk, fontSize: 15, fontWeight: "700" },
   secondary: { height: 44, alignItems: "center", justifyContent: "center" },
-  secondaryText: { color: color.$primary, fontSize: 13.5, fontWeight: "600" },
-});
+  secondaryText: {
+    color: color.$primaryText,
+    fontSize: 13.5,
+    fontWeight: "600",
+  },
+}));

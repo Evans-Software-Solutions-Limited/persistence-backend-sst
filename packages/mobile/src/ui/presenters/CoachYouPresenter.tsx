@@ -16,7 +16,7 @@ import {
   IconList,
   IconPlay,
 } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import type {
   OwnSession,
   PracticeDelta,
@@ -121,6 +121,7 @@ function Practice(p: { practice: PracticeView }) {
 }
 
 function Training(p: CoachYouPresenterProps) {
+  const { color, wash } = usePalette();
   const t = useT();
   const s = p.session;
   const workoutId = s?.workoutId ?? null;
@@ -162,12 +163,12 @@ function Training(p: CoachYouPresenterProps) {
                 borderRadius={9999}
                 alignItems="center"
                 justifyContent="center"
-                style={{ backgroundColor: "rgba(34,211,238,0.12)" }}
+                style={{ backgroundColor: wash("primary", 0.12) }}
               >
                 <IconPlay
                   size={16}
-                  color={color.$primary}
-                  fill={color.$primary}
+                  color={color.$primaryText}
+                  fill={color.$primaryText}
                 />
               </View>
             </Pressable>
@@ -213,7 +214,7 @@ export function CoachYouPresenter(p: CoachYouPresenterProps) {
             height={48}
             borderRadius={999}
             borderWidth={1.5}
-            borderColor="$accentTrainer"
+            borderColor="$accentTrainerLine"
             backgroundColor="$accentTrainerGlow"
             alignItems="center"
             justifyContent="center"

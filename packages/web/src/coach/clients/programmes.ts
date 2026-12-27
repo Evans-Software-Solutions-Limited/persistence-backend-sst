@@ -219,6 +219,8 @@ export function programmeWorkoutLine(
   exerciseCount: number | null,
   minutes: number | null,
   state: ProgrammeWorkoutState | null,
+  /** PER-262 (C13a): it comes right after Next. */
+  afterNext = false,
 ): string {
   const parts: string[] = [];
   if (exerciseCount !== null)
@@ -228,5 +230,6 @@ export function programmeWorkoutLine(
   else if (minutes) parts.push(minutesLine(minutes));
   if (state === "next") parts.push(t("webCoach:clientProgrammes.next"));
   else if (state === "done") parts.push(t("webCoach:say.done"));
+  else if (afterNext) parts.push(t("webCoachTools:clientWorkout.afterThat"));
   return parts.join(" · ");
 }

@@ -1156,7 +1156,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     await settle();
   });
 
-  it("PER-214: the Next hero's Quick edit opens Quick edit for that programme", async () => {
+  it("PER-214: the Next hero's Quick edit opens that workout", async () => {
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail();
     renderWith(adapters);
@@ -1166,15 +1166,24 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
       (
         props().tabBody as ReactElement<{
           programmes: ReactElement<{
-            onQuickEdit: (next: { programmeId: string }) => void;
+            onQuickEdit: (next: {
+              workoutId: string;
+              workoutName: string;
+            }) => void;
           }>;
         }>
       ).props.programmes.props.onQuickEdit;
     mockPush.mockClear();
-    act(() => quickEdit()({ programmeId: "p-lean" }));
+    act(() => quickEdit()({ workoutId: "w-ub", workoutName: "Upper B" }));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: "/(app)/clients/[id]/quick-edit",
-      params: { id: "client-1", programId: "p-lean", name: "Jordan" },
+      params: {
+        id: "client-1",
+        editKey: expect.any(String),
+        name: "Jordan Blake",
+        workoutName: "Upper B",
+        workoutId: "w-ub",
+      },
     });
   });
 

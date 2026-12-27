@@ -13,6 +13,7 @@ import {
   SectionHeading,
   TextAction,
 } from "@/ui/components/composite";
+import { useFlatHairline } from "@/ui/components/composite/Flat";
 import { BottomSheet } from "@/ui/components/foundation";
 import {
   clearFooter,
@@ -27,7 +28,7 @@ import {
   IconGrid,
   IconList,
 } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { EquipmentChipGrid } from "./EquipmentChipGrid";
 import { useT } from "@/ui/hooks/useT";
 
@@ -39,7 +40,7 @@ import { useT } from "@/ui/hooks/useT";
 
 const Line = (p: {
   children: ReactNode;
-  tone?: "$text3" | "$error";
+  tone?: "$text3" | "$errorText";
   center?: boolean;
   testID?: string;
 }) => (
@@ -56,6 +57,7 @@ const Line = (p: {
 );
 
 function Footer(p: { children: ReactNode }) {
+  const { color } = usePalette();
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -64,7 +66,7 @@ function Footer(p: { children: ReactNode }) {
       paddingBottom={Math.max(insets.bottom, 12)}
       gap={6}
       borderTopWidth={1}
-      style={{ borderTopColor: "rgba(255,255,255,0.06)" }}
+      style={{ borderTopColor: color.$border }}
     >
       {p.children}
     </View>
@@ -79,6 +81,7 @@ export function GymStartStep(p: {
   onScan(): void;
   onPick(): void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <ScrollView
@@ -109,6 +112,11 @@ export function GymStartStep(p: {
                 paddingHorizontal={5}
                 paddingVertical={3}
                 backgroundColor="$primary"
+                style={{
+                  outlineWidth: 1,
+                  outlineColor: color.$primaryEdge,
+                  outlineOffset: -1,
+                }}
               >
                 <Text
                   fontFamily="$mono"
@@ -149,6 +157,7 @@ export function GymScanStep(p: {
   onToggle(equipmentTypeId: string): void;
   onContinue(): void;
 }) {
+  const { color, wash } = usePalette();
   const t = useT();
   const found = p.draft.detected;
   return (
@@ -205,16 +214,16 @@ export function GymScanStep(p: {
                       alignItems="center"
                       gap={6}
                       style={{
-                        borderColor: on ? color.$primary : color.$border2,
+                        borderColor: on ? color.$primaryLine : color.$border2,
                         backgroundColor: on
-                          ? "rgba(34,211,238,0.12)"
+                          ? wash("primary", 0.12)
                           : "transparent",
                       }}
                     >
                       {on ? (
                         <IconCheck
                           size={13}
-                          color={color.$primary}
+                          color={color.$primaryText}
                           strokeWidth={3}
                         />
                       ) : null}
@@ -223,7 +232,7 @@ export function GymScanStep(p: {
                         fontFamily="$display"
                         fontWeight="600"
                         fontSize={13}
-                        color={on ? "$primary" : "$text2"}
+                        color={on ? "$primaryText" : "$text2"}
                       >
                         {referenceName("equipment", d.name)}
                       </Text>
@@ -269,6 +278,7 @@ export type GymFormStepProps = {
 };
 
 export function GymFormStep(p: GymFormStepProps) {
+  const { color } = usePalette();
   const t = useT();
   const edit = p.mode === "edit";
   const count = p.selectedIds.size;
@@ -324,7 +334,7 @@ export function GymFormStep(p: GymFormStepProps) {
               height: 48,
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: p.nameError ? color.$error : color.$border2,
+              borderColor: p.nameError ? color.$errorLine : color.$border2,
               backgroundColor: color.$surface2,
               paddingHorizontal: 14,
               color: color.$text,
@@ -332,7 +342,7 @@ export function GymFormStep(p: GymFormStepProps) {
             }}
           />
           {p.nameError ? (
-            <Line tone="$error" testID="gym-form-name-error">
+            <Line tone="$errorText" testID="gym-form-name-error">
               {p.nameError}
             </Line>
           ) : null}
@@ -386,7 +396,7 @@ export function GymFormStep(p: GymFormStepProps) {
       </KeyboardAwareScroll>
       <Footer>
         {p.formError ? (
-          <Line tone="$error" center testID="gym-form-error">
+          <Line tone="$errorText" center testID="gym-form-error">
             {p.formError}
           </Line>
         ) : null}
@@ -434,6 +444,7 @@ export function GymDeleteSheet(p: {
   onDelete(): void;
   onClose(): void;
 }) {
+  const hairline = useFlatHairline();
   const t = useT();
   return (
     <BottomSheet
@@ -453,7 +464,7 @@ export function GymDeleteSheet(p: {
               gap={10}
               paddingVertical={10}
               borderTopWidth={i === 0 ? 0 : 1}
-              style={{ borderTopColor: "rgba(255,255,255,0.07)" }}
+              style={{ borderTopColor: hairline }}
             >
               <RowIcon icon={fact.icon} tone={fact.tone} />
               <Text
@@ -469,7 +480,7 @@ export function GymDeleteSheet(p: {
           ))}
         </View>
         {p.error ? (
-          <Line tone="$error" testID="gym-delete-error">
+          <Line tone="$errorText" testID="gym-delete-error">
             {p.error}
           </Line>
         ) : null}

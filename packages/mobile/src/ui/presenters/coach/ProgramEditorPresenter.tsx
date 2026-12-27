@@ -22,6 +22,7 @@ import type { ApiError } from "@/shared/errors";
 import type { ProgramAssignmentEntry } from "@/domain/models/program";
 import { parseTypedInteger } from "@/shared/utils/typed-number";
 import { useT } from "@/ui/hooks/useT";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <ProgramEditorPresenter> — create/edit a programme (specs/19-programs
@@ -40,17 +41,19 @@ import { useT } from "@/ui/hooks/useT";
  * mirroring ClientsListPresenter's legend toggle).
  */
 
-const INPUT_STYLE = {
-  minHeight: 44,
-  borderRadius: 12,
-  borderWidth: 1,
-  borderColor: "#232735",
-  backgroundColor: "#1A1D29",
-  paddingHorizontal: 14,
-  paddingVertical: 10,
-  color: "#F4F4F8",
-  fontSize: 14,
-} as const;
+const useStyles = themedStyles(({ color }) => ({
+  input: {
+    minHeight: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: color.$surface3,
+    backgroundColor: color.$surface2,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    color: color.$text,
+    fontSize: 14,
+  },
+}));
 
 export type EditorWorkout = { workoutId: string; name: string };
 
@@ -219,6 +222,8 @@ function statusLabel(status: string, t: Translate): string {
 }
 
 export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const {
     mode,
@@ -303,9 +308,9 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
               value={name}
               onChangeText={onNameChange}
               placeholder={t("coachTools:programmeEditor.namePlaceholder")}
-              placeholderTextColor="#8A8A98"
+              placeholderTextColor={color.$text3}
               testID="program-name"
-              style={INPUT_STYLE}
+              style={styles.input}
             />
           </View>
 
@@ -319,10 +324,10 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
               placeholder={t(
                 "coachTools:programmeEditor.descriptionPlaceholder",
               )}
-              placeholderTextColor="#8A8A98"
+              placeholderTextColor={color.$text3}
               multiline
               testID="program-description"
-              style={INPUT_STYLE}
+              style={styles.input}
             />
           </View>
 
@@ -360,7 +365,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                   }}
                   keyboardType="number-pad"
                   testID="program-duration-weeks"
-                  style={{ ...INPUT_STYLE, width: 80, textAlign: "center" }}
+                  style={[styles.input, { width: 80, textAlign: "center" }]}
                 />
                 <Text fontFamily="$body" fontSize={13} color="$text3">
                   {t("coachTools:programmeEditor.weeks")}
@@ -492,12 +497,16 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                 gap={8}
                 style={{ borderStyle: "dashed" }}
               >
-                <IconPlus size={14} strokeWidth={2.5} color="#A78BFA" />
+                <IconPlus
+                  size={14}
+                  strokeWidth={2.5}
+                  color={color.$accentTrainerText}
+                />
                 <Text
                   fontFamily="$display"
                   fontWeight="600"
                   fontSize={13}
-                  color="$accentTrainer"
+                  color="$accentTrainerText"
                 >
                   {t("coachTools:programmeEditor.addWorkout")}
                 </Text>
@@ -578,7 +587,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
             <Text
               fontFamily="$body"
               fontSize={13}
-              color="$error"
+              color="$errorText"
               testID="program-save-error"
             >
               {saveError}

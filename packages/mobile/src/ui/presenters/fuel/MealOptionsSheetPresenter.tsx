@@ -54,7 +54,7 @@ function Option({
           fontFamily="$body"
           fontSize={15}
           fontWeight="500"
-          color={destructive ? "$error" : "$text"}
+          color={destructive ? "$errorText" : "$text"}
         >
           {title}
         </Text>

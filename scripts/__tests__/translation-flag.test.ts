@@ -6,30 +6,33 @@ import { translationEnvironment } from "../../infra/translationFlag";
 /** PER-246: people's messages are only translated where it is switched on. */
 const root = resolve(import.meta.dirname, "../..");
 const read = (...path: string[]) => readFileSync(join(root, ...path), "utf8");
-const value = (stage: string, setting?: string) =>
-  translationEnvironment(stage, setting).TRANSLATION_ENABLED;
+const value = (setting?: string) =>
+  translationEnvironment(setting).TRANSLATION_ENABLED;
 
 describe("the translation switch", () => {
   it.each([undefined, "", " ", "false", "0", "OFF"])(
-    "is off on staging for %j",
-    (setting) => expect(value("staging", setting)).toBe(""),
+    "is off for %j",
+    (setting) => expect(value(setting)).toBe(""),
   );
-  it.each(["true", "1", " On "])("is on for staging with %j", (setting) =>
-    expect(value("staging", setting)).toBe("1"),
+  it.each(["true", "1", " On "])("is on with %j", (setting) =>
+    expect(value(setting)).toBe("1"),
   );
-  it.each([undefined, "true", "1", "on"])(
-    "is always off in production, even with %j",
-    (setting) => expect(value("production", setting)).toBe(""),
+  it.each(["deploy-staging.yml", "production-deploy.yml"])(
+    "is on unless the variable says otherwise in %s",
+    (workflow) =>
+      expect(read(".github", "workflows", workflow)).toContain(
+        "TRANSLATION_ENABLED: ${{ vars.TRANSLATION_ENABLED || 'true' }}",
+      ),
   );
   it("stops the deploy on a typo", () => {
-    expect(() => value("staging", "ture")).toThrow("TRANSLATION_ENABLED");
+    expect(() => value("ture")).toThrow("TRANSLATION_ENABLED");
   });
 
   it("is set the same way on the API and the worker, and nowhere else", () => {
     const setters = readdirSync(join(root, "infra")).filter(
       (file) =>
         file.endsWith(".ts") &&
-        /translationEnvironment\(\$app\.stage, process\.env\.TRANSLATION_ENABLED\)/.test(
+        /translationEnvironment\(process\.env\.TRANSLATION_ENABLED\)/.test(
           read("infra", file),
         ),
     );
@@ -39,7 +42,7 @@ describe("the translation switch", () => {
   it("is set on both workers", () => {
     const file = read("infra", "translation.ts");
     expect(file.match(/\.subscribe\(/g)).toHaveLength(2);
-    expect(file.match(/translationEnvironment\(\$app\.stage/g)).toHaveLength(2);
+    expect(file.match(/translationEnvironment\(process/g)).toHaveLength(2);
   });
 
   it("gives the workers no way to use Bedrock", () => {

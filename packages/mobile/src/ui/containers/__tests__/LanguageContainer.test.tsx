@@ -16,6 +16,12 @@ import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { LanguageContainer } from "../LanguageContainer";
 import { agreedOn, consentOf } from "./translationConsentKit";
 
+// The off state: production while `release.json` has German switched off.
+jest.mock("../../../../../i18n/src/release.json", () => ({
+  germanInProduction: false,
+  germanFoodsInProduction: false,
+}));
+
 const mockExtra: { appVariant?: string } = {};
 jest.mock("expo-constants", () => ({
   __esModule: true,

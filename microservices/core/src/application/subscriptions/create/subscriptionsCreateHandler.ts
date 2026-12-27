@@ -20,6 +20,7 @@ import {
   opKey,
 } from "../../stripe/stripeIdempotency";
 import { isUniqueViolation } from "../../stripe/pgErrors";
+import { withErrorDetail } from "../../../shared/stage";
 
 /**
  * POST /subscriptions — single endpoint that folds four outbound flows:
@@ -821,7 +822,7 @@ async function handleSubscriptionChange(args: {
     ctx.set.status = 500;
     return {
       code: "subscription_create_failed",
-      error: `Failed to create Stripe subscription: ${message}`,
+      error: withErrorDetail("Failed to create Stripe subscription", message),
     };
   }
 
@@ -913,7 +914,7 @@ async function handleSubscriptionChange(args: {
     ctx.set.status = 500;
     return {
       code: "subscription_record_failed",
-      error: `Failed to update subscription record: ${message}`,
+      error: withErrorDetail("Failed to update subscription record", message),
     };
   }
 
@@ -1080,7 +1081,7 @@ async function handleChangeOfTierNoPayment(args: {
     ctx.set.status = 500;
     return {
       code: "subscription_change_failed",
-      error: `Failed to load existing subscription: ${message}`,
+      error: withErrorDetail("Failed to load existing subscription", message),
     };
   }
 
@@ -1146,7 +1147,7 @@ async function handleChangeOfTierNoPayment(args: {
     ctx.set.status = 500;
     return {
       code: "subscription_change_failed",
-      error: `Failed to change subscription tier: ${message}`,
+      error: withErrorDetail("Failed to change subscription tier", message),
     };
   }
 
@@ -1230,7 +1231,7 @@ async function handleChangeOfTierNoPayment(args: {
     ctx.set.status = 500;
     return {
       code: "subscription_record_failed",
-      error: `Failed to update subscription record: ${message}`,
+      error: withErrorDetail("Failed to update subscription record", message),
     };
   }
 
@@ -1681,7 +1682,10 @@ export const subscriptionsCreateHandler = new Elysia()
         ctx.set.status = 500;
         return {
           code: "subscription_create_failed",
-          error: `Failed to create Stripe subscription: ${message}`,
+          error: withErrorDetail(
+            "Failed to create Stripe subscription",
+            message,
+          ),
         };
       }
 
@@ -1754,7 +1758,10 @@ export const subscriptionsCreateHandler = new Elysia()
             ctx.set.status = 500;
             return {
               code: "subscription_create_failed",
-              error: `Failed to create subscription record: ${message}`,
+              error: withErrorDetail(
+                "Failed to create subscription record",
+                message,
+              ),
             };
           }
           if (owner === null) {
@@ -1809,7 +1816,10 @@ export const subscriptionsCreateHandler = new Elysia()
         ctx.set.status = 500;
         return {
           code: "subscription_create_failed",
-          error: `Failed to create subscription record: ${message}`,
+          error: withErrorDetail(
+            "Failed to create subscription record",
+            message,
+          ),
         };
       }
 

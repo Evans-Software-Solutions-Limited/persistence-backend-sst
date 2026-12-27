@@ -2,11 +2,13 @@ import type {
   ProgramAssignmentEntry,
   ProgramDetail,
 } from "@/domain/models/program";
+import { clientWorkoutRow as row } from "@/domain/models/__tests__/clientWorkoutFixtures";
 import type { CoachClientAssignment } from "@/domain/ports/api.port";
 import {
   assignedLine,
   clientAssignment,
   clientProgrammes,
+  comingWorkouts,
   programmeLine,
   recordSlots,
   roundStart,
@@ -107,7 +109,7 @@ describe("clientProgrammes", () => {
       ["Upper A", "done"],
       ["Lower A", "done"],
       ["Upper B", "next"],
-      ["Lower B", "later"],
+      ["Lower B", "after"],
     ]);
     expect(p!.line).not.toMatch(/Mon|Tue|Wed|Thu|Fri|Sat|Sun|starts|ends/);
     // PER-191: Next is workout 23 (index 22), so this round is 20..23.
@@ -226,7 +228,7 @@ describe("clientProgrammes", () => {
     const a = assignment({
       next: { workoutId: "w-la", workoutName: "Lower A", number: 6, of: 48 },
     });
-    expect(workoutStates(4, a)).toEqual(["done", "next", "later", "later"]);
+    expect(workoutStates(4, a)).toEqual(["done", "next", "after", "later"]);
   });
 });
 
@@ -275,19 +277,18 @@ describe("single workouts and copy", () => {
       exerciseCount: 6,
       state: "done" as const,
       slot: slotKey("pa-1", 20),
+      ownVersion: false,
+      doneAt: null,
     };
-    expect(workoutMeta(w)).toBe("6 exercises · ~50 min");
-    expect(workoutMeta({ ...w, exerciseCount: 1 })).toBe(
-      "1 exercise · ~50 min",
-    );
+    expect(workoutMeta(w)).toBe("6 exercises");
+    expect(workoutMeta({ ...w, exerciseCount: 1 })).toBe("1 exercise");
     expect(
       workoutMeta({
         ...w,
         exerciseCount: null,
-        estimatedDurationMinutes: null,
       }),
     ).toBe("");
-    expect(workoutStatus(w)).toEqual({ text: "Done", tone: "done" });
+    expect(workoutStatus(w)).toEqual({ text: "Done", tone: "plain" });
     expect(workoutStatus(w, new Set(["pa-1:20"]))).toEqual({
       text: "Done · record",
       tone: "record",
@@ -295,16 +296,16 @@ describe("single workouts and copy", () => {
     // A record in the previous round's slot (same workout) is not this one.
     expect(workoutStatus(w, new Set(["pa-1:16"]))).toEqual({
       text: "Done",
-      tone: "done",
+      tone: "plain",
     });
     // Nor is the same slot number on another assignment.
     expect(workoutStatus(w, new Set(["pa-2:20"]))).toEqual({
       text: "Done",
-      tone: "done",
+      tone: "plain",
     });
     expect(workoutStatus({ ...w, slot: null }, new Set(["pa-1:20"]))).toEqual({
       text: "Done",
-      tone: "done",
+      tone: "plain",
     });
     expect(
       workoutStatus({ ...w, state: "next" }, new Set(["pa-1:20"])),
@@ -330,5 +331,107 @@ describe("single workouts and copy", () => {
     ).toEqual(new Set(["pa-1:20"]));
     expect(assignedLine(2, 1)).toBe("Assigned · 2 programmes, 1 workout");
     expect(assignedLine(1, 0)).toBe("Assigned · 1 programme, 0 workouts");
+  });
+});
+
+describe("PER-262: what the client has now", () => {
+  it("rows carry the client's own version, its id and when it was last done", () => {
+    const [p] = clientProgrammes([detail([assignment()])], "c-sam", [
+      row({
+        workoutId: "w-lb-sam",
+        libraryWorkoutId: "w-lb",
+        name: "Lower B",
+        version: "ongoing",
+        exerciseCount: 5,
+        lastDone: { sessionId: "s-1", completedAt: "2026-12-21T09:00:00Z" },
+      }),
+      // The same Library workout in another programme of theirs isn't this one.
+      row({
+        workoutId: "w-ua-other",
+        libraryWorkoutId: "w-ua",
+        programme: {
+          programmeId: "p-2",
+          programmeAssignmentId: "pa-2",
+          name: "Other",
+          position: 0,
+        },
+      }),
+    ]);
+    const byName = Object.fromEntries(p!.workouts.map((w) => [w.name, w]));
+    expect(byName["Lower B"]).toMatchObject({
+      workoutId: "w-lb-sam",
+      ownVersion: true,
+      exerciseCount: 5,
+      doneAt: "2026-12-21T09:00:00Z",
+    });
+    expect(byName["Upper A"]).toMatchObject({
+      workoutId: "w-ua",
+      ownVersion: false,
+      doneAt: null,
+    });
+  });
+
+  it("a workout changed for the next time only isn't their version", () => {
+    const [p] = clientProgrammes([detail([assignment()])], "c-sam", [
+      row({ workoutId: "w-once", libraryWorkoutId: "w-lb", version: "once" }),
+    ]);
+    const lower = p!.workouts.find((w) => w.workoutId === "w-once");
+    expect(lower?.ownVersion).toBe(false);
+  });
+
+  it("done says the day; after Next says After that", () => {
+    const old = {
+      state: "done" as const,
+      slot: "s",
+      doneAt: "2020-10-12T09:00:00Z",
+    };
+    expect(workoutStatus(old)?.text).toMatch(/^Done 12 Oct/);
+    expect(workoutStatus(old, new Set(["s"]))).toEqual({
+      text: "Done · record",
+      tone: "record",
+    });
+    expect(workoutStatus({ state: "after", slot: null, doneAt: null })).toEqual(
+      {
+        text: "After that",
+        tone: "plain",
+      },
+    );
+  });
+
+  it("a check-in offers Next and the one after, going round at the end", () => {
+    const at = (position: number, over: object = {}) =>
+      row({
+        workoutId: `w-${position}`,
+        name: `W${position}`,
+        programme: { ...row().programme!, position },
+        ...over,
+      });
+    const said = (rows: Parameters<typeof comingWorkouts>[0]) =>
+      comingWorkouts(rows).map((w) => [w.name, w.when?.text ?? null]);
+    expect(said([at(2), at(0), at(1, { isNext: true })])).toEqual([
+      ["W1", "Next"],
+      ["W2", "After that"],
+    ]);
+    expect(said([at(0), at(1), at(2, { isNext: true })])).toEqual([
+      ["W2", "Next"],
+      ["W0", "After that"],
+    ]);
+    // One workout, or nothing left after Next.
+    expect(said([at(0, { isNext: true })])).toEqual([["W0", "Next"]]);
+    expect(said([at(0, { isNext: true }), at(1, { openCount: 0 })])).toEqual([
+      ["W0", "Next"],
+    ]);
+  });
+
+  it("with no Next, a check-in offers the single workouts still to do", () => {
+    expect(
+      comingWorkouts([
+        row({ name: "Mobility", programme: null, version: "ongoing" }),
+        row({ name: "Old", programme: null, openCount: 0 }),
+        row({ name: "In a programme" }),
+      ]),
+    ).toEqual([
+      { workoutId: "w-ub", name: "Mobility", ownVersion: true, when: null },
+    ]);
   });
 });

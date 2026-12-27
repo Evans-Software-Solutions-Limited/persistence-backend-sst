@@ -1,8 +1,9 @@
 import { Stack } from "expo-router";
-import { color } from "../../src/ui/theme";
+import { usePalette } from "../../src/ui/theme";
 import { authScreenLayout } from "../../src/ui/components/ScreenBackground";
 
 export default function AuthLayout() {
+  const { color } = usePalette();
   return (
     <Stack
       screenOptions={{

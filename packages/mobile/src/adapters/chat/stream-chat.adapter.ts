@@ -286,6 +286,9 @@ export class StreamChatAdapter implements ChatTransportPort {
         id: input.id,
         text: input.text,
         attachments: input.attachments,
+        ...(input.workoutChangeId
+          ? { workout_change_id: input.workoutChangeId }
+          : {}),
       }),
     );
     if (!result.ok) return result;

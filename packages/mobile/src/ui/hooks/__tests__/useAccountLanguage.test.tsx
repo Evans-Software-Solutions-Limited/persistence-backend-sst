@@ -10,6 +10,12 @@ import { useAdapters } from "../useAdapters";
 import { useAuth } from "../useAuth";
 import { useProfilePage } from "../useProfilePage";
 
+// The off state: production while `release.json` has German switched off.
+jest.mock("../../../../../i18n/src/release.json", () => ({
+  germanInProduction: false,
+  germanFoodsInProduction: false,
+}));
+
 const mockExtra: { appVariant?: string } = {};
 jest.mock("expo-constants", () => ({
   __esModule: true,

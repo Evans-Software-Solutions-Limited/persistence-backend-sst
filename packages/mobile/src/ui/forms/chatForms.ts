@@ -12,6 +12,8 @@ import { t } from "@persistence/i18n";
  */
 export type ChatComposerValues = ChatDraft;
 
+// The composer's own code builds a link, so only what every kind needs is
+// checked; a workout's other fields (PER-262) pass through.
 const linkSchema = Type.Object({
   kind: Type.Union(CHAT_LINK_KINDS.map((k) => Type.Literal(k))),
   id: Type.String({ minLength: 1 }),

@@ -25,9 +25,9 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
-  StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
@@ -44,8 +44,8 @@ import { ActiveSupersetRow } from "@/ui/components/session/ActiveSupersetRow";
 import { RestTimerDisplay } from "@/ui/components/session/RestTimerDisplay";
 import { SessionExerciseCard } from "@/ui/components/session/SessionExerciseCard";
 import {
-  COMPACT_REORDER_ROW_HEIGHT,
   CompactReorderRow,
+  compactReorderRowHeight,
 } from "@/ui/components/workouts/CompactReorderRow";
 import { ReorderableList } from "@/ui/components/workouts/ReorderableList";
 import {
@@ -57,7 +57,7 @@ import { buildReorderBlocks } from "@/domain/services/workout.service";
 import { TrainerBannerPresenter } from "@/ui/presenters/TrainerBannerPresenter";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconCheck } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import type { ExerciseSet, SessionExercise } from "@/domain/models/session";
 import type { WeightUnit } from "@/shared/utils";
 import { localDayISO } from "@/shared/utils/date";
@@ -221,13 +221,6 @@ export type ActiveSessionPresenterProps = {
 
 const DEFAULT_TEMPLATE: SessionExerciseTemplate = { restSeconds: 90 };
 
-/**
- * Gap between reorder-mode rows. It lives INSIDE the row height the sortable
- * is told about, because absolutely-positioned rows ignore the container's
- * `gap`.
- */
-const REORDER_ROW_GAP = 12;
-
 type DisplayItem =
   | { kind: "exercise"; exercise: SessionExercise }
   | {
@@ -280,7 +273,13 @@ function buildDisplayItems(exercises: SessionExercise[]): DisplayItem[] {
 
 export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
   const t = useT();
+  const styles = useStyles();
+  const palette = usePalette();
+  const { color } = palette;
   const insets = useSafeAreaInsets();
+  const reorderRowHeight = compactReorderRowHeight(
+    useWindowDimensions().fontScale,
+  );
   const weightUnit = props.weightUnit ?? "kg";
   const orderedExercises = useMemo(
     () => [...props.exercises].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -499,34 +498,33 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           </KeyboardAwareScroll>
         ) : showReorder ? (
           <View style={styles.reorderMode} testID="active-session-reorder">
-            <ReorderModeBar onDone={() => setIsReordering(false)} />
+            <View style={styles.reorderBar}>
+              <ReorderModeBar onDone={() => setIsReordering(false)} />
+            </View>
             <ReorderableList
               testID="active-session-reorder-list"
-              style={styles.scroll}
+              style={styles.reorderList}
               contentContainerStyle={styles.reorderContent}
-              rowHeight={COMPACT_REORDER_ROW_HEIGHT + REORDER_ROW_GAP}
+              rowHeight={reorderRowHeight}
               data={rows}
               onReorder={handleReorder}
-              renderRow={(row, { index, wrapHandle }) => (
-                <View style={{ paddingBottom: REORDER_ROW_GAP }}>
-                  <CompactReorderRow
-                    exerciseNames={row.exercises.map(
-                      (exercise) => exercise.exerciseName,
-                    )}
-                    position={index + 1}
-                    total={rows.length}
-                    onMove={
-                      props.onMoveExercise
-                        ? (direction) =>
-                            props.onMoveExercise?.(
-                              row.exercises[0].id,
-                              direction,
-                            )
-                        : undefined
-                    }
-                    wrapHandle={wrapHandle}
-                  />
-                </View>
+              renderRow={(row, { index, wrapHandle, lifted, covering }) => (
+                <CompactReorderRow
+                  exerciseNames={row.exercises.map(
+                    (exercise) => exercise.exerciseName,
+                  )}
+                  position={index + 1}
+                  total={rows.length}
+                  onMove={
+                    props.onMoveExercise
+                      ? (direction) =>
+                          props.onMoveExercise?.(row.exercises[0].id, direction)
+                      : undefined
+                  }
+                  wrapHandle={wrapHandle}
+                  lifted={lifted}
+                  covering={covering}
+                />
               )}
             />
           </View>
@@ -609,30 +607,32 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   ) : null}
                   {hasCardio ? (
                     <>
-                      <Text style={styles.metaLabel}>
-                        {t("train:session.list.environment")}
-                      </Text>
-                      <View style={styles.environmentRow}>
-                        {(["indoor", "outdoor"] as const).map((value) => (
-                          <TouchableOpacity
-                            key={value}
-                            style={[
-                              styles.environmentButton,
-                              props.activityEnvironment === value &&
-                                styles.environmentButtonActive,
-                            ]}
-                            onPress={() =>
-                              props.onActivityEnvironmentChange?.(value)
-                            }
-                            testID={`session-environment-${value}`}
-                          >
-                            <Text style={styles.environmentText}>
-                              {value === "indoor"
-                                ? t("train:session.list.indoor")
-                                : t("train:session.list.outdoor")}
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
+                      <View style={styles.metaField}>
+                        <Text style={styles.metaLabel}>
+                          {t("train:session.list.environment")}
+                        </Text>
+                        <View style={styles.environmentRow}>
+                          {(["indoor", "outdoor"] as const).map((value) => (
+                            <TouchableOpacity
+                              key={value}
+                              style={[
+                                styles.environmentButton,
+                                props.activityEnvironment === value &&
+                                  styles.environmentButtonActive,
+                              ]}
+                              onPress={() =>
+                                props.onActivityEnvironmentChange?.(value)
+                              }
+                              testID={`session-environment-${value}`}
+                            >
+                              <Text style={styles.environmentText}>
+                                {value === "indoor"
+                                  ? t("train:session.list.indoor")
+                                  : t("train:session.list.outdoor")}
+                              </Text>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
                       </View>
                       <View style={styles.metaField}>
                         <Text style={styles.metaLabel}>
@@ -645,7 +645,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                           placeholder={t(
                             "train:session.list.locationPlaceholder",
                           )}
-                          placeholderTextColor={color.$text4}
+                          placeholderTextColor={palette.color.$text3}
                           maxLength={120}
                           testID="session-location"
                         />
@@ -684,7 +684,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   <Ionicons
                     name="add-circle-outline"
                     size={20}
-                    color={color.$primary}
+                    color={color.$primaryText}
                   />
                   <Text style={styles.addExerciseText}>
                     {t("train:session.list.addExercise")}
@@ -705,7 +705,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   testID="active-session-empty-add"
                   accessibilityLabel={t("train:session.list.addExerciseSpoken")}
                 >
-                  <Ionicons name="add" size={18} color={color.$text} />
+                  <Ionicons name="add" size={18} color={color.$primaryInk} />
                   <Text style={styles.emptyAddLabel}>
                     {t("train:session.list.addExerciseEmpty")}
                   </Text>
@@ -772,7 +772,59 @@ const FINISH_BOTTOM = 24;
 // Styles ported from legacy ActiveWorkoutScreen — same paddings,
 // borders, button geometry. Workouts-legacy theme keeps the colour
 // palette identical to the V1 app.
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
+  reorderBar: {
+    borderBottomWidth: 1,
+    borderBottomColor: color.$border2,
+  },
+  activityMeta: {
+    marginBottom: 2,
+    paddingBottom: 18,
+    gap: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: color.$border2,
+  },
+  metaField: { gap: 6 },
+  metaLabel: {
+    fontSize: 10.5,
+    lineHeight: 14,
+    fontWeight: "700",
+    letterSpacing: 1.2,
+    color: color.$text3,
+  },
+  metaInput: {
+    minHeight: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: color.$border,
+    backgroundColor: color.$surface2,
+    color: color.$text,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 14,
+  },
+  environmentRow: { flexDirection: "row", gap: 8 },
+  environmentButton: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 44,
+    paddingVertical: 9,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: color.$border,
+    backgroundColor: color.$surface2,
+  },
+  environmentButtonActive: {
+    borderColor: color.$primaryLine,
+    backgroundColor: color.$primaryDim,
+  },
+  environmentText: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1,
+    color: color.$text2,
+  },
   container: {
     flex: 1,
   },
@@ -783,7 +835,10 @@ const styles = StyleSheet.create({
     // start at the top of its scroller. The bottom clearance is for the
     // floating Finish CTA.
     paddingBottom: 100,
+    paddingHorizontal: 16,
   },
+  /** To the screen's edges, or it would cut off the lifted row's shadow. */
+  reorderList: { flex: 1, marginHorizontal: -16 },
   scrollContent: {
     padding: 16,
     // Clear the floating "Finish Workout" CTA (52pt + 24pt offset + breathing
@@ -807,59 +862,11 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     marginBottom: -8,
   },
-  activityMeta: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    padding: 14,
-    gap: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: color.$border,
-    backgroundColor: color.$surface,
-  },
-  metaField: { gap: 6 },
-  metaLabel: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-    color: color.$text3,
-  },
-  metaInput: {
-    minHeight: 42,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: color.$border,
-    backgroundColor: color.$surface2,
-    color: color.$text,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 14,
-  },
-  environmentRow: { flexDirection: "row", gap: 8 },
-  environmentButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 9,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: color.$border,
-    backgroundColor: color.$surface2,
-  },
-  environmentButtonActive: {
-    borderColor: color.$primary,
-    backgroundColor: color.$primaryDim,
-  },
-  environmentText: {
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1,
-    color: color.$text2,
-  },
   dragPlaceholder: {
     flex: 1,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: color.$primary,
+    borderColor: color.$primaryLine,
     backgroundColor: color.$primaryDim,
   },
   emptyWrap: {
@@ -888,6 +895,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: color.$primary,
+    outlineWidth: 1,
+    outlineColor: color.$primaryEdge,
+    outlineOffset: -1,
     paddingHorizontal: 24,
     paddingVertical: 8,
     borderRadius: 12,
@@ -896,7 +906,7 @@ const styles = StyleSheet.create({
   emptyAddLabel: {
     fontSize: 16,
     lineHeight: 24,
-    color: color.$text,
+    color: color.$primaryInk,
     fontWeight: "600",
   },
   addExerciseSection: {
@@ -917,7 +927,7 @@ const styles = StyleSheet.create({
   addExerciseText: {
     fontSize: 16,
     lineHeight: 24,
-    color: color.$primary,
+    color: color.$primaryText,
     fontWeight: "600",
   },
   finishContainer: {
@@ -926,4 +936,4 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
   },
-});
+}));

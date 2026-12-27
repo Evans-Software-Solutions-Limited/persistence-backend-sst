@@ -26,6 +26,7 @@ import {
   SIDE_MENU_MS,
 } from "@/ui/components/foundation/SideMenu";
 import { useQuickActions } from "@/state/quick-actions";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
 import { useRunningWorkout } from "@/ui/hooks/useRunningWorkout";
 import { tabBarBottomGap, tabBarHeight } from "@/ui/navigation/tabBarGeometry";
@@ -72,6 +73,7 @@ export function QuickActionsBar({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  const { color } = usePalette();
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useSafeAreaFrame();
   const running = useRunningWorkout();
@@ -180,7 +182,7 @@ export function QuickActionsBar({
                 right: 0,
                 bottom: 0,
                 height: screenHeight,
-                backgroundColor: "rgba(5,6,10,0.70)",
+                backgroundColor: color.$scrim,
               },
               scrimStyle,
             ]}

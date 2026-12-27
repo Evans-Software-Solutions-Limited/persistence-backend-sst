@@ -543,7 +543,7 @@ describe("design E test 2: channel provisioning", () => {
     // The relationship ends between the read and the final write.
     const original = stream.fetch;
     stream.fetch = async (input, init) => {
-      if ((init.body as string).includes('frozen":false')) {
+      if ((init.body as string | undefined)?.includes('frozen":false')) {
         await db
           .update(schema.ptClientRelationships)
           .set({ status: "terminated" })
@@ -570,7 +570,7 @@ describe("design E test 2: channel provisioning", () => {
     const concurrentFrozenAt = new Date("2026-11-27T10:00:00Z");
     const original = stream.fetch;
     stream.fetch = async (input, init) => {
-      if ((init.body as string).includes('frozen":false')) {
+      if ((init.body as string | undefined)?.includes('frozen":false')) {
         // Coaching ends again and its freeze writes `frozen` meanwhile…
         await db
           .update(schema.ptClientRelationships)
@@ -607,7 +607,7 @@ describe("design E test 2: channel provisioning", () => {
   it("when the ended_meanwhile freeze throws, the row is pending and the next tick freezes it", async () => {
     const original = stream.fetch;
     stream.fetch = async (input, init) => {
-      if ((init.body as string).includes('frozen":false')) {
+      if ((init.body as string | undefined)?.includes('frozen":false')) {
         await db
           .update(schema.ptClientRelationships)
           .set({ status: "terminated" })
@@ -1462,9 +1462,11 @@ describe("the coaching channel type", () => {
       COACHING_GRANTS,
     );
     // Two channels provisioned, one ensure.
-    expect(stream.calls.filter((c) => c.path === "/channeltypes").length).toBe(
-      1,
-    );
+    expect(
+      stream.calls.filter(
+        (c) => c.method === "GET" && c.path === "/channeltypes",
+      ).length,
+    ).toBe(1);
     expect(
       stream.calls.filter((c) => c.path.startsWith("/channels/coaching/"))
         .length,
@@ -1996,6 +1998,7 @@ describe("locking the channel types down (Inspector Brad, #570 round 3)", () => 
   it("fails closed: no token while the types can't be locked down", async () => {
     await provisionChatChannel(REL_CA);
     configure();
+    stream.channelTypes.get("messaging")!.grants.user = ["create-channel"];
     stream.failOn(/PUT \/channeltypes\/messaging/);
     const res = await http("POST", "/chat/token", COACH_C);
     expect(res.status).toBe(503);
@@ -2021,6 +2024,7 @@ describe("locking the channel types down (Inspector Brad, #570 round 3)", () => 
       .set({ status: "terminated" })
       .where(eq(schema.ptClientRelationships.id, REL_CA));
     configure();
+    stream.channelTypes.delete("coaching");
     stream.failOn(/PUT \/channeltypes\/coaching/);
     const summary = await reconcileChatChannels();
     expect(summary).toMatchObject({

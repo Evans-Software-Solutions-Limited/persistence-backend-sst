@@ -24,11 +24,11 @@ import {
   sendErrorCopy,
   sendErrorKind,
   toStreamAttachments,
-  type ChatLink,
   type ChatMessage,
   type PendingMessage,
   type ThreadSummary,
 } from "./chatModel";
+import type { ChatLink } from "./chatLink";
 import {
   StreamTransport,
   type ChatFailure,
@@ -444,6 +444,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           id: item.message.id,
           text: item.message.text,
           attachments: toStreamAttachments(item.link, imageUrl),
+          ...(item.link?.changeId
+            ? { workoutChangeId: item.link.changeId }
+            : {}),
         });
         files.current.delete(item.message.id);
         dispatch({

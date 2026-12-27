@@ -1,5 +1,7 @@
 {
   "AI Coach": "PER-242: one word for coaches, “coach” instead of “personal trainer” (Brad, 24 Dec).",
   "Your AI Coach is ready to help you reach your goals": "PER-242: one word for coaches, “coach” instead of “personal trainer” (Brad, 24 Dec).",
-  "{} wants to be your coach": "PER-242: one word for coaches, “coach” instead of “personal trainer” (Brad, 24 Dec)."
+  "{} wants to be your coach": "PER-242: one word for coaches, “coach” instead of “personal trainer” (Brad, 24 Dec).",
+  "Your coach changed a workout": "PER-262: a coach changed one of the client's workouts (design C13–C15, signed off 25 Dec).",
+  "{} changed one of your workouts": "PER-262: a coach changed one of the client's workouts (design C13–C15, signed off 25 Dec)."
 }

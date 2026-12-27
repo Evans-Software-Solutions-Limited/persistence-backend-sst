@@ -137,7 +137,7 @@ export function TogetherLeaveSheet(p: {
             paddingHorizontal={14}
             borderRadius={14}
             borderWidth={1}
-            borderColor="$ember"
+            borderColor="$emberLine"
             backgroundColor="$emberDim"
             accessibilityRole="alert"
             testID="together-leave-unsent"
@@ -146,7 +146,7 @@ export function TogetherLeaveSheet(p: {
               width={6}
               height={6}
               borderRadius={999}
-              backgroundColor="$ember"
+              backgroundColor="$emberLine"
               marginTop={6}
             />
             <Text

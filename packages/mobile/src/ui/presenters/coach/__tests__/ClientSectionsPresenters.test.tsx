@@ -95,7 +95,6 @@ describe("OverviewTrainingSection", () => {
     );
     expect(getByText("Last 7 days · training")).toBeTruthy();
     expect(getByText("Tue")).toBeTruthy();
-    expect(getByText("Lower A")).toBeTruthy();
     expect(getByText("– Rest")).toBeTruthy();
     expect(getByText("Squat 142.5")).toBeTruthy();
     expect(getByText("6.1 t")).toBeTruthy();
@@ -290,16 +289,24 @@ describe("OverviewPhotosSection", () => {
 });
 
 describe("TrainingWeekSection", () => {
-  it("lists each workout with Record or Done, and the totals", () => {
-    const { getByText, getAllByText, queryByText } = renderWithTheme(
-      <TrainingWeekSection state={ready(WEEK)} clientFirst="Sam" />,
-    );
+  it("lists each finished workout with its day, and opens it (PER-262)", () => {
+    const onOpenSession = jest.fn();
+    const { getByText, getAllByText, queryByText, getByLabelText } =
+      renderWithTheme(
+        <TrainingWeekSection
+          onOpenSession={onOpenSession}
+          state={ready(WEEK)}
+          clientFirst="Sam"
+        />,
+      );
     expect(getByText("Last 7 days")).toBeTruthy();
-    expect(getByText("Wed 21 · Lower A")).toBeTruthy();
-    expect(getByText("61 min · 5.3 t · 23 sets")).toBeTruthy();
-    expect(getByText("54 min · 800 kg · 1 set")).toBeTruthy();
-    expect(getByText("Record")).toBeTruthy();
-    expect(getByText("Done")).toBeTruthy();
+    expect(getByText("Finished")).toBeTruthy();
+    expect(getByText("Wed 21 · 61 min · 5.3 t")).toBeTruthy();
+    expect(getAllByText("Record")).toHaveLength(1);
+    fireEvent.press(getByLabelText(/^Lower A, Wed 21 · 61 min/));
+    expect(onOpenSession).toHaveBeenCalledWith(
+      WEEK.sessions.find((s) => s.name === "Lower A")!.id,
+    );
     expect(getAllByText("Sessions")).toHaveLength(1);
     // The Training tab's strip has no PR cell.
     expect(queryByText("PR")).toBeNull();
@@ -308,6 +315,7 @@ describe("TrainingWeekSection", () => {
   it("PER-191: the 6-wk Training cell reads done out of the target", () => {
     const r = renderWithTheme(
       <TrainingWeekSection
+        onOpenSession={jest.fn()}
         state={ready(WEEK)}
         clientFirst="Sam"
         sixWeek={{ done: 22, target: 24 }}
@@ -320,6 +328,7 @@ describe("TrainingWeekSection", () => {
     // No target: just the count. Not loaded: no cell.
     r.rerender(
       <TrainingWeekSection
+        onOpenSession={jest.fn()}
         state={ready(WEEK)}
         clientFirst="Sam"
         sixWeek={{ done: 5, target: null }}
@@ -329,6 +338,7 @@ describe("TrainingWeekSection", () => {
     expect(r.queryByText("/24")).toBeNull();
     r.rerender(
       <TrainingWeekSection
+        onOpenSession={jest.fn()}
         state={ready(WEEK)}
         clientFirst="Sam"
         sixWeek={null}
@@ -339,11 +349,21 @@ describe("TrainingWeekSection", () => {
 
   it("empty still shows the totals; errors say so", () => {
     const r = renderWithTheme(
-      <TrainingWeekSection state={ready(EMPTY_WEEK)} clientFirst="Sam" />,
+      <TrainingWeekSection
+        onOpenSession={jest.fn()}
+        state={ready(EMPTY_WEEK)}
+        clientFirst="Sam"
+      />,
     );
     expect(r.getByTestId("section-training-last-7-days-empty")).toBeTruthy();
     expect(r.getByText("0 kg")).toBeTruthy();
-    r.rerender(<TrainingWeekSection state={OFFLINE} clientFirst="Sam" />);
+    r.rerender(
+      <TrainingWeekSection
+        onOpenSession={jest.fn()}
+        state={OFFLINE}
+        clientFirst="Sam"
+      />,
+    );
     expect(r.getByTestId("section-training-last-7-days-error")).toBeTruthy();
   });
 });

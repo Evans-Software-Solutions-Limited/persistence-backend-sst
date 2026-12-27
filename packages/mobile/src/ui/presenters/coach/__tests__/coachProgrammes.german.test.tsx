@@ -192,6 +192,8 @@ describe("coach programme screens in German", () => {
     ): ReactElement => (
       <ClientProgrammesPresenter
         status={status}
+        versionLabel="Version von Sam"
+        onOpenWorkout={noop}
         programmes={
           full
             ? [
@@ -211,6 +213,8 @@ describe("coach programme screens in German", () => {
                       exerciseCount: 6,
                       state: "next",
                       slot: null,
+                      ownVersion: false,
+                      doneAt: null,
                     },
                   ],
                 },
@@ -243,7 +247,7 @@ describe("coach programme screens in German", () => {
       />
     );
     const view = german(page("ready", true));
-    expect(view.texts().join("|")).toContain("6 Übungen · ca. 50 Min.");
+    expect(view.texts().join("|")).toContain("6 Übungen");
     expect(view.getByText("Als Nächstes")).toBeTruthy();
     expect(view.getByText("Einzelnes Workout · jederzeit")).toBeTruthy();
     expect(view.getAllByText("Starten")).toHaveLength(2);

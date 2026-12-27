@@ -17,7 +17,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -29,7 +28,7 @@ import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 import { useT } from "@/ui/hooks/useT";
 import { IconSwap, IconTrash } from "@/ui/components/icons";
 import { GEIST_MONO_FAMILY } from "@/ui/theme/fonts";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import type { ExerciseSet } from "@/domain/models/session";
 import {
   weightInUnit,
@@ -78,6 +77,8 @@ export function ActiveSupersetExerciseRow({
   onRemove,
   lastField = false,
 }: ActiveSupersetExerciseRowProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   const t = useT();
   const weightInputRef = useRef<TextInputInstance | null>(null);
   const [repsValue, setRepsValue] = useState(
@@ -160,7 +161,7 @@ export function ActiveSupersetExerciseRow({
             style={styles.removeButton}
             testID={`superset-row-${sessionExerciseId}-remove-exercise`}
           >
-            <IconTrash size={15} color={color.$error} />
+            <IconTrash size={15} color={color.$errorText} />
           </TouchableOpacity>
         )}
       </View>
@@ -201,7 +202,7 @@ export function ActiveSupersetExerciseRow({
         onSubmitEditing={() => weightInputRef.current?.focus()}
         selectTextOnFocus
         placeholder="-"
-        placeholderTextColor={color.$text4}
+        placeholderTextColor={color.$placeholder}
         testID={`superset-row-${sessionExerciseId}-${setNumber}-reps`}
       />
 
@@ -218,14 +219,14 @@ export function ActiveSupersetExerciseRow({
         onSubmitEditing={lastField ? undefined : focusNextInput}
         selectTextOnFocus
         placeholder="-"
-        placeholderTextColor={color.$text4}
+        placeholderTextColor={color.$placeholder}
         testID={`superset-row-${sessionExerciseId}-${setNumber}-weight`}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -263,13 +264,13 @@ const styles = StyleSheet.create({
     fontFamily: GEIST_MONO_FAMILY,
     fontSize: 12,
     fontWeight: "600",
-    color: color.$primary,
+    color: color.$primaryText,
     textAlign: "center",
   },
   previousPlaceholder: {
     fontFamily: GEIST_MONO_FAMILY,
     fontSize: 12,
-    color: color.$text4,
+    color: color.$placeholder,
     textAlign: "center",
   },
   input: {
@@ -288,4 +289,4 @@ const styles = StyleSheet.create({
   // the inputs don't balloon and the exercise/PREV columns keep their room.
   columnReps: { width: 62 },
   columnWeight: { width: 62 },
-});
+}));

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { Pressable, ScrollView, type ScrollViewInstance } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useLanguage } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-129 — the C3 client tab strip (canvas C3.3b/C10j): 36pt tabs, a violet
@@ -80,6 +81,7 @@ export function ClientTabStrip(p: {
   /** The strip under the compact header (every tab but Overview). */
   compact?: boolean;
 }) {
+  const { color } = usePalette();
   useLanguage();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const tabs = useRef<Partial<Record<ClientTab, { x: number; w: number }>>>({});
@@ -120,7 +122,7 @@ export function ClientTabStrip(p: {
         contentContainerStyle={{
           gap: p.compact ? 2 : 6,
           borderBottomWidth: 1,
-          borderBottomColor: "rgba(255,255,255,0.08)",
+          borderBottomColor: color.$hairline,
           flexGrow: 1,
         }}
         accessibilityRole="tablist"
@@ -156,7 +158,7 @@ export function ClientTabStrip(p: {
                 alignItems="center"
                 gap={4}
                 borderBottomWidth={2}
-                borderBottomColor={on ? "#A78BFA" : "transparent"}
+                borderBottomColor={on ? "$accentTrainerLine" : "transparent"}
               >
                 <Text
                   fontFamily="$body"

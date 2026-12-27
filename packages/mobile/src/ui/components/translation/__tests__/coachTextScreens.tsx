@@ -344,6 +344,12 @@ export const SCREENS: CoachTextScreen[] = [
       return (
         <FormResponsePresenter
           found
+          clientName="Sam Patel"
+          changeLabel="Change Sam’s training"
+          replyLabel="Reply to Sam"
+          versionLabel="Sam’s version"
+          workouts={[]}
+          onOpenWorkout={noop}
           title="Weekly check-in"
           dateLabel="29 Nov"
           late={false}

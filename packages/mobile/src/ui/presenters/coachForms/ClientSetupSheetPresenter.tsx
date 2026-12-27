@@ -12,6 +12,7 @@ import { FieldLabel, ListRow, OfflineNote, SegRow } from "./kit";
 import { RuleFieldsPresenter } from "./RuleFieldsPresenter";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C10j — set a form up for one client (from C3.3b "Sent to"): When (once /
@@ -39,6 +40,7 @@ export type ClientSetupSheetPresenterProps = {
 };
 
 export function ClientSetupSheetPresenter(p: ClientSetupSheetPresenterProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   return (
     <BottomSheet
@@ -96,7 +98,7 @@ export function ClientSetupSheetPresenter(p: ClientSetupSheetPresenterProps) {
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={14}
-                color="#FCA5A5"
+                color={pick("#FCA5A5", color.$errorText)}
                 {...fitWord(t("coachTools:setup.stop"))}
               >
                 {t("coachTools:setup.stop")}

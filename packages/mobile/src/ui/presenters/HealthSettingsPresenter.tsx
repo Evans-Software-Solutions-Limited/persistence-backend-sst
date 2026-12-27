@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ScrollView } from "react-native";
 
 import { Btn, Card } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import { useToneColours } from "@/ui/components/foundation/tones";
 import {
   IconBolt,
   IconHealth,
@@ -118,9 +118,9 @@ function StatusDot({
 }) {
   const color =
     status === "granted"
-      ? "$success"
+      ? "$successLine"
       : status === "denied"
-        ? "$error"
+        ? "$errorLine"
         : "$text3";
   return <View width={8} height={8} borderRadius={4} backgroundColor={color} />;
 }
@@ -139,6 +139,7 @@ export function HealthSettingsPresenter({
   testID = "health-settings",
 }: HealthSettingsPresenterProps) {
   const t = useT();
+  const tones = useToneColours();
   const connected = isAvailable && permissionStatus.steps === "granted";
   const isHealthConnect = provider === "health_connect";
   const providerName = isHealthConnect ? "Health Connect" : "Apple Health";
@@ -168,15 +169,11 @@ export function HealthSettingsPresenter({
               borderRadius={32}
               alignItems="center"
               justifyContent="center"
-              backgroundColor={
-                connected ? toneHex("success").dim : toneHex("ember").dim
-              }
+              backgroundColor={connected ? tones.success.dim : tones.ember.dim}
             >
               <IconHealth
                 size={30}
-                color={
-                  connected ? toneHex("success").base : toneHex("ember").base
-                }
+                color={connected ? tones.success.text : tones.ember.text}
               />
             </View>
             <Text
@@ -342,7 +339,7 @@ export function HealthSettingsPresenter({
                     fontFamily="$display"
                     fontWeight="700"
                     fontSize={12}
-                    color={toneHex("ember").base}
+                    color={tones.ember.text}
                     width={14}
                   >
                     {i + 1}

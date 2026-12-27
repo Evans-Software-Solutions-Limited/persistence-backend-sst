@@ -3,7 +3,7 @@ import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconCamera } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import {
   AddPhotosButton,
   EmptyPhotoRow,
@@ -56,6 +56,7 @@ export function ProgressPhotosGalleryPresenter(
   p: ProgressPhotosGalleryPresenterProps,
 ) {
   const t = useT();
+  const { color, edge } = usePalette();
   return (
     <ScreenShell
       template="pushed"
@@ -82,7 +83,7 @@ export function ProgressPhotosGalleryPresenter(
           <RefreshControl
             refreshing={p.isRefreshing}
             onRefresh={p.onRefresh}
-            tintColor={color.$primary}
+            tintColor={color.$primaryLine}
           />
         }
       >
@@ -98,7 +99,7 @@ export function ProgressPhotosGalleryPresenter(
               marginTop={10}
               borderRadius={14}
               borderWidth={1}
-              borderColor="rgba(34,211,238,0.45)"
+              borderColor={edge("primary", 0.45)}
               backgroundColor="$primaryDim"
               alignItems="center"
               justifyContent="center"
@@ -166,7 +167,7 @@ export function ProgressPhotosGalleryPresenter(
                     fontFamily="$body"
                     fontWeight="600"
                     fontSize={13}
-                    color="$primary"
+                    color="$primaryText"
                   >
                     {t("train:photos.gallery.edit")}
                   </Text>

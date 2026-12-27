@@ -19,6 +19,7 @@ import { Chip } from "@/ui/presenters/coachNotifications/kit";
 import { ClientRow } from "./ClientRow";
 import { ClientRowArea, type ClientRowSlots } from "./ClientRowArea";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <ClientsListPresenter> — the coach Clients tab roster, canvas C8c
@@ -104,6 +105,7 @@ function EmptyState({
   body: string;
   testID: string;
 }) {
+  const { color } = usePalette();
   return (
     <Card pad={24} radius={14} testID={testID} style={{ alignItems: "center" }}>
       <View
@@ -115,7 +117,10 @@ function EmptyState({
         justifyContent="center"
         marginBottom={12}
       >
-        <IconUsers {...iconDefaults({ size: 24 })} color="#A78BFA" />
+        <IconUsers
+          {...iconDefaults({ size: 24 })}
+          color={color.$accentTrainerText}
+        />
       </View>
       <Text
         fontFamily="$display"
@@ -299,7 +304,7 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
                   fontFamily="$display"
                   fontWeight="600"
                   fontSize={13}
-                  color="#A78BFA"
+                  color="$accentTrainerText"
                 >
                   {t("coach:clients.changePlan")}
                 </Text>

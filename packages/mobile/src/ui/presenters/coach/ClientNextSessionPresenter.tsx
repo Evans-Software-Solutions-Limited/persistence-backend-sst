@@ -2,6 +2,7 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconPlay } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * K3b (PER-214): the Next session hero at the top of the client's Training
@@ -23,6 +24,7 @@ export function ClientNextSessionPresenter({
   onStartSession,
   onQuickEdit,
 }: ClientNextSessionPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View
@@ -72,15 +74,19 @@ export function ClientNextSessionPresenter({
         >
           <View
             testID="client-next-session-start-face"
-            height={42}
+            minHeight={44}
             borderRadius={14}
             backgroundColor="$accentTrainer"
+            outlineStyle="solid"
+            outlineWidth={1}
+            outlineColor="$accentTrainerEdge"
+            outlineOffset={-1}
             flexDirection="row"
             alignItems="center"
             justifyContent="center"
             gap={8}
           >
-            <IconPlay size={16} color="#1E1B4B" />
+            <IconPlay size={16} color={color.$accentTrainerInk} />
             <Text
               fontFamily="$body"
               fontWeight="600"
@@ -100,7 +106,7 @@ export function ClientNextSessionPresenter({
         >
           <View
             testID="client-next-session-quick-edit-face"
-            height={42}
+            minHeight={44}
             borderRadius={14}
             borderWidth={1}
             borderColor="$border3"

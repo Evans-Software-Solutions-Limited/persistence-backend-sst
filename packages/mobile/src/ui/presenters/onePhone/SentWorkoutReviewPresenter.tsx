@@ -11,36 +11,36 @@ import { messageAt } from "@/shared/form";
 import type { ReviewValues } from "@/ui/forms/onePhoneReviewForms";
 import { reviewVolumeKg } from "@/ui/forms/onePhoneReviewForms";
 import { volumeInUnit, type WeightUnit } from "@/shared/utils/units";
-import { tint } from "@/ui/theme/tint";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { TogetherAthleteAvatar } from "../TogetherAthleteAvatar";
 import { TogetherBtn } from "../TogetherBtn";
 import { TogetherPill } from "../TogetherPill";
 import {
-  getDifficultyColor,
   getDifficultyMessage,
+  useDifficultyColours,
 } from "../WorkoutRatingPresenter";
 import {
   Footer,
   GhostBtn,
-  HAIRLINE,
   Notice,
   RowTitle,
   Small,
   TimeChip,
+  useHairline,
 } from "./onePhoneKit";
 import { duration, personNames, workoutWhen } from "./onePhoneCopy";
 import { useT } from "@/ui/hooks/useT";
 import { displayLocale } from "@/shared/utils/locale";
 
 function Stat(p: { value: string; label: string; first?: boolean }) {
+  const hairline = useHairline();
   return (
     <View
       flex={1}
       gap={2}
       paddingLeft={p.first ? 0 : 12}
       borderLeftWidth={p.first ? 0 : 1}
-      borderColor={HAIRLINE}
+      borderColor={hairline}
     >
       <Text
         fontFamily="$mono"
@@ -84,9 +84,14 @@ function Cell(p: {
   onChange(value: string): void;
   onBlur(): void;
 }) {
+  const { color, wash } = usePalette();
   const [focused, setFocused] = useState(false);
   const lit = focused || p.edited;
-  const edge = p.invalid ? color.$error : lit ? color.$primary : "transparent";
+  const outline = p.invalid
+    ? color.$errorLine
+    : lit
+      ? color.$primaryLine
+      : "transparent";
   return (
     <TextInput
       value={p.value}
@@ -106,8 +111,8 @@ function Cell(p: {
         height: 32,
         borderRadius: 8,
         borderWidth: 1.5,
-        borderColor: edge,
-        backgroundColor: lit ? tint(color.$primary, 0.08) : color.$surface3,
+        borderColor: outline,
+        backgroundColor: lit ? wash("primary", 0.08) : color.$surface3,
         color: color.$text,
         fontFamily: "GeistMono_500Medium",
         fontSize: 14,
@@ -132,6 +137,9 @@ export function SentWorkoutReviewPresenter(p: {
   onSubscribe(): void;
   onDecline(): void;
 }) {
+  const { color } = usePalette();
+  const hairline = useHairline();
+  const difficulty = useDifficultyColours();
   const t = useT();
   const { detail, form, unit } = p;
   const { workout } = detail;
@@ -226,7 +234,7 @@ export function SentWorkoutReviewPresenter(p: {
             paddingVertical={10}
             borderTopWidth={1}
             borderBottomWidth={1}
-            borderColor={HAIRLINE}
+            borderColor={hairline}
           >
             <Stat
               first
@@ -252,14 +260,14 @@ export function SentWorkoutReviewPresenter(p: {
             paddingVertical={10}
             borderTopWidth={1}
             borderBottomWidth={1}
-            borderColor={HAIRLINE}
+            borderColor={hairline}
           >
             {effort !== null && (
               <Text
                 fontFamily="$mono"
                 fontWeight="700"
                 fontSize={26}
-                style={{ color: getDifficultyColor(effort) }}
+                style={{ color: difficulty(effort).text }}
                 testID="sent-workout-effort"
               >
                 {String(effort)}
@@ -299,7 +307,7 @@ export function SentWorkoutReviewPresenter(p: {
                 gap={6}
                 paddingTop={12}
                 borderTopWidth={1}
-                borderColor={HAIRLINE}
+                borderColor={hairline}
               >
                 <View
                   flexDirection="row"

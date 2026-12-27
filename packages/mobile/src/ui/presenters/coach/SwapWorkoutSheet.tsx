@@ -10,6 +10,7 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useT } from "@/ui/hooks/useT";
 import { aroundPlaceholder } from "./aroundPlaceholder";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <SwapWorkoutSheet> — coach replaces the workout on an open assignment (M18).
@@ -38,6 +39,7 @@ export function swapWorkoutErrorCopy(programCode: string | undefined): string {
 }
 
 export function SwapWorkoutSheet() {
+  const { color } = usePalette();
   const t = useT();
   const open = useSwapWorkoutSheet((s) => s.open);
   const clientId = useSwapWorkoutSheet((s) => s.clientId);
@@ -159,7 +161,7 @@ export function SwapWorkoutSheet() {
                     padding={12}
                     borderRadius={12}
                     borderWidth={1}
-                    borderColor={selected ? "$accentTrainer" : "$border"}
+                    borderColor={selected ? "$accentTrainerLine" : "$border"}
                     backgroundColor={
                       selected ? "$accentTrainerDim" : "$surface2"
                     }
@@ -174,7 +176,9 @@ export function SwapWorkoutSheet() {
                     >
                       {w.name}
                     </Text>
-                    {selected ? <IconCheck size={16} color="#A78BFA" /> : null}
+                    {selected ? (
+                      <IconCheck size={16} color={color.$accentTrainerText} />
+                    ) : null}
                   </View>
                 </Pressable>
               );
@@ -186,7 +190,7 @@ export function SwapWorkoutSheet() {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$error"
+            color="$errorText"
             testID="swap-workout-error"
           >
             {swapWorkoutErrorCopy(error.code)}

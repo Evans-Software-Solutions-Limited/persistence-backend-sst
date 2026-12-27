@@ -1,9 +1,9 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { t as translate } from "@persistence/i18n";
-import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
 import type { WeekDayState } from "@/domain/services/userMeals.service";
 import { useT } from "@/ui/hooks/useT";
+import { themed } from "@/ui/theme/ColourMode";
 
 /**
  * <FuelLogHeaderPresenter> — top of the Fuel Log's page (canvas N1, PER-132):
@@ -71,43 +71,30 @@ const STATE_WORDS = {
   empty: "fuel:diary.week.empty",
 } as const satisfies Record<WeekDayState, string>;
 
-function dotStyle(state: WeekDayState): {
-  borderColor: string;
-  borderStyle: "solid" | "dashed";
-  backgroundColor: string;
-  color: string;
-} {
-  switch (state) {
-    case "logged":
-      return {
-        borderColor: "#22D3EE",
-        borderStyle: "solid",
-        backgroundColor: "transparent",
-        color: "#F4F4F8",
-      };
-    case "over":
-      return {
-        borderColor: "#F87171",
-        borderStyle: "solid",
-        backgroundColor: "transparent",
-        color: "#F4F4F8",
-      };
-    case "today":
-      return {
-        borderColor: "#22D3EE",
-        borderStyle: "solid",
-        backgroundColor: "rgba(34,211,238,0.12)",
-        color: "#F4F4F8",
-      };
-    default:
-      return {
-        borderColor: "#3A4055",
-        borderStyle: "dashed",
-        backgroundColor: "transparent",
-        color: NEUTRAL_HEX.text3,
-      };
-  }
-}
+const useDayRings = themed(({ color, pick, wash }) => {
+  const reached = {
+    borderStyle: "solid",
+    backgroundColor: "transparent",
+    color: color.$text,
+  } as const;
+  const none = {
+    borderColor: pick("#3A4055", color.$controlLine),
+    borderStyle: "dashed",
+    backgroundColor: "transparent",
+    color: color.$text3,
+  } as const;
+  return {
+    logged: { ...reached, borderColor: color.$primaryLine },
+    over: { ...reached, borderColor: color.$errorLine },
+    today: {
+      ...reached,
+      borderColor: color.$primaryLine,
+      backgroundColor: wash("primary", 0.12),
+    },
+    future: none,
+    empty: none,
+  } satisfies Record<WeekDayState, object>;
+});
 
 export function FuelLogHeaderPresenter({
   dayLabel,
@@ -116,6 +103,7 @@ export function FuelLogHeaderPresenter({
   testID = "fuel-log-header",
 }: FuelLogHeaderProps) {
   const t = useT();
+  const rings = useDayRings();
   return (
     <View testID={testID} paddingTop={14}>
       <Text
@@ -135,7 +123,7 @@ export function FuelLogHeaderPresenter({
         testID="fuel-week"
       >
         {week.map((d) => {
-          const st = dotStyle(d.state);
+          const st = rings[d.state];
           const disabled = d.state === "future";
           return (
             <Pressable

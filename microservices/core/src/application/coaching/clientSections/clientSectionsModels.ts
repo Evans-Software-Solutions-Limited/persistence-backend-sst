@@ -1,3 +1,4 @@
+import type { WorkoutChange } from "../../clientWorkouts/planDiff";
 import {
   sessionTotals,
   windowTotals,
@@ -245,7 +246,33 @@ export type CoachChangeRow = {
   name: string | null;
   /** The workout swapped out. */
   fromName?: string | null;
+  /** PER-262: a change inside a workout; `name` is then for older apps. */
+  workoutName?: string;
+  changes?: WorkoutChange[];
 };
+
+/**
+ * A change made on the workout itself (PER-262), from its audit row; null for
+ * the older kind, where one workout replaced another. Apps from before it show
+ * "from → name", so those are the first swap's exercises, else the workout.
+ */
+export function workoutChangeOf(
+  payload: Record<string, unknown>,
+): Pick<
+  CoachChangeRow,
+  "name" | "fromName" | "workoutName" | "changes"
+> | null {
+  const { workoutName, changes } = payload;
+  if (typeof workoutName !== "string" || !Array.isArray(changes)) return null;
+  const list = changes as WorkoutChange[];
+  const swap = list.find((c) => c.kind === "swapped");
+  return {
+    name: swap ? swap.toName : workoutName,
+    fromName: swap ? swap.fromName : workoutName,
+    workoutName,
+    changes: list,
+  };
+}
 
 const iso = (v: Date | string) =>
   v instanceof Date ? v.toISOString() : new Date(v).toISOString();
@@ -265,6 +292,7 @@ export function coachChangesModel(p: {
       at: iso(r.at),
       name: r.name ?? null,
       fromName: r.kind === "workout_swapped" ? (r.fromName ?? null) : null,
+      ...(r.changes ? { workoutName: r.workoutName, changes: r.changes } : {}),
     }))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, p.limit);

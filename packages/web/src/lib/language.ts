@@ -17,7 +17,7 @@ import "@persistence/i18n/web";
  */
 const STORAGE_KEY = "persistence.language";
 
-/** Only English in production until German is released; see `release.ts`. */
+/** What this build may offer; see `release.ts`. */
 export function languagesOffered(): readonly Language[] {
   return offeredLanguages(
     import.meta.env.VITE_SHOW_UNRELEASED_LANGUAGES !== "1",

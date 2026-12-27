@@ -3,6 +3,7 @@ import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCheck } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlansShoppingAddSheetPresenter> — the N23 "+" ("Add a plan"). Not drawn on
@@ -37,6 +38,7 @@ export function PlansShoppingAddSheetPresenter({
   onToggle,
   testID = "plans-shopping-add",
 }: PlansShoppingAddSheetProps) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <BottomSheet
@@ -84,11 +86,19 @@ export function PlansShoppingAddSheetPresenter({
                     alignItems="center"
                     justifyContent="center"
                     backgroundColor={p.included ? "$primary" : "transparent"}
+                    outlineWidth={p.included ? 1 : 0}
+                    outlineStyle="solid"
+                    outlineOffset={-1}
+                    outlineColor="$primaryEdge"
                     borderWidth={p.included ? 0 : 1.5}
-                    borderColor="$text4"
+                    borderColor="$controlLine"
                   >
                     {p.included ? (
-                      <IconCheck size={14} strokeWidth={3} color="#042F39" />
+                      <IconCheck
+                        size={14}
+                        strokeWidth={3}
+                        color={color.$primaryInk}
+                      />
                     ) : null}
                   </View>
                   <View flex={1} gap={2}>
@@ -104,7 +114,9 @@ export function PlansShoppingAddSheetPresenter({
                     <Text
                       fontFamily="$body"
                       fontSize={12}
-                      color={p.fromCoach ? "$accentTrainer" : "$primary"}
+                      color={
+                        p.fromCoach ? "$accentTrainerText" : "$primaryText"
+                      }
                       numberOfLines={1}
                     >
                       {p.sub}

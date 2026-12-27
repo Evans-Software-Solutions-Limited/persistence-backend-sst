@@ -41,6 +41,11 @@ import { recipientCopy } from "../sentWorkoutNotices";
 import { dueStep, sweepSentWorkouts } from "../sentWorkoutSweep";
 import { socialRepository as social } from "../../social/socialRepository";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 const HOUR = 3_600_000;
 const [sender, recipient, stranger, squat, senderPrivate, recipientPrivate] =
   Array.from({ length: 6 }, () => randomUUID());

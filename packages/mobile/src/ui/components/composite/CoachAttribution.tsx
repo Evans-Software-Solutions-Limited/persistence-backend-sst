@@ -1,7 +1,7 @@
 import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
 import { IconInfo } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -41,12 +41,13 @@ export function CoachAttribution({
   testID,
 }: CoachAttributionProps) {
   const t = useT();
+  const { color } = usePalette();
   const label = given ?? t("train:home.coach.setBy");
   if (variant === "banner") {
     return (
       <Card pad={12} radius={12} accent="trainer" testID={testID}>
         <View flexDirection="row" alignItems="center" gap={8}>
-          <IconInfo size={14} color={color.$accentTrainer} />
+          <IconInfo size={14} color={color.$accentTrainerText} />
           <Text fontFamily="$body" fontSize={12.5} color="$text2" flex={1}>
             {label}{" "}
             <Text fontWeight="600" color="$text">
@@ -62,7 +63,7 @@ export function CoachAttribution({
     <Text
       fontFamily="$body"
       fontSize={11}
-      color="$accentTrainer"
+      color="$accentTrainerText"
       testID={testID}
     >
       {label} <Text fontWeight="600">{name}</Text>

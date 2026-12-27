@@ -1,4 +1,5 @@
 import { Text, View } from "@tamagui/core";
+import { usePalette } from "@/ui/theme/ColourMode";
 import type { ChangeView, Tone } from "@/domain/services/historyChart";
 
 export type HistoryRowView = {
@@ -20,12 +21,10 @@ export type HistorySectionView = {
 };
 
 export const TONE_COLOR: Record<Tone, string> = {
-  good: "$success",
-  bad: "$ember",
+  good: "$successText",
+  bad: "$emberText",
   neutral: "$text3",
 };
-
-const HAIRLINE = "rgba(255,255,255,0.07)";
 
 /**
  * The history entries as a plain grouped list (no cards): a month header
@@ -37,6 +36,7 @@ export function HistoryList(p: {
   testID: string;
   rowTestID: (row: HistoryRowView) => string;
 }) {
+  const hairline = usePalette().line(0.07);
   return (
     <View testID={p.testID}>
       {p.sections.map((section) => (
@@ -53,7 +53,7 @@ export function HistoryList(p: {
               marginTop={18}
               paddingBottom={8}
               borderBottomWidth={1}
-              borderColor={HAIRLINE}
+              borderColor={hairline}
               accessibilityRole="header"
             >
               {section.title}
@@ -69,7 +69,7 @@ export function HistoryList(p: {
               gap={12}
               paddingVertical={12}
               borderBottomWidth={1}
-              borderColor={HAIRLINE}
+              borderColor={hairline}
             >
               <View flex={1}>
                 <Text fontSize={14} lineHeight={19} color="$text2">

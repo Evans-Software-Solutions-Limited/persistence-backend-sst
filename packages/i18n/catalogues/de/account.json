@@ -69,6 +69,12 @@
     "switched": "Persistence ist jetzt auf Deutsch",
     "offline": "Du bist offline. Die App ist schon auf Deutsch. Übungsnamen folgen, sobald du wieder online bist."
   },
+  "appearance": {
+    "title": "Erscheinungsbild",
+    "automatic": "Automatisch",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
   "foodMarket": {
     "title": "Land",
     "uk": "Vereinigtes Königreich",

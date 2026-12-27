@@ -1,9 +1,10 @@
 import { Text, View } from "@tamagui/core";
 import { Pressable } from "react-native";
 
-import { toneHex, toneTokens } from "../foundation/tones";
+import { toneTokens, useToneColours } from "../foundation/tones";
 import { IconCheck, IconPlus } from "../icons";
 import { useT as useText } from "../../hooks/useT";
+import { themed, usePalette } from "../../theme/ColourMode";
 
 /**
  * <HabitTile> — 36x36 daily-check cell.
@@ -37,16 +38,16 @@ export type HabitTileProps = {
 };
 
 const DEFAULT_SIZE = 36;
-/** The tick on a filled cell (canvas H2). */
-const INK = "#0A0B12";
 /** Today's open cell: a faint wash of the habit's colour (canvas H2). */
-const TODAY_FILL: Record<HabitTone, string> = {
-  primary: "rgba(34,211,238,0.10)",
-  gold: "rgba(245,197,24,0.10)",
-  trainer: "rgba(167,139,250,0.16)",
-  ember: "rgba(251,146,60,0.10)",
-  success: "rgba(52,211,153,0.12)",
-};
+const useTodayFill = themed(
+  ({ color, wash }): Record<HabitTone, string> => ({
+    primary: color.$primaryDim,
+    gold: color.$goldDim,
+    trainer: wash("accentTrainer", 0.16),
+    ember: color.$emberDim,
+    success: color.$successDim,
+  }),
+);
 
 export function habitTilePressStyle({ pressed }: { pressed: boolean }) {
   return { opacity: pressed ? 0.7 : 1 };
@@ -66,6 +67,11 @@ export function HabitTile({
 }: HabitTileProps) {
   const text = useText();
   const t = toneTokens(tone);
+  const { color, isDark } = usePalette();
+  const todayFill = useTodayFill();
+  const toneText = useToneColours()[tone].text;
+  /** The tick on a filled cell (canvas H2). */
+  const ink = color.$ink;
 
   // Scale the radius + check glyph to the cell so a dense (≈18pt) grid keeps
   // proportions; keep the effective touch target ≥44pt via hitSlop.
@@ -81,11 +87,11 @@ export function HabitTile({
   const backgroundColor = isDone
     ? t.base
     : isToday
-      ? TODAY_FILL[tone]
+      ? todayFill[tone]
       : isLocked
         ? "transparent"
         : "$surface3";
-  const borderColor = isToday ? t.base : isLocked ? "$text4" : "transparent";
+  const borderColor = isToday ? t.line : isLocked ? "$text4" : "transparent";
   const borderWidth = isToday ? 1.5 : isLocked ? 1 : 0;
 
   // Locked tiles are never interactive regardless of onPress.
@@ -101,6 +107,15 @@ export function HabitTile({
       backgroundColor={backgroundColor}
       borderColor={borderColor}
       borderWidth={borderWidth}
+      // In light a filled cell needs an edge to show on white.
+      {...(isDone && !isDark
+        ? {
+            outlineStyle: "solid",
+            outlineWidth: 1,
+            outlineOffset: -1,
+            outlineColor: t.edge,
+          }
+        : null)}
       testID={testID ? `${testID}-cell` : undefined}
     >
       {isDone && current ? (
@@ -112,7 +127,7 @@ export function HabitTile({
           bottom={-1.5}
           borderRadius={radius + 1.5}
           borderWidth={1.5}
-          borderColor={t.base}
+          borderColor={t.line}
           pointerEvents="none"
           testID={testID ? `${testID}-ring` : undefined}
         />
@@ -122,7 +137,7 @@ export function HabitTile({
           size={iconSize}
           strokeWidth={size <= 24 ? 3 : 2}
           // An icon takes a colour, not a theme token.
-          color={isDone ? INK : toneHex(tone).base}
+          color={isDone ? ink : toneText}
           testID={testID ? `${testID}-plus` : undefined}
         />
       ) : isDone && count > 1 ? (
@@ -133,7 +148,7 @@ export function HabitTile({
           fontSize={count > 9 ? iconSize - 1 : iconSize + 1}
           lineHeight={iconSize + 3}
           maxFontSizeMultiplier={1.2}
-          color={INK}
+          color={ink}
           testID={testID ? `${testID}-count` : undefined}
         >
           {count}
@@ -142,7 +157,7 @@ export function HabitTile({
         <IconCheck
           size={iconSize}
           strokeWidth={size <= 24 ? 3 : 2}
-          color={INK}
+          color={ink}
         />
       ) : null}
     </View>

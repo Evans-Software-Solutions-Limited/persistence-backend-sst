@@ -41,6 +41,11 @@ import {
   todayPayload,
 } from "./notificationsFixtures";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 /** PER-217 (C9a): the web You place, and settings moving under it. */
 
 function practice(over: Partial<PracticeSummary> = {}): PracticeSummary {

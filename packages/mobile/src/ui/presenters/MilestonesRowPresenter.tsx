@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { Text, View } from "@tamagui/core";
-import { toneHex, type Tone } from "@/ui/components/foundation/tones";
+import {
+  toneTokens,
+  useToneColours,
+  type Tone,
+} from "@/ui/components/foundation/tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <MilestonesRowPresenter> — You/Progress badges row (06-progress-goals,
@@ -24,10 +29,12 @@ export function MilestonesRowPresenter({
   tiers,
   testID = "milestones-row",
 }: MilestonesRowProps) {
+  const tones = useToneColours();
+  const { pick } = usePalette();
   return (
     <View flexDirection="row" gap={8} testID={testID}>
       {tiers.map((t, i) => {
-        const hex = toneHex(t.tone);
+        const hex = tones[t.tone];
         return (
           <View
             key={`${t.label}-${i}`}
@@ -47,7 +54,11 @@ export function MilestonesRowPresenter({
               fontSize={10.5}
               fontWeight="600"
               letterSpacing={1}
-              color={t.earned ? (`$${t.tone}` as never) : "$text3"}
+              color={
+                t.earned
+                  ? (pick(`$${t.tone}`, toneTokens(t.tone).text) as never)
+                  : "$text3"
+              }
             >
               {t.label}
             </Text>
@@ -59,7 +70,7 @@ export function MilestonesRowPresenter({
                 width={6}
                 height={6}
                 borderRadius={3}
-                backgroundColor={hex.base}
+                backgroundColor={hex.line}
               />
             )}
           </View>

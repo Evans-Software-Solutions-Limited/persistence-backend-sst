@@ -4,39 +4,28 @@ import { useNavigate, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { t as translate } from "@persistence/i18n";
 import { applyServerErrors, messageAt } from "@/lib/form";
-import { useLanguage, useT } from "@/lib/useT";
+import { useT } from "@/lib/useT";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import { COACH_NETWORK_MODE, useOnline } from "../hooks/coachQueries";
 import { LoadError, Loading } from "../ui/parts";
-import { AddExercisesDialog, type ExerciseRow } from "./AddExercisesDialog";
 import { useLibraryApi } from "./api";
-import {
-  exerciseDetail,
-  muscleIdsFor,
-  nameMap,
-  type MuscleChip,
-} from "./exercises";
 import { programmesUsing } from "./programmes";
 import {
   libraryKeys,
   refreshWorkouts,
-  useEquipment,
-  useExerciseNames,
-  useMuscleGroups,
   useProgrammeDetails,
   useProgrammes,
 } from "./queries";
 import type { CoachWorkout } from "./types";
+import { useDraftNames } from "./useDraftNames";
+import { useExercisePicker } from "./useExercisePicker";
 import { WorkoutBuilder } from "./WorkoutBuilder";
 import {
   emptyWorkout,
   moveExercise,
-  newExercise,
-  nextSupersetGroup,
   removeExercise,
   sameWorkout,
   toWorkoutInput,
-  withNames,
   workoutValues,
   type WorkoutValues,
 } from "./workoutBuilder";
@@ -49,7 +38,6 @@ import {
   type WorkoutErrors,
 } from "./workoutForm";
 
-const SEARCH_DELAY_MS = 300;
 const workoutSaveFailedMessage = () =>
   translate("webCoachTools:workoutBuilder.saveFailed");
 const offlineSaveMessage = () =>
@@ -101,37 +89,10 @@ export function WorkoutBuilderContainer({
     values: base ?? undefined,
   });
   const draft = form.watch();
-  // The language can change while the builder is open. The saved workout is
-  // read again then; exercises added since are read one by one.
-  const language = useLanguage();
-  const [openedIn] = useState(language);
-  const [switched, setSwitched] = useState(false);
-  if (language !== openedIn && !switched) setSwitched(true);
-  const names = new Map(
-    (saved.data?.exercises ?? []).flatMap((ex) =>
-      ex.exercise ? [[ex.exerciseId, ex.exercise.name]] : [],
-    ),
-  );
-  const addedNames = useExerciseNames(
-    switched
-      ? [
-          ...new Set(
-            draft.exercises
-              .filter((ex) => !ex.unnamed && !names.has(ex.exerciseId))
-              .map((ex) => ex.exerciseId),
-          ),
-        ]
-      : [],
-  );
-  const values: WorkoutValues = switched
-    ? {
-        ...draft,
-        exercises: withNames(
-          draft.exercises,
-          new Map([...names, ...addedNames]),
-        ),
-      }
-    : draft;
+  const values: WorkoutValues = {
+    ...draft,
+    exercises: useDraftNames(draft.exercises, saved.data?.exercises),
+  };
   // C12f opens the first exercise's set editor until the coach picks one.
   const [chosenKey, setOpenKey] = useState<string | null | undefined>(
     undefined,
@@ -144,31 +105,13 @@ export function WorkoutBuilderContainer({
   const [discardAsk, setDiscardAsk] = useState(false);
   const key = useRef(newIdempotencyKey());
 
-  // C12g Add exercises.
-  const [picking, setPicking] = useState(false);
-  const [query, setQuery] = useState("");
-  const [debounced, setDebounced] = useState("");
-  const [chip, setChip] = useState<MuscleChip>("All");
-  const [picked, setPicked] = useState<string[]>([]);
-  useEffect(() => {
-    const timer = window.setTimeout(
-      () => setDebounced(query.trim()),
-      SEARCH_DELAY_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [query]);
   useEffect(() => {
     if (online) setNotice(null);
   }, [online]);
-  const muscles = useMuscleGroups();
-  const equipment = useEquipment();
-  const muscleIds = muscleIdsFor(chip, muscles.data);
-  const exercises = useQuery({
-    queryKey: libraryKeys.exercises(debounced, muscleIds.join(",")),
-    queryFn: () => api.exercises(debounced, muscleIds),
-    networkMode: COACH_NETWORK_MODE,
-    enabled: picking && (chip === "All" || !!muscles.data),
-    staleTime: 60_000,
+  // C12g Add exercises.
+  const picker = useExercisePicker(values.exercises, (added) => {
+    set("exercises", [...values.exercises, ...added]);
+    if (added[0]) setOpenKey(added[0].key);
   });
 
   if (!isNew && !base) {
@@ -253,33 +196,6 @@ export function WorkoutBuilderContainer({
     }
   }
 
-  const muscleNames = nameMap(muscles.data);
-  const kitNames = nameMap(equipment.data);
-  const inWorkout = new Set(values.exercises.map((e) => e.exerciseId));
-  const rows: ExerciseRow[] | null = exercises.data
-    ? exercises.data.map((ex) => ({
-        id: ex.id,
-        name: ex.name,
-        detail: exerciseDetail(ex, muscleNames, kitNames),
-        inWorkout: inWorkout.has(ex.id),
-      }))
-    : exercises.isError
-      ? []
-      : null;
-
-  function addPicked(superset: boolean) {
-    const group = superset ? nextSupersetGroup(values.exercises) : null;
-    const added = picked
-      .map((id) => rows?.find((r) => r.id === id))
-      .filter((r): r is ExerciseRow => !!r)
-      .map((r) => newExercise(r.id, r.name, r.detail, group));
-    set("exercises", [...values.exercises, ...added]);
-    if (added[0]) setOpenKey(added[0].key);
-    setPicking(false);
-    setPicked([]);
-    setQuery("");
-  }
-
   return (
     <WorkoutBuilder
       isNew={isNew}
@@ -314,7 +230,7 @@ export function WorkoutBuilderContainer({
       onMoveExercise={(from, to) =>
         set("exercises", moveExercise(values.exercises, from, to))
       }
-      onAddExercise={() => setPicking(true)}
+      onAddExercise={picker.start}
       onCancel={() => {
         if (dirty) setDiscardAsk(true);
         else leave();
@@ -326,36 +242,7 @@ export function WorkoutBuilderContainer({
         leave();
       }}
     >
-      {picking && (
-        <AddExercisesDialog
-          query={query}
-          chip={chip}
-          rows={rows}
-          selected={picked}
-          error={
-            exercises.isError
-              ? online
-                ? t("webCoachTools:exercises.loadFailed")
-                : t("webCoachTools:exercises.offline")
-              : null
-          }
-          onQuery={setQuery}
-          onChip={setChip}
-          onToggle={(id) =>
-            setPicked(
-              picked.includes(id)
-                ? picked.filter((p) => p !== id)
-                : [...picked, id],
-            )
-          }
-          onAdd={() => addPicked(false)}
-          onSuperset={() => addPicked(true)}
-          onClose={() => {
-            setPicking(false);
-            setPicked([]);
-          }}
-        />
-      )}
+      {picker.dialog}
     </WorkoutBuilder>
   );
 }

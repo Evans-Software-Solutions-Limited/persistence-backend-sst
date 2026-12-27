@@ -40,6 +40,7 @@ jest.mock("@/adapters/appUpdate/loadPolicy", () => ({
   fetchPolicy: jest.fn(),
 }));
 jest.mock("@/ui/theme", () => ({
+  usePalette: jest.requireActual("@/ui/theme/ColourMode").usePalette,
   ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock("@/ui/components/PLogoDrawLoader", () => ({

@@ -12,6 +12,7 @@ import { USER_MEAL_NAME_MAX } from "@/domain/models/userMeals";
 import { CloseBtn, SheetTitle } from "./PlanChrome";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlanMealsSheetPresenter> — canvas N28b "Your meals" in a plan (PER-133):
@@ -60,6 +61,7 @@ function NameInput({
   onCancel: () => void;
   testID: string;
 }) {
+  const { color, edge } = usePalette();
   // A react-hook-form (PER-147), the same rules as Your meals: a blank name
   // cancels, a good one is saved trimmed. Return then blur both submit; the
   // submit is async, so only the first one counts.
@@ -90,7 +92,7 @@ function NameInput({
       autoFocus
       maxLength={USER_MEAL_NAME_MAX}
       placeholder={placeholder}
-      placeholderTextColor="#8A8A98"
+      placeholderTextColor={color.$text3}
       returnKeyType="done"
       accessibilityLabel={placeholder}
       testID={testID}
@@ -99,10 +101,10 @@ function NameInput({
         height: 40,
         paddingHorizontal: 12,
         borderRadius: 12,
-        backgroundColor: "#1A1D29",
+        backgroundColor: color.$surface2,
         borderWidth: 1,
-        borderColor: "rgba(34,211,238,0.55)",
-        color: "#F4F4F8",
+        borderColor: edge("primary", 0.55),
+        color: color.$text,
         fontSize: 15,
       }}
     />
@@ -121,6 +123,7 @@ export function PlanMealsSheetPresenter({
   onAdd,
   testID = "plan-meals-sheet",
 }: PlanMealsSheetProps) {
+  const { color } = usePalette();
   const t = useT();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -210,11 +213,19 @@ export function PlanMealsSheetPresenter({
                     alignItems="center"
                     justifyContent="center"
                     backgroundColor={meal.ticked ? "$primary" : "transparent"}
+                    outlineWidth={meal.ticked ? 1 : 0}
+                    outlineStyle="solid"
+                    outlineOffset={-1}
+                    outlineColor="$primaryEdge"
                     borderWidth={meal.ticked ? 0 : 1.5}
-                    borderColor="$text4"
+                    borderColor="$controlLine"
                   >
                     {meal.ticked ? (
-                      <IconCheck size={14} color="#042F39" strokeWidth={3} />
+                      <IconCheck
+                        size={14}
+                        color={color.$primaryInk}
+                        strokeWidth={3}
+                      />
                     ) : null}
                   </View>
                 </Pressable>

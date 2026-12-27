@@ -18,6 +18,7 @@ import type { VolumeUnit } from "@/shared/utils";
 import { HabitCardPresenter } from "./HabitCardPresenter";
 import { StreakSectionPresenter } from "./StreakSectionPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <HabitSetupPresenter> — the one-page habit setup screen (18-habit-setup,
@@ -114,6 +115,7 @@ export function HabitSetupPresenter({
   testID = "habit-setup",
 }: HabitSetupPresenterProps) {
   const t = useT();
+  const { color, pick } = usePalette();
   const insets = useSafeAreaInsets();
   const title = titleProp ?? t("train:habits.setup.yours");
 
@@ -148,7 +150,7 @@ export function HabitSetupPresenter({
           <Text
             fontFamily="$body"
             fontSize={12}
-            color="$accentTrainer"
+            color="$accentTrainerText"
             testID={`${testID}-coach-subtitle`}
           >
             {coachSubtitle}
@@ -168,7 +170,7 @@ export function HabitSetupPresenter({
             testID={`${testID}-deferred-banner`}
           >
             <View style={{ flexShrink: 0, marginTop: 1 }}>
-              <IconInfo size={15} color="#5A5A66" />
+              <IconInfo size={15} color={pick("#5A5A66", color.$text3)} />
             </View>
             <Text
               fontFamily="$body"
@@ -233,7 +235,7 @@ export function HabitSetupPresenter({
           >
             <View style={{ flexShrink: 0, marginTop: 1 }}>
               {/* --text-4 neutral in the prototype. */}
-              <IconInfo size={15} color="#5A5A66" />
+              <IconInfo size={15} color={pick("#5A5A66", color.$text3)} />
             </View>
             <Text
               fontFamily="$body"
@@ -268,7 +270,7 @@ export function HabitSetupPresenter({
           <Text
             fontFamily="$body"
             fontSize={12}
-            color="$success"
+            color="$successText"
             textAlign="center"
             marginBottom={8}
             testID={`${testID}-saved`}

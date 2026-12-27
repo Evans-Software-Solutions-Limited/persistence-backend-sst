@@ -1,4 +1,6 @@
 import type { SharingAreas } from "../../api/types";
+import type { WorkoutChange } from "../workout/types";
+
 /**
  * PER-159: wire shapes for the coach client Overview (C3) and Training (C3.1)
  * sections. The three new reads are under `coaching/clientSections` in
@@ -69,6 +71,12 @@ export interface CoachChanges {
     at: string;
     name: string | null;
     fromName: string | null;
+    /**
+     * PER-262: a `workout_swapped` made in one client's workout names the
+     * workout and what changed in it.
+     */
+    workoutName?: string | null;
+    changes?: WorkoutChange[];
   }[];
   asOf: string;
 }

@@ -1,5 +1,7 @@
 import { fireEvent } from "@testing-library/react-native";
 import React from "react";
+import { StyleSheet } from "react-native";
+import { color } from "@/ui/theme/tokens";
 import { ExerciseNotesPopover } from "../ExerciseNotesPopover";
 import { renderWithTheme } from "../../../../../../__tests__/test-utils";
 
@@ -33,6 +35,16 @@ describe("ExerciseNotesPopover", () => {
     );
     expect(getByText("Incline Press")).toBeTruthy();
     expect(getByTestId("exercise-notes-input").props.value).toBe("elbows in");
+  });
+
+  it("writes Save in dark ink on the bright fill, and leaves Cancel white", () => {
+    const { getByText } = renderWithTheme(
+      <ExerciseNotesPopover {...baseProps} />,
+    );
+    const ink = (words: string) =>
+      StyleSheet.flatten(getByText(words).props.style).color;
+    expect(ink("Save")).toBe(color.$primaryInk);
+    expect(ink("Cancel")).toBe(color.$text);
   });
 
   it("Save trims trailing whitespace and forwards the result", () => {

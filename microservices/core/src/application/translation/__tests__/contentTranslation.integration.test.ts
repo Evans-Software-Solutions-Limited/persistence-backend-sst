@@ -75,6 +75,11 @@ import {
   truncateAll,
 } from "./translationTestKit";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 /** Cora coaches Emma and Ben. Otto coaches Ella. Coaches write German. */
 const cora = randomUUID();
 const otto = randomUUID();

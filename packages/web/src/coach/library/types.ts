@@ -153,6 +153,8 @@ export interface LibraryExercise {
   primaryMuscles: string[] | null;
   secondaryMuscles: string[] | null;
   equipmentRequired: string[] | null;
+  description?: string | null;
+  instructions?: string | null;
 }
 
 /** GET /exercises/muscle-groups and /exercises/equipment */

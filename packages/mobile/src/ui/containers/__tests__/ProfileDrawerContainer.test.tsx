@@ -120,6 +120,12 @@ import { useUserMode } from "@/state/user-mode";
 // eslint-disable-next-line import/first
 import { ProfileDrawerContainer } from "@/ui/containers/ProfileDrawerContainer";
 
+// The off state: production while `release.json` has German switched off.
+jest.mock("../../../../../i18n/src/release.json", () => ({
+  germanInProduction: false,
+  germanFoodsInProduction: false,
+}));
+
 const mockExtra: { appVariant?: string } = {};
 jest.mock("expo-constants", () => ({
   __esModule: true,
@@ -491,6 +497,22 @@ describe("ProfileDrawerContainer", () => {
       expect(mockPush).toHaveBeenCalledWith("/(app)/profile/food-market");
       expect(useDrawer.getState().open).toBe(false);
     } finally {
+      delete mockExtra.appVariant;
+    }
+  });
+
+  it("offers Appearance in a production build (PER-261)", () => {
+    const dev = __DEV__;
+    try {
+      Object.assign(global, { __DEV__: false });
+      mockExtra.appVariant = "production";
+      renderWithTheme(<ProfileDrawerContainer />);
+      expect(lastProps?.appearance).toBe("dark");
+      act(() => (lastProps?.onOpenAppearance as () => void)());
+      expect(mockPush).toHaveBeenCalledWith("/(app)/profile/appearance");
+      expect(useDrawer.getState().open).toBe(false);
+    } finally {
+      Object.assign(global, { __DEV__: dev });
       delete mockExtra.appVariant;
     }
   });

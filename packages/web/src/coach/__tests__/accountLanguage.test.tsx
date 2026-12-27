@@ -26,6 +26,11 @@ import { CoachLayout } from "../shell/CoachLayout";
 import { YouApiContext, type YouApi } from "../you/api";
 import { currentPath, fakeApi, renderCoach, setOnline } from "./helpers";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 const COACH: CoachProfile = {
   id: "coach-1",
   fullName: "Ellie Hart",

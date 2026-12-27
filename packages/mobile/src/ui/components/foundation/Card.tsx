@@ -7,6 +7,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 import { type Tone, toneTokens } from "./tones";
 
 /**
@@ -22,7 +23,7 @@ export type CardAccent = Tone;
 export type CardGlow = "primary" | "gold" | "trainer";
 
 export type CardProps = {
-  /** Base surface tier: 0=$surface, 1=$surface2 (default), 2=$surface3. */
+  /** Base surface tier: 0=$surface, 1=$cardRaised (default), 2=$surface3. */
   surface?: 0 | 1 | 2;
   /** Padding. Default 16. */
   pad?: number;
@@ -45,7 +46,32 @@ export type CardProps = {
   accessibilityState?: AccessibilityState;
 };
 
-const SURFACE_TOKENS = ["$surface", "$surface2", "$surface3"] as const;
+/**
+ * Each shadow's colour and strength. Dark is as it always was. In light the
+ * colour has to be solid: Tamagui drops the alpha from a `shadowColor` that
+ * comes with a `shadowOpacity`, which only black on black gets away with.
+ * Gold doesn't glow on white; it keeps its edge.
+ */
+const useShadows = themed(({ color, pick, shadowOpacity }) => {
+  const card = {
+    shadowColor: pick("rgba(0,0,0,0.4)", color.$shadow),
+    shadowOpacity: pick(1, shadowOpacity(0.4)),
+  };
+  return {
+    none: card,
+    primary: {
+      shadowColor: pick(color.$primaryGlow, color.$primaryLine),
+      shadowOpacity: pick(1, 0.26),
+    },
+    gold: pick({ shadowColor: color.$goldGlow, shadowOpacity: 1 }, card),
+    trainer: {
+      shadowColor: pick(color.$accentTrainerGlow, color.$accentTrainerLine),
+      shadowOpacity: pick(1, 0.26),
+    },
+  };
+});
+
+const SURFACE_TOKENS = ["$surface", "$cardRaised", "$surface3"] as const;
 
 export function Card({
   surface = 1,
@@ -63,13 +89,16 @@ export function Card({
   accessibilityRole,
   accessibilityState,
 }: CardProps) {
+  const { isDark } = usePalette();
   const backgroundColor = SURFACE_TOKENS[surface] ?? SURFACE_TOKENS[1];
 
+  // A tinted edge as faint as dark's can't be seen on white.
+  const rim = isDark ? "dim" : "glow";
   // Border: accent tint > glow ring > default hairline.
   const borderColor = accent
-    ? toneTokens(accent).dim
+    ? toneTokens(accent)[rim]
     : glow
-      ? toneTokens(glow).dim
+      ? toneTokens(glow)[rim]
       : "$border";
 
   // Shadow — matches the prototype's Card exactly (ui.jsx):
@@ -80,21 +109,13 @@ export function Card({
   // tone), so here we only emit the coloured drop. shadowColor carries the
   // glow token's native alpha (gold 0.20 / primary·trainer 0.22) — a subtle
   // lift, NOT the radial neon halo a previous build shipped.
-  const glowStyle: ViewStyle = glow
-    ? {
-        shadowColor: GLOW_SHADOW[glow],
-        shadowOpacity: 1,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: 8 },
-        elevation: 6,
-      }
-    : {
-        shadowColor: "rgba(0,0,0,0.4)",
-        shadowOpacity: 1,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: 8 },
-        elevation: 4,
-      };
+  const shadow = useShadows()[glow ?? "none"];
+  const glowStyle: ViewStyle = {
+    ...shadow,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: glow ? 6 : 4,
+  };
 
   const content = (
     <View
@@ -139,12 +160,3 @@ export function Card({
     </Pressable>
   );
 }
-
-/** Glow tone → the prototype's `--${glow}-glow` rgba (alpha baked in: gold
- * 0.20, primary/trainer 0.22). Used directly as the coloured drop-shadow
- * colour with shadowOpacity 1, so the rendered alpha matches the prototype. */
-const GLOW_SHADOW: Record<CardGlow, string> = {
-  primary: "rgba(34,211,238,0.22)",
-  gold: "rgba(245,197,24,0.20)",
-  trainer: "rgba(167,139,250,0.22)",
-};

@@ -49,6 +49,7 @@ import {
 import { AiSummaryContainer } from "./aiSummary/AiSummaryContainer";
 import { ExpectedThisWeekContainer } from "./expected/ExpectedThisWeek";
 import { useAssignFromClient } from "./AssignFromClient";
+import { SavedChangeToast } from "./workout/SavedChangeToast";
 import { headerMeta, unreviewedCount } from "./header";
 import { sectionKeys, sectionRetry, useSectionsApi } from "./sections/api";
 import {
@@ -147,6 +148,9 @@ function ActiveClientPage({
         counts={{ "Check-ins": checkIns }}
       />
       {assign.element}
+      {selected === "Training" && (
+        <SavedChangeToast clientFirst={firstName(client.name)} />
+      )}
       {selected === "Overview" ? (
         <ClientOverviewContainer
           key={client.id}

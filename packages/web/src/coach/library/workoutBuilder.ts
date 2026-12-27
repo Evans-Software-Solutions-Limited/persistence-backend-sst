@@ -360,6 +360,19 @@ export function nextSupersetGroup(exercises: readonly BuilderExercise[]) {
   return exercises.reduce((m, ex) => Math.max(m, ex.supersetGroup ?? 0), 0) + 1;
 }
 
+/**
+ * PER-262: another exercise in this one's place (C13c). The key stays, so the
+ * editor still knows which exercise it was; sets, reps, rest and the note
+ * carry over.
+ */
+export function swapExercise(
+  ex: BuilderExercise,
+  to: { id: string; name: string; detail: string },
+): BuilderExercise {
+  const { unnamed: _, ...kept } = ex;
+  return { ...kept, exerciseId: to.id, name: to.name, detail: to.detail };
+}
+
 /** Remove one exercise; a superset left with one member stops being one. */
 export function removeExercise(
   list: BuilderExercise[],

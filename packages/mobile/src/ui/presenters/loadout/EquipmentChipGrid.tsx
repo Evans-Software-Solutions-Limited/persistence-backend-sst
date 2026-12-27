@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import type { EquipmentPickerGroup } from "@/domain/services/loadout.service";
 import { SectionHeading } from "@/ui/components/composite";
-import { color, radius, space } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
+import { radius, space } from "@/ui/theme/tokens";
 import { equipmentName } from "@/domain/services/loadout.service";
 
 /**
@@ -36,6 +37,8 @@ export function EquipmentChipGrid({
   testIDPrefix = "loadout-equip",
   headings = "label",
 }: EquipmentChipGridProps) {
+  const styles = useStyles();
+  const { color } = usePalette();
   return (
     <>
       {groups.map((group) => (
@@ -63,7 +66,7 @@ export function EquipmentChipGrid({
                     <Ionicons
                       name="checkmark"
                       size={13}
-                      color={color.$primary}
+                      color={color.$primaryText}
                     />
                   ) : null}
                   <Text style={[styles.chipText, on && styles.chipTextOn]}>
@@ -79,7 +82,7 @@ export function EquipmentChipGrid({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   group: { gap: space.$sm },
   groupLabel: {
     fontSize: 10.5,
@@ -99,7 +102,10 @@ const styles = StyleSheet.create({
     borderColor: color.$border,
     backgroundColor: color.$surface2,
   },
-  chipOn: { borderColor: color.$primary, backgroundColor: color.$primaryDim },
+  chipOn: {
+    borderColor: color.$primaryLine,
+    backgroundColor: color.$primaryDim,
+  },
   chipText: { fontSize: 12.5, fontWeight: "600", color: color.$text2 },
-  chipTextOn: { color: color.$primary },
-});
+  chipTextOn: { color: color.$primaryText },
+}));

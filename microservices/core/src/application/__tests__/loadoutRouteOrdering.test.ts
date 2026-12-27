@@ -65,6 +65,10 @@ vi.mock("../repositories/workoutRepository", () => ({
   }),
 }));
 
+vi.mock("../clientWorkouts/coachChange", () => ({
+  coachChangeFor: vi.fn(async () => null),
+}));
+
 const savedGymRepositoryMocks = {
   list: vi.fn(async () => []),
   getById: vi.fn(async () => ({

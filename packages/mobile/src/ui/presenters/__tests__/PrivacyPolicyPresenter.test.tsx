@@ -17,7 +17,7 @@ describe("PrivacyPolicyPresenter", () => {
       <PrivacyPolicyPresenter onBack={jest.fn()} />,
     );
     expect(getByText("Privacy Policy")).toBeTruthy();
-    expect(getByText("Last Updated: 8 December 2026")).toBeTruthy();
+    expect(getByText("Last Updated: 26 December 2026")).toBeTruthy();
   });
 
   it("renders all fourteen section titles verbatim", () => {
@@ -178,7 +178,7 @@ describe("PrivacyPolicyPresenter", () => {
     // a request-body payload, forward it to Bedrock and persist nothing — there
     // is no meal-photo bucket and `ai_usage_log` stores sizes only.
     expect(
-      getByText(/The images and text you submit are not stored/),
+      getByText(/We do not store the images and text you submit/),
     ).toBeTruthy();
     expect(
       getByText(/nothing you send is used to train AI models/),
@@ -250,7 +250,7 @@ describe("PrivacyPolicyPresenter", () => {
     const { getByText } = renderWithTheme(
       <PrivacyPolicyPresenter onBack={jest.fn()} />,
     );
-    expect(getByText("Last Updated: 8 December 2026")).toBeTruthy();
+    expect(getByText("Last Updated: 26 December 2026")).toBeTruthy();
     expect(
       getByText(/Administrative access grants and contributions/),
     ).toBeTruthy();
@@ -299,5 +299,25 @@ describe("PrivacyPolicyPresenter", () => {
     // Appears in the under-13 route, the transfers section and Contact us.
     const matches = getAllByText(/admin@evans-software-solutions\.com/);
     expect(matches.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("PER-104 / PER-246: names who runs the AI, how long it keeps data, and the consent to translate", () => {
+    const { getByText, queryByText } = renderWithTheme(
+      <PrivacyPolicyPresenter onBack={jest.fn()} />,
+    );
+    for (const text of [
+      /our AI\s+provider, Anthropic \(Claude\)/,
+      /Anthropic deletes what we send, and what it sends back, within 30\s+days/,
+      /only if you, the client, give your explicit\s+consent/,
+      /up to 100 of the most recent messages/,
+      /described in section 5, and the translation in section 7, are\s+carried out by Anthropic/,
+      /You can withdraw at any time in Settings, under Language/,
+      /stored by\s+Stream, which may process them in the United States/,
+    ]) {
+      expect(getByText(text)).toBeTruthy();
+    }
+    // AI no longer runs on AWS, and no gap in the draft may ship.
+    expect(queryByText(/UK or EEA regions/)).toBeNull();
+    expect(queryByText(/TO CONFIRM/)).toBeNull();
   });
 });

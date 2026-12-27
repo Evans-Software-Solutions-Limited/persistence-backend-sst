@@ -103,7 +103,7 @@ export function SavedGymsPresenter({
             fontFamily="$body"
             fontSize={12}
             lineHeight={17}
-            color="$error"
+            color="$errorText"
             testID="saved-gyms-error"
           >
             {loadError}

@@ -9,7 +9,7 @@ import { IconCheck, IconEyeOff } from "@/ui/components/icons";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { nearbyConnectionLabel } from "./TogetherConnectionChoice";
-import { color } from "@/ui/theme/tokens";
+import { usePalette } from "@/ui/theme/ColourMode";
 import type { TogetherPlanRow } from "@/domain/ports/togetherLobby.port";
 import { planRowLabel, startedAgo } from "@/adapters/together/planDetails";
 import { useT } from "@/ui/hooks/useT";
@@ -39,6 +39,7 @@ export function TogetherJoinConsentPresenter(p: {
   onBack(): void;
   onJoin(): void;
 }) {
+  const { color, edge } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   const online = p.connection === "online";
@@ -81,10 +82,10 @@ export function TogetherJoinConsentPresenter(p: {
             paddingHorizontal={14}
             borderRadius={14}
             borderWidth={1}
-            style={{ borderColor: "rgba(34,211,238,0.35)" }}
+            style={{ borderColor: edge("primary", 0.35) }}
             backgroundColor="$primaryDim"
           >
-            <Link2 size={16} color={color.$primary} strokeWidth={1.75} />
+            <Link2 size={16} color={color.$primaryText} strokeWidth={1.75} />
             <Text
               flex={1}
               fontFamily="$body"
@@ -203,11 +204,19 @@ export function TogetherJoinConsentPresenter(p: {
           <View gap={10}>
             <TogetherEyebrow>{t("together:consent.ifYouJoin")}</TogetherEyebrow>
             {line(
-              <IconCheck size={16} color={color.$success} strokeWidth={1.75} />,
+              <IconCheck
+                size={16}
+                color={color.$successText}
+                strokeWidth={1.75}
+              />,
               t("together:consent.seen"),
             )}
             {line(
-              <IconCheck size={16} color={color.$success} strokeWidth={1.75} />,
+              <IconCheck
+                size={16}
+                color={color.$successText}
+                strokeWidth={1.75}
+              />,
               t("together:consent.own"),
             )}
             {line(
@@ -221,7 +230,7 @@ export function TogetherJoinConsentPresenter(p: {
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$warning"
+            color="$warningText"
             accessibilityRole="alert"
           >
             {p.notice}

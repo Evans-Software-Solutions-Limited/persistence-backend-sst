@@ -68,6 +68,10 @@
       "title": "Dein Coach hat ein Workout getauscht",
       "message": "{{name}} hat eins deiner Workouts getauscht"
     },
+    "workoutChanged": {
+      "title": "Dein Coach hat ein Workout geändert",
+      "message": "{{name}} hat eins deiner Workouts geändert"
+    },
     "goalAssigned": {
       "title": "Neues Ziel von deinem Coach",
       "message": "{{name}} hat ein neues Ziel für dich gesetzt"

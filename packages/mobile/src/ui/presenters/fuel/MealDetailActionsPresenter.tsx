@@ -33,7 +33,7 @@ export function MealDetailActionsPresenter({
           height={52}
           borderRadius={14}
           borderWidth={1}
-          borderColor="rgba(255,255,255,0.16)"
+          borderColor="$border3"
           alignItems="center"
           justifyContent="center"
         >

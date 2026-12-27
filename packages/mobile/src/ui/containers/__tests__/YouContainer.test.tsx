@@ -7,6 +7,7 @@ import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import type { YouPresenterProps } from "@/ui/presenters/YouPresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { PALETTES } from "@/ui/theme/palette";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import type { Exercise } from "@/domain/models/exercise";
 import { session as finished } from "@/domain/services/__tests__/youFixtures";
@@ -75,14 +76,16 @@ describe("buildMilestoneTiers", () => {
         unlockedAt: null,
       },
     ];
-    const tiers = buildMilestoneTiers(achievements);
+    const tiers = buildMilestoneTiers(achievements, PALETTES.dark);
     expect(tiers).toHaveLength(5);
     expect(tiers.find((t) => t.label === "4w")?.earned).toBe(true);
     expect(tiers.find((t) => t.label === "1w")?.earned).toBe(false);
   });
 
   it("returns all-unearned for an empty set", () => {
-    expect(buildMilestoneTiers([]).every((t) => !t.earned)).toBe(true);
+    expect(buildMilestoneTiers([], PALETTES.dark).every((t) => !t.earned)).toBe(
+      true,
+    );
   });
 });
 

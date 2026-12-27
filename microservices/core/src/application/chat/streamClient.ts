@@ -195,6 +195,22 @@ function readMessage(
   };
 }
 
+/** Whether each role in `wanted` has exactly those grants, in any order. */
+function hasGrants(
+  type: { grants?: unknown } | undefined,
+  wanted: Record<string, readonly string[]>,
+): boolean {
+  const grants = type?.grants as Record<string, unknown> | null | undefined;
+  return Object.entries(wanted).every(([role, list]) => {
+    const has = grants?.[role];
+    return (
+      Array.isArray(has) &&
+      has.length === list.length &&
+      list.every((grant) => has.includes(grant))
+    );
+  });
+}
+
 export class StreamChatClient {
   private readonly config: StreamConfig;
   private readonly fetchImpl: FetchLike;
@@ -233,10 +249,13 @@ export class StreamChatClient {
   }
 
   /**
-   * Make sure the `coaching` channel type exists with our grants. Idempotent:
-   * an existing type is left in place and its grants are set again.
+   * Make sure the `coaching` channel type exists with our grants and the
+   * built-in types are locked. The scheduler asks on nearly every tick, so
+   * this reads once and writes only when something differs.
    */
   async ensureChannelType(): Promise<void> {
+    if (await this.channelTypesAreSet()) return;
+    console.info("[chat] setting Stream's channel types");
     try {
       await this.request("POST", "/channeltypes", {
         name: STREAM_CHANNEL_TYPE,
@@ -274,6 +293,21 @@ export class StreamChatClient {
         if (!isNotFound(err)) throw err;
       }
     }
+  }
+
+  /** False when unsure: writing the grants again is always safe. */
+  private async channelTypesAreSet(): Promise<boolean> {
+    const res = (await this.request("GET", "/channeltypes")) as {
+      channel_types?: Record<string, { grants?: unknown } | undefined>;
+    } | null;
+    const types = res?.channel_types;
+    if (!types || !hasGrants(types[STREAM_CHANNEL_TYPE], COACHING_GRANTS)) {
+      return false;
+    }
+    // A built-in type the app doesn't have can't be used either.
+    return BUILT_IN_CHANNEL_TYPES.every(
+      (type) => !types[type] || hasGrants(types[type], LOCKED_TYPE_GRANTS),
+    );
   }
 
   /**

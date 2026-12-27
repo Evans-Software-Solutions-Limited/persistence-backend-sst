@@ -1,4 +1,6 @@
 import { fireEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { color } from "@/ui/theme/tokens";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import type { Workout } from "@/domain/models/workout";
 import {
@@ -107,6 +109,9 @@ describe("CoachWorkoutLibraryPresenter", () => {
     );
     expect(getByTestId("coach-library-error")).toBeTruthy();
     expect(getByText("offline")).toBeTruthy();
+    expect(StyleSheet.flatten(getByText("Try again").props.style).color).toBe(
+      color.$primaryInk,
+    );
     fireEvent.press(getByTestId("coach-library-retry"));
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });

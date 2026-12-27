@@ -8,6 +8,7 @@ import { Btn } from "@/ui/components/foundation";
 import { IconDumbbell } from "@/ui/components/icons";
 import { ListRow, OfflineNote } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-215 — Library → Workouts on the coach iPhone. Canvas C5c's list row
@@ -31,6 +32,7 @@ export type WorkoutsLibraryPresenterProps = {
 };
 
 export function WorkoutsLibraryPresenter(p: WorkoutsLibraryPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const nothing = p.workouts.length === 0;
   if (p.isLoading && nothing) {
@@ -78,7 +80,9 @@ export function WorkoutsLibraryPresenter(p: WorkoutsLibraryPresenterProps) {
             return (
               <ListRow
                 key={w.id}
-                leading={<IconDumbbell size={18} color="#A78BFA" />}
+                leading={
+                  <IconDumbbell size={18} color={color.$accentTrainerText} />
+                }
                 title={w.name}
                 subtitle={line}
                 onPress={() => p.onOpen(w.id)}

@@ -4,7 +4,7 @@ import { Pressable, type HostInstance } from "react-native";
 import type { TabBarIcon, TabBarMode } from "@/ui/components/foundation/TabBar";
 import { IconChevronR, IconPlay } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 export type QuickActionRow = {
   id: string;
@@ -22,18 +22,22 @@ export type QuickActionRow = {
 };
 
 /** The panel's colours in each mode. */
-export const TONE = {
+export const useTone = themed(({ color, wash, pick }) => ({
   athlete: {
-    accent: color.$primary,
+    fill: color.$primary,
+    text: color.$primaryText,
+    edge: color.$primaryEdge,
     ink: color.$primaryInk,
-    tile: "rgba(34,211,238,0.10)",
+    tile: color.$primaryDim,
   },
   coach: {
-    accent: color.$accentTrainer,
-    ink: "#1E1236",
-    tile: "rgba(167,139,250,0.14)",
+    fill: color.$accentTrainer,
+    text: color.$accentTrainerText,
+    edge: color.$accentTrainerEdge,
+    ink: pick("#1E1236", color.$accentTrainerInk),
+    tile: pick(wash("accentTrainer", 0.14), color.$accentTrainerDim),
   },
-} as const;
+}));
 
 /** One row of the quick actions panel. */
 export function QuickActionsRow({
@@ -48,7 +52,8 @@ export function QuickActionsRow({
   ref?: Ref<HostInstance>;
 }) {
   const t = useT();
-  const tone = TONE[mode];
+  const { color } = usePalette();
+  const tone = useTone()[mode];
   const Icon = row.icon;
   const body = (
     <View
@@ -69,7 +74,7 @@ export function QuickActionsRow({
         justifyContent="center"
         backgroundColor={tone.tile}
       >
-        <Icon size={20} color={tone.accent} strokeWidth={1.75} />
+        <Icon size={20} color={tone.text} strokeWidth={1.75} />
       </View>
       <View flex={1} gap={2}>
         <View flexDirection="row" alignItems="center" gap={6}>
@@ -86,6 +91,9 @@ export function QuickActionsRow({
           {row.isNew ? (
             <View
               backgroundColor="$primary"
+              outlineWidth={1}
+              outlineColor="$primaryEdge"
+              outlineOffset={-1}
               borderRadius={4}
               paddingVertical={3}
               paddingHorizontal={5}
@@ -111,7 +119,7 @@ export function QuickActionsRow({
         ) : null}
       </View>
       {row.startLabel ? (
-        <IconPlay size={16} color={tone.accent} />
+        <IconPlay size={16} color={tone.text} />
       ) : (
         <IconChevronR size={16} color={color.$text3} />
       )}

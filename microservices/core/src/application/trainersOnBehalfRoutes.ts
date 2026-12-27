@@ -39,6 +39,8 @@ import { coachingRoutes } from "./coachingRoutes";
 // PER-113 (BE-H1) — You page reads and the coach training review. Nested for
 // the same TS2589 reason; absolute paths, no prefix.
 import { trainingRoutes } from "./trainingRoutes";
+// PER-262 — a coach changes one client's workout, and reads a finished one.
+import { clientWorkoutsRoutes } from "./clientWorkouts/clientWorkoutsRoutes";
 
 export const trainersOnBehalfRoutes = new Elysia()
   // sessions — POST create (header-only), POST .../sessions/record (full
@@ -94,4 +96,7 @@ export const trainersOnBehalfRoutes = new Elysia()
   // collides with the bare `:clientId` GET above.
   .use(coachingRoutes)
   // `…/:clientId/training-review` is a static segment after `:clientId`.
-  .use(trainingRoutes);
+  .use(trainingRoutes)
+  // `…/:clientId/workouts[/:workoutId]` and `…/sessions/:sessionId`: the static
+  // `sessions/record` above is a POST, this one a GET.
+  .use(clientWorkoutsRoutes);

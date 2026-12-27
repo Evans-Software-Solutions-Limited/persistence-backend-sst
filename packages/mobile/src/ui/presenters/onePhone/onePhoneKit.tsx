@@ -3,16 +3,15 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenShell } from "@/ui/components/ScreenShell";
-import { tint } from "@/ui/theme/tint";
-import { color } from "@/ui/theme/tokens";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 import { isSoon, timeLeft } from "./onePhoneCopy";
 import { useT } from "@/ui/hooks/useT";
 import { buttonHeight } from "@/shared/utils/fitWord";
 
 /** The canvas "One phone · PER-252" pieces shared by its screens (PER-254). */
 
-/** Row hairline, `rgba(255,255,255,.07)`. */
-export const HAIRLINE = "rgba(255,255,255,0.07)";
+/** Row hairline, `rgba(255,255,255,.07)` in dark. */
+export const useHairline = themed(({ line }) => line(0.07));
 
 /** Canvas `.lead`. */
 export function Lead({ children }: { children: string }) {
@@ -38,7 +37,7 @@ export function RowTitle(p: { children: string; danger?: boolean }) {
       fontWeight="600"
       fontSize={14}
       lineHeight={18}
-      color={p.danger ? "$error" : "$text"}
+      color={p.danger ? "$errorText" : "$text"}
     >
       {p.children}
     </Text>
@@ -52,7 +51,7 @@ export function Notice({ children }: { children?: string }) {
       fontFamily="$body"
       fontSize={12}
       lineHeight={17}
-      color="$warning"
+      color="$warningText"
       accessibilityRole="alert"
     >
       {children}
@@ -89,6 +88,7 @@ export function FlatRow(p: {
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const hairline = useHairline();
   const row = (
     <View
       flexDirection="row"
@@ -97,7 +97,7 @@ export function FlatRow(p: {
       paddingVertical={11}
       minHeight={44}
       borderTopWidth={p.first ? 0 : 1}
-      borderColor={HAIRLINE}
+      borderColor={hairline}
       testID={p.onPress ? undefined : p.testID}
     >
       {p.leading}
@@ -146,7 +146,8 @@ export function IconTile(p: { children: ReactNode; danger?: boolean }) {
 /** Canvas `.chip`: cyan while there's time, amber under six hours. */
 export function TimeChip(p: { expiresAt: string; now: number }) {
   const soon = isSoon(p.expiresAt, p.now);
-  const hex = soon ? color.$ember : color.$primary;
+  const { color, edge, wash } = usePalette();
+  const accent = soon ? "ember" : "primary";
   return (
     <View
       paddingVertical={6}
@@ -155,8 +156,8 @@ export function TimeChip(p: { expiresAt: string; now: number }) {
       borderWidth={1}
       flexShrink={0}
       style={{
-        borderColor: tint(hex, soon ? 0.45 : 0.4),
-        backgroundColor: tint(hex, soon ? 0.08 : 0.06),
+        borderColor: edge(accent, soon ? 0.45 : 0.4),
+        backgroundColor: wash(accent, soon ? 0.08 : 0.06),
       }}
       testID={soon ? "one-phone-time-soon" : "one-phone-time"}
     >
@@ -165,7 +166,7 @@ export function TimeChip(p: { expiresAt: string; now: number }) {
         fontWeight="600"
         fontSize={11}
         lineHeight={11}
-        style={{ color: hex }}
+        style={{ color: soon ? color.$emberText : color.$primaryText }}
       >
         {timeLeft(p.expiresAt, p.now)}
       </Text>
@@ -204,10 +205,11 @@ export function GhostBtn(p: {
   );
 }
 
-/** A 52pt button in one solid colour with dark ink (`.btn.err`, "Use 5"). */
+/** A 52pt button in one solid colour, rimmed in light, with dark ink (`.btn.err`, "Use 5"). */
 export function SolidBtn(p: {
   children: string;
-  hex: string;
+  fill: string;
+  rim: string;
   onPress(): void;
   disabled?: boolean;
   testID?: string;
@@ -229,14 +231,20 @@ export function SolidBtn(p: {
         borderRadius={14}
         alignItems="center"
         justifyContent="center"
-        style={{ backgroundColor: p.hex }}
+        style={{
+          backgroundColor: p.fill,
+          outlineStyle: "solid",
+          outlineWidth: 1,
+          outlineOffset: -1,
+          outlineColor: p.rim,
+        }}
       >
         <Text
           fontFamily="$display"
           fontWeight="700"
           fontSize={15}
           lineHeight={18}
-          color="$bg"
+          color="$ink"
         >
           {p.children}
         </Text>

@@ -192,6 +192,9 @@ const BASE_TABLES = [
   schema.exerciseSets,
   schema.exercises,
   schema.personalRecords,
+  schema.workouts,
+  schema.programWorkouts,
+  schema.clientWorkouts,
 ];
 
 function ddl(table: PgTable): string {

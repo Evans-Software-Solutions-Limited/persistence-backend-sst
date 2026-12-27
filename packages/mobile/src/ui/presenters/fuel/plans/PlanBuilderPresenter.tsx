@@ -16,6 +16,7 @@ import {
   type PlanTargetSummaryProps,
 } from "./PlanTargetSummaryPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlanBuilderPresenter> — canvas N29 "Build · empty", N32 "Build · filled"
@@ -88,6 +89,7 @@ export function PlanBuilderPresenter({
   onSave,
   testID = "plan-builder",
 }: PlanBuilderProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   const insets = useSafeAreaInsets();
   return (
@@ -153,7 +155,7 @@ export function PlanBuilderPresenter({
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$warning"
+            color="$warningText"
             marginTop={12}
             testID={`${testID}-notice`}
           >
@@ -204,11 +206,11 @@ export function PlanBuilderPresenter({
                   borderRadius={10}
                   backgroundColor="$surface2"
                   borderWidth={1}
-                  borderColor="rgba(255,255,255,0.08)"
+                  borderColor="$hairline"
                   alignItems="center"
                   justifyContent="center"
                 >
-                  <IconPlus size={16} color="#22D3EE" />
+                  <IconPlus size={16} color={color.$primaryText} />
                 </View>
               </Pressable>
             </View>
@@ -235,11 +237,11 @@ export function PlanBuilderPresenter({
                     width={40}
                     height={40}
                     borderRadius={14}
-                    backgroundColor="$surface4"
+                    backgroundColor={pick(color.$surface4, color.$surface3)}
                     alignItems="center"
                     justifyContent="center"
                   >
-                    <Utensils size={16} color="#5C5C68" />
+                    <Utensils size={16} color={color.$text4} />
                   </View>
                   <View flex={1} gap={2}>
                     <Text
@@ -294,7 +296,7 @@ export function PlanBuilderPresenter({
                   <Chip
                     label={t("fuel:planBuilder.addFood")}
                     height={34}
-                    icon={<IconSearch size={14} color="#C2C2CE" />}
+                    icon={<IconSearch size={14} color={color.$text2} />}
                     onPress={() => onAddToMeal(m.id)}
                     accessibilityLabel={t("fuel:planBuilder.addFoodTo", {
                       meal: displayDefaultName(m.name),
@@ -304,7 +306,7 @@ export function PlanBuilderPresenter({
                   <Chip
                     label={t("fuel:planBuilder.pastDay")}
                     height={34}
-                    icon={<Copy size={14} color="#C2C2CE" />}
+                    icon={<Copy size={14} color={color.$text2} />}
                     onPress={() => onFromPastDay(m.id)}
                     accessibilityLabel={t("fuel:planBuilder.mealPastDay", {
                       meal: displayDefaultName(m.name),
@@ -321,7 +323,7 @@ export function PlanBuilderPresenter({
           <Chip
             label={t("fuel:planBuilder.addMeal")}
             height={40}
-            icon={<IconPlus size={14} color="#C2C2CE" />}
+            icon={<IconPlus size={14} color={color.$text2} />}
             onPress={onAddMeal}
             testID={`${testID}-add-meal`}
           />

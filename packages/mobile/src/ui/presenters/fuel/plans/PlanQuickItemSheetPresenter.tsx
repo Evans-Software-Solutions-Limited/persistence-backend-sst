@@ -1,9 +1,10 @@
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
-import { MACRO_HEX } from "../FuelLogSummaryPresenter";
+import { useMacroColours } from "../FuelLogSummaryPresenter";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <PlanQuickItemSheetPresenter> — Quick log in plan mode (PER-133, N30): the
@@ -38,12 +39,6 @@ const ROWS = [
   { field: "fat", labelKey: "fuel:macro.fat", unit: "g" },
 ] as const;
 
-const LABEL_COLOUR: Partial<Record<PlanQuickField, string>> = {
-  protein: MACRO_HEX.protein,
-  carbs: MACRO_HEX.carbs,
-  fat: MACRO_HEX.fat,
-};
-
 export function PlanQuickItemSheetPresenter({
   visible,
   onClose,
@@ -56,6 +51,9 @@ export function PlanQuickItemSheetPresenter({
   onAdd,
   testID = "plan-quick",
 }: PlanQuickItemSheetProps) {
+  const { color } = usePalette();
+  const labelColours: Partial<Record<PlanQuickField, string>> =
+    useMacroColours().text;
   const t = useT();
   return (
     <BottomSheet
@@ -97,7 +95,7 @@ export function PlanQuickItemSheetPresenter({
               fontFamily="$body"
               fontSize={15}
               fontWeight="500"
-              color={LABEL_COLOUR[field] ?? "$text"}
+              color={labelColours[field] ?? "$text"}
             >
               {t(labelKey)}
             </Text>
@@ -109,7 +107,7 @@ export function PlanQuickItemSheetPresenter({
                 placeholder={
                   field === "name" ? t("fuel:planQuick.optional") : "0"
                 }
-                placeholderTextColor="#8A8A98"
+                placeholderTextColor={color.$text3}
                 maxLength={field === "name" ? 80 : 7}
                 accessibilityLabel={
                   unit
@@ -125,10 +123,10 @@ export function PlanQuickItemSheetPresenter({
                   minWidth: field === "name" ? 190 : 88,
                   paddingHorizontal: 14,
                   borderRadius: 12,
-                  backgroundColor: "#1A1D29",
+                  backgroundColor: color.$surface2,
                   borderWidth: 1,
-                  borderColor: "rgba(255,255,255,0.08)",
-                  color: "#F4F4F8",
+                  borderColor: color.$hairline,
+                  color: color.$text,
                   fontSize: 15,
                   fontWeight: "600",
                   textAlign: field === "name" ? "left" : "right",
@@ -146,7 +144,7 @@ export function PlanQuickItemSheetPresenter({
           <Text
             fontFamily="$body"
             fontSize={13}
-            color="$gold"
+            color="$goldText"
             marginTop={12}
             testID={`${testID}-warning`}
           >

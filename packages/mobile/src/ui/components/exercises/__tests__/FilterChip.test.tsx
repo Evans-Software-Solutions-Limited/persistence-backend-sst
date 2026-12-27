@@ -3,7 +3,7 @@ import { fireEvent } from "@testing-library/react-native";
 import { FilterChip } from "@/ui/components/exercises/FilterChip";
 import { chipPressStyle } from "@/ui/components/exercises/FilterChip/FilterChip";
 import { Text } from "react-native";
-import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
+import { darkColours } from "@/ui/theme/colours";
 import { color } from "@/ui/theme/tokens";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 
@@ -20,7 +20,7 @@ describe("FilterChip", () => {
         testID="chip-icon"
       />,
     );
-    expect(getByTestId("glyph").props.children).toBe(NEUTRAL_HEX.text2);
+    expect(getByTestId("glyph").props.children).toBe(darkColours.$text2);
     expect(queryByText("undefined")).toBeNull();
     rerender(
       <FilterChip

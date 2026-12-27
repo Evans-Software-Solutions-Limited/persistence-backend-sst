@@ -19,6 +19,8 @@
 import { act } from "@testing-library/react-native";
 
 export type MockSortableRow = {
+  /** Whether its grip takes a drag. */
+  enabled?: boolean;
   onDragStart?: () => void;
   onDrop?: (
     id: string,
@@ -37,6 +39,8 @@ export const mockSortableRows = new Map<string, MockSortableRow>();
  */
 export const mockSortableList: {
   itemHeight?: number | number[] | ((item: unknown, index: number) => number);
+  /** Where the library thinks each row is; the next drop commits against it. */
+  positions?: { value: Record<string, number> };
 } = {};
 
 /** The resolved height for one row, as the library would see it. */
@@ -55,6 +59,7 @@ export function mockRowHeight(id: string, index = 0) {
 afterEach(() => {
   mockSortableRows.clear();
   delete mockSortableList.itemHeight;
+  delete mockSortableList.positions;
 });
 
 export const reorderableTestApi = {
@@ -69,8 +74,15 @@ export const reorderableTestApi = {
   /** Finalize the pan. Omit `positions` to leave the order alone. */
   drop(id: string, position: number, positions?: Record<string, number>) {
     act(() => {
+      // The library moves the rows as they are dragged, before it says so.
+      if (positions && mockSortableList.positions)
+        mockSortableList.positions.value = { ...positions };
       mockSortableRows.get(id)?.onDrop?.(id, position, positions);
     });
+  },
+  /** Whether a finger on this row's grip can start a drag. */
+  canDrag(id: string) {
+    return mockSortableRows.get(id)?.enabled;
   },
   /** Ids currently registered as draggable rows. */
   rows() {

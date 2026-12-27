@@ -2,6 +2,7 @@ import { Text, View } from "@tamagui/core";
 import type { ReactNode } from "react";
 
 import { type PillTone, toneTokens } from "./tones";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <Pill> — status / chip / badge.
@@ -16,7 +17,7 @@ export type PillProps = {
   tone?: PillTone;
   /** xs 9.5pt / sm 10.5pt (default) / md 12pt. */
   size?: PillSize;
-  /** Solid fill (tone colour bg, $bg text) instead of dim fill. */
+  /** Solid fill (tone colour bg, ink text) instead of dim fill. */
   filled?: boolean;
   children: ReactNode;
   accessibilityLabel?: string;
@@ -65,6 +66,7 @@ export function Pill({
   testID,
 }: PillProps) {
   const spec = SIZE_SPEC[size];
+  const { pick } = usePalette();
 
   let fg: string;
   let bg: string;
@@ -77,17 +79,24 @@ export function Pill({
     borderColor = n.border;
   } else {
     const t = toneTokens(tone);
-    fg = t.base;
+    fg = t.text;
     bg = t.dim;
     borderColor = t.dim;
   }
 
   // `filled` flips to a solid tone fill with ink-on-tone text.
   if (filled) {
-    const solid = tone === "neutral" ? "$text2" : toneTokens(tone).base;
-    bg = solid;
-    fg = "$bg";
-    borderColor = "transparent";
+    if (tone === "neutral") {
+      bg = "$text2";
+      // Light's neutral fill is a dark grey, so its words are white.
+      fg = pick("$ink", "$surface");
+      borderColor = "transparent";
+    } else {
+      const t = toneTokens(tone);
+      bg = t.base;
+      fg = "$ink";
+      borderColor = t.edge;
+    }
   }
 
   return (

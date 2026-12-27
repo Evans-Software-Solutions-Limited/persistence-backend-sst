@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 
 import { IconSearch, iconDefaults } from "../icons";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <SearchBar> — 40pt input with a leading search icon (44pt with `tall`, the
@@ -34,6 +35,7 @@ export function SearchBar({
   accessibilityLabel,
   tall = false,
 }: SearchBarProps) {
+  const { color } = usePalette();
   return (
     <View
       testID={testID}
@@ -47,14 +49,14 @@ export function SearchBar({
       borderColor="$border"
       borderWidth={1}
     >
-      <IconSearch {...iconDefaults({ size: 16 })} color="#8A8A98" />
+      <IconSearch {...iconDefaults({ size: 16 })} color={color.$text3} />
       <TextInput
         testID={testID ? `${testID}-input` : undefined}
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}
         placeholder={placeholder}
-        placeholderTextColor="#8A8A98"
+        placeholderTextColor={color.$text3}
         returnKeyType="search"
         // Search-by-name fields must not let iOS title-case the first char or
         // autocorrect short tokens (dl, rdl, db, kb) into non-matching words.
@@ -66,7 +68,7 @@ export function SearchBar({
           flex: 1,
           fontFamily: "Geist",
           fontSize: 14,
-          color: "#F4F4F8",
+          color: color.$text,
           padding: 0,
         }}
       />

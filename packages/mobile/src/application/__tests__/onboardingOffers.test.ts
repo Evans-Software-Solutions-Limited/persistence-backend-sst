@@ -4,6 +4,12 @@ import type {
 } from "@/domain/ports/health.port";
 import { canAskForHealth, offersLanguageStep } from "../onboardingOffers";
 
+// The off state: production while `release.json` has German switched off.
+jest.mock("../../../../i18n/src/release.json", () => ({
+  germanInProduction: false,
+  germanFoodsInProduction: false,
+}));
+
 const mockExtra: { appVariant?: string } = {};
 jest.mock("expo-constants", () => ({
   __esModule: true,

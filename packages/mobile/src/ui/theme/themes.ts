@@ -1,122 +1,103 @@
 // Tamagui themes.
 //
-// V2 is dark-only (locked decision #6). The dark theme's semantic values are
-// refreshed to the May 2026 handoff palette — this is where the brand-cyan
-// shift (#00D4FF → #22D3EE, locked decision #1) and the surface/text ramp
-// land, because Tamagui themes override tokens of the same name.
-//
-// The light theme is preserved structurally (post-launch consideration) so
-// both themes expose the same key set; its accent is shifted to the new cyan
-// to stay consistent with the brand.
+// Tamagui looks a `$token` up in the theme before the tokens, so every colour
+// name is a theme key here and every `$token` prop follows the mode by itself.
+// The older semantic names (`background`, `borderColor`, …) sit beside them,
+// set from the same table (LM1b, "Theme names, set from the tokens").
 
-import { color as t } from "./tokens";
+import {
+  darkColours,
+  lightColours,
+  type ColourName,
+  type Colours,
+} from "./colours";
 
-const sharedTokens = {
-  // Brand accents — refreshed to handoff palette
-  primary: t.$primary, // #22D3EE (was #00D4FF)
-  primaryLight: t.$primaryBright, // #67E8F9
-  primaryDark: t.$primary7, // #0E7490
-  secondary: t.$gold, // #F5C518
-  secondaryLight: t.$goldBright, // #FCD34D
-  secondaryDark: t.$gold7, // #B45309
+type Bare<K> = K extends `$${infer Name}` ? Name : never;
 
-  // Semantic — refreshed to handoff palette
-  success: t.$success, // #34D399
-  successLight: "#86EFAC",
-  successDark: "#16A34A",
-  warning: t.$warning, // #FBBF24
-  warningLight: "#FCD34D",
-  warningDark: "#D97706",
-  error: t.$error, // #F87171
-  errorLight: "#FCA5A5",
-  errorDark: "#DC2626",
-  info: t.$info, // #60A5FA
-  infoLight: "#80DFFF",
-  infoDark: "#0088A3",
-};
+/** Theme keys have no `$`; the props that read them do. */
+function bare<T extends Colours>(colours: T) {
+  return Object.fromEntries(
+    Object.entries(colours).map(([name, value]) => [name.slice(1), value]),
+  ) as { [K in ColourName as Bare<K>]: string };
+}
+
+/** The names that point at the same token in both modes. */
+function shared(t: Colours) {
+  return {
+    ...bare(t),
+
+    primaryLight: t.$primaryBright,
+    secondary: t.$gold,
+    secondaryLight: t.$goldBright,
+    secondaryDark: t.$gold7,
+
+    background: t.$bg,
+    backgroundSecondary: t.$surface,
+    backgroundTertiary: t.$surface3,
+    surfaceSecondary: t.$surface2,
+    surfaceTertiary: t.$surface3,
+
+    color: t.$text,
+    colorSecondary: t.$text2,
+    colorMuted: t.$text3,
+    colorDisabled: t.$text4,
+    placeholderColor: t.$text3,
+
+    borderColor: t.$border,
+    borderColorFocus: t.$primaryLine,
+    borderColorError: t.$errorLine,
+  };
+}
 
 export const darkTheme = {
-  ...sharedTokens,
+  ...shared(darkColours),
 
-  // Backgrounds — handoff surface ramp
-  background: t.$bg, // #0A0B12
-  backgroundSecondary: t.$surface, // #12141D
-  backgroundTertiary: t.$surface3, // #232735
+  primaryDark: darkColours.$primary7,
+  successLight: "#86EFAC",
+  successDark: "#16A34A",
+  warningLight: "#FCD34D",
+  warningDark: "#D97706",
+  errorLight: "#FCA5A5",
+  errorDark: "#DC2626",
+  infoLight: "#80DFFF",
+  infoDark: "#0088A3",
 
-  // Surfaces (tonal elevation — lighter = higher)
-  surface: t.$surface, // #12141D
-  surfaceSecondary: t.$surface2, // #1A1D29
-  surfaceTertiary: t.$surface3, // #232735
+  colorInverse: darkColours.$bg,
 
-  // Text — handoff text ramp
-  color: t.$text, // #F4F4F8
-  colorSecondary: t.$text2, // #C2C2CE
-  colorMuted: t.$text3, // #8A8A98
-  colorInverse: t.$bg, // #0A0B12
-
-  // Borders — handoff border ramp
-  borderColor: t.$border,
-  borderColorFocus: t.$primary,
-  borderColorError: t.$error,
-
-  // Interactive states (cyan-tinted, refreshed to #22D3EE)
   backgroundHover: "rgba(34, 211, 238, 0.08)",
   backgroundPress: "rgba(34, 211, 238, 0.12)",
   backgroundFocus: "rgba(34, 211, 238, 0.16)",
   backgroundDisabled: "rgba(255, 255, 255, 0.08)",
-  colorDisabled: t.$text4, // #5C5C68
 
-  // Overlay
   overlay: "rgba(10, 11, 18, 0.8)",
-
-  // Shadows
   shadowColor: "rgba(0, 0, 0, 0.4)",
   shadowColorFocus: "rgba(34, 211, 238, 0.25)",
-
-  // Placeholder
-  placeholderColor: t.$text3,
 };
 
-export const lightTheme = {
-  ...sharedTokens,
+export const lightTheme: Record<keyof typeof darkTheme, string> = {
+  ...shared(lightColours),
 
-  // Backgrounds
-  background: "#F5F5F7",
-  backgroundSecondary: "#FFFFFF",
-  backgroundTertiary: "#E8E8EC",
+  // "…Light" is words, "…Dark" is lines.
+  primaryDark: lightColours.$primaryLine,
+  successLight: lightColours.$successText,
+  successDark: lightColours.$successLine,
+  warningLight: lightColours.$warningText,
+  warningDark: lightColours.$warningLine,
+  errorLight: lightColours.$errorText,
+  errorDark: lightColours.$errorLine,
+  infoLight: lightColours.$infoText,
+  infoDark: lightColours.$infoLine,
 
-  // Surfaces
-  surface: "#FFFFFF",
-  surfaceSecondary: "#F5F5F7",
-  surfaceTertiary: "#E8E8EC",
-
-  // Text
-  color: "#0A0B12",
-  colorSecondary: "#4A4A56",
-  colorMuted: "#6B6B78",
   colorInverse: "#FFFFFF",
 
-  // Borders
-  borderColor: "#D1D1D8",
-  borderColorFocus: t.$primary,
-  borderColorError: t.$error,
+  backgroundHover: "rgba(6,182,212,0.10)",
+  backgroundPress: "rgba(6,182,212,0.16)",
+  backgroundFocus: "rgba(6,182,212,0.20)",
+  backgroundDisabled: "rgba(15,23,42,0.06)",
 
-  // Interactive states
-  backgroundHover: "rgba(34, 211, 238, 0.06)",
-  backgroundPress: "rgba(34, 211, 238, 0.10)",
-  backgroundFocus: "rgba(34, 211, 238, 0.12)",
-  backgroundDisabled: "rgba(0, 0, 0, 0.05)",
-  colorDisabled: "#8E8E9A",
-
-  // Overlay
-  overlay: "rgba(0, 0, 0, 0.5)",
-
-  // Shadows
-  shadowColor: "rgba(0, 0, 0, 0.08)",
-  shadowColorFocus: "rgba(34, 211, 238, 0.15)",
-
-  // Placeholder
-  placeholderColor: "#8E8E9A",
+  overlay: lightColours.$scrim,
+  shadowColor: "rgba(16,20,38,0.10)",
+  shadowColorFocus: lightColours.$primaryGlow,
 };
 
 export const themes = {

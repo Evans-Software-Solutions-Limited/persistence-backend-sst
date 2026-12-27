@@ -58,8 +58,8 @@ export function TogetherAudienceOptions({
               padding={14}
               borderRadius={14}
               borderWidth={1}
-              borderColor={selected ? "$primary" : "$border"}
-              backgroundColor={selected ? "$primaryDim" : "$surface2"}
+              borderColor={selected ? "$primaryLine" : "$border"}
+              backgroundColor={selected ? "$primaryDim" : "$cardRaised"}
               opacity={disabled ? 0.5 : 1}
             >
               <View
@@ -68,7 +68,7 @@ export function TogetherAudienceOptions({
                 marginTop={1}
                 borderRadius={9}
                 borderWidth={1.5}
-                borderColor={selected ? "$primary" : "$text4"}
+                borderColor={selected ? "$primaryLine" : "$controlLine"}
                 alignItems="center"
                 justifyContent="center"
               >
@@ -77,7 +77,7 @@ export function TogetherAudienceOptions({
                     width={8}
                     height={8}
                     borderRadius={4}
-                    backgroundColor="$primary"
+                    backgroundColor="$primaryLine"
                   />
                 )}
               </View>

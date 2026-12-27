@@ -2,7 +2,6 @@ import { t } from "@persistence/i18n";
 import { useT } from "@/ui/hooks/useT";
 import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { IconMedal } from "@/ui/components/icons";
 import {
   isWeightRecordType,
@@ -20,6 +19,7 @@ import {
   activityDistanceFromMeters,
   activityDistanceUnit,
 } from "@/shared/utils/activityUnits";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 function recordDisplay(
   record: PersonalRecord,
@@ -76,6 +76,7 @@ export function PRHistoryPresenter({
   weightUnit = "kg",
   testID = "pr-history",
 }: PRHistoryProps) {
+  const { color } = usePalette();
   useT(); // Re-renders when the language changes.
   return (
     <Card pad={0} radius={14} testID={testID}>
@@ -100,7 +101,7 @@ export function PRHistoryPresenter({
               alignItems="center"
               justifyContent="center"
             >
-              <IconMedal size={16} color={toneHex("gold").base} />
+              <IconMedal size={16} color={color.$goldText} />
             </View>
             <View flex={1}>
               <Text fontSize={13} fontWeight="600" color="$text">
@@ -115,7 +116,7 @@ export function PRHistoryPresenter({
                 fontFamily="$mono"
                 fontSize={20}
                 fontWeight="600"
-                color="$gold"
+                color="$goldText"
               >
                 {display.value}
               </Text>

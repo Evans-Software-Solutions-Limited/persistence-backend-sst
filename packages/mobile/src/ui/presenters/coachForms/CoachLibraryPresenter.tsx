@@ -6,6 +6,7 @@ import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton, HeaderTabStrip } from "@/ui/components/foundation";
 import { IconPlus, IconSearch } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-129 K shell — the coach Library tab (PER-242, canvas FC3): the app
@@ -152,6 +153,7 @@ function LibrarySearchField(p: {
   value: string;
   onChangeText: (v: string) => void;
 }) {
+  const { color } = usePalette();
   const t = useT();
   return (
     <View
@@ -164,14 +166,14 @@ function LibrarySearchField(p: {
       borderRadius={12}
       backgroundColor="$surface"
       borderWidth={1}
-      borderColor="rgba(255,255,255,0.08)"
+      borderColor="$hairline"
     >
-      <IconSearch size={16} color="#8A8A98" />
+      <IconSearch size={16} color={color.$text3} />
       <TextInput
         value={p.value}
         onChangeText={p.onChangeText}
         placeholder={t("coachTools:library.searchPlaceholder")}
-        placeholderTextColor="#8A8A98"
+        placeholderTextColor={color.$text3}
         accessibilityLabel={t("coachTools:library.search")}
         autoCorrect={false}
         autoCapitalize="none"
@@ -181,7 +183,7 @@ function LibrarySearchField(p: {
         style={{
           flex: 1,
           height: 44,
-          color: "#F4F4F8",
+          color: color.$text,
           fontFamily: "Geist",
           fontSize: 14,
         }}

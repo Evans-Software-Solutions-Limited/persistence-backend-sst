@@ -202,5 +202,14 @@
   "We couldn't send that report.": "The server's own message, unchanged (PER-246).",
   "Translation isn't available right now.": "The server's own message, unchanged (PER-246).",
   "Only the client can turn on translation.": "PER-246: new. The server's own message for translation consent.",
-  "The wording has changed. Update the app and try again.": "PER-246: new. The server's own message for translation consent."
+  "The wording has changed. Update the app and try again.": "PER-246: new. The server's own message for translation consent.",
+  "The training plan is switched off for this client": "PER-262: new. A coach changes one client's workout.",
+  "Workout logging is switched off for this client": "PER-262: new. A coach changes one client's workout.",
+  "This workout isn't on this client's plan": "PER-262: new. A coach changes one client's workout.",
+  "This workout has changed since it was opened": "PER-262: new. A coach changes one client's workout.",
+  "This client already uses the Library copy": "PER-262: new. A coach changes one client's workout.",
+  "This change can't be saved that way": "PER-262: new. A coach changes one client's workout.",
+  "Nothing is different": "PER-262: new. A coach changes one client's workout.",
+  "The exercise can't be swapped in that workout": "PER-262: new. A coach changes one client's workout.",
+  "The lowest reps can't be above the highest": "PER-262: new. A coach changes one client's workout."
 }

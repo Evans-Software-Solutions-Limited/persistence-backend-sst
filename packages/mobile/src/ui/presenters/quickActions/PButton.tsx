@@ -8,7 +8,7 @@ import Animated, {
 import { PLogoMark } from "@/ui/components/brand/PLogoMark";
 import type { TabBarMode } from "@/ui/components/foundation/TabBar";
 import { IconX } from "@/ui/components/icons";
-import { color } from "@/ui/theme";
+import { usePalette } from "@/ui/theme/ColourMode";
 import { useLanguage } from "@/ui/hooks/useT";
 
 /** How far P stands above the bar's top edge. */
@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
   centre: { alignItems: "center", justifyContent: "center" },
 });
 
-const ACCENT = { athlete: color.$primary, coach: color.$accentTrainer };
+const ACCENT = { athlete: "primary", coach: "accentTrainer" } as const;
 
 /** What a screen reader says for each state of P. */
 export function pButtonLabel(
@@ -60,7 +60,15 @@ export function PButton({
 }) {
   // `pButtonLabel` reads the language on screen.
   useLanguage();
+  const { color, pick } = usePalette();
   const accent = ACCENT[mode];
+  const fill = color[`$${accent}`];
+  const ring = color[`$${accent}Line`];
+  const words = color[`$${accent}Text`];
+  /** On white the glow is the line colour: the fill's own all but vanishes. */
+  const glow = pick(fill, ring);
+  /** The mark sits on the fill, so light draws it in ink. */
+  const mark = pick(color.$bg, color[`$${accent}Ink`]);
   const live = elapsed !== null && !open;
   const closedStyle = useAnimatedStyle(() => ({ opacity: 1 - shown.value }));
   const openStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
@@ -94,12 +102,12 @@ export function PButton({
             height={P_SIZE + RING * 2}
             borderRadius={P_SIZE / 2 + RING}
             borderWidth={3}
-            borderColor={accent}
+            borderColor={ring}
             backgroundColor="$bg"
             pointerEvents="none"
             style={{
-              shadowColor: accent,
-              shadowOpacity: 0.6,
+              shadowColor: glow,
+              shadowOpacity: pick(0.6, 0.28),
               shadowRadius: 11,
               shadowOffset: { width: 0, height: 0 },
             }}
@@ -118,10 +126,13 @@ export function PButton({
           borderRadius: P_SIZE / 2,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: accent,
+          backgroundColor: fill,
+          outlineWidth: 1,
+          outlineColor: color[`$${accent}Edge`],
+          outlineOffset: -1,
           opacity: pressed ? 0.85 : 1,
-          shadowColor: accent,
-          shadowOpacity: 0.35,
+          shadowColor: glow,
+          shadowOpacity: pick(0.35, 0.28),
           shadowRadius: 11,
           shadowOffset: { width: 0, height: 8 },
         })}
@@ -134,12 +145,16 @@ export function PButton({
           ]}
         />
         <Animated.View style={markStyle}>
-          <PLogoMark size={29} color={color.$bg} />
+          <PLogoMark size={29} color={mark} />
         </Animated.View>
         <Animated.View
           style={[StyleSheet.absoluteFill, styles.centre, crossStyle]}
         >
-          <IconX size={26} color={color.$bg} strokeWidth={2.25} />
+          <IconX
+            size={26}
+            color={pick(color.$bg, color.$surface)}
+            strokeWidth={2.25}
+          />
         </Animated.View>
       </Pressable>
       {live ? (
@@ -151,7 +166,7 @@ export function PButton({
             fontWeight="700"
             fontSize={11}
             lineHeight={13}
-            color={accent}
+            color={words}
             numberOfLines={1}
             allowFontScaling={false}
             // The button's own label says it.

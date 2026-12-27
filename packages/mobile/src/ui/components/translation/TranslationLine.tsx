@@ -5,6 +5,7 @@ import type { Language } from "@persistence/i18n";
 
 import { IconLanguage } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 export type TranslationLineState =
   | { kind: "translated"; from: Language | null; showsOriginal: boolean }
@@ -24,6 +25,7 @@ export function NotTranslatedLine(p: { ruled?: boolean; testID: string }) {
 }
 
 function LineRow(p: { ruled?: boolean; testID: string; children: ReactNode }) {
+  const { color, line } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -36,12 +38,12 @@ function LineRow(p: { ruled?: boolean; testID: string; children: ReactNode }) {
             minHeight: 22,
             paddingTop: 6,
             borderTopWidth: 1,
-            borderTopColor: "rgba(255,255,255,0.07)",
+            borderTopColor: line(0.07),
           }
         : {})}
       testID={p.testID}
     >
-      <IconLanguage size={13} color="#8A8A98" />
+      <IconLanguage size={13} color={color.$text3} />
       {p.children}
     </View>
   );
@@ -130,7 +132,7 @@ export function TranslationLine(p: {
           fontWeight="600"
           fontSize={11.5}
           lineHeight={16}
-          color="$primary"
+          color="$primaryText"
           opacity={asking ? 0.5 : 1}
         >
           {action}

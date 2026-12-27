@@ -3,9 +3,7 @@ import { Text, View } from "@tamagui/core";
 
 import { IconLanguage } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
-import { color } from "@/ui/theme/tokens";
-
-const HAIRLINE = "rgba(255,255,255,0.08)";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 function PillButton(p: {
   label: string;
@@ -14,6 +12,7 @@ function PillButton(p: {
   testID: string;
 }) {
   const quiet = p.look === "quiet";
+  const { color, pick } = usePalette();
   return (
     <Pressable onPress={p.onPress} accessibilityRole="button" testID={p.testID}>
       <View
@@ -29,13 +28,27 @@ function PillButton(p: {
         }
         alignItems="center"
         justifyContent="center"
+        {...(p.look === "filled"
+          ? pick(
+              {},
+              {
+                outlineWidth: 1,
+                outlineColor: color.$primaryEdge,
+                outlineOffset: -1,
+              },
+            )
+          : {})}
       >
         <Text
           fontFamily="$body"
           fontWeight="600"
           fontSize={14}
           color={
-            p.look === "filled" ? "$primaryInk" : quiet ? "$text2" : "$primary"
+            p.look === "filled"
+              ? "$primaryInk"
+              : quiet
+                ? "$text2"
+                : "$primaryText"
           }
         >
           {p.label}
@@ -54,6 +67,7 @@ export function TranslationPrompt(p: {
   onNotNow?(): void;
 }) {
   const t = useT();
+  const { color } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -63,10 +77,10 @@ export function TranslationPrompt(p: {
       paddingHorizontal={16}
       borderTopWidth={1}
       borderBottomWidth={1}
-      borderColor={HAIRLINE}
+      borderColor="$hairline"
       testID="translation-prompt"
     >
-      <IconLanguage size={16} color={color.$primary} strokeWidth={1.75} />
+      <IconLanguage size={16} color={color.$primaryText} strokeWidth={1.75} />
       <View flex={1} gap={3}>
         <Text
           fontFamily="$body"
@@ -104,6 +118,7 @@ export function TranslationPrompt(p: {
 /** H5: all that is left after "Not now", above the message box. */
 export function TranslationOffLine(p: { onTurnOn(): void }) {
   const t = useT();
+  const { color } = usePalette();
   return (
     <View
       flexDirection="row"
@@ -114,7 +129,7 @@ export function TranslationOffLine(p: { onTurnOn(): void }) {
       paddingHorizontal={16}
       testID="translation-off-line"
     >
-      <IconLanguage size={14} color="#8A8A98" />
+      <IconLanguage size={14} color={color.$text3} />
       <Text fontFamily="$body" fontSize={12.5} lineHeight={17} color="$text3">
         {t("account:translationConsent.quiet.off")}
       </Text>
@@ -129,7 +144,7 @@ export function TranslationOffLine(p: { onTurnOn(): void }) {
           fontWeight="600"
           fontSize={13}
           lineHeight={17}
-          color="$primary"
+          color="$primaryText"
           paddingVertical={12}
           paddingHorizontal={4}
         >

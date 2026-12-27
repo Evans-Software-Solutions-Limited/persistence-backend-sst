@@ -14,10 +14,10 @@ import {
 } from "@/ui/components/icons";
 import type { Food } from "@/domain/models/nutrition";
 import type { MacroSum } from "@/domain/services";
-import { color } from "@/ui/theme/tokens";
 import { useNumberText } from "@/ui/hooks/useNumberText";
 import { plainNumber } from "@/shared/utils/locale";
 import { useT } from "@/ui/hooks/useT";
+import { themed, usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <RecipeCreatePresenter> — the manual create-recipe form (recipes.jsx
@@ -112,7 +112,7 @@ function FieldLabel({ children }: { children: ReactNode }) {
   );
 }
 
-const inputStyle = {
+const useInputStyle = themed(({ color }) => ({
   width: "100%" as const,
   backgroundColor: color.$surface2,
   borderWidth: 1,
@@ -122,7 +122,7 @@ const inputStyle = {
   paddingVertical: 10,
   color: color.$text,
   fontSize: 13,
-};
+}));
 
 function IngredientRow({
   row,
@@ -159,6 +159,8 @@ function IngredientRow({
   onChangeUnit: (unit: string) => void;
   onRemove: () => void;
 }) {
+  const { color } = usePalette();
+  const inputStyle = useInputStyle();
   const t = useT();
   const quantity = useNumberText(row.quantity, onChangeQuantity);
   return (
@@ -284,7 +286,7 @@ function IngredientRow({
             <Text
               fontFamily="$body"
               fontSize={11.5}
-              color="$ember"
+              color="$emberText"
               testID={`recipe-create-row-${row.id}-message`}
             >
               {message}
@@ -295,7 +297,7 @@ function IngredientRow({
             accessibilityRole="button"
             testID={`recipe-create-row-${row.id}-search-close`}
           >
-            <Text fontFamily="$body" fontSize={11.5} color="$primary">
+            <Text fontFamily="$body" fontSize={11.5} color="$primaryText">
               {t("close")}
             </Text>
           </Pressable>
@@ -308,11 +310,11 @@ function IngredientRow({
           testID={`recipe-create-row-${row.id}-find-food`}
         >
           <View flexDirection="row" alignItems="center" gap={6}>
-            <IconSearch size={12} color={color.$primary} />
+            <IconSearch size={12} color={color.$primaryText} />
             <Text
               fontFamily="$body"
               fontSize={11.5}
-              color="$primary"
+              color="$primaryText"
               fontWeight="600"
             >
               {t("fuel:recipe.form.findFood")}
@@ -325,6 +327,8 @@ function IngredientRow({
 }
 
 export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
+  const { color } = usePalette();
+  const inputStyle = useInputStyle();
   const {
     mode = "create",
     extractionMethod,
@@ -454,12 +458,16 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
               testID="recipe-create-add-row"
             >
               <View flexDirection="row" alignItems="center" gap={4}>
-                <IconPlus size={12} color={color.$primary} strokeWidth={2.5} />
+                <IconPlus
+                  size={12}
+                  color={color.$primaryText}
+                  strokeWidth={2.5}
+                />
                 <Text
                   fontFamily="$body"
                   fontSize={12}
                   fontWeight="600"
-                  color="$primary"
+                  color="$primaryText"
                 >
                   {t("fuel:recipe.form.add")}
                 </Text>
@@ -589,7 +597,7 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
             <Text
               fontFamily="$body"
               fontSize={11.5}
-              color="$ember"
+              color="$emberText"
               marginTop={8}
               testID="recipe-create-estimate-recipe-message"
             >

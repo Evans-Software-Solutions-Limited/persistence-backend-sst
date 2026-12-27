@@ -17,6 +17,7 @@ import {
 } from "@/ui/components/icons";
 import { ListRow, OfflineNote, SectionHead } from "./kit";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-198 — results of the Library's library-wide search (canvas C5c's
@@ -35,6 +36,7 @@ export type LibrarySearchPresenterProps = {
 };
 
 export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
+  const { color } = usePalette();
   const t = useT();
   const r = p.results;
   return (
@@ -84,7 +86,7 @@ export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
             {r.programmes.map((x) => (
               <Row
                 key={x.id}
-                icon={<IconLayers size={18} color="#A78BFA" />}
+                icon={<IconLayers size={18} color={color.$accentTrainerText} />}
                 title={x.name}
                 line={programmeLine(x)}
                 onPress={() => p.onOpenProgramme(x.id)}
@@ -101,7 +103,9 @@ export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
             {r.workouts.map((x) => (
               <Row
                 key={x.id}
-                icon={<IconDumbbell size={18} color="#A78BFA" />}
+                icon={
+                  <IconDumbbell size={18} color={color.$accentTrainerText} />
+                }
                 title={x.name}
                 line={workoutLibraryLine(x)}
                 onPress={() => p.onOpenWorkout(x.id)}
@@ -118,7 +122,9 @@ export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
             {r.forms.map((x) => (
               <Row
                 key={x.id}
-                icon={<IconClipboard size={18} color="#A78BFA" />}
+                icon={
+                  <IconClipboard size={18} color={color.$accentTrainerText} />
+                }
                 title={x.title}
                 line={formLine(x)}
                 onPress={() => p.onOpenForm(x.id)}
@@ -135,7 +141,7 @@ export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
             {r.resources.map((x) => (
               <Row
                 key={x.id}
-                icon={<IconLink size={18} color="#A78BFA" />}
+                icon={<IconLink size={18} color={color.$accentTrainerText} />}
                 title={x.title}
                 line={resourceMeta(x)}
                 onPress={() => p.onOpenResource(x.title)}

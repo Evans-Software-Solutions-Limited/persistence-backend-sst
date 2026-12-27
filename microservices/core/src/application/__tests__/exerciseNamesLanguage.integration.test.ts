@@ -80,6 +80,11 @@ import { workoutsGetHandler } from "../workouts/get/workoutsGetHandler";
 import { workoutsListHandler } from "../workouts/list/workoutsListHandler";
 import { workoutsUpdateHandler } from "../workouts/update/workoutsUpdateHandler";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 const dialect = new PgDialect();
 /** A table from the Drizzle mirror: columns, defaults and keys only. */
 function ddl(table: PgTable) {

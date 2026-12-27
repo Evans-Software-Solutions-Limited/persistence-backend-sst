@@ -28,6 +28,7 @@ import { StyleSheet, View as RNView } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS } from "react-native-reanimated";
 
+import { usePalette } from "@/ui/theme/ColourMode";
 import { clampFraction, fractionToValue, valueToFraction } from "./math";
 
 export type LinearSliderProps = {
@@ -75,18 +76,21 @@ export function LinearSlider({
   disabled = false,
   height = 24,
   trackHeight = 4,
-  trackColor = "#23252F",
+  trackColor: givenTrackColor,
   fillColor,
   trackBackground,
   thumbSize = 20,
   thumbBorderColor,
   thumbBorderWidth = 3,
-  thumbColor = "#F4F4F6",
+  thumbColor: givenThumbColor,
   glow = false,
   testID,
   accessibilityLabel,
 }: LinearSliderProps) {
   const [trackWidth, setTrackWidth] = useState(0);
+  const { color, pick } = usePalette();
+  const trackColor = givenTrackColor ?? pick("#23252F", color.$surface3);
+  const thumbColor = givenThumbColor ?? pick("#F4F4F6", color.$surface);
 
   const onLayout = useCallback(
     (e: { nativeEvent: { layout: { width: number } } }) => {

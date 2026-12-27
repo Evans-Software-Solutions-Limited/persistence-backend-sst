@@ -39,7 +39,7 @@ export function TogetherAudienceSegment(p: {
         gap={4}
         padding={4}
         borderRadius={12}
-        backgroundColor="$surface2"
+        backgroundColor="$segment"
         accessibilityRole="radiogroup"
         accessibilityLabel={
           p.accessibilityLabel ?? t("together:audience.title")
@@ -61,7 +61,7 @@ export function TogetherAudienceSegment(p: {
               <View
                 height={40}
                 borderRadius={9}
-                backgroundColor={on ? "$surface4" : "transparent"}
+                backgroundColor={on ? "$segmentOn" : "transparent"}
                 alignItems="center"
                 justifyContent="center"
                 paddingHorizontal={4}

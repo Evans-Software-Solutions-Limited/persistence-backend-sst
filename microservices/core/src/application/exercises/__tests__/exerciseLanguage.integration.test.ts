@@ -26,6 +26,11 @@ import { exercisesGetHandler } from "../get/exercisesGetHandler";
 import { exercisesListHandler } from "../list/exercisesListHandler";
 import { exercisesSearchHandler } from "../search/exercisesSearchHandler";
 
+// The off state: production while `release.json` has German switched off.
+vi.mock("../../../../../../packages/i18n/src/release.json", () => ({
+  default: { germanInProduction: false, germanFoodsInProduction: false },
+}));
+
 const dialect = new PgDialect();
 const ddl = (table: PgTable) => {
   const { name, columns } = getTableConfig(table);
@@ -95,6 +100,8 @@ beforeAll(async () => {
     schema.programWorkouts,
     schema.programAssignments,
     schema.workoutAssignments,
+    schema.workoutSessions,
+    schema.sessionExercises,
     schema.ptClientRelationships,
   ])
     await pg.exec(ddl(table));

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Pill } from "@/ui/components/foundation";
+import { IconChevronR } from "@/ui/components/icons";
 import type { PrHighlight } from "@/domain/models/clientDetail";
 import type {
   CoachClientChanges,
@@ -30,6 +31,7 @@ import {
 } from "@/ui/presenters/coachPhotos/ClientPhotosTabPresenter";
 import { OverviewRow } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * PER-159: the iPhone sections that fill PER-151's Overview (C3b–c) and
@@ -101,7 +103,7 @@ export function SectionShell(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={13}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {p.link.label}
             </Text>
@@ -186,7 +188,7 @@ function StateLine<T>(p: {
             fontFamily="$body"
             fontWeight="600"
             fontSize={13}
-            color="$accentTrainer"
+            color="$accentTrainerText"
           >
             {t("tryAgain")}
           </Text>
@@ -248,7 +250,7 @@ function WeekStrip(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={12}
-              color="$gold"
+              color="$goldText"
             >
               {stripRecord(d.record, p.weightUnit)}
             </Text>
@@ -435,6 +437,10 @@ export function OverviewCheckInSection(
                 paddingHorizontal={18}
                 borderRadius={14}
                 backgroundColor="$accentTrainer"
+                outlineStyle="solid"
+                outlineWidth={1}
+                outlineColor="$accentTrainerEdge"
+                outlineOffset={-1}
                 alignItems="center"
                 justifyContent="center"
               >
@@ -546,8 +552,11 @@ export function TrainingWeekSection(
     weightUnit?: WeightUnit;
     /** PER-191: the 6-week Training cell, when it has loaded. */
     sixWeek?: SixWeekTraining | null;
+    /** PER-262 (C14a): each finished workout opens. */
+    onOpenSession: (sessionId: string) => void;
   },
 ) {
+  const { color } = usePalette();
   const t = useT();
   const s = p.state;
   return (
@@ -568,36 +577,75 @@ export function TrainingWeekSection(
           ) : (
             <>
               <WeekStrip week={s.data} weightUnit={p.weightUnit ?? "kg"} />
-              {s.data.sessions.map((w) => (
-                <View
-                  key={w.id}
-                  flexDirection="row"
-                  alignItems="center"
-                  gap={8}
-                  paddingVertical={6}
-                  testID={`session-${w.id}`}
-                >
-                  <View flex={1} gap={2}>
-                    <Text fontFamily="$body" fontSize={14} color="$text">
-                      {dayLabel(w.date)} · {w.name}
-                    </Text>
-                    <Text fontFamily="$body" fontSize={12} color="$text3">
-                      {minutesText(w.durationSeconds)} ·{" "}
-                      {volumeText(w.volumeKg)} ·{" "}
-                      {t("coach:words.sets", { count: w.sets })}
-                    </Text>
-                  </View>
-                  {w.record ? (
-                    <Pill tone="gold" size="xs">
-                      {t("coach:events.record")}
-                    </Pill>
-                  ) : (
-                    <Pill tone="success" size="xs">
-                      {t("coach:adherence.done")}
-                    </Pill>
-                  )}
-                </View>
-              ))}
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={15}
+                lineHeight={20}
+                color="$text"
+                accessibilityRole="header"
+                marginTop={8}
+              >
+                {t("coach:clientWorkout.finishedTitle")}
+              </Text>
+              {s.data.sessions.map((w) => {
+                const line = [
+                  dayLabel(w.date),
+                  minutesText(w.durationSeconds),
+                  volumeText(w.volumeKg),
+                ].join(" · ");
+                return (
+                  <Pressable
+                    key={w.id}
+                    onPress={() => p.onOpenSession(w.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={[
+                      w.name,
+                      line,
+                      w.record ? t("coach:events.record") : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                    testID={`session-${w.id}`}
+                  >
+                    <View
+                      flexDirection="row"
+                      alignItems="center"
+                      gap={10}
+                      minHeight={56}
+                      paddingVertical={8}
+                      borderBottomWidth={1}
+                      borderColor="$border"
+                    >
+                      <View flex={1} minWidth={0} gap={2}>
+                        <Text
+                          fontFamily="$body"
+                          fontWeight="500"
+                          fontSize={15}
+                          lineHeight={20}
+                          color="$text"
+                        >
+                          {w.name}
+                        </Text>
+                        <Text
+                          fontFamily="$body"
+                          fontSize={12}
+                          lineHeight={16}
+                          color="$text3"
+                        >
+                          {line}
+                        </Text>
+                      </View>
+                      {w.record ? (
+                        <Pill tone="gold" size="xs">
+                          {t("coach:events.record")}
+                        </Pill>
+                      ) : null}
+                      <IconChevronR size={16} color={color.$text3} />
+                    </View>
+                  </Pressable>
+                );
+              })}
             </>
           )}
           <StatStrip week={s.data} withPrs={false} sixWeek={p.sixWeek} />
@@ -645,7 +693,7 @@ export function RecordsSection(
                 fontFamily="$body"
                 fontWeight="600"
                 fontSize={13}
-                color="$gold"
+                color="$goldText"
               >
                 {recordValue(r.type, r.value, p.weightUnit)}
               </Text>

@@ -199,33 +199,41 @@ describe("loadBootstrap", () => {
     expect(Object.keys(out.sections)).toEqual(["home", "tiers"]);
   });
 
-  it("isolates a failing section and reports missing profile and subscription as not_found", async () => {
-    const d = deps({
-      ProfileRepository: { getProfilePageData: vi.fn(async () => null) },
-      subscriptions: { findForUser: vi.fn(async () => null) },
-      StreakRepository: {
-        getDerivedHabitGridRows: vi.fn(async () => []),
-        getUserTimezone: vi.fn(async () => "Europe/London"),
-        getDerivedHabitCompletions: vi.fn(async () => []),
-        getActiveStreaksForUser: vi.fn(async () => {
-          throw new Error("db down");
-        }),
-      },
-    });
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const out = await loadBootstrap(
-      d,
-      request(["profile", "subscription", "streaks", "tiers"]),
-    );
-    expect(out.sections.profile).toEqual({ ok: false, error: "not_found" });
-    expect(out.sections.subscription).toEqual({
-      ok: false,
-      error: "not_found",
-    });
-    expect(out.sections.streaks).toEqual({ ok: false, error: "db down" });
-    expect(out.sections.tiers?.ok).toBe(true);
-    errors.mockRestore();
-  });
+  it.each(["production", "staging", undefined])(
+    "isolates a failing section and reports missing profile and subscription as not_found (%s)",
+    async (stage) => {
+      vi.stubEnv("SST_STAGE", stage);
+      const d = deps({
+        ProfileRepository: { getProfilePageData: vi.fn(async () => null) },
+        subscriptions: { findForUser: vi.fn(async () => null) },
+        StreakRepository: {
+          getDerivedHabitGridRows: vi.fn(async () => []),
+          getUserTimezone: vi.fn(async () => "Europe/London"),
+          getDerivedHabitCompletions: vi.fn(async () => []),
+          getActiveStreaksForUser: vi.fn(async () => {
+            throw new Error("db down");
+          }),
+        },
+      });
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      const out = await loadBootstrap(
+        d,
+        request(["profile", "subscription", "streaks", "tiers"]),
+      );
+      expect(out.sections.profile).toEqual({ ok: false, error: "not_found" });
+      expect(out.sections.subscription).toEqual({
+        ok: false,
+        error: "not_found",
+      });
+      expect(out.sections.streaks).toEqual({
+        ok: false,
+        error: stage === "staging" ? "db down" : "failed",
+      });
+      expect(out.sections.tiers?.ok).toBe(true);
+      errors.mockRestore();
+      vi.unstubAllEnvs();
+    },
+  );
 
   it("names an onboarding page every app version has (PER-242)", async () => {
     const d = deps({

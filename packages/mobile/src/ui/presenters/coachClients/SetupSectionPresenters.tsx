@@ -62,6 +62,7 @@ import {
   weekdaysLabel,
 } from "@/domain/services/coachCalendar.service";
 import { t } from "@persistence/i18n";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * C11l–r — one page per set-up section. "Set up" (back) saves, Cancel drops
@@ -149,6 +150,7 @@ function RemoveButton(p: {
   onPress: () => void;
   testID: string;
 }) {
+  const { color, pick } = usePalette();
   const t = useT();
   return (
     <Pressable
@@ -163,7 +165,7 @@ function RemoveButton(p: {
         justifyContent: "center",
       }}
     >
-      <IconX size={18} color="#FCA5A5" />
+      <IconX size={18} color={pick("#FCA5A5", color.$errorText)} />
     </Pressable>
   );
 }
@@ -211,6 +213,7 @@ const REORDER_ROW = 56;
 export function StarterFormsBody(
   p: BodyBase & { forms: readonly CoachForm[]; libraryLoading: boolean },
 ) {
+  const { color } = usePalette();
   const t = useT();
   const [reordering, setReordering] = useState(false);
   const byId = new Map(p.forms.map((f) => [f.id, f]));
@@ -293,7 +296,7 @@ export function StarterFormsBody(
             <BlockHead
               title={title(item)}
               sub={formMeta(form)}
-              leading={<IconGrip size={16} color="#8A8A98" />}
+              leading={<IconGrip size={16} color={color.$text3} />}
               trailing={
                 <RemoveButton
                   label={title(item)}
@@ -361,6 +364,7 @@ export function CheckinsBody(
     libraryLoading: boolean;
   },
 ) {
+  const { color } = usePalette();
   const t = useT();
   const formById = new Map(p.forms.map((f) => [f.id, f]));
   const scheduleById = new Map(p.schedules.map((s) => [s.id, s]));
@@ -394,7 +398,7 @@ export function CheckinsBody(
               sub={t("coach:words.questions", {
                 count: form ? questionCount(form) : 0,
               })}
-              leading={<IconClipboard size={16} color="#8A8A98" />}
+              leading={<IconClipboard size={16} color={color.$text3} />}
               trailing={
                 <RemoveButton
                   label={title}
@@ -486,6 +490,7 @@ export function ProgrammeBody(
     offline: boolean;
   },
 ) {
+  const { wash } = usePalette();
   const t = useT();
   const [replacing, setReplacing] = useState<number | null>(null);
   const byId = new Map(p.programmes.map((x) => [x.id, x]));
@@ -577,14 +582,14 @@ export function ProgrammeBody(
                         height={22}
                         paddingHorizontal={8}
                         borderRadius={9999}
-                        backgroundColor="rgba(167,139,250,0.14)"
+                        backgroundColor={wash("accentTrainer", 0.14)}
                         justifyContent="center"
                       >
                         <Text
                           fontFamily="$body"
                           fontWeight="600"
                           fontSize={11}
-                          color="#C4B5FD"
+                          color="$accentTrainerBright"
                         >
                           {t("coach:calendar.next")}
                         </Text>
@@ -912,7 +917,7 @@ function AlwaysOpenList(p: {
               fontFamily="$body"
               fontWeight="600"
               fontSize={13}
-              color="$accentTrainer"
+              color="$accentTrainerText"
             >
               {t("coach:overview.add")}
             </Text>
@@ -1027,6 +1032,7 @@ export function WelcomeBody(p: BodyBase & { programmeName: string | null }) {
 }
 
 function ChipButton(p: { label: string; onPress: () => void; testID: string }) {
+  const { edge } = usePalette();
   return (
     <Pressable onPress={p.onPress} accessibilityRole="button" testID={p.testID}>
       <View
@@ -1034,11 +1040,16 @@ function ChipButton(p: { label: string; onPress: () => void; testID: string }) {
         paddingHorizontal={14}
         borderRadius={9999}
         borderWidth={1}
-        borderColor="rgba(167,139,250,0.45)"
-        backgroundColor="rgba(167,139,250,0.10)"
+        borderColor={edge("accentTrainer", 0.45)}
+        backgroundColor="$accentTrainerDim"
         justifyContent="center"
       >
-        <Text fontFamily="$body" fontWeight="600" fontSize={13} color="#C4B5FD">
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={13}
+          color="$accentTrainerBright"
+        >
           {p.label}
         </Text>
       </View>

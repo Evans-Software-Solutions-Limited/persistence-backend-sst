@@ -1,17 +1,10 @@
 import React from "react";
-import {
-  Linking,
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Linking, Platform, Text, TouchableOpacity, View } from "react-native";
 import {
   PRIVACY_POLICY_URL,
   termsOfUseUrlForPlatform,
 } from "@/domain/models/legal";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -69,6 +62,7 @@ export function SubscriptionLegalFooter({
   rail = "store",
 }: SubscriptionLegalFooterProps = {}) {
   const t = useT();
+  const styles = useStyles();
   const open = (url: string) => {
     Linking.openURL(url).catch(() => {});
   };
@@ -104,7 +98,7 @@ export function SubscriptionLegalFooter({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color }) => ({
   container: {
     paddingHorizontal: 24,
     paddingTop: 8,
@@ -126,10 +120,10 @@ const styles = StyleSheet.create({
   link: {
     fontSize: 12,
     fontWeight: "600",
-    color: color.$primary,
+    color: color.$primaryText,
   },
   separator: {
     fontSize: 12,
     color: color.$text2,
   },
-});
+}));

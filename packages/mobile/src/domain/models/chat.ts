@@ -54,14 +54,56 @@ export type ChatToken = {
 };
 
 /** Items a message can link to (design E). */
-export const CHAT_LINK_KINDS = ["meal_plan", "workout", "form"] as const;
+export const CHAT_LINK_KINDS = [
+  "meal_plan",
+  "workout",
+  "form",
+  "finished_workout",
+] as const;
 export type ChatLinkKind = (typeof CHAT_LINK_KINDS)[number];
+
+/** An exercise named in a link. The name is the sender's; ids find our own. */
+export type ChatExercise = { id: string; name: string };
+
+/** An exercise in a change. Without an id it shows as the coach wrote it. */
+export type ChatChangedExercise = { id: string | null; name: string };
+
+/** One thing a coach changed in a workout (PER-262, C15f). */
+export type ChatWorkoutChange =
+  | { kind: "swapped"; from: ChatChangedExercise; to: ChatChangedExercise }
+  | { kind: "added" | "removed" | "edited"; exercise: ChatChangedExercise }
+  | { kind: "reordered" };
 
 export type ChatLink = {
   kind: ChatLinkKind;
-  /** The meal plan, workout or form id. */
+  /** The meal plan, workout, form or (finished workout) session id. */
   id: string;
   title: string;
+  /** PER-262, workouts only: the programme the workout is in. */
+  programme?: string;
+  /** What the message is about; missing for the whole workout. */
+  exercise?: ChatExercise;
+  /** What the coach changed, on their reply. Never empty when present. */
+  changes?: ChatWorkoutChange[];
+  /**
+   * The workout this changed one took the place of, when it has another id:
+   * the client's earlier card about it then opens this one.
+   */
+  replaces?: string;
+  /**
+   * The server's id for that change, only on the way out: with it the
+   * client's push for the change is dropped and this message is their one
+   * alert (API contract, section 6).
+   */
+  changeId?: string;
+  /** A finished workout's own details. */
+  finished?: {
+    /** The workout it was started from; null for a quick workout. */
+    workoutId: string | null;
+    completedAt: string;
+    minutes: number;
+    sets: number;
+  };
 };
 
 export type ChatAttachment =

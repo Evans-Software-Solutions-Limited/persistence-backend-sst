@@ -1,9 +1,9 @@
 import React from "react";
-import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/ui/components/Button";
-import { color } from "@/ui/theme/tokens";
+import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -38,6 +38,8 @@ export function SubscriptionSuccessPresenter(
   props: SubscriptionSuccessPresenterProps,
 ) {
   const t = useT();
+  const styles = useStyles();
+  const { color } = usePalette();
   const {
     title = t("account:plan.success.title"),
     benefitsHeading = t("account:plan.success.nowHave"),
@@ -50,8 +52,6 @@ export function SubscriptionSuccessPresenter(
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" />
-
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -77,7 +77,7 @@ export function SubscriptionSuccessPresenter(
                       >["name"]
                     }
                     size={24}
-                    color={color.$primary}
+                    color={color.$primaryText}
                   />
                 </View>
                 <View style={styles.benefitContent}>
@@ -111,7 +111,7 @@ export function SubscriptionSuccessPresenter(
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles(({ color, shadowOpacity }) => ({
   safeArea: {
     flex: 1,
   },
@@ -171,9 +171,9 @@ const styles = StyleSheet.create({
     backgroundColor: color.$surface,
     borderRadius: 16,
     padding: 16,
-    shadowColor: "#000000",
+    shadowColor: color.$shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: shadowOpacity(0.1),
     shadowRadius: 4,
     elevation: 2,
   },
@@ -202,4 +202,4 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     width: "100%",
   },
-});
+}));

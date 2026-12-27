@@ -16,7 +16,7 @@ import { useT } from "@/ui/hooks/useT";
  * athlete (PER-242; the Coach tab before, PER-126), flat since PER-247
  * (canvas T1 to T3). The Train hub draws the header.
  *
- * Order: the coach and their latest message → Check-ins → Sessions → the
+ * Order: Chat with the coach (or who they are, with Messages off) → Check-ins → Sessions → the
  * training this coach set (`training`: programme, habits, nutrition target,
  * goal, meal plan, notes) → Resources → "<coach> can see" → Leave coach.
  *
@@ -153,7 +153,7 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
           fontFamily="$body"
           fontWeight="600"
           fontSize={13.5}
-          color="$error"
+          color="$errorText"
         >
           {t("coach:coachTab.leave")}
         </Text>
@@ -183,7 +183,7 @@ function CoachChip(p: {
         paddingRight={13}
         borderRadius={9999}
         borderWidth={1}
-        borderColor={p.selected ? "$accentTrainer" : "$border2"}
+        borderColor={p.selected ? "$accentTrainerLine" : "$border2"}
         backgroundColor={p.selected ? "$accentTrainerDim" : "$surface"}
         flexDirection="row"
         alignItems="center"
@@ -194,7 +194,7 @@ function CoachChip(p: {
           height={24}
           borderRadius={9999}
           borderWidth={1.5}
-          borderColor="$accentTrainer"
+          borderColor="$accentTrainerLine"
           backgroundColor="$surface"
           alignItems="center"
           justifyContent="center"
@@ -203,7 +203,7 @@ function CoachChip(p: {
             fontFamily="$body"
             fontWeight="600"
             fontSize={10}
-            color="$accentTrainer"
+            color="$accentTrainerText"
           >
             {p.coach.initials}
           </Text>

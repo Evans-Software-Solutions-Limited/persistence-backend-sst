@@ -1,9 +1,9 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { toneHex } from "@/ui/components/foundation/tones";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCheck, IconChevronD, IconX } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { usePalette } from "@/ui/theme/ColourMode";
 
 /**
  * <LogMealSheetPresenter> — canvas N14 "Log a meal" (PER-133): log a saved
@@ -47,9 +47,6 @@ const FIELDS = [
   { field: "portion", labelKey: "fuel:mealsLog.portion" },
 ] as const;
 
-const CYAN = "$primary";
-const CYAN_HEX = toneHex("primary").base;
-
 export function LogMealSheetPresenter({
   visible,
   onClose,
@@ -67,6 +64,7 @@ export function LogMealSheetPresenter({
   onLog,
   testID = "log-meal-sheet",
 }: LogMealSheetProps) {
+  const { color, pick } = usePalette();
   const t = useT();
   const vms: Record<LogMealField, LogMealFieldVM> = { day, meal, portion };
   return (
@@ -120,11 +118,11 @@ export function LogMealSheetPresenter({
               borderRadius={9999}
               alignItems="center"
               justifyContent="center"
-              backgroundColor="rgba(255,255,255,0.06)"
+              backgroundColor={pick(color.$border, color.$surface2)}
               borderWidth={1}
               borderColor="$border"
             >
-              <IconX size={20} color="#F4F4F8" />
+              <IconX size={20} color={color.$text} />
             </View>
           </Pressable>
         </View>
@@ -182,7 +180,7 @@ export function LogMealSheetPresenter({
                         {selected?.label ?? ""}
                       </Text>
                       {field === "portion" ? null : (
-                        <IconChevronD size={14} color="#8A8A98" />
+                        <IconChevronD size={14} color={color.$text3} />
                       )}
                     </View>
                   </Pressable>
@@ -214,12 +212,12 @@ export function LogMealSheetPresenter({
                             <Text
                               fontFamily="$body"
                               fontSize={15}
-                              color={on ? CYAN : "$text2"}
+                              color={on ? "$primaryText" : "$text2"}
                             >
                               {o.label}
                             </Text>
                             {on ? (
-                              <IconCheck size={16} color={CYAN_HEX} />
+                              <IconCheck size={16} color={color.$primaryText} />
                             ) : null}
                           </View>
                         </Pressable>

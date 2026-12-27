@@ -1,8 +1,12 @@
 import React from "react";
 import { muscleShare } from "@/domain/services/workoutSummary";
 import { color } from "@/ui/theme/tokens";
-import { MUSCLE_SHADES, MuscleMap } from "../MuscleMap";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { MuscleMap } from "../MuscleMap";
+import {
+  darkColoursIn,
+  renderInLight,
+  renderWithTheme,
+} from "../../../../../__tests__/test-utils";
 
 describe("MuscleMap", () => {
   it("draws front and back under one label, shaded from the share", () => {
@@ -25,7 +29,7 @@ describe("MuscleMap", () => {
       r.UNSAFE_getAllByProps({ id: "quadriceps", fill: color.$primary }).length,
     ).toBeGreaterThan(0);
     expect(
-      r.UNSAFE_getAllByProps({ id: "hamstring", fill: MUSCLE_SHADES[1] })
+      r.UNSAFE_getAllByProps({ id: "hamstring", fill: "rgba(34,211,238,0.5)" })
         .length,
     ).toBeGreaterThan(0);
     expect(
@@ -35,6 +39,19 @@ describe("MuscleMap", () => {
       r.UNSAFE_getAllByProps({ id: "head", fill: color.$surface4 }).length,
     ).toBeGreaterThan(0);
     expect(r.UNSAFE_queryAllByProps({ id: "hair" })).toHaveLength(0);
+  });
+
+  it("shades four steps of the line cyan in light", () => {
+    const muscles = muscleShare([
+      { primary: ["quadriceps"], secondary: [], completedSets: 4 },
+      { primary: ["hamstrings"], secondary: [], completedSets: 1 },
+    ]);
+    const r = renderInLight(<MuscleMap muscles={muscles} height={200} />);
+    expect(darkColoursIn(r)).toEqual([]);
+    expect(
+      r.UNSAFE_getAllByProps({ id: "hamstring", fill: "rgba(10,125,155,0.56)" })
+        .length,
+    ).toBeGreaterThan(0);
   });
 
   it("defaults to the canvas size", () => {
