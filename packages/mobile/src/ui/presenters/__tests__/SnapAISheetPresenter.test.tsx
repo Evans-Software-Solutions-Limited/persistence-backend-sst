@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { Dimensions, StyleSheet, Text, type TextStyle } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -62,6 +63,9 @@ function render(over: Partial<SnapAISheetProps> = {}) {
     fixReplaced: false,
     onKeepAi: jest.fn(),
     onRename: jest.fn(),
+    onDescribe: jest.fn(),
+    describing: false,
+    describeError: null,
     ...over,
   };
   return { ...renderWithTheme(<SnapAISheetPresenter {...props} />), props };
@@ -617,7 +621,7 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
       results: [steak],
       fixName: "Grilled steak",
     });
-    expect(v.getByTestId("snap-title").props.children).toBe("Fix this food");
+    expect(v.getByTestId("snap-title").props.children).toBe("What is it?");
     const row = v.getByTestId("snap-search-result-f-steak");
     expect(row.props.accessibilityLabel).toBe("Use Sirloin steak");
     fireEvent.press(row);
@@ -632,35 +636,81 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
     expect(v.props.onKeepAi).toHaveBeenCalledTimes(1);
   });
 
-  it("the fix stage offers a rename when nothing is found", () => {
+  it("the fix stage asks for the food and has the AI estimate it", () => {
     const v = render({
       stage: "fix",
-      query: " Ribeye ",
-      results: [],
-      fixName: "Grilled steak",
-      fixReplaced: true,
+      query: "chicken thigh",
+      fixName: "Seared scallop",
     });
+    expect(v.getByText("AI thought: Seared scallop")).toBeTruthy();
+    const input = v.getByTestId("snap-fix-input");
+    expect(input.props.accessibilityLabel).toBe("What is it?");
+    fireEvent.changeText(input, "duck");
+    expect(v.props.onQueryChange).toHaveBeenCalledWith("duck");
+    fireEvent.press(v.getByText("Estimate again"));
+    fireEvent(input, "submitEditing");
+    expect(v.props.onDescribe).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["one letter", { query: " d " }],
+    ["an estimate on its way", { query: "duck", describing: true }],
+    ["offline", { query: "duck", offline: true }],
+  ])("the fix stage can't estimate with %s", (_why, over) => {
+    const v = render({ stage: "fix", fixName: "Steak", ...over });
+    fireEvent.press(v.getByTestId("snap-fix-estimate"));
+    fireEvent(v.getByTestId("snap-fix-input"), "submitEditing");
+    expect(v.props.onDescribe).not.toHaveBeenCalled();
+    expect(v.queryByTestId("snap-fix-foods")).toBeNull();
+  });
+
+  it("the fix stage says when an estimate is on its way", () => {
+    const v = render({ stage: "fix", query: "duck", describing: true });
+    expect(v.getByText("Estimating…")).toBeTruthy();
+    expect(v.getByTestId("snap-fix-input").props.editable).toBe(false);
+  });
+
+  it("a rename is offered only when the AI can't be asked and nothing is found", () => {
+    const failed = {
+      stage: "fix",
+      query: " Ribeye ",
+      fixName: "Steak",
+    } as const;
+    const canRename = (over: Partial<SnapAISheetProps>) =>
+      render({ ...failed, ...over }).queryByTestId("snap-fix-rename") !== null;
+    expect(canRename({})).toBe(false);
+    expect(canRename({ describeError: "No", isSearching: true })).toBe(false);
+    expect(canRename({ describeError: "No", query: "Steak" })).toBe(false);
+    expect(canRename({ offline: true })).toBe(true);
+
+    const v = render({ ...failed, describeError: "No", fixReplaced: true });
+    expect(v.getByTestId("snap-fix-error").props.children).toBe("No");
     expect(v.getByText("No foods found. Try a different search.")).toBeTruthy();
     expect(v.getByText("Back to the AI estimate")).toBeTruthy();
     fireEvent.press(v.getByTestId("snap-fix-rename"));
     expect(v.props.onRename).toHaveBeenCalledWith("Ribeye");
   });
 
-  it("no rename while searching, or to the AI's own name", () => {
-    expect(
-      render({
+  it("the fix stage is in German", () => {
+    act(() => setCurrentLanguage("de"));
+    try {
+      const v = render({
         stage: "fix",
-        query: "ribeye",
-        isSearching: true,
-      }).queryByTestId("snap-fix-rename"),
-    ).toBeNull();
-    expect(
-      render({
-        stage: "fix",
-        query: "Grilled steak",
-        fixName: "Grilled steak",
-      }).queryByTestId("snap-fix-rename"),
-    ).toBeNull();
+        query: "Ente",
+        fixName: "Steak",
+        offline: true,
+      });
+      for (const text of [
+        "Was ist es?",
+        "KI-Vermutung: Steak",
+        "Neu schätzen",
+        "Du bist offline. Stelle eine Verbindung her, um neu zu schätzen.",
+      ])
+        expect(v.getByText(text)).toBeTruthy();
+      v.unmount();
+    } finally {
+      act(() => setCurrentLanguage("en"));
+    }
   });
 
   it("the Add missing search still adds", () => {

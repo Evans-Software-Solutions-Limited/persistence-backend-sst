@@ -127,5 +127,13 @@
   "lunch": "Already on screen, from a string the check doesn't read as copy (PER-246).",
   "dinner": "Already on screen, from a string the check doesn't read as copy (PER-246).",
   "balanced": "Already on screen, built from parts in the old code (PER-246).",
-  "{}. Swap food": "The button now shows Swap, so its spoken name says it too (Brad, 27 Dec 2026)."
+  "{}. Swap food": "The button now shows Swap, so its spoken name says it too (Brad, 27 Dec 2026).",
+  "What is it?": "Swap now asks for the food and the AI estimates it again (Brad, 27 Dec 2026).",
+  "You're offline. Connect to estimate this food again.": "Swap now asks for the food and the AI estimates it again (Brad, 27 Dec 2026).",
+  "Daily AI limit reached. It resets tomorrow. Pick an exact food instead.": "Swap now asks for the food and the AI estimates it again (Brad, 27 Dec 2026).",
+  "Couldn't estimate that. Try different words, or pick an exact food.": "Swap now asks for the food and the AI estimates it again (Brad, 27 Dec 2026).",
+  "Or pick an exact food": "Swap now asks for the food and the AI estimates it again (Brad, 27 Dec 2026).",
+  "e.g. Chicken thigh": "Swap now asks for the food and the AI estimates it again (Brad, 27 Dec 2026).",
+  "Estimate again": "Swap now asks for the food and the AI estimates it again (Brad, 27 Dec 2026).",
+  "AI thought: {}": "Swap now asks for the food and the AI estimates it again (Brad, 27 Dec 2026)."
 }

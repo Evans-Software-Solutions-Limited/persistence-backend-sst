@@ -10,6 +10,7 @@ import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
 import { useMealChoice } from "@/ui/hooks/useMealChoice";
 import {
+  describeRow,
   draftItemsFromEstimate,
   useAiDraftItems,
 } from "@/ui/hooks/useAiDraftItems";
@@ -76,8 +77,10 @@ function photoView(photo: SnapPhoto): SnapPhotoView {
  * in-sheet capture), before the slow downscale and encode. Review rows can
  * be unticked; the amount pill opens the `amount` stage (the typed amount is
  * kept here and previewed live; Done puts it on the row); a food's name
- * opens the `fix` stage, a search pre-filled with the AI's name, whose pick
- * replaces the row (it then logs as that food).
+ * opens the `fix` stage. Brad, 27 Dec: that stage asks "What is it?". The
+ * typed food goes to the AI with the row's portion and only that row changes;
+ * a food picked from the search under it replaces the row instead (it then
+ * logs as that food).
  *
  * Online-only: the AI call never enters the sync queue. The callers
  * (useMealQuickActions / QuickAddSheetContainer) gate the camera on online +
@@ -96,6 +99,9 @@ type SnapErrorKey =
   | "fuel:snap.offline"
   | "fuel:snap.limit"
   | "fuel:snap.readFailed";
+
+/** Why "Estimate again" didn't change the row. */
+type DescribeErrorKey = "fuel:snap.describeLimit" | "fuel:snap.describeFailed";
 
 /** Same copy the presenter's offline state shows. */
 const OFFLINE = "fuel:snap.offline";
@@ -133,6 +139,18 @@ export function SnapAISheetContainer() {
   const [fixIndex, setFixIndex] = useState<number | null>(null);
   const [amountEdit, setAmountEdit] = useState<AmountEdit | null>(null);
   const search = useSearchFoods(query);
+  // "Estimate again" for the row being fixed. The ref is the call in flight:
+  // leaving the stage clears it, so its answer is dropped.
+  const [describing, setDescribing] = useState(false);
+  const [describeError, setDescribeError] = useState<DescribeErrorKey | null>(
+    null,
+  );
+  const describeRef = useRef<object | null>(null);
+  const endDescribe = useCallback(() => {
+    describeRef.current = null;
+    setDescribing(false);
+    setDescribeError(null);
+  }, []);
   // Retained so "Retry" can re-send the same photo without recapturing.
   const lastPhotoRef = useRef<SnapPhoto | null>(null);
   // One in-sheet choice at a time.
@@ -200,6 +218,7 @@ export function SnapAISheetContainer() {
     setItems([]);
     setQuery("");
     setFixIndex(null);
+    endDescribe();
     setAmountEdit(null);
     setErrorMessage(null);
     setPhoto(null);
@@ -220,7 +239,7 @@ export function SnapAISheetContainer() {
       // Camera access refused (a null start is never opened by the app).
       setStage("permission");
     }
-  }, [visible, snapStart, slotFromStore, setItems, runEstimate]);
+  }, [visible, snapStart, slotFromStore, setItems, runEstimate, endDescribe]);
 
   /** Apply a capture made from inside the sheet. Cancel leaves it as it is. */
   const applyCapture = useCallback(
@@ -300,25 +319,31 @@ export function SnapAISheetContainer() {
     setStage("search");
   }, []);
 
-  const { addFood, replaceWithFood, restoreAi, rename, basisAt, onEditGrams } =
-    draft;
+  const {
+    addFood,
+    replaceWithFood,
+    replaceWithEstimate,
+    restoreAi,
+    rename,
+    basisAt,
+    onEditGrams,
+  } = draft;
+  /** Back to the review rows from the fix or the search. */
+  const leaveFix = useCallback(() => {
+    endDescribe();
+    setFixIndex(null);
+    setStage("confirm");
+  }, [endDescribe]);
   const onPickFood = useCallback(
     (food: Food) => {
       if (stage === "fix" && fixIndex !== null) replaceWithFood(fixIndex, food);
       else addFood(food);
-      setFixIndex(null);
-      setStage("confirm");
+      leaveFix();
     },
-    [stage, fixIndex, addFood, replaceWithFood],
+    [stage, fixIndex, addFood, replaceWithFood, leaveFix],
   );
 
-  // Back from search or a fix: the rows stay as they are.
-  const onCloseSearch = useCallback(() => {
-    setFixIndex(null);
-    setStage("confirm");
-  }, []);
-
-  // Fix a wrong food: search pre-filled with the AI's name for it.
+  // Fix a wrong food: an empty box, so the right one can just be typed.
   const items = draft.items;
   const onFixFood = useCallback(
     (index: number) => {
@@ -326,7 +351,7 @@ export function SnapAISheetContainer() {
       // Only a found food can be fixed (not one added from search).
       if (!item || !isFoundItem(item)) return;
       setFixIndex(index);
-      setQuery((item.aiOriginal ?? item).name);
+      setQuery("");
       setStage("fix");
     },
     [items],
@@ -335,9 +360,41 @@ export function SnapAISheetContainer() {
   const fixItem = fixIndex === null ? undefined : items[fixIndex];
   const onKeepAi = useCallback(() => {
     if (fixIndex !== null && fixItem?.aiOriginal) restoreAi(fixIndex);
-    setFixIndex(null);
-    setStage("confirm");
-  }, [fixIndex, fixItem, restoreAi]);
+    leaveFix();
+  }, [fixIndex, fixItem, restoreAi, leaveFix]);
+
+  const onQueryChange = useCallback((text: string) => {
+    setQuery(text);
+    setDescribeError(null);
+  }, []);
+
+  /** "Estimate again": the AI works out the typed food for this row only. */
+  const onDescribe = useCallback(async () => {
+    const typed = query.trim();
+    if (fixIndex === null || !fixItem || typed.length < 2) return;
+    // Online-only, one call at a time; the sheet says so when offline.
+    if (!online || describeRef.current) return;
+    const call = {};
+    describeRef.current = call;
+    setDescribing(true);
+    setDescribeError(null);
+    const result = await api.estimateFromText({
+      description: describeRow(fixItem, typed),
+    });
+    // The person went back, picked a food or closed the sheet meanwhile.
+    if (describeRef.current !== call) return;
+    if (result.ok && replaceWithEstimate(fixIndex, typed, result.value)) {
+      leaveFix();
+      return;
+    }
+    describeRef.current = null;
+    setDescribing(false);
+    setDescribeError(
+      !result.ok && result.error.status === 429
+        ? "fuel:snap.describeLimit"
+        : "fuel:snap.describeFailed",
+    );
+  }, [api, fixIndex, fixItem, leaveFix, online, query, replaceWithEstimate]);
 
   const onRename = useCallback(
     (name: string) => {
@@ -346,10 +403,9 @@ export function SnapAISheetContainer() {
         if (fixItem?.aiOriginal) restoreAi(fixIndex);
         rename(fixIndex, name);
       }
-      setFixIndex(null);
-      setStage("confirm");
+      leaveFix();
     },
-    [fixIndex, fixItem, restoreAi, rename],
+    [fixIndex, fixItem, restoreAi, rename, leaveFix],
   );
 
   // The amount editor.
@@ -458,11 +514,11 @@ export function SnapAISheetContainer() {
       onChooseAnother={() => void onChooseAnother()}
       onAddMissing={onAddMissing}
       query={query}
-      onQueryChange={setQuery}
+      onQueryChange={onQueryChange}
       results={search.results}
       isSearching={search.isSearching}
       onPickFood={onPickFood}
-      onCloseSearch={onCloseSearch}
+      onCloseSearch={leaveFix}
       onToggle={draft.toggle}
       onOpenAmount={onOpenAmount}
       onFixFood={onFixFood}
@@ -471,6 +527,9 @@ export function SnapAISheetContainer() {
       fixReplaced={fixItem?.aiOriginal !== undefined}
       onKeepAi={onKeepAi}
       onRename={onRename}
+      onDescribe={() => void onDescribe()}
+      describing={describing}
+      describeError={describeError === null ? null : t(describeError)}
     />
   );
 }

@@ -47,7 +47,8 @@ export type MealTarget = Pick<LogEntryInput, "mealSlot" | "userMealId">;
  * Brad, 15 Dec: each row can be unticked (`toggle`: dimmed, not logged; a
  * portion of 0 also drops it), and a wrongly named food can be corrected
  * from search (`replaceWithFood`: it then logs as that food, at the AI's
- * gram estimate), put back (`restoreAi`) or renamed (`rename`).
+ * gram estimate), typed in the person's own words for the AI to estimate again
+ * (`replaceWithEstimate`, 27 Dec: it stays an AI estimate), put back (`restoreAi`) or renamed (`rename`).
  *
  * Implements: specs/13-nutrition-tracking/design.md § Revised 2026-07-03
  *             › Mobile flow (SnapAISheet)
@@ -198,6 +199,78 @@ export function draftItemReplacing(
   };
 }
 
+/** Typed words with their own amount in them, such as "200 g chicken". */
+const hasAmount = (typed: string) => /\d/.test(typed);
+
+/**
+ * Brad, 27 Dec: what the AI is asked when a wrong food is typed over
+ * ("chicken thigh"). The row's own portion goes with it, so only the food
+ * changes, unless the person typed an amount or the row has none.
+ */
+export function describeRow(row: AiDraftItem, typed: string): string {
+  const { amount, unit } = portionOf(row);
+  return hasAmount(typed) || amount <= 0 ? typed : `${amount} ${unit} ${typed}`;
+}
+
+/**
+ * The row once the AI has worked out the typed food. It stays ONE row even if
+ * the AI split the words into several foods, under the person's own words, at
+ * the grams it had. Null when the AI found no food in them.
+ */
+export function draftItemDescribed(
+  current: AiDraftItem,
+  aiOriginal: AiDraftItem,
+  typed: string,
+  estimate: AiEstimate,
+): AiDraftItem | null {
+  const [first, ...rest] = estimate.foods;
+  if (!first) return null;
+  const all = [first, ...rest];
+  const sum = (key: "kcal" | "proteinG" | "carbsG" | "fatG") =>
+    all.reduce((total, food) => total + food[key], 0);
+  const food =
+    rest.length === 0
+      ? first
+      : {
+          quantity: 0,
+          unit: "",
+          estimatedGrams: all.every((f) => f.estimatedGrams > 0)
+            ? all.reduce((total, f) => total + f.estimatedGrams, 0)
+            : 0,
+          kcal: sum("kcal"),
+          proteinG: sum("proteinG"),
+          carbsG: sum("carbsG"),
+          fatG: sum("fatG"),
+          confidence: Math.min(...all.map((f) => f.confidence)),
+        };
+  const name =
+    hasAmount(typed) && rest.length === 0
+      ? first.name
+      : typed.charAt(0).toUpperCase() + typed.slice(1);
+  const [base] = draftItemsFromEstimate({
+    ...estimate,
+    foods: [{ ...food, name }],
+  });
+  if (!base) return null;
+  const { amount, unit } = portionOf(current);
+  // The AI may answer for a rounder portion than the one it was given.
+  const portioned =
+    base.estimatedGrams > 0 &&
+    amount > 0 &&
+    isWholeUnit(unit) &&
+    !hasAmount(typed)
+      ? withPortion(base, amount)
+      : base;
+  const off = current.off === true;
+  return {
+    ...portioned,
+    ...(current.box ? { box: current.box } : {}),
+    off,
+    on: portioned.on && !off,
+    aiOriginal,
+  };
+}
+
 export type UseAiDraftItems = {
   items: AiDraftItem[];
   setItems: (items: AiDraftItem[]) => void;
@@ -210,6 +283,13 @@ export type UseAiDraftItems = {
   toggle: (index: number) => void;
   /** Correct a found food: the row becomes `food` (see `draftItemReplacing`). */
   replaceWithFood: (index: number, food: Food) => void;
+  /** Correct a found food in the person's own words, with the AI's new
+   * estimate for them. False, and no change, when it found no food. */
+  replaceWithEstimate: (
+    index: number,
+    typed: string,
+    estimate: AiEstimate,
+  ) => boolean;
   /** Undo a correction: the row is the AI's own item again. */
   restoreAi: (index: number) => void;
   /** Rename an AI row (search found nothing better); it stays an estimate. */
@@ -314,6 +394,23 @@ export function useAiDraftItems(): UseAiDraftItems {
     [putRow],
   );
 
+  const replaceWithEstimate = useCallback(
+    (index: number, typed: string, estimate: AiEstimate) => {
+      const current = itemsRef.current[index];
+      if (!current) return false;
+      const next = draftItemDescribed(
+        current,
+        current.aiOriginal ?? originalsRef.current[index] ?? current,
+        typed,
+        estimate,
+      );
+      if (!next) return false;
+      putRow(index, () => next);
+      return true;
+    },
+    [putRow],
+  );
+
   const restoreAi = useCallback(
     (index: number) =>
       putRow(index, (current) => {
@@ -403,6 +500,7 @@ export function useAiDraftItems(): UseAiDraftItems {
     addFood,
     toggle,
     replaceWithFood,
+    replaceWithEstimate,
     restoreAi,
     rename,
     basisAt,
