@@ -4,11 +4,7 @@ import type { Person } from "./data";
 type SetRow = [number | null, number | null, number, number | null];
 
 export interface Exercise {
-  name:
-    | "marketing:screen.benchPress"
-    | "marketing:screen.barbellRow"
-    | "marketing:screen.backSquat"
-    | "marketing:screen.romanianDeadlift";
+  name: "marketing:screen.benchPress" | "marketing:screen.barbellRow";
   /** The target, a number or a range. */
   reps: string;
   /** Rest in seconds. */
@@ -16,18 +12,15 @@ export interface Exercise {
   sets: SetRow[];
   /** How many sets are ticked off. */
   done: number;
-  /** One phone: whose sets are open. */
-  owner?: string;
 }
 
 interface Workout {
-  named: "marketing:screen.upperB" | "marketing:screen.lowerA";
+  named: "marketing:screen.upperB";
   time: string;
   exercises: Exercise[];
   /** Train Together: who is in, the phone's owner first. */
   seats?: Person[];
   host?: boolean;
-  onePhone?: boolean;
 }
 
 const bench = (sets: SetRow[], done: number): Exercise => ({
@@ -169,7 +162,6 @@ export const WORKOUTS = {
     ],
     seats: ["jade", "alex", "jo", "sam"],
   },
-  alexStart: { ...started, time: "00:00" },
   alexInvite: { ...started, time: "00:06", seats: ["alex"] },
   alexTwo: { ...started, time: "00:52", seats: ["alex", "jo"] },
   joTwo: {
@@ -178,50 +170,8 @@ export const WORKOUTS = {
     exercises: [fresh(joBench), fresh(joRow)],
     seats: ["jo", "alex"],
   },
-  onePhone: {
-    named: "marketing:screen.lowerA",
-    time: "18:40",
-    exercises: [
-      {
-        name: "marketing:screen.backSquat",
-        reps: "6",
-        rest: 150,
-        owner: "Jo",
-        sets: [
-          [6, 80, 6, 82.5],
-          [6, 80, 6, 82.5],
-          [6, 80, 6, null],
-          [5, 80, 6, null],
-        ],
-        done: 2,
-      },
-      {
-        name: "marketing:screen.romanianDeadlift",
-        reps: "10",
-        rest: 90,
-        owner: "Jo",
-        sets: [
-          [10, 60, 10, null],
-          [10, 60, 10, null],
-          [9, 60, 10, null],
-        ],
-        done: 0,
-      },
-    ],
-    seats: ["alex", "jo", "sam"],
-    onePhone: true,
-  },
 } satisfies Record<string, Workout> as Record<
-  | "solo"
-  | "alex"
-  | "jo"
-  | "sam"
-  | "jade"
-  | "alexStart"
-  | "alexInvite"
-  | "alexTwo"
-  | "joTwo"
-  | "onePhone",
+  "solo" | "alex" | "jo" | "sam" | "jade" | "alexInvite" | "alexTwo" | "joTwo",
   Workout
 >;
 export type WorkoutName = keyof typeof WORKOUTS;

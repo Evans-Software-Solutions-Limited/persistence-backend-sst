@@ -95,22 +95,6 @@
     "tickConsent": "Please tick the consent box so we can reply."
   },
   "home": {
-    "available": {
-      "both": "Available on iPhone and Android",
-      "android": "Available on Android",
-      "ios": "Available on iPhone",
-      "soon": "Coming soon"
-    },
-    "strip": {
-      "offline": "Offline-first",
-      "foods": "146k UK foods",
-      "barcode": "Barcode scanner",
-      "prs": "Automatic PRs",
-      "health": "Health sync",
-      "coach": "Coach mode",
-      "haptics": "Rest timer haptics",
-      "charts": "Progress charts"
-    },
     "seo": {
       "title": "Persistence — Workout & Nutrition Tracking App (UK) | Train Together · Fuel · Coach",
       "description": "The UK workout and nutrition tracking app for training on your own, live with up to three friends, or with a coach. Offline-first logging, 146k UK foods and a barcode scanner, on iPhone and Android."
@@ -121,11 +105,12 @@
       "line2": "Fuel better.",
       "line3": "Track everything.",
       "payoff": "Get consistent. Use Persistence.",
-      "body": "Log your training and food on your own, lift live with up to three friends, or coach your clients. All in one app.",
+      "body": "Your workouts, food and progress in one app. On your own, with friends, or with a coach.",
       "plans": "See plans",
-      "offlineAfter": "— train with zero signal",
       "free": "Start free",
       "freeAfter": "— no card needed",
+      "offline": "Works offline",
+      "offlineAfter": "— log without a signal",
       "seeTogether": "See Train Together",
       "screens": "Screens of the app",
       "step": {
@@ -141,147 +126,113 @@
         "coachBody": "Sessions and check-ins"
       }
     },
-    "system": {
-      "kicker": "The system",
-      "line1": "Three disciplines.",
-      "line2": "One loop.",
-      "body": "Everything an athlete does compounds. Persistence closes the loop between the work, the fuel, and the proof."
-    },
     "train": {
-      "title": "Train",
-      "body": "Log every set, track every rep. Offline-first, so the gym's dead signal never breaks your flow.",
-      "timers": "Smart rest timers with haptics",
-      "prs": "Automatic PR detection",
-      "templates": "Programme templates"
-    },
-    "fuel": {
-      "title": "Fuel",
-      "body": "Barcode scanner, macro rings and 146k UK foods. Nutrition tracking that never gets in the way.",
-      "database": "146k UK food database",
-      "scanning": "Instant barcode scanning",
-      "snap": "Snap AI nutrition logging (Premium+)"
-    },
-    "progress": {
-      "title": "Progress",
-      "body": "Streaks, volume trends, body composition and achievements. See the compound effect of the work.",
-      "trends": "Volume & strength trends",
-      "composition": "Body composition tracking",
-      "health": "Apple Health & Health Connect sync"
-    },
-    "loadout": {
-      "kicker": "Loadout · Premium+",
-      "line1": "Loadout. Any kit.",
-      "line2": "Same programme.",
-      "body": "Scan your gym or tell Persistence what you've got. Loadout rebuilds today's session around exactly what's in front of you — a hotel gym, a garage rack, or a single barbell. Never skip a session for the lack of the right machine again.",
-      "scan": "Scan or tell it",
-      "scanBody": "Point your camera at the gym, or pick the kit you have on hand.",
-      "adapts": "Loadout adapts",
-      "adaptsBody": "Your programme is re-mapped to available equipment — same targets, matched movements.",
-      "stay": "Train & stay on plan",
-      "stayBody": "Progress keeps counting toward your goals, wherever you are.",
-      "teams": "For teams whose people are always",
-      "teamsMove": "on the move",
-      "teamsLink": "Persistence for Teams",
-      "hotel": "Hotel gym"
-    },
-    "mealprint": {
-      "kicker": "Mealprint · Premium+",
-      "line1": "Mealprint. Your macros,",
-      "line2": "on your plate.",
-      "body": "Tell Persistence your targets, your tastes and what you avoid. Mealprint plans real meals that hit your numbers — built from food you'll actually find in a UK supermarket — and drops them into Fuel, one tap to log.",
-      "tastes": "Tell it your tastes",
-      "tastesBody": "Dietary needs, foods to avoid, favourites, and how many meals a day suit you.",
-      "plans": "Mealprint plans",
-      "plansBody": "A day — or a week — of meals matched to your calories and macros, shopping list included.",
-      "eat": "Eat, log, adjust",
-      "eatBody": "Planned meals land in your Fuel log one tap at a time. Swap anything that doesn't appeal.",
-      "partOf": "Part of",
-      "premiumPlus": "Premium+",
-      "withLoadout": "with Loadout",
-      "plansPricing": "See plans & pricing"
-    },
-    "coach": {
-      "line1": "Your clients.",
-      "line2": "Your programmes.",
-      "line3": "One place.",
-      "body": "A full coach mode, built in — not bolted on. Move your roster off WhatsApp and spreadsheets and into something your clients actually want to open.",
-      "roster": "Client roster & invites",
-      "rosterBody": "Onboard clients in seconds with a simple invite flow.",
-      "assignment": "Programme assignment",
-      "assignmentBody": "Build once, assign to many, adjust per athlete.",
-      "visibility": "Progress visibility",
-      "visibilityBody": "See adherence and results without chasing updates.",
-      "plans": "See coach plans",
-      "enquiry": "Bringing a roster with you? Tell us about your practice and we'll help you get set up."
-    },
-    "store": {
-      "line1": "Get consistent.",
-      "line2": "Use Persistence.",
-      "body": "Built offline-first, so your training never waits for a signal.",
-      "both": "Out now on the App Store and Google Play — free to start, no card needed.",
-      "ios": "Out now on the App Store — free to start, no card needed.",
-      "android": "Out now on Google Play — free to start, no card needed.",
-      "soon": "Coming to iPhone and Android — the store links land here when available.",
-      "androidNext": "Android is next — get an email the day it lands on Google Play."
-    },
-    "feature": {
-      "offline": "Offline-first with SQLite sync",
-      "barcode": "Barcode food scanner (146k UK foods)",
-      "health": "Apple Health (iOS) and Health Connect (Android)",
-      "prs": "Automatic personal record detection",
-      "timer": "Rest timer with haptic feedback",
-      "coach": "Coach mode with client management",
-      "subscription": "Subscription management via App Store or Google Play"
+      "title": "Train smarter.",
+      "accent": "Know what to lift.",
+      "body": "No guessing and no scrolling back. Open the workout and your next set is ready.",
+      "last": "Last time, beside every set",
+      "lastBody": "See the weight and reps you did before, then beat them.",
+      "rest": "Rest, timed",
+      "restBody": "A countdown between sets, and a buzz when it’s time to go.",
+      "gym": "Any gym, same plan",
+      "gymBody": "Tell Loadout what kit you have and it rebuilds today’s workout around it."
     },
     "together": {
-      "line1": "One workout.",
-      "line2": "Four logs.",
-      "body": "Start a session, share the code, and up to four of you lift live, side by side or miles apart. Everyone logs their own sets and weights.",
+      "title": "Train together.",
+      "accent": "One workout. Four logs.",
+      "body": "Start a session, share the code, and up to four of you lift live. Everyone logs their own sets and weights.",
       "alexPlace": "City gym · hosting",
       "joPlace": "City gym",
       "samPlace": "Hotel gym",
       "jadePlace": "Garage at home",
       "notJoined": "Not joined yet",
-      "threeWays": "Three ways",
-      "twoWays": "Two ways",
-      "waysAccent": "to train together.",
       "online": {
-        "kicker": "Online",
         "title": "A phone each",
-        "body": "Share a code and train live, in the same gym or miles apart. Every phone needs internet."
+        "body": "Share a code and everyone’s sets appear live, in the same gym or miles apart."
       },
       "nearby": {
-        "kicker": "Nearby",
         "title": "Same gym",
         "body": "Phones link to each other directly, so it works without a signal."
       },
       "onePhone": {
-        "kicker": "No second phone",
-        "title": "One phone",
-        "body": "Log for up to three partners. Each one checks and saves their own workout later."
+        "title": "One phone between you",
+        "body": "Log for up to three partners. Each of them checks and saves their own workout later."
       },
       "note": "Train Together is part of Premium and every coach plan. Everyone in a session needs a plan that includes it."
     },
+    "fuel": {
+      "title": "Fuel better.",
+      "accent": "Hit your targets with food you like.",
+      "stat": "380,000+",
+      "statBody": "foods to search or scan, from UK and German shops",
+      "scan": "Scan it",
+      "scanBody": "Point at a barcode, check the amount, log it. Calories and macros are worked out for you.",
+      "snap": "Snap it",
+      "snapBody": "Take a photo of your plate. You get the foods and the portions, and you can change any of them.",
+      "plan": "Plan it",
+      "planBody": "Mealprint builds a day or a week of meals around your targets, tastes and allergies."
+    },
+    "track": {
+      "title": "Track everything.",
+      "accent": "See the work adding up.",
+      "body": "Every set, meal and weigh-in builds a picture of how far you’ve come.",
+      "records": "Records, spotted for you",
+      "recordsBody": "Beat your best and it’s marked for you. Nothing to look up.",
+      "history": "Every exercise has a history",
+      "historyBody": "One chart, your best sets, and every session behind them.",
+      "measures": "Your body, over time",
+      "measuresBody": "Weight, measurements and progress photos, compared week to week.",
+      "health": "Steps and sleep, filled in",
+      "healthBody": "Connects to Apple Health and Health Connect."
+    },
+    "consistent": {
+      "title": "Get consistent.",
+      "accent": "Turn up again tomorrow.",
+      "body": "Pick the habits that matter to you. Fill the week, one tick at a time.",
+      "habits": "Habits you choose",
+      "habitsBody": "Water, gym, steps, sleep and calories, each with your own target.",
+      "streaks": "Streaks that survive real life",
+      "streaksBody": "Earn a freeze every four weeks. Use one when you’re ill or away and your streak holds.",
+      "corner": "Someone in your corner",
+      "cornerBody": "Train with friends, or answer a weekly check-in from your coach."
+    },
+    "coach": {
+      "title": "Every client,",
+      "accent": "in one place.",
+      "body": "Plans, check-ins, messages and results together, on your phone or your computer. No spreadsheets, no lost chats.",
+      "plans": "See coach plans",
+      "talk": "Talk to us",
+      "enquiry": "Bringing a roster with you? Tell us about your practice and we'll help you get set up.",
+      "build": "Build once, assign to many",
+      "buildBody": "Then change a workout for one client without touching the rest.",
+      "need": "Know who needs you",
+      "needBody": "Check-ins, missed sessions and new messages come to you.",
+      "bring": "Bring your clients over",
+      "bringBody": "Send an invite. They join in the app and see their plan."
+    },
+    "download": {
+      "title": "Use Persistence.",
+      "accent": "Start free today.",
+      "startFree": "Free to start. No card needed.",
+      "from": "from",
+      "aMonth": "a month",
+      "free": "Food logging, tracking and three saved workouts",
+      "premium": "Unlimited workouts and Train Together",
+      "premiumPlus": "Adds photo logging, Mealprint and Loadout",
+      "coachPlans": "Coach plans",
+      "coachBody": "For coaches with up to {{number}} clients",
+      "compare": "Compare plans"
+    },
+    "store": {
+      "soon": "Coming to iPhone and Android — the store links land here when available.",
+      "androidNext": "Android is next — get an email the day it lands on Google Play."
+    },
+    "loadout": {
+      "hotel": "Hotel gym"
+    },
     "two": {
-      "line1": "One app.",
-      "line2": "Two ways in.",
       "you": {
-        "kicker": "For you",
-        "line1": "Your training,",
-        "line2": "start to finish.",
-        "body": "Log workouts and food, watch your progress build, and bring friends into a live session. Start free.",
-        "point1": "Every set beside last time",
-        "point2": "146k UK foods and a barcode scanner",
-        "point3": "Train Together with up to three friends"
-      },
-      "coach": {
-        "kicker": "For coaches",
-        "line1": "Your clients,",
-        "line2": "in one place.",
-        "body": "Build programmes, run sessions and see how every client is getting on, from your phone or your computer.",
-        "point1": "Assign a programme to many clients",
-        "point2": "Check-ins, sessions and messages",
-        "point3": "A coach website for bigger screens"
+        "kicker": "For you"
       }
     }
   },
@@ -670,17 +621,14 @@
   "screen": {
     "rest": "{{seconds}}S REST",
     "target": "{{sets}} sets × {{reps}} reps",
-    "setsOf": "{{name}}’s sets",
     "set": "SET",
     "prev": "PREV",
     "reps": "REPS",
     "kg": "KG",
     "lastSet": "{{reps}} reps • {{weight}} kg",
     "addSet": "ADD SET",
-    "onePhonePeople": "One phone · {{number}} people",
     "inSync": "In sync · {{number}} training",
     "waiting": "Waiting for people · {{number}} of 4",
-    "partners": "Partners",
     "invite": "Invite",
     "end": "End",
     "leave": "Leave",
@@ -689,7 +637,6 @@
     "benchPress": "Bench Press",
     "barbellRow": "Barbell Row",
     "backSquat": "Back Squat",
-    "romanianDeadlift": "Romanian Deadlift",
     "pullUp": "Pull-up",
     "dbBench": "Dumbbell Bench Press",
     "dbRow": "Single-Arm Dumbbell Row",
@@ -699,7 +646,6 @@
     "upperA": "Upper A",
     "upperB": "Upper B",
     "lowerA": "Lower A",
-    "pushA": "Push A",
     "tab": {
       "home": "Home",
       "train": "Train",
@@ -714,33 +660,7 @@
     "invitePeople": "Invite people",
     "inviteNote": "Online · internet required · training partners join straight in",
     "shareCode": "Share code",
-    "trainTogether": "Train together",
-    "startNote": "{{workout}}. Picked from your Together settings; change them for this session here.",
-    "howYouConnect": "How you connect",
-    "wayNearby": "Nearby · no internet needed",
-    "wayNearbyBody": "Phones near each other. Wi-Fi on, no network needed.",
-    "wayOnline": "Online · internet required",
-    "wayOnlineBody": "Partners anywhere. Every phone needs internet.",
-    "wayOnePhone": "One phone · log for your partners",
-    "wayOnePhoneBody": "No second phone. Each partner saves their half later.",
-    "whoCanJoin": "Who can join",
-    "private": "Private",
-    "openNearby": "Open nearby",
-    "startSession": "Start the session",
-    "joinTitle": "Join a session",
-    "joinBody": "Enter the code they shared, or scan their QR.",
-    "sessionCode": "Session code",
     "continue": "Continue",
-    "scanQr": "Scan a QR code",
-    "canJoin": "Sessions you can join",
-    "pullDown": "Pull down to refresh",
-    "ofFour": "{{number}} of 4",
-    "full": "Full",
-    "verifiedNearby": "Verified partner · Nearby",
-    "letsYouIn": "Nearby · {{name}} lets you in",
-    "onlineInternet": "Online · internet required",
-    "join": "Join",
-    "askToJoin": "Ask to join",
     "morning": "Morning,",
     "dateToday": "{{date}} · today",
     "ofGoals": "of goals",
@@ -792,13 +712,7 @@
       "blueberries": "Blueberries",
       "chicken": "Chicken breast, grilled"
     },
-    "workoutComplete": "Workout complete",
-    "sets": "Sets",
     "repsWord": "Reps",
-    "minutes": "{{number}} min",
-    "duration": "Duration",
-    "effort": "Effort 8/10 · Hard",
-    "monthTotal": "{{number}} workouts this month",
     "workoutDetails": "Workout details",
     "newRecord": "New personal record",
     "recordNote": "5 rep best · was {{weight}} kg",
@@ -942,20 +856,37 @@
       "jade": "Jade’s phone in the same live session, showing Jade’s own weights.",
       "alexTwo": "Alex’s phone with two people in sync.",
       "joTwo": "Jo’s phone, just joined.",
-      "onePhone": "One phone logging for three people: Jo’s squat sets are open beside Jo’s own previous numbers.",
       "home": "The Home screen: rings for movement, training and food, workouts ready to start, this week’s habits and recent records.",
       "fuel": "The food diary: 760 calories left today, with protein, carbs and fat against their targets, and breakfast and lunch logged.",
-      "totals": "A finished workout: 9,560 kg lifted over 20 sets in 54 minutes.",
       "mealprint": "A full day from Mealprint: five meals that add up to 2,364 of 2,400 kcal, with swap buttons.",
       "history": "Bench press history: a chart of the last three months rising to 97.5 kg, with past sessions below.",
       "record": "A new personal record: bench press, 97.5 kg for five reps, up from 95 kg.",
       "loadout": "Loadout adapting a workout to a hotel gym: two exercises swapped for dumbbell versions, four kept.",
       "coach": "Coach mode on a phone: seven things that need the coach today, with two sessions and three check-ins to review.",
-      "join": "Finding a session to join, by entering a code or choosing one from the list.",
       "invite": "The invite screen: a QR code, a session code to read out, and a button to share it.",
-      "start": "Starting a session: choosing how everyone connects.",
-      "website": "The coach website: one client’s overview with a weekly summary, training, muscles worked, programmes, body weight and nutrition."
+      "website": "The coach website: one client’s overview with a weekly summary, training, muscles worked, programmes, body weight and nutrition.",
+      "scanned": "A scanned food, ready to log: chicken breast pieces, 334 kcal, added to dinner.",
+      "snap": "Three foods found in a meal photo, each with a portion you can change."
     },
-    "onlineLine": "Online. Training partners join straight in; anyone else joins with your code."
+    "scannedFood": "Chicken Breast Pieces",
+    "scanned": "Scanned",
+    "servingSize": "Serving size",
+    "servingPack": "1 pack ({{grams}} g)",
+    "amount": "Amount",
+    "amountGrams": "= {{grams}} g",
+    "dinner": "Dinner",
+    "energy": "Energy",
+    "carbohydrate": "Carbohydrate",
+    "factsFor": "Nutrition facts · for {{grams}} g",
+    "logDinner": "Log {{number}} kcal to Dinner",
+    "photoSlot": "Your meal photo goes here",
+    "snapEyebrow": "Snap · AI · Premium+",
+    "foundFoods": "We found {{number}} foods",
+    "grilledChicken": "Grilled chicken",
+    "whiteRice": "White rice, cooked",
+    "broccoli": "Broccoli",
+    "addMissing": "Add missing food",
+    "estimated": "Portions are estimated from the photo. Check them before you log.",
+    "mealLabel": "Meal"
   }
 }

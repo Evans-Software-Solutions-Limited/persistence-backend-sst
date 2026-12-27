@@ -95,22 +95,6 @@
     "tickConsent": "Bitte setze das Häkchen zur Einwilligung, damit wir antworten können."
   },
   "home": {
-    "available": {
-      "both": "Für iPhone und Android",
-      "android": "Für Android",
-      "ios": "Für iPhone",
-      "soon": "Kommt bald"
-    },
-    "strip": {
-      "offline": "Offline nutzbar",
-      "foods": "146.000 britische Lebensmittel",
-      "barcode": "Barcode-Scanner",
-      "prs": "Automatische Bestleistungen",
-      "health": "Health-Synchronisierung",
-      "coach": "Coach-Modus",
-      "haptics": "Pausentimer mit Vibration",
-      "charts": "Fortschrittsdiagramme"
-    },
     "seo": {
       "title": "Persistence: App für Training & Ernährung | Train Together · Essen · Coachen",
       "description": "Die britische App für Training und Ernährung: allein, live mit bis zu drei Freunden oder mit Coach. Offline nutzbar, mit 146.000 britischen Lebensmitteln und Barcode-Scanner, für iPhone und Android."
@@ -121,11 +105,12 @@
       "line2": "Iss besser.",
       "line3": "Behalte alles im Blick.",
       "payoff": "Bleib dran. Mit Persistence.",
-      "body": "Erfasse Training und Ernährung allein, trainiere live mit bis zu drei Freunden oder coache deine Kunden. Alles in einer App.",
+      "body": "Training, Essen und Fortschritt in einer App. Allein, mit Freunden oder mit Coach.",
       "plans": "Abos ansehen",
-      "offlineAfter": "– trainiere auch ganz ohne Empfang",
       "free": "Gratis starten",
       "freeAfter": "– ohne Karte",
+      "offline": "Offline nutzbar",
+      "offlineAfter": "– eintragen ohne Empfang",
       "seeTogether": "Train Together ansehen",
       "screens": "Ansichten der App",
       "step": {
@@ -141,147 +126,113 @@
         "coachBody": "Einheiten und Check-ins"
       }
     },
-    "system": {
-      "kicker": "Das System",
-      "line1": "Drei Disziplinen.",
-      "line2": "Ein Kreislauf.",
-      "body": "Alles, was du für deinen Sport tust, baut aufeinander auf. Persistence verbindet das Training, die Ernährung und den Nachweis deiner Fortschritte."
-    },
     "train": {
-      "title": "Training",
-      "body": "Trage jeden Satz und jede Wiederholung ein. Das geht auch offline, damit dich ein Funkloch im Studio nie aus dem Rhythmus bringt.",
-      "timers": "Clevere Pausentimer mit Vibration",
-      "prs": "Bestleistungen werden automatisch erkannt",
-      "templates": "Programmvorlagen"
-    },
-    "fuel": {
-      "title": "Ernährung",
-      "body": "Barcode-Scanner, Makro-Ringe und 146.000 britische Lebensmittel. Ernährung erfassen, ohne dass es dich aufhält.",
-      "database": "Datenbank mit 146.000 britischen Lebensmitteln",
-      "scanning": "Barcodes sofort scannen",
-      "snap": "Essen per Foto mit KI eintragen (Premium+)"
-    },
-    "progress": {
-      "title": "Fortschritt",
-      "body": "Serien, Volumentrends, Körperzusammensetzung und Erfolge. Sieh, wie sich deine Arbeit auszahlt.",
-      "trends": "Volumen- und Krafttrends",
-      "composition": "Körperzusammensetzung im Verlauf",
-      "health": "Synchronisierung mit Apple Health & Health Connect"
-    },
-    "loadout": {
-      "kicker": "Loadout · Premium+",
-      "line1": "Loadout. Egal welche Geräte.",
-      "line2": "Gleiches Programm.",
-      "body": "Scanne dein Studio oder sag Persistence, was du dahast. Loadout baut die heutige Einheit genau um das herum, was vor dir steht: ein Hotelstudio, ein Rack in der Garage oder eine einzige Langhantel. Lass nie wieder eine Einheit ausfallen, weil das richtige Gerät fehlt.",
-      "scan": "Scannen oder sagen",
-      "scanBody": "Halte die Kamera ins Studio oder wähle die Geräte aus, die du dahast.",
-      "adapts": "Loadout passt an",
-      "adaptsBody": "Dein Programm wird an die vorhandenen Geräte angepasst: gleiche Zielwerte, passende Übungen.",
-      "stay": "Trainieren & im Plan bleiben",
-      "stayBody": "Dein Fortschritt zählt weiter für deine Ziele, egal wo du bist.",
-      "teams": "Für Teams, die immer",
-      "teamsMove": "unterwegs sind",
-      "teamsLink": "Persistence für Teams",
-      "hotel": "Hotelstudio"
-    },
-    "mealprint": {
-      "kicker": "Mealprint · Premium+",
-      "line1": "Mealprint. Deine Makros,",
-      "line2": "auf deinem Teller.",
-      "body": "Sag Persistence, welche Ziele du hast, was du magst und was du meidest. Mealprint plant echte Mahlzeiten, die zu deinen Werten passen, aus Lebensmitteln, die du in einem britischen Supermarkt wirklich findest. Sie stehen dann unter Ernährung und sind mit einem Tipp eingetragen.",
-      "tastes": "Sag, was dir schmeckt",
-      "tastesBody": "Ernährungsweise, was du meidest, was du am liebsten isst und wie viele Mahlzeiten am Tag dir passen.",
-      "plans": "Mealprint plant",
-      "plansBody": "Mahlzeiten für einen Tag oder eine Woche, passend zu deinen Kalorien und Makros, mit Einkaufsliste.",
-      "eat": "Essen, eintragen, anpassen",
-      "eatBody": "Geplante Mahlzeiten trägst du mit je einem Tipp unter Ernährung ein. Was dir nicht zusagt, tauschst du aus.",
-      "partOf": "Teil von",
-      "premiumPlus": "Premium+",
-      "withLoadout": "mit Loadout",
-      "plansPricing": "Abos & Preise ansehen"
-    },
-    "coach": {
-      "line1": "Deine Kunden.",
-      "line2": "Deine Programme.",
-      "line3": "Ein Ort.",
-      "body": "Ein vollwertiger Coach-Modus, fest eingebaut statt nachträglich angeflanscht. Hol deine Kunden aus WhatsApp und Tabellen in eine App, die sie wirklich öffnen wollen.",
-      "roster": "Kundenliste & Einladungen",
-      "rosterBody": "Nimm Kunden mit einer einfachen Einladung in Sekunden auf.",
-      "assignment": "Programme zuweisen",
-      "assignmentBody": "Einmal erstellen, vielen zuweisen, für jede Person anpassen.",
-      "visibility": "Fortschritt im Blick",
-      "visibilityBody": "Sieh Einhaltung und Ergebnisse, ohne nachfragen zu müssen.",
-      "plans": "Coach-Abos ansehen",
-      "enquiry": "Bringst du schon Kunden mit? Erzähl uns von deinem Coaching und wir helfen dir beim Einrichten."
-    },
-    "store": {
-      "line1": "Bleib dran.",
-      "line2": "Mit Persistence.",
-      "body": "Auch offline nutzbar, damit dein Training nie auf Empfang wartet.",
-      "both": "Jetzt im App Store und bei Google Play. Gratis starten, ohne Karte.",
-      "ios": "Jetzt im App Store. Gratis starten, ohne Karte.",
-      "android": "Jetzt bei Google Play. Gratis starten, ohne Karte.",
-      "soon": "Kommt für iPhone und Android. Die Links zu den Stores stehen hier, sobald es so weit ist.",
-      "androidNext": "Android ist als Nächstes dran. Wir schreiben dir an dem Tag, an dem die App bei Google Play erscheint."
-    },
-    "feature": {
-      "offline": "Offline nutzbar, mit SQLite-Synchronisierung",
-      "barcode": "Barcode-Scanner für Lebensmittel (146.000 britische Lebensmittel)",
-      "health": "Apple Health (iOS) und Health Connect (Android)",
-      "prs": "Persönliche Bestleistungen werden automatisch erkannt",
-      "timer": "Pausentimer mit Vibration",
-      "coach": "Coach-Modus mit Kundenverwaltung",
-      "subscription": "Abo über den App Store oder Google Play verwalten"
+      "title": "Trainier smarter.",
+      "accent": "Wisse, was du auflegen musst.",
+      "body": "Kein Raten und kein Zurückscrollen. Öffne das Workout, und dein nächster Satz steht bereit.",
+      "last": "Das letzte Mal, neben jedem Satz",
+      "lastBody": "Sieh Gewicht und Wiederholungen vom letzten Mal und übertriff sie.",
+      "rest": "Pausen mit Timer",
+      "restBody": "Ein Countdown zwischen den Sätzen und eine Vibration, wenn es weitergeht.",
+      "gym": "Anderes Studio, gleicher Plan",
+      "gymBody": "Sag Loadout, welche Geräte du hast, und es baut das heutige Workout darum herum neu."
     },
     "together": {
-      "line1": "Ein Workout.",
-      "line2": "Vier Logs.",
-      "body": "Starte eine Session, teile den Code, und bis zu vier von euch trainieren live, nebeneinander oder weit voneinander entfernt. Alle tragen ihre eigenen Sätze und Gewichte ein.",
+      "title": "Zusammen trainieren.",
+      "accent": "Ein Workout. Vier Logs.",
+      "body": "Starte eine Session, teile den Code, und bis zu vier von euch trainieren live. Alle tragen ihre eigenen Sätze und Gewichte ein.",
       "alexPlace": "Studio in der Stadt · startet",
       "joPlace": "Studio in der Stadt",
       "samPlace": "Hotelstudio",
       "jadePlace": "Garage zu Hause",
       "notJoined": "Noch nicht dabei",
-      "threeWays": "Drei Wege,",
-      "twoWays": "Zwei Wege,",
-      "waysAccent": "gemeinsam zu trainieren.",
       "online": {
-        "kicker": "Online",
         "title": "Jeder am eigenen Handy",
-        "body": "Teile einen Code und trainiert live, im selben Studio oder weit voneinander entfernt. Jedes Handy braucht Internet."
+        "body": "Teile einen Code, und alle Sätze erscheinen live, im selben Studio oder weit voneinander entfernt."
       },
       "nearby": {
-        "kicker": "In der Nähe",
         "title": "Gleiches Studio",
         "body": "Die Handys verbinden sich direkt miteinander. Das klappt auch ohne Empfang."
       },
       "onePhone": {
-        "kicker": "Kein zweites Handy",
-        "title": "Ein Handy",
+        "title": "Ein Handy für alle",
         "body": "Trage für bis zu drei Partner ein. Alle prüfen und speichern ihr eigenes Workout später selbst."
       },
       "note": "Train Together ist in Premium und in jedem Coach-Abo enthalten. Alle in einer Session brauchen ein Abo, das es enthält."
     },
+    "fuel": {
+      "title": "Iss besser.",
+      "accent": "Erreiche deine Ziele mit Essen, das dir schmeckt.",
+      "stat": "380.000+",
+      "statBody": "Lebensmittel zum Suchen oder Scannen, aus britischen und deutschen Läden",
+      "scan": "Scannen",
+      "scanBody": "Barcode anvisieren, Menge prüfen, eintragen. Kalorien und Makros werden für dich berechnet.",
+      "snap": "Fotografieren",
+      "snapBody": "Mach ein Foto von deinem Teller. Du bekommst die Lebensmittel und Portionen und kannst alles ändern.",
+      "plan": "Planen",
+      "planBody": "Mealprint plant Mahlzeiten für einen Tag oder eine Woche, passend zu deinen Zielen, deinem Geschmack und deinen Allergien."
+    },
+    "track": {
+      "title": "Behalte alles im Blick.",
+      "accent": "Sieh, wie sich deine Arbeit summiert.",
+      "body": "Jeder Satz, jede Mahlzeit und jedes Wiegen zeigt dir, wie weit du schon gekommen bist.",
+      "records": "Bestleistungen, für dich erkannt",
+      "recordsBody": "Übertriff deine Bestleistung, und sie wird markiert. Du musst nichts nachschlagen.",
+      "history": "Jede Übung hat einen Verlauf",
+      "historyBody": "Ein Diagramm, deine besten Sätze und jede Einheit dahinter.",
+      "measures": "Dein Körper im Verlauf",
+      "measuresBody": "Gewicht, Körpermaße und Fortschrittsfotos, Woche für Woche verglichen.",
+      "health": "Schritte und Schlaf, automatisch",
+      "healthBody": "Verbindet sich mit Apple Health und Health Connect."
+    },
+    "consistent": {
+      "title": "Bleib dran.",
+      "accent": "Sei morgen wieder dabei.",
+      "body": "Wähle die Gewohnheiten, die dir wichtig sind. Füll die Woche, Haken für Haken.",
+      "habits": "Gewohnheiten, die du wählst",
+      "habitsBody": "Wasser, Training, Schritte, Schlaf und Kalorien, jeweils mit deinem eigenen Ziel.",
+      "streaks": "Serien, die den Alltag überstehen",
+      "streaksBody": "Alle vier Wochen verdienst du einen Joker. Setz ihn ein, wenn du krank oder unterwegs bist, und deine Serie hält.",
+      "corner": "Jemand an deiner Seite",
+      "cornerBody": "Trainiere mit Freunden oder beantworte den wöchentlichen Check-in deines Coaches."
+    },
+    "coach": {
+      "title": "Alle Kunden,",
+      "accent": "an einem Ort.",
+      "body": "Pläne, Check-ins, Nachrichten und Ergebnisse an einem Ort, am Handy oder am Computer. Keine Tabellen, keine verlorenen Chats.",
+      "plans": "Coach-Abos ansehen",
+      "talk": "Sprich mit uns",
+      "enquiry": "Bringst du schon Kunden mit? Erzähl uns von deinem Coaching und wir helfen dir beim Einrichten.",
+      "build": "Einmal erstellen, vielen zuweisen",
+      "buildBody": "Danach änderst du ein Workout für eine Person, ohne die anderen anzufassen.",
+      "need": "Sieh, wer dich braucht",
+      "needBody": "Check-ins, verpasste Einheiten und neue Nachrichten landen bei dir.",
+      "bring": "Hol deine Kunden dazu",
+      "bringBody": "Schick eine Einladung. Sie treten in der App bei und sehen ihren Plan."
+    },
+    "download": {
+      "title": "Nutze Persistence.",
+      "accent": "Starte heute gratis.",
+      "startFree": "Gratis starten. Ohne Karte.",
+      "from": "ab",
+      "aMonth": "pro Monat",
+      "free": "Essen erfassen, Fortschritte verfolgen und drei gespeicherte Workouts",
+      "premium": "Unbegrenzt Workouts und Train Together",
+      "premiumPlus": "Dazu Essen per Foto, Mealprint und Loadout",
+      "coachPlans": "Coach-Abos",
+      "coachBody": "Für Coaches mit bis zu {{number}} Kunden",
+      "compare": "Abos vergleichen"
+    },
+    "store": {
+      "soon": "Kommt für iPhone und Android. Die Links zu den Stores stehen hier, sobald es so weit ist.",
+      "androidNext": "Android ist als Nächstes dran. Wir schreiben dir an dem Tag, an dem die App bei Google Play erscheint."
+    },
+    "loadout": {
+      "hotel": "Hotelstudio"
+    },
     "two": {
-      "line1": "Eine App.",
-      "line2": "Zwei Wege hinein.",
       "you": {
-        "kicker": "Für dich",
-        "line1": "Dein Training,",
-        "line2": "von Anfang bis Ende.",
-        "body": "Trage Workouts und Essen ein, sieh deine Fortschritte wachsen und hol Freunde in eine Live-Session. Gratis starten.",
-        "point1": "Jeder Satz neben dem letzten Mal",
-        "point2": "146.000 britische Lebensmittel und ein Barcode-Scanner",
-        "point3": "Train Together mit bis zu drei Freunden"
-      },
-      "coach": {
-        "kicker": "Für Coaches",
-        "line1": "Deine Kunden,",
-        "line2": "an einem Ort.",
-        "body": "Erstelle Programme, leite Einheiten und sieh, wie es bei allen Kunden läuft, am Handy oder am Computer.",
-        "point1": "Ein Programm vielen Kunden zuweisen",
-        "point2": "Check-ins, Einheiten und Nachrichten",
-        "point3": "Eine Coach-Website für größere Bildschirme"
+        "kicker": "Für dich"
       }
     }
   },
@@ -670,17 +621,14 @@
   "screen": {
     "rest": "{{seconds}}S PAUSE",
     "target": "{{sets}} Sätze × {{reps}} Wdh.",
-    "setsOf": "Sätze von {{name}}",
     "set": "SATZ",
     "prev": "ZULETZT",
     "reps": "WDH.",
     "kg": "KG",
     "lastSet": "{{reps}} Wdh. • {{weight}} kg",
     "addSet": "NEUER SATZ",
-    "onePhonePeople": "Ein Handy · {{number}} Personen",
     "inSync": "Live · {{number}}",
     "waiting": "Warten · {{number}} von 4",
-    "partners": "Partner",
     "invite": "Einladen",
     "end": "Ende",
     "leave": "Verlassen",
@@ -689,7 +637,6 @@
     "benchPress": "Bankdrücken",
     "barbellRow": "Langhantelrudern",
     "backSquat": "Kniebeuge",
-    "romanianDeadlift": "Rumänisches Kreuzheben",
     "pullUp": "Klimmzug",
     "dbBench": "Kurzhantel-Bankdrücken",
     "dbRow": "Kurzhantelrudern, einarmig",
@@ -699,7 +646,6 @@
     "upperA": "Oberkörper A",
     "upperB": "Oberkörper B",
     "lowerA": "Unterkörper A",
-    "pushA": "Push A",
     "tab": {
       "home": "Start",
       "train": "Training",
@@ -714,33 +660,7 @@
     "invitePeople": "Personen einladen",
     "inviteNote": "Online · Internet erforderlich · Trainingspartner treten direkt bei",
     "shareCode": "Code teilen",
-    "trainTogether": "Gemeinsam trainieren",
-    "startNote": "{{workout}}. Aus deinen Together-Einstellungen. Hier kannst du sie für diese Session ändern.",
-    "howYouConnect": "Wie ihr euch verbindet",
-    "wayNearby": "In der Nähe · ohne Internet",
-    "wayNearbyBody": "Handys nah beieinander. WLAN an, kein Netzwerk nötig.",
-    "wayOnline": "Online · Internet erforderlich",
-    "wayOnlineBody": "Partner an jedem Ort. Jedes Handy braucht Internet.",
-    "wayOnePhone": "Ein Handy · für Partner eintragen",
-    "wayOnePhoneBody": "Kein zweites Handy. Alle speichern ihren Teil später.",
-    "whoCanJoin": "Wer beitreten kann",
-    "private": "Privat",
-    "openNearby": "In der Nähe",
-    "startSession": "Session starten",
-    "joinTitle": "Session beitreten",
-    "joinBody": "Gib den geteilten Code ein oder scanne den QR-Code.",
-    "sessionCode": "Session-Code",
     "continue": "Weiter",
-    "scanQr": "QR-Code scannen",
-    "canJoin": "Offene Sessions",
-    "pullDown": "Zum Laden ziehen",
-    "ofFour": "{{number}} von 4",
-    "full": "Voll",
-    "verifiedNearby": "Bestätigter Partner · In der Nähe",
-    "letsYouIn": "In der Nähe · {{name}} lässt dich rein",
-    "onlineInternet": "Online · Internet erforderlich",
-    "join": "Beitreten",
-    "askToJoin": "Anfragen",
     "morning": "Guten Morgen,",
     "dateToday": "{{date}} · heute",
     "ofGoals": "vom Ziel",
@@ -792,13 +712,7 @@
       "blueberries": "Heidelbeeren",
       "chicken": "Hähnchenbrust, gegrillt"
     },
-    "workoutComplete": "Workout geschafft",
-    "sets": "Sätze",
     "repsWord": "Wdh.",
-    "minutes": "{{number}} Min.",
-    "duration": "Dauer",
-    "effort": "Belastung 8/10 · Hart",
-    "monthTotal": "{{number}} Workouts diesen Monat",
     "workoutDetails": "Workout-Details",
     "newRecord": "Neue Bestleistung",
     "recordNote": "Bestwert für 5 Wdh. · vorher {{weight}} kg",
@@ -942,20 +856,37 @@
       "jade": "Das Handy von Jade in derselben Live-Session, mit den eigenen Gewichten von Jade.",
       "alexTwo": "Das Handy von Alex, zwei Personen sind live dabei.",
       "joTwo": "Das Handy von Jo, gerade beigetreten.",
-      "onePhone": "Ein Handy trägt für drei Personen ein: Die Kniebeugensätze von Jo sind geöffnet, daneben die letzten Werte von Jo.",
       "home": "Die Startseite: Ringe für Bewegung, Training und Essen, startbereite Workouts, die Gewohnheiten der Woche und neue Bestleistungen.",
       "fuel": "Das Ernährungstagebuch: heute noch 760 Kalorien übrig, dazu Protein, Kohlenhydrate und Fett neben ihren Zielen. Frühstück und Mittagessen sind eingetragen.",
-      "totals": "Ein beendetes Workout: 9.560 kg in 20 Sätzen und 54 Minuten bewegt.",
       "mealprint": "Ein ganzer Tag von Mealprint: fünf Mahlzeiten mit zusammen 2.364 von 2.400 kcal, jede lässt sich tauschen.",
       "history": "Verlauf beim Bankdrücken: ein Diagramm der letzten drei Monate steigt auf 97,5 kg, darunter frühere Einheiten.",
       "record": "Eine neue Bestleistung: Bankdrücken, 97,5 kg für fünf Wiederholungen, vorher 95 kg.",
       "loadout": "Loadout passt ein Workout an ein Hotelstudio an: Zwei Übungen sind durch Kurzhantel-Varianten ersetzt, vier bleiben.",
       "coach": "Der Coach-Modus am Handy: Sieben Punkte sind heute offen, darunter zwei Einheiten und drei Check-ins.",
-      "join": "Eine Session finden: einen Code eingeben oder eine aus der Liste wählen.",
       "invite": "Personen einladen: ein QR-Code, ein Session-Code zum Vorlesen und ein Knopf zum Teilen.",
-      "start": "Eine Session starten: wählen, wie ihr euch verbindet.",
-      "website": "Die Coach-Website: die Übersicht für eine Person mit Wochenübersicht, Training, trainierten Muskeln, Programmen, Körpergewicht und Ernährung."
+      "website": "Die Coach-Website: die Übersicht für eine Person mit Wochenübersicht, Training, trainierten Muskeln, Programmen, Körpergewicht und Ernährung.",
+      "scanned": "Ein gescanntes Lebensmittel, bereit zum Eintragen: Hähnchenbrust, 334 kcal fürs Abendessen.",
+      "snap": "Drei Lebensmittel auf einem Foto erkannt, jedes mit einer Portion, die du ändern kannst."
     },
-    "onlineLine": "Online. Trainingspartner treten direkt bei, alle anderen mit deinem Code."
+    "scannedFood": "Hähnchenbruststücke",
+    "scanned": "Gescannt",
+    "servingSize": "Portionsgröße",
+    "servingPack": "1 Packung ({{grams}} g)",
+    "amount": "Menge",
+    "amountGrams": "= {{grams}} g",
+    "dinner": "Abendessen",
+    "energy": "Energie",
+    "carbohydrate": "Kohlenhydrate",
+    "factsFor": "Nährwerte · für {{grams}} g",
+    "logDinner": "{{number}} kcal fürs Abendessen erfassen",
+    "photoSlot": "Hier steht dein Essensfoto",
+    "snapEyebrow": "Snap · KI · Premium+",
+    "foundFoods": "{{number}} Lebensmittel gefunden",
+    "grilledChicken": "Gegrilltes Hähnchen",
+    "whiteRice": "Weißer Reis, gekocht",
+    "broccoli": "Brokkoli",
+    "addMissing": "Fehlendes Lebensmittel hinzufügen",
+    "estimated": "Die Portionen sind anhand des Fotos geschätzt. Prüfe sie, bevor du sie erfasst.",
+    "mealLabel": "Mahlzeit"
   }
 }

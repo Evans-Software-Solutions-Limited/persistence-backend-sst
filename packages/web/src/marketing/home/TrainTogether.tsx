@@ -60,23 +60,18 @@ export function TrainTogether() {
   const [ref, step] = useSessionSteps();
   const phones = STEPS[step]!;
   const ways = [
-    { key: "online", screen: "start", crop: "end" },
-    ...(trainTogether.nearby
-      ? ([{ key: "nearby", screen: "join", crop: "" }] as const)
-      : []),
-    { key: "onePhone", screen: "onePhone", crop: "" },
+    "online",
+    ...(trainTogether.nearby ? (["nearby"] as const) : []),
+    "onePhone",
   ] as const;
 
   return (
     <section className="sec-pad hm-together" id="together">
       <div className="c">
         <div className="sec-head center" data-reveal>
-          <span className="kicker c-accent center">
-            {t("marketing:nav.together")}
-          </span>
-          <h2 className="disp">
-            {t("marketing:home.together.line1")}{" "}
-            <span className="it">{t("marketing:home.together.line2")}</span>
+          <h2 className="disp hm-h">
+            {t("marketing:home.together.title")}{" "}
+            <span className="it">{t("marketing:home.together.accent")}</span>
           </h2>
           <p>{t("marketing:home.together.body")}</p>
         </div>
@@ -116,26 +111,17 @@ export function TrainTogether() {
           </ul>
         </div>
 
-        <h3 className="disp hm-ways-title" data-reveal>
-          {trainTogether.nearby
-            ? t("marketing:home.together.threeWays")
-            : t("marketing:home.together.twoWays")}{" "}
-          <span className="it">{t("marketing:home.together.waysAccent")}</span>
-        </h3>
-        <div className={`hm-cols${ways.length === 2 ? " two" : ""}`}>
-          {ways.map(({ key, screen, crop }) => (
-            <div key={key} data-reveal>
-              <div className={`hm-crop ${crop}`}>
-                <Phone screen={screen} />
-              </div>
-              <span className="kicker c-accent">
-                {t(`marketing:home.together.${key}.kicker`)}
-              </span>
-              <h4>{t(`marketing:home.together.${key}.title`)}</h4>
-              <p>{t(`marketing:home.together.${key}.body`)}</p>
+        <dl
+          className={`hm-rows hm-cols${ways.length === 2 ? " two" : ""}`}
+          data-reveal
+        >
+          {ways.map((way) => (
+            <div key={way}>
+              <dt>{t(`marketing:home.together.${way}.title`)}</dt>
+              <dd>{t(`marketing:home.together.${way}.body`)}</dd>
             </div>
           ))}
-        </div>
+        </dl>
         <div className="hm-note" data-reveal>
           <p>{t("marketing:home.together.note")}</p>
           <Link to="/pricing" className="btn btn-line">

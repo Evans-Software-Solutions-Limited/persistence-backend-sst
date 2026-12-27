@@ -11,15 +11,14 @@ import type { WorkoutName } from "./workouts";
 export type ExtraScreen =
   | "home"
   | "fuel"
-  | "totals"
+  | "scanned"
+  | "snap"
   | "mealprint"
   | "history"
   | "record"
   | "loadout"
   | "coach"
-  | "join"
-  | "invite"
-  | "start";
+  | "invite";
 /** In the page's own file, so the first phone never appears empty. */
 export const WORKOUT_OF = {
   workout: "solo",
@@ -29,7 +28,6 @@ export const WORKOUT_OF = {
   jade: "jade",
   alexTwo: "alexTwo",
   joTwo: "joTwo",
-  onePhone: "onePhone",
 } as const satisfies Record<string, WorkoutName>;
 export type ScreenName = ExtraScreen | keyof typeof WORKOUT_OF;
 

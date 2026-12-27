@@ -199,7 +199,9 @@ describe("campaign attribution is wired to the landing routes", () => {
     // campaign, so attributing it to one would credit a channel that did not
     // drive the visit.
     renderPage(<App />, { route: "/not-a-real-path" });
-    expect(screen.getByText("Track everything.")).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
+      "Track everything.",
+    );
     for (const link of appStoreLinks()) {
       expect(link.getAttribute("href")).toBe(appStore.url);
     }

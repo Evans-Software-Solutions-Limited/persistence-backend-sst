@@ -619,163 +619,6 @@
   height: 26px;
   background: var(--m-line-2);
 }
-
-/* ── Marquee ──────────────────────────────────────────────────────────── */
-.mkt .strip {
-  border-top: 1px solid var(--m-line);
-  border-bottom: 1px solid var(--m-line);
-  padding: 22px 0;
-  overflow: hidden;
-  position: relative;
-  z-index: 1;
-}
-.mkt .strip-mask {
-  -webkit-mask: linear-gradient(
-    90deg,
-    transparent,
-    #000 8%,
-    #000 92%,
-    transparent
-  );
-  mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-.mkt .marquee {
-  display: flex;
-  gap: 56px;
-  width: max-content;
-  animation: m-scroll 34s linear infinite;
-}
-.mkt .strip:hover .marquee {
-  animation-play-state: paused;
-}
-@keyframes m-scroll {
-  to {
-    transform: translateX(-50%);
-  }
-}
-.mkt .m-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-family: var(--m-disp);
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--m-text-3);
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-.mkt .m-item svg {
-  width: 17px;
-  height: 17px;
-  color: var(--m-accent-t);
-  flex-shrink: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .mkt .marquee {
-    animation: none;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-}
-
-/* ── Adaptive suite (Loadout + Mealprint) ─────────────────────────────── */
-.mkt .adapt {
-  border-top: 1px solid var(--m-line);
-  background: linear-gradient(180deg, transparent, var(--m-bg-2));
-}
-.mkt .adapt-grid {
-  display: grid;
-  grid-template-columns: 0.95fr 1.05fr;
-  gap: 56px;
-  align-items: center;
-}
-.mkt .adapt-left h2 {
-  font-family: var(--m-disp);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 0.98;
-  font-size: clamp(32px, 4.2vw, 56px);
-  color: var(--m-text);
-  margin: 20px 0 20px;
-  text-wrap: balance;
-}
-.mkt .adapt-left h2 .it {
-  color: var(--m-accent-t);
-}
-.mkt .adapt-left > p {
-  font-size: 16.5px;
-  line-height: 1.65;
-  color: var(--m-text-2);
-  max-width: 480px;
-  margin-bottom: 28px;
-  text-wrap: pretty;
-}
-.mkt .adapt-steps {
-  margin-bottom: 30px;
-}
-.mkt .adaptstep {
-  display: flex;
-  gap: 24px;
-  padding: 14px 0;
-  border-top: 1px solid var(--m-line);
-}
-.mkt .adaptstep-n {
-  flex: none;
-  font: 500 13px/24px var(--m-mono);
-  color: var(--m-accent-t);
-}
-.mkt .adaptstep b {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--m-text);
-  display: block;
-  margin-bottom: 3px;
-}
-.mkt .adaptstep div span {
-  font-size: 14.5px;
-  color: var(--m-text-2);
-  line-height: 1.5;
-}
-.mkt .adapt-b2b {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: var(--m-text-2);
-  background: var(--m-surface-2);
-  border: 1px solid var(--m-line);
-  border-radius: 999px;
-  padding: 10px 8px 10px 18px;
-}
-@media (max-width: 480px) {
-  .mkt .adapt-b2b {
-    flex-wrap: wrap;
-    padding: 16px 18px;
-    border-radius: 24px;
-  }
-}
-.mkt .adapt-b2b:hover {
-  color: var(--m-text-2);
-}
-.mkt .adapt-b2b b {
-  color: var(--m-text);
-  font-weight: 600;
-}
-.mkt .adapt-b2b .go {
-  white-space: nowrap;
-  background: var(--m-accent);
-  color: var(--m-accent-btn-fg);
-  font-weight: 600;
-  font-size: 13px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.mkt .adapt-b2b:hover .arw {
-  transform: translateX(3px);
-}
 /* ── App store ────────────────────────────────────────────────────────── */
 .mkt .store {
   text-align: center;
@@ -991,30 +834,6 @@
   .mkt .lead-grid {
     grid-template-columns: 1fr;
   }
-}
-.mkt .feat-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 11px 48px;
-  max-width: 640px;
-  margin: 52px auto 0;
-  text-align: left;
-}
-.mkt .feat-grid li {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--m-text-3);
-  list-style: none;
-  padding-left: 24px;
-  position: relative;
-}
-.mkt .feat-grid li svg {
-  position: absolute;
-  left: 0;
-  top: 3px;
-  width: 15px;
-  height: 15px;
-  color: var(--m-accent-t);
 }
 
 /* ── Pricing: billing toggle ──────────────────────────────────────────── */
@@ -1734,10 +1553,6 @@
     grid-template-columns: 1fr;
     gap: 56px;
   }
-  .mkt .adapt-grid {
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
   .mkt .support-grid {
     grid-template-columns: 1fr;
   }
@@ -1760,10 +1575,6 @@
   }
   .mkt .teams-right {
     padding: 30px 26px;
-  }
-  .mkt .feat-grid {
-    grid-template-columns: 1fr;
-    max-width: 340px;
   }
   .mkt .faq-grid {
     grid-template-columns: 1fr;

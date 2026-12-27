@@ -47,9 +47,7 @@ export function MarketingNav({ current }: { current?: "pricing" }) {
         <Logo />
         <div className="nav-r">
           <div className="nav-links">
-            <SectionLink hash="pillars">
-              {t("marketing:nav.product")}
-            </SectionLink>
+            <SectionLink hash="train">{t("marketing:nav.product")}</SectionLink>
             <SectionLink hash="together">
               {t("marketing:nav.together")}
             </SectionLink>

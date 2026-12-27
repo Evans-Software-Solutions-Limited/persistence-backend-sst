@@ -93,7 +93,7 @@ describe("store-availability copy tracks the store flags", () => {
     expect(playStore.available).toBe(true);
     renderPage(<Home />);
     expect(bodyText()).not.toMatch(/coming to iphone/i);
-    expect(bodyText()).toMatch(/out now on the app store and google play/i);
+    expect(bodyText()).toMatch(/free to start\. no card needed\./i);
   });
 
   it("says the App Store is live on /support while it is live", () => {
@@ -116,11 +116,17 @@ describe("store-availability copy tracks the store flags", () => {
     // `appStore.available`. Copy and CTA have to agree, so test both.
     withStores({ ios: false }, () => {
       const { container } = renderPage(<Home />);
-      expect(bodyText()).toMatch(/out now on google play/i);
-      expect(bodyText()).not.toMatch(/out now on the app store/i);
       expect(
         container.querySelectorAll('a[href*="apps.apple.com"]'),
       ).toHaveLength(0);
+    });
+  });
+
+  it("says the app is coming, not free to start, when neither store is live", () => {
+    withStores({ ios: false, play: false }, () => {
+      renderPage(<Home />);
+      expect(bodyText()).toMatch(/coming to iphone and android/i);
+      expect(bodyText()).not.toMatch(/free to start\. no card needed\./i);
     });
   });
 

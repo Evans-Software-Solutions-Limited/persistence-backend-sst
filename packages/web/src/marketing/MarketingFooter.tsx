@@ -28,7 +28,7 @@ export function MarketingFooter() {
           </div>
           <div className="footer-col">
             <h4>{t("marketing:nav.product")}</h4>
-            <SectionLink hash="pillars">
+            <SectionLink hash="train">
               {t("marketing:footer.features")}
             </SectionLink>
             <SectionLink hash="together">

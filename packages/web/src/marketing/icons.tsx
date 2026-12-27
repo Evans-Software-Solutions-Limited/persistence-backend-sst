@@ -205,18 +205,3 @@ export function LifeBuoyIcon(props: IconProps) {
     </svg>
   );
 }
-
-/** Marquee feature-tag icons, keyed by tag label. */
-export function MarqueeIcon({ d, ...props }: IconProps & { d: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      {...stroke}
-      strokeWidth={1.8}
-      aria-hidden="true"
-      {...props}
-    >
-      <path d={d} />
-    </svg>
-  );
-}
