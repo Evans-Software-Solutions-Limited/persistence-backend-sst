@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.30.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.29.0...persistence-v1.30.0) (2026-12-27)
+
+
+### Features
+
+* **mobile:** type what a wrong food is and the AI estimates it again ([#823](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/823)) ([0402bae](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/0402bae4df85132a579c9ce4080fd420081b9041))
+* **web:** marketing site shows the 1.4 app and leads with Train Together ([#795](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/795)) ([160b864](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/160b864861e3a60a1e648a75a61b339c9925b46a))
+* **web:** new marketing home page, told as the slogan ([#820](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/820)) ([70dee80](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/70dee8080be7f7dd06edb84a38965dadb58ba99e))
+
+
+### Bug Fixes
+
+* **core:** photo scans get one 24 s attempt, and AI failures say why (PER-104) ([#819](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/819)) ([1bb61af](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/1bb61af2adcc6506f359baea6d45848cc5b06606))
+* **mobile:** show Swap on each food Snap finds ([#822](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/822)) ([ae08151](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/ae08151644163574785ade8298f34aaf6a5051c8))
+* **web:** the slogan leads the marketing site, and the hero phone has no Pause button ([#818](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/818)) ([8160e70](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/8160e7025ae8c904b8e5d956e46db118aec413e8))
+
+
+### Performance Improvements
+
+* **core:** shorter AI scan answers, same data for the app ([#821](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/821)) ([7e48210](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/7e4821075ab801a9e7e6eddfe3411c92af30e096))
+
 ## [1.29.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.28.1...persistence-v1.29.0) (2026-12-26)
 
 
