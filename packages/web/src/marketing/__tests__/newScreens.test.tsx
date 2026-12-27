@@ -13,7 +13,6 @@ import Login from "@/pages/Login";
 import Pricing from "@/pages/Pricing";
 import Support from "@/pages/Support";
 import { appStore, playStore, trainTogether } from "../config";
-import { Disciplines } from "../home/Disciplines";
 import { CoachWindow } from "../home/CoachWindow";
 import { HeroPhone } from "../home/HeroPhone";
 import { TrainTogether } from "../home/TrainTogether";
@@ -267,52 +266,25 @@ describe("Train Together", () => {
     expect(phones()).toEqual(["alex", "jo", "sam", "jade"]);
   });
 
-  it("says nothing about Nearby when its switch is off", async () => {
+  it("says nothing about Nearby when its switch is off", () => {
+    const rows = () =>
+      [...document.querySelectorAll("#together dt")].map(
+        (row) => row.textContent,
+      );
     const { unmount } = inRouter(<TrainTogether />);
-    expect(screen.getByText("Three ways")).toBeTruthy();
-    expect(await screen.findByText("Join a session")).toBeTruthy();
+    expect(rows()).toEqual([
+      "A phone each",
+      "Same gym",
+      "One phone between you",
+    ]);
     unmount();
 
     trainTogether.nearby = false;
     const { container } = inRouter(<TrainTogether />);
-    expect(screen.getByText("Two ways")).toBeTruthy();
-    await screen.findByText("How you connect");
-    expect(screen.queryByText("Who can join")).toBeNull();
+    expect(rows()).toEqual(["A phone each", "One phone between you"]);
     expect(container.textContent).not.toMatch(
       /nearby|no internet|without a signal/i,
     );
-  });
-});
-
-describe("Three disciplines", () => {
-  it("changes phones as you scroll on a large screen", async () => {
-    render(<Disciplines />);
-    const section = document.querySelector<HTMLElement>("#pillars")!;
-    const scrolledTo = async (share: number) => {
-      section.getBoundingClientRect = () =>
-        ({
-          top: -share * (3000 - window.innerHeight),
-          height: 3000,
-        }) as DOMRect;
-      await act(async () => {
-        fireEvent.scroll(window);
-      });
-      return section.querySelector(".dev.front")!.getAttribute("data-screen");
-    };
-    expect(await scrolledTo(0)).toBe("workout");
-    expect(await scrolledTo(0.5)).toBe("fuel");
-    expect(await scrolledTo(1)).toBe("history");
-  });
-
-  it.each([
-    ["a phone", { width: 390 }],
-    ["a short window", { width: 1440, height: 600 }],
-    ["Reduce Motion", { width: 1440, reduce: true }],
-  ])("lays all three out for %s", (_, media) => {
-    windowIs(media);
-    render(<Disciplines />);
-    expect(document.querySelector(".holds")).toBeNull();
-    expect(screen.getAllByRole("img")).toHaveLength(3);
   });
 });
 
@@ -349,7 +321,6 @@ describe("a phone", () => {
       "jade",
       "alexTwo",
       "joTwo",
-      "onePhone",
       ...(Object.keys(SCREENS).filter(
         (name) => name !== "CoachWebsite",
       ) as ScreenName[]),
@@ -368,6 +339,19 @@ describe("a phone", () => {
     for (const picture of container.querySelectorAll("[role='img']"))
       expect(picture.textContent!.length).toBeGreaterThan(60);
     expect(container.innerHTML).not.toMatch(/marketing:|\{\{|NaN|undefined/);
+  });
+
+  it("writes the food pictures' numbers the same way in both", async () => {
+    const { container } = render(
+      <>
+        <Phone screen="scanned" />
+        <Phone screen="snap" />
+      </>,
+    );
+    await waitFor(() => expect(container.textContent).toContain("240 g"));
+    expect(container.textContent).toContain("69.0 g");
+    expect(248 + 234 + 31).toBe(513);
+    expect(container.textContent).toContain("Log 513 kcal to Dinner");
   });
 
   it("shows numbers that add up", async () => {

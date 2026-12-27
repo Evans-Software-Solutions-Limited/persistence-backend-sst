@@ -21,11 +21,7 @@ function ExerciseTable({ exercise }: { exercise: Exercise }) {
         </span>
         <span className="ds-grow">
           <b>{t(exercise.name)}</b>
-          <small>
-            {exercise.owner
-              ? `${t("marketing:screen.setsOf", { name: exercise.owner })} · ${target}`
-              : target}
-          </small>
+          <small>{target}</small>
         </span>
         <Glyph d={ICON.pencil} size={17} color="#8a8a98" />
         <Glyph d={ICON.swap} size={17} color="#8a8a98" />
@@ -70,7 +66,7 @@ function ExerciseTable({ exercise }: { exercise: Exercise }) {
 /** Yourself in cyan, partners in blue, green and gold in seat order. */
 function TogetherStrip({ workout }: { workout: WorkoutName }) {
   const { t } = useScreenText();
-  const { seats = [], onePhone, host } = WORKOUTS[workout];
+  const { seats = [], host } = WORKOUTS[workout];
   const colors = ["#22d3ee", "#60a5fa", "#34d399", "#f5c518"];
   return (
     <div className="ds-strip">
@@ -78,18 +74,14 @@ function TogetherStrip({ workout }: { workout: WorkoutName }) {
         {seats.map((person, i) => (
           <span
             key={person}
-            className={i === (onePhone ? 1 : 0) ? "on" : undefined}
+            className={i === 0 ? "on" : undefined}
             style={{ color: colors[i] }}
           >
             <i>{PEOPLE[person].initials}</i>
           </span>
         ))}
       </span>
-      {onePhone ? (
-        <span className="ds-sync plain">
-          {t("marketing:screen.onePhonePeople", { number: seats.length })}
-        </span>
-      ) : seats.length > 1 ? (
+      {seats.length > 1 ? (
         <span className="ds-sync">
           <i />
           {t("marketing:screen.inSync", { number: seats.length })}
@@ -99,21 +91,13 @@ function TogetherStrip({ workout }: { workout: WorkoutName }) {
           {t("marketing:screen.waiting", { number: seats.length })}
         </span>
       )}
-      {onePhone ? (
-        <span className="ds-pill">{t("marketing:screen.partners")}</span>
-      ) : (
-        <>
-          {host && (
-            <span className="ds-pill">{t("marketing:screen.invite")}</span>
-          )}
-          <span className="ds-pill">
-            {host ? t("marketing:screen.end") : t("marketing:screen.leave")}
-          </span>
-          <span className="ds-pill square">
-            <Glyph d={ICON.cog} size={15} color="#c2c2ce" />
-          </span>
-        </>
-      )}
+      {host && <span className="ds-pill">{t("marketing:screen.invite")}</span>}
+      <span className="ds-pill">
+        {host ? t("marketing:screen.end") : t("marketing:screen.leave")}
+      </span>
+      <span className="ds-pill square">
+        <Glyph d={ICON.cog} size={15} color="#c2c2ce" />
+      </span>
     </div>
   );
 }

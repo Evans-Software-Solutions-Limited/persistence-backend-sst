@@ -1,13 +1,19 @@
 import type { Translate } from "@persistence/i18n";
-import { COACH_PLANS_PATH } from "@/lib/coachPlans";
-import { useT } from "@/lib/useT";
+import {
+  catalogTier,
+  tiersFor,
+  type CatalogTierId,
+} from "@persistence/subscription-catalog";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link } from "react-router";
-import type { CSSProperties } from "react";
+import { COACH_PLANS_PATH } from "@/lib/coachPlans";
+import { displayLocale } from "@/lib/locale";
+import { fetchLiveTierPricing } from "@/lib/tierPricing";
+import { useLanguage, useT } from "@/lib/useT";
 import { MarketingLayout } from "@/marketing/MarketingLayout";
 import { HeroPhone } from "@/marketing/home/HeroPhone";
 import { TrainTogether } from "@/marketing/home/TrainTogether";
-import { TwoWays } from "@/marketing/home/TwoWays";
-import { Disciplines } from "@/marketing/home/Disciplines";
 import { PhonePair } from "@/marketing/home/PhonePair";
 import { CoachWindow } from "@/marketing/home/CoachWindow";
 import { Phone } from "@/marketing/phone/Phone";
@@ -18,51 +24,132 @@ import { WaitlistForm, CoachEnquiryForm } from "@/marketing/LeadForms";
 import { AppStoreCta } from "@/marketing/AppStoreCta";
 import { PlayStoreCta } from "@/marketing/PlayStoreCta";
 import { StoreOfferCta } from "@/marketing/StoreOfferCta";
-import { CheckIcon, WifiOffIcon, MarqueeIcon } from "@/marketing/icons";
+import { CheckIcon, WifiOffIcon } from "@/marketing/icons";
 import "@/marketing/home/home.css";
 
-const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
-
-/**
- * Which platforms the store section claims, from config alone. Both live is the
- * post-Android-launch state; neither is a pulled listing, where "Coming soon"
- * is the honest heading.
- */
-function storeKicker(t: Translate): string {
-  const ios = appStoreLive();
-  const play = playStoreLive();
-  if (ios && play) return t("marketing:home.available.both");
-  if (play) return t("marketing:home.available.android");
-  if (ios) return t("marketing:home.available.ios");
-  return t("marketing:home.available.soon");
+interface Row {
+  title: string;
+  body: string;
+  /** The plan it takes, when it isn't free. */
+  tag?: string;
+  /** An anchor other pages and the footer link to. */
+  id?: string;
 }
 
-const marquee = (t: Translate): { d: string; label: string }[] => [
-  {
-    d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
-    label: t("marketing:nav.together"),
-  },
-  { d: "M9 11l3 3L22 4", label: t("marketing:home.strip.offline") },
-  { d: "M3 3v18h18", label: t("marketing:home.strip.foods") },
-  { d: "M12 2v20M2 12h20", label: t("marketing:home.strip.barcode") },
-  { d: "M20 6L9 17l-5-5", label: t("marketing:home.strip.prs") },
-  { d: "M22 12h-4l-3 9L9 3l-3 9H2", label: t("marketing:home.strip.health") },
-  { d: "M17 21v-2a4 4 0 0 0-4-4H5", label: t("marketing:home.strip.coach") },
-  {
-    d: "M13 2L3 14h9l-1 8 10-12h-9z",
-    label: t("marketing:home.strip.haptics"),
-  },
-  { d: "M18 20V10M12 20V4M6 20v-6", label: t("marketing:home.strip.charts") },
-];
+function Rows({ rows, columns }: { rows: Row[]; columns?: boolean }) {
+  return (
+    <dl className={`hm-rows${columns ? " hm-cols" : ""}`} data-reveal>
+      {rows.map(({ title, body, tag, id }) => (
+        <div key={title} id={id}>
+          <dt>
+            {title}
+            {tag && <i>{tag}</i>}
+          </dt>
+          <dd>{body}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Title({ title, accent }: { title: string; accent: string }) {
+  return (
+    <h2 className="disp hm-h">
+      {title} <span className="it">{accent}</span>
+    </h2>
+  );
+}
+
+/**
+ * The plans at a glance. Names and client limits come from the subscription
+ * catalogue, and paid prices from the same live rows as the pricing page.
+ */
+function PlanPrices() {
+  const t = useT();
+  const language = useLanguage();
+  const { data, isError } = useQuery({
+    queryKey: ["public-subscription-tier-pricing"],
+    queryFn: fetchLiveTierPricing,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // "£4.99", and "4,99 £" in German.
+  const pounds = (value: number) => {
+    const amount = value.toLocaleString(displayLocale("en-GB"), {
+      minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+      maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    });
+    return language === "en" ? `£${amount}` : `${amount}\u00a0£`;
+  };
+  const monthly = (id: CatalogTierId) => data?.[id]?.monthly ?? null;
+  const coachPrices = tiersFor("coach")
+    .map(({ id }) => monthly(id))
+    .filter((price) => price !== null);
+
+  const paid = (price: number | null, from?: boolean) => {
+    if (price === null)
+      return isError || data ? t("marketing:pricing.unavailable") : "\u2026";
+    return (
+      <>
+        {from && `${t("marketing:home.download.from")} `}
+        <b>{pounds(price)}</b> {t("marketing:home.download.aMonth")}
+      </>
+    );
+  };
+
+  return (
+    <dl className="hm-price" data-reveal>
+      <div>
+        <dt>{catalogTier("free").name}</dt>
+        <dd>
+          <b>{pounds(catalogTier("free").monthly!)}</b>
+        </dd>
+        <dd>{t("marketing:home.download.free")}</dd>
+      </div>
+      <div>
+        <dt>{catalogTier("premium").name}</dt>
+        <dd>{paid(monthly("premium"))}</dd>
+        <dd>{t("marketing:home.download.premium")}</dd>
+      </div>
+      <div>
+        <dt>{catalogTier("premium_plus").name}</dt>
+        <dd>{paid(monthly("premium_plus"))}</dd>
+        <dd>{t("marketing:home.download.premiumPlus")}</dd>
+      </div>
+      <div className="violet">
+        <dt>{t("marketing:home.download.coachPlans")}</dt>
+        <dd>
+          {paid(coachPrices.length ? Math.min(...coachPrices) : null, true)}
+        </dd>
+        <dd>
+          {t("marketing:home.download.coachBody", {
+            number: Math.max(
+              ...tiersFor("coach").map(({ clients }) => Number(clients)),
+            ),
+          })}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+/** What the store section says under its buttons, from config alone. */
+function storeLine(t: Translate): string {
+  return appStoreLive() || playStoreLive()
+    ? t("marketing:home.download.startFree")
+    : t("marketing:home.store.soon");
+}
 
 export function Home() {
   const t = useT();
   const revealRef = useReveal<HTMLDivElement>();
+  const [enquiring, setEnquiring] = useState(false);
   useSeo({
     title: t("marketing:home.seo.title"),
     description: t("marketing:home.seo.description"),
     path: "/",
   });
+  const premiumPlus = catalogTier("premium_plus").name;
 
   return (
     <MarketingLayout>
@@ -104,15 +191,15 @@ export function Home() {
                 <StoreOfferCta variant="hero" />
                 <div className="hero-proof">
                   <span className="proof-chip">
-                    <WifiOffIcon />
-                    <b>{t("marketing:home.strip.offline")}</b>{" "}
-                    {t("marketing:home.hero.offlineAfter")}
-                  </span>
-                  <div className="proof-div" />
-                  <span className="proof-chip">
                     <CheckIcon />
                     <b>{t("marketing:home.hero.free")}</b>{" "}
                     {t("marketing:home.hero.freeAfter")}
+                  </span>
+                  <div className="proof-div" />
+                  <span className="proof-chip">
+                    <WifiOffIcon />
+                    <b>{t("marketing:home.hero.offline")}</b>{" "}
+                    {t("marketing:home.hero.offlineAfter")}
                   </span>
                 </div>
               </div>
@@ -121,256 +208,207 @@ export function Home() {
           </div>
         </section>
 
-        {/* ── Marquee ── */}
-        <div className="strip">
-          <div className="strip-mask">
-            <div className="marquee">
-              {[...marquee(t), ...marquee(t)].map((m, i) => (
-                <span className="m-item" key={i}>
-                  <MarqueeIcon d={m.d} />
-                  {m.label}
-                </span>
-              ))}
+        {/* ── Train ── */}
+        <section className="hm-sec" id="train">
+          <div className="c hm-split">
+            <div>
+              <Title
+                title={t("marketing:home.train.title")}
+                accent={t("marketing:home.train.accent")}
+              />
+              <p className="hm-sec-lead">{t("marketing:home.train.body")}</p>
+              <Rows
+                rows={[
+                  {
+                    title: t("marketing:home.train.last"),
+                    body: t("marketing:home.train.lastBody"),
+                  },
+                  {
+                    title: t("marketing:home.train.rest"),
+                    body: t("marketing:home.train.restBody"),
+                  },
+                  {
+                    title: t("marketing:home.train.gym"),
+                    body: t("marketing:home.train.gymBody"),
+                    tag: premiumPlus,
+                    id: "loadout",
+                  },
+                ]}
+              />
             </div>
-          </div>
-        </div>
-
-        <TrainTogether />
-        <TwoWays />
-        <Disciplines />
-
-        {/* ── Loadout ── */}
-        <section className="sec-pad adapt" id="loadout">
-          <div className="c">
-            <div className="adapt-grid">
-              <div className="adapt-left">
-                {/*
-                 * No "Coming soon" badge: Loadout is SHIPPED and Premium+ is
-                 * purchasable. Verified 2026-08-21 against the production DB —
-                 * `subscription_tiers` has `premium_plus` (plus `coach`,
-                 * `coach_pro`, `start_up_coach_plus`) at `is_active = true`
-                 * with `loadout_access = true` — and Brad ran the flow on
-                 * staging, which carries the same code and schema.
-                 *
-                 * ⚠ STATE.md's 2026-08-02 "Premium+ launch is a BUNDLE" entry
-                 * says premium_plus waits on Loadout Phase 4 + Mealprint + M21.
-                 * That is STALE: migration
-                 * `20260805180000_activate_iap_coach_ladder.sql` activated it
-                 * on 5 Aug. Trust the DB over that entry.
-                 *
-                 * Which tiers include Loadout is deliberately NOT restated
-                 * here — the kicker names Premium+ and /pricing carries each
-                 * tier's own feature list, so this section has no tier copy to
-                 * drift out of step with the catalog.
-                 */}
-                <span className="kicker c-accent" data-reveal>
-                  {t("marketing:home.loadout.kicker")}
-                </span>
-                <h2 className="disp" data-reveal style={d(80)}>
-                  {t("marketing:home.loadout.line1")}
-                  <br />
-                  <span className="it">
-                    {t("marketing:home.loadout.line2")}
-                  </span>
-                </h2>
-                <p data-reveal style={d(160)}>
-                  {t("marketing:home.loadout.body")}
-                </p>
-                <div className="adapt-steps" data-reveal style={d(220)}>
-                  <div className="adaptstep">
-                    <span className="adaptstep-n">01</span>
-                    <div>
-                      <b>{t("marketing:home.loadout.scan")}</b>
-                      <span>{t("marketing:home.loadout.scanBody")}</span>
-                    </div>
-                  </div>
-                  <div className="adaptstep">
-                    <span className="adaptstep-n">02</span>
-                    <div>
-                      <b>{t("marketing:home.loadout.adapts")}</b>
-                      <span>{t("marketing:home.loadout.adaptsBody")}</span>
-                    </div>
-                  </div>
-                  <div className="adaptstep">
-                    <span className="adaptstep-n">03</span>
-                    <div>
-                      <b>{t("marketing:home.loadout.stay")}</b>
-                      <span>{t("marketing:home.loadout.stayBody")}</span>
-                    </div>
-                  </div>
-                </div>
-                <Link
-                  to="/pricing#teams"
-                  className="adapt-b2b"
-                  data-reveal
-                  style={d(300)}
-                >
-                  <span>
-                    {t("marketing:home.loadout.teams")}{" "}
-                    <b>{t("marketing:home.loadout.teamsMove")}</b>
-                  </span>
-                  <span className="go">
-                    {t("marketing:home.loadout.teamsLink")}{" "}
-                    <span className="arw">→</span>
-                  </span>
-                </Link>
+            <div className="hm-close" data-reveal>
+              <div className="hm-glow" />
+              <div className="hm-zoom">
+                <Phone screen="workout" />
               </div>
-              <PhonePair front="loadout" behind="workout" />
+              <Phone className="hm-inset" screen="loadout" />
             </div>
           </div>
         </section>
 
-        {/* ── Mealprint ── */}
-        <section className="sec-pad adapt" id="mealprint">
+        <TrainTogether />
+
+        {/* ── Fuel ── */}
+        <section className="hm-sec" id="fuel">
           <div className="c">
-            <div className="adapt-grid flip">
-              <div className="adapt-left">
-                <span className="kicker c-accent" data-reveal>
-                  {t("marketing:home.mealprint.kicker")}
-                </span>
-                <h2 className="disp" data-reveal style={d(80)}>
-                  {t("marketing:home.mealprint.line1")}
-                  <br />
-                  <span className="it">
-                    {t("marketing:home.mealprint.line2")}
-                  </span>
-                </h2>
-                <p data-reveal style={d(160)}>
-                  {t("marketing:home.mealprint.body")}
-                </p>
-                <div className="adapt-steps" data-reveal style={d(220)}>
-                  <div className="adaptstep">
-                    <span className="adaptstep-n">01</span>
-                    <div>
-                      <b>{t("marketing:home.mealprint.tastes")}</b>
-                      <span>{t("marketing:home.mealprint.tastesBody")}</span>
-                    </div>
-                  </div>
-                  <div className="adaptstep">
-                    <span className="adaptstep-n">02</span>
-                    <div>
-                      <b>{t("marketing:home.mealprint.plans")}</b>
-                      <span>{t("marketing:home.mealprint.plansBody")}</span>
-                    </div>
-                  </div>
-                  <div className="adaptstep">
-                    <span className="adaptstep-n">03</span>
-                    <div>
-                      <b>{t("marketing:home.mealprint.eat")}</b>
-                      <span>{t("marketing:home.mealprint.eatBody")}</span>
-                    </div>
-                  </div>
-                </div>
-                <Link
-                  to="/pricing#athletes"
-                  className="adapt-b2b"
-                  data-reveal
-                  style={d(300)}
-                >
-                  <span>
-                    {t("marketing:home.mealprint.partOf")}{" "}
-                    <b>{t("marketing:home.mealprint.premiumPlus")}</b>{" "}
-                    {t("marketing:home.mealprint.withLoadout")}
-                  </span>
-                  <span className="go">
-                    {t("marketing:home.mealprint.plansPricing")}{" "}
-                    <span className="arw">→</span>
-                  </span>
-                </Link>
+            <div className="hm-top" data-reveal>
+              <div>
+                <Title
+                  title={t("marketing:home.fuel.title")}
+                  accent={t("marketing:home.fuel.accent")}
+                />
               </div>
-              <PhonePair front="mealprint" behind="fuel" flip />
+              <p className="hm-stat">
+                <b>{t("marketing:home.fuel.stat")}</b>
+                {t("marketing:home.fuel.statBody")}
+              </p>
             </div>
+            <div className="hm-three">
+              <div data-reveal>
+                <div className="hm-crop">
+                  <Phone screen="scanned" />
+                </div>
+                <h3>{t("marketing:home.fuel.scan")}</h3>
+                <p>{t("marketing:home.fuel.scanBody")}</p>
+              </div>
+              <div data-reveal>
+                <div className="hm-crop">
+                  <Phone screen="snap" />
+                </div>
+                <h3>
+                  {t("marketing:home.fuel.snap")} <i>{premiumPlus}</i>
+                </h3>
+                <p>{t("marketing:home.fuel.snapBody")}</p>
+              </div>
+              <div id="mealprint" data-reveal>
+                <div className="hm-crop">
+                  <Phone screen="mealprint" />
+                </div>
+                <h3>
+                  {t("marketing:home.fuel.plan")} <i>{premiumPlus}</i>
+                </h3>
+                <p>{t("marketing:home.fuel.planBody")}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Track ── */}
+        <section className="hm-sec" id="track">
+          <div className="c hm-split flip">
+            <PhonePair front="history" behind="record" />
+            <div>
+              <Title
+                title={t("marketing:home.track.title")}
+                accent={t("marketing:home.track.accent")}
+              />
+              <p className="hm-sec-lead">{t("marketing:home.track.body")}</p>
+              <Rows
+                rows={(
+                  ["records", "history", "measures", "health"] as const
+                ).map((key) => ({
+                  title: t(`marketing:home.track.${key}`),
+                  body: t(`marketing:home.track.${key}Body`),
+                }))}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* ── Consistency ── */}
+        <section className="hm-sec" id="consistent">
+          <div className="c">
+            <div className="hm-mid" data-reveal>
+              <Title
+                title={t("marketing:home.consistent.title")}
+                accent={t("marketing:home.consistent.accent")}
+              />
+              <p className="hm-sec-lead">
+                {t("marketing:home.consistent.body")}
+              </p>
+            </div>
+            <Rows
+              columns
+              rows={(["habits", "streaks", "corner"] as const).map((key) => ({
+                title: t(`marketing:home.consistent.${key}`),
+                body: t(`marketing:home.consistent.${key}Body`),
+              }))}
+            />
           </div>
         </section>
 
         {/* ── Coach ── */}
-        <section className="sec-pad" id="coach">
+        <section className="hm-sec coach" id="coach">
           <div className="c">
-            <div className="hm-coach-top">
-              <div data-reveal>
+            <div className="hm-top" data-reveal>
+              <div>
                 <span className="kicker c-violet">
                   {t("marketing:nav.coaches")}
                 </span>
-                <h2 className="disp">
-                  {t("marketing:home.coach.line1")}{" "}
-                  {t("marketing:home.coach.line2")}{" "}
-                  <span className="it">{t("marketing:home.coach.line3")}</span>
-                </h2>
-                <p className="hm-lead">{t("marketing:home.coach.body")}</p>
+                <Title
+                  title={t("marketing:home.coach.title")}
+                  accent={t("marketing:home.coach.accent")}
+                />
               </div>
-              <div className="hm-coach-feats" data-reveal style={d(120)}>
-                {(["roster", "assignment", "visibility"] as const).map(
-                  (feature) => (
-                    <div key={feature}>
-                      <b>{t(`marketing:home.coach.${feature}`)}</b>
-                      <span>{t(`marketing:home.coach.${feature}Body`)}</span>
-                    </div>
-                  ),
-                )}
-                <Link to={COACH_PLANS_PATH} className="btn btn-line">
-                  {t("marketing:home.coach.plans")}{" "}
-                  <span className="arw">→</span>
-                </Link>
+              <div>
+                <p className="hm-sec-lead">{t("marketing:home.coach.body")}</p>
+                <div className="hm-btns">
+                  <Link to={COACH_PLANS_PATH} className="btn btn-fill">
+                    {t("marketing:home.coach.plans")}{" "}
+                    <span className="arw">→</span>
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-line"
+                    aria-expanded={enquiring}
+                    aria-controls="coach-enquiry"
+                    onClick={() => setEnquiring((open) => !open)}
+                  >
+                    {t("marketing:home.coach.talk")}
+                  </button>
+                </div>
               </div>
+            </div>
+            <div
+              className="coach-enquiry"
+              id="coach-enquiry"
+              hidden={!enquiring}
+            >
+              <p className="coach-enquiry-lead">
+                {t("marketing:home.coach.enquiry")}
+              </p>
+              <CoachEnquiryForm />
             </div>
             <div className="hm-coach-pictures" data-reveal>
               <div className="hm-glow violet" />
               <CoachWindow />
               <Phone screen="coach" />
             </div>
-            <div className="coach-enquiry">
-              <p className="coach-enquiry-lead">
-                {t("marketing:home.coach.enquiry")}
-              </p>
-              <CoachEnquiryForm />
-            </div>
+            <Rows
+              columns
+              rows={(["build", "need", "bring"] as const).map((key) => ({
+                title: t(`marketing:home.coach.${key}`),
+                body: t(`marketing:home.coach.${key}Body`),
+              }))}
+            />
           </div>
         </section>
 
         {/* ── App store ── */}
-        <section className="sec-pad store" id="download">
+        <section className="hm-sec hm-end" id="download">
           <div className="c">
-            {/*
-             * Config-driven: hardcoded, this section would be headed "Available
-             * on iPhone" with a live Google Play button inside it the day Play
-             * launches — the same copy drift this section's paragraph was fixed
-             * for, one element up.
-             */}
-            <span className="kicker c-accent center" data-reveal>
-              {storeKicker(t)}
-            </span>
-            <h2
-              className="disp"
-              data-reveal
-              style={{ ...d(80), marginTop: 22 }}
-            >
-              {t("marketing:home.store.line1")}
-              <br />
-              <span className="it">{t("marketing:home.store.line2")}</span>
-            </h2>
-            {/*
-             * Driven off `appStore.available` rather than hardcoded: this
-             * paragraph still read "Coming to iPhone — the App Store link lands
-             * here the day it goes live" for four days after the 15 Aug launch,
-             * directly beneath an "Available on iPhone" kicker and above a
-             * working Download button. Reading it from config means the copy
-             * cannot fall out of step with the CTA again.
-             */}
-            <p className="store-sub" data-reveal style={d(140)}>
-              {t("marketing:home.store.body")}{" "}
-              {appStoreLive() && playStoreLive()
-                ? t("marketing:home.store.both")
-                : appStoreLive()
-                  ? t("marketing:home.store.ios")
-                  : playStoreLive()
-                    ? t("marketing:home.store.android")
-                    : t("marketing:home.store.soon")}
-            </p>
-            <div className="store-btns" data-reveal style={d(200)}>
+            <div className="hm-mid" data-reveal>
+              <Title
+                title={t("marketing:home.download.title")}
+                accent={t("marketing:home.download.accent")}
+              />
+            </div>
+            <div className="store-btns" data-reveal>
               <AppStoreCta variant="store" />
               <PlayStoreCta />
             </div>
             <StoreOfferCta variant="store" />
+            <p className="hm-free">{storeLine(t)}</p>
             {/*
              * The launch waitlist, repurposed rather than removed.
              *
@@ -391,7 +429,7 @@ export function Home() {
               <div
                 className="store-waitlist"
                 data-reveal
-                style={{ ...d(230), margin: "6px auto 34px" }}
+                style={{ margin: "34px auto 0" }}
               >
                 <p className="store-sub" style={{ marginBottom: 10 }}>
                   {t("marketing:home.store.androidNext")}
@@ -399,40 +437,11 @@ export function Home() {
                 <WaitlistForm />
               </div>
             )}
-            <ul className="feat-grid" data-reveal style={d(260)}>
-              <li>
-                <CheckIcon />
-                {t("marketing:home.feature.offline")}
-              </li>
-              <li>
-                <CheckIcon />
-                {t("marketing:home.feature.barcode")}
-              </li>
-              <li>
-                <CheckIcon />
-                {t("marketing:home.feature.health")}
-              </li>
-              <li>
-                <CheckIcon />
-                {t("marketing:home.feature.prs")}
-              </li>
-              <li>
-                <CheckIcon />
-                {t("marketing:home.feature.timer")}
-              </li>
-              <li>
-                <CheckIcon />
-                {t("marketing:home.fuel.snap")}
-              </li>
-              <li>
-                <CheckIcon />
-                {t("marketing:home.feature.coach")}
-              </li>
-              <li>
-                <CheckIcon />
-                {t("marketing:home.feature.subscription")}
-              </li>
-            </ul>
+            <PlanPrices />
+            <Link to="/pricing" className="hm-link">
+              {t("marketing:home.download.compare")}{" "}
+              <span className="arw">→</span>
+            </Link>
           </div>
         </section>
       </div>

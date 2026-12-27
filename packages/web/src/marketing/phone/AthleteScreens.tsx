@@ -462,42 +462,6 @@ function Summary({ page, children }: { page: number; children: ReactNode }) {
   );
 }
 
-export function TotalsScreen() {
-  const { t, n, day } = useScreenText();
-  return (
-    <Summary page={0}>
-      <span className="ds-h2" style={{ marginTop: 26 }}>
-        {t("marketing:screen.workoutComplete")}
-      </span>
-      <span className="ds-caps">
-        {t("marketing:screen.upperB")} ·{" "}
-        {day(22, { day: "numeric", month: "short" })}
-      </span>
-      <span className="ds-big">
-        {n(9560)} <small>{t("marketing:screen.unit.kg")}</small>
-      </span>
-      <span className="ds-trio">
-        <span>
-          <b>20</b>
-          {t("marketing:screen.sets")}
-        </span>
-        <span>
-          <b>197</b>
-          {t("marketing:screen.repsWord")}
-        </span>
-        <span>
-          <b>{t("marketing:screen.minutes", { number: 54 })}</b>
-          {t("marketing:screen.duration")}
-        </span>
-      </span>
-      <span className="ds-effort">{t("marketing:screen.effort")}</span>
-      <span className="ds-note center" style={{ marginTop: 18 }}>
-        {t("marketing:screen.monthTotal", { number: 9 })}
-      </span>
-    </Summary>
-  );
-}
-
 export function RecordScreen() {
   const { t, n } = useScreenText();
   return (

@@ -96,6 +96,27 @@ describe("the site in German", () => {
     expect(canonical()).toBe(address);
   });
 
+  it("writes the home page in German, prices included", async () => {
+    setCurrentLanguage("de");
+    renderPage(<Home />);
+    expect(
+      screen.getByRole("heading", {
+        name: "Trainier smarter. Wisse, was du auflegen musst.",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        name: "Bleib dran. Sei morgen wieder dabei.",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sprich mit uns" })).toBeTruthy();
+    expect(await screen.findByText("16,99 £", { selector: "b" })).toBeTruthy();
+    expect(screen.getByText("380.000+")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(
+      /marketing:|Train smarter\.|Get consistent\.|a month|Talk to us|Coach plans/,
+    );
+  });
+
   it("changes the phone pictures and what a screen reader hears", async () => {
     setCurrentLanguage("de");
     const { container } = render(
