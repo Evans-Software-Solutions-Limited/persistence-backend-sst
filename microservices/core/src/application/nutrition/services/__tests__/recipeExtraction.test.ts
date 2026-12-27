@@ -481,7 +481,7 @@ describe("extractRecipeFromPhoto", () => {
     const params = create.mock.calls[0][0];
     expect(params.tools[0].input_schema).not.toHaveProperty("properties.notes");
     const text = params.messages[0].content.find((b) => b.type === "text");
-    expect(text && "text" in text ? text.text : "notes").not.toMatch(
+    expect(text && "text" in text ? text.text : "- notes").not.toMatch(
       /(?:- |in )notes/,
     );
   });

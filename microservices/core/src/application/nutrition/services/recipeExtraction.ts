@@ -165,7 +165,7 @@ Extract:
 - title: the recipe's name/title as written.
 - servings: the number of servings/portions stated, or null if not stated.
 - timeMinutes: the total time in minutes (however the source states it — prep + cook, or a single total), or null if not stated.
-- ingredients: an ORDERED list of every ingredient in the order listed. For each: name, a numeric quantity and a unit. Leave quantity out if no clear number is given, and unit out if none is given or it is unclear.
+- ingredients: an ORDERED list of every ingredient in the order listed. For each: name and unit as written (never translated), and a numeric quantity. Leave quantity out if no clear number is given, and unit out if none is given or it is unclear.
 - steps: an ORDERED list of the instruction steps, transcribed as written — one array entry per step, do not merge multiple steps into one entry.
 - confidence (0-1): your overall confidence in the transcription's accuracy and completeness.
 
