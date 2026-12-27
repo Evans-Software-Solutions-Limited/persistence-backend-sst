@@ -388,6 +388,30 @@ describe("AiDraftConfirmPresenter — Brad, 15 Dec", () => {
     expect(w.getByTestId("ai-draft-confirm-item-1-fix")).toBeTruthy();
   });
 
+  it("every food the AI found shows Swap, inside the button that changes it", () => {
+    const v = render({
+      onFixFood: jest.fn(),
+      items: [
+        item(),
+        item({ foodId: "f-steak", aiOriginal: item() }),
+        item({ foodId: "f-oats" }),
+      ],
+    });
+    // A food added from search is the user's own pick: nothing to swap.
+    expect(v.getAllByText("Swap")).toHaveLength(2);
+    expect(v.queryByTestId("ai-draft-confirm-item-2-swap")).toBeNull();
+    fireEvent.press(v.getAllByText("Swap")[1]!);
+    expect(v.props.onFixFood).toHaveBeenCalledWith(1);
+    // Free text has no correction search, so it offers no Swap.
+    expect(render().queryByText("Swap")).toBeNull();
+  });
+
+  it("Swap locks while logging", () => {
+    const v = render({ onFixFood: jest.fn(), confirming: true });
+    fireEvent.press(v.getAllByText("Swap")[0]!);
+    expect(v.props.onFixFood).not.toHaveBeenCalled();
+  });
+
   it("a corrected food says what the AI called it", () => {
     const v = render({
       items: [

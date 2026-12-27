@@ -3,7 +3,12 @@ import { Pressable } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
-import { IconCheck, IconChevronD, IconSearch } from "@/ui/components/icons";
+import {
+  IconCheck,
+  IconChevronD,
+  IconSearch,
+  IconSwap,
+} from "@/ui/components/icons";
 import type { AiFoodItem } from "@/domain/models/nutrition";
 import { MealPickerPresenter, type MealChoice } from "./MealPickerPresenter";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
@@ -32,6 +37,8 @@ import { usePalette } from "@/ui/theme/ColourMode";
  * pill is a button that opens the amount editor (the ⌄ only shows then;
  * without it the pill is a plain field you type into); with `onFixFood` the
  * name is a button that opens the correction search. Names wrap to two lines.
+ * Brad, 27 Dec: that button also shows "Swap", as nothing said a wrong food
+ * could be tapped.
  *
  * Pure apart from the meal field's open/closed state: the AI call, the draft
  * and the log commands live in each entry point's container.
@@ -419,6 +426,45 @@ export function AiDraftConfirmPresenter({
               {item.name}
             </Text>
           );
+          // Where the food came from: the AI (how sure), a fix or search.
+          const sourceText = item.aiOriginal ? (
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              lineHeight={16}
+              color="$text3"
+              flexShrink={1}
+              numberOfLines={1}
+              testID={`${testID}-item-${i}-confidence`}
+            >
+              {t("fuel:ai.confirm.changedFrom", {
+                name: item.aiOriginal.name,
+              })}
+            </Text>
+          ) : item.foodId ? (
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              lineHeight={16}
+              color="$text3"
+              testID={`${testID}-item-${i}-confidence`}
+            >
+              {t("fuel:ai.confirm.fromSearch")}
+            </Text>
+          ) : (
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              lineHeight={16}
+              color={
+                item.confidence >= LIKELY ? "$successText" : "$warningText"
+              }
+              testID={`${testID}-item-${i}-confidence`}
+            >
+              {confidenceWords(item.confidence)}
+              {item.fixedKcal ? t("fuel:ai.confirm.fixedKcal") : null}
+            </Text>
+          );
           return (
             <View
               key={`${item.name}-${i}`}
@@ -458,51 +504,44 @@ export function AiDraftConfirmPresenter({
                       accessibilityLabel={t("fuel:ai.confirm.changeFood", {
                         name: item.name,
                       })}
+                      hitSlop={{ top: 6, bottom: 6 }}
                       testID={`${testID}-item-${i}-fix`}
                     >
-                      {nameText}
+                      <View gap={2}>
+                        {nameText}
+                        <View
+                          flexDirection="row"
+                          flexWrap="wrap"
+                          alignItems="center"
+                          columnGap={10}
+                          rowGap={2}
+                        >
+                          {sourceText}
+                          <View
+                            flexDirection="row"
+                            alignItems="center"
+                            gap={4}
+                            testID={`${testID}-item-${i}-swap`}
+                          >
+                            <IconSwap size={12} color={color.$primaryText} />
+                            <Text
+                              fontFamily="$body"
+                              fontWeight="600"
+                              fontSize={12}
+                              lineHeight={16}
+                              color="$primaryText"
+                            >
+                              {t("fuel:ai.confirm.swap")}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
                     </Pressable>
                   ) : (
-                    nameText
-                  )}
-                  {item.aiOriginal ? (
-                    <Text
-                      fontFamily="$body"
-                      fontSize={12}
-                      lineHeight={16}
-                      color="$text3"
-                      numberOfLines={1}
-                      testID={`${testID}-item-${i}-confidence`}
-                    >
-                      {t("fuel:ai.confirm.changedFrom", {
-                        name: item.aiOriginal.name,
-                      })}
-                    </Text>
-                  ) : item.foodId ? (
-                    <Text
-                      fontFamily="$body"
-                      fontSize={12}
-                      lineHeight={16}
-                      color="$text3"
-                      testID={`${testID}-item-${i}-confidence`}
-                    >
-                      {t("fuel:ai.confirm.fromSearch")}
-                    </Text>
-                  ) : (
-                    <Text
-                      fontFamily="$body"
-                      fontSize={12}
-                      lineHeight={16}
-                      color={
-                        item.confidence >= LIKELY
-                          ? "$successText"
-                          : "$warningText"
-                      }
-                      testID={`${testID}-item-${i}-confidence`}
-                    >
-                      {confidenceWords(item.confidence)}
-                      {item.fixedKcal ? t("fuel:ai.confirm.fixedKcal") : null}
-                    </Text>
+                    <>
+                      {nameText}
+                      {sourceText}
+                    </>
                   )}
                 </View>
                 {onOpenAmount ? (

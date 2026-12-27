@@ -1199,6 +1199,7 @@
       "logging": "Logging…",
       "source": "AI estimate",
       "changeFood": "{{name}}. Change food",
+      "swap": "Swap",
       "changedFrom": "Changed from “{{name}}”",
       "fromSearch": "Added from search",
       "fixedKcal": " · calories as estimated",

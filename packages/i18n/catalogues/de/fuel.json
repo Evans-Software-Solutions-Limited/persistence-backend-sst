@@ -1199,6 +1199,7 @@
       "logging": "Wird erfasst …",
       "source": "KI-Schätzung",
       "changeFood": "{{name}}. Lebensmittel ändern",
+      "swap": "Tauschen",
       "changedFrom": "Geändert von „{{name}}“",
       "fromSearch": "Aus der Suche hinzugefügt",
       "fixedKcal": " · Kalorien wie geschätzt",
