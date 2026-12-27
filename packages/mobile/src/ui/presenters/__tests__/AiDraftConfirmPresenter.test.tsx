@@ -388,6 +388,66 @@ describe("AiDraftConfirmPresenter — Brad, 15 Dec", () => {
     expect(w.getByTestId("ai-draft-confirm-item-1-fix")).toBeTruthy();
   });
 
+  it("every food the AI found shows Swap, inside the button that changes it", () => {
+    const v = render({
+      onFixFood: jest.fn(),
+      items: [
+        item(),
+        item({ foodId: "f-steak", aiOriginal: item() }),
+        item({ foodId: "f-oats" }),
+      ],
+    });
+    // A food added from search is the user's own pick: nothing to swap.
+    expect(v.getAllByText("Swap")).toHaveLength(2);
+    expect(v.queryByTestId("ai-draft-confirm-item-2-swap")).toBeNull();
+    fireEvent.press(v.getAllByText("Swap")[1]!);
+    expect(v.props.onFixFood).toHaveBeenCalledWith(1);
+    // Free text has no correction search, so it offers no Swap.
+    expect(render().queryByText("Swap")).toBeNull();
+  });
+
+  it("a screen reader hears the name, Swap, and where the food came from", () => {
+    const v = render({
+      onFixFood: jest.fn(),
+      items: [
+        item({ confidence: 0.61 }),
+        item({ name: "Halloumi", foodId: "f-1", aiOriginal: item() }),
+        item({ confidence: 0.92, fixedKcal: true }),
+      ],
+    });
+    const said = (i: number) => {
+      const { accessibilityLabel, accessibilityValue } = v.getByTestId(
+        `ai-draft-confirm-item-${i}-fix`,
+      ).props;
+      return [accessibilityLabel, accessibilityValue.text];
+    };
+    expect(said(0)).toEqual([
+      "Chicken breast, grilled. Swap food",
+      "Check this · 61%",
+    ]);
+    expect(said(1)).toEqual([
+      "Halloumi. Swap food",
+      "Changed from “Chicken breast, grilled”",
+    ]);
+    expect(said(2)[1]).toBe("Likely · 92% · calories as estimated");
+  });
+
+  it("an unticked food can still be swapped", () => {
+    const v = render({
+      onFixFood: jest.fn(),
+      onToggle: jest.fn(),
+      items: [item({ off: true, on: false })],
+    });
+    fireEvent.press(v.getByText("Swap"));
+    expect(v.props.onFixFood).toHaveBeenCalledWith(0);
+  });
+
+  it("Swap locks while logging", () => {
+    const v = render({ onFixFood: jest.fn(), confirming: true });
+    fireEvent.press(v.getAllByText("Swap")[0]!);
+    expect(v.props.onFixFood).not.toHaveBeenCalled();
+  });
+
   it("a corrected food says what the AI called it", () => {
     const v = render({
       items: [

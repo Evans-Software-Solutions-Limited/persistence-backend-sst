@@ -22,7 +22,7 @@ const rice: AiDraftItem = {
   on: true,
 };
 
-function render(onEditGrams = jest.fn()) {
+function render(onEditGrams = jest.fn(), onFixFood?: jest.Mock) {
   return renderWithTheme(
     <AiDraftConfirmPresenter
       items={[rice]}
@@ -32,6 +32,7 @@ function render(onEditGrams = jest.fn()) {
       mealKey="m1"
       onMealChange={jest.fn()}
       onConfirm={jest.fn()}
+      onFixFood={onFixFood}
     />,
   );
 }
@@ -70,4 +71,15 @@ it("shows the app's own serving in German and leaves other units alone", () => {
   expect(shownUnit("serving")).toBe("Portion");
   expect(shownUnit("g")).toBe("g");
   expect(shownUnit("slice")).toBe("slice");
+});
+
+it("offers the swap in German, on screen and to a screen reader", () => {
+  setCurrentLanguage("de");
+  const screen = render(jest.fn(), jest.fn());
+  expect(screen.getByText("Tauschen")).toBeTruthy();
+  const button = screen.getByTestId("ai-draft-confirm-item-0-fix");
+  expect(button.props.accessibilityLabel).toBe(
+    "White rice. Lebensmittel tauschen",
+  );
+  expect(button.props.accessibilityValue.text).toBe("Wahrscheinlich · 92 %");
 });
