@@ -36,14 +36,18 @@ const recorded = JSON.parse(
   ),
 ) as Record<string, unknown>;
 
-/** Numbers only, or words kept as the person or the web page wrote them. */
-const NEVER_TRANSLATED = ["foodMacros", "recipeMacros", "recipeImport"];
+/** Numbers only, or words kept as the person, photo or web page has them. */
+const NEVER_TRANSLATED = [
+  "recipePhoto",
+  "foodMacros",
+  "recipeMacros",
+  "recipeImport",
+];
 
 /** The words each answer puts in front of a person. */
 const READ_BY_A_PERSON: Record<string, string[]> = {
-  photoEstimate: ["`name`", "`unit`", "`notes`"],
-  textEstimate: ["`name`", "`unit`", "`notes`"],
-  recipePhoto: ["`notes`"],
+  photoEstimate: ["`name`", "`unit`"],
+  textEstimate: ["`name`", "`unit`"],
   equipmentScan: ["`label`", "`notes`"],
   loadoutRemap: ["`reason`"],
   mealSuggestion: ["`name`", "`reason`"],
@@ -68,7 +72,7 @@ function withoutLanguage(request: unknown): unknown {
   for (const block of copy.messages[0].content)
     if (block.text)
       block.text = block.text.replace(
-        /\n\nANSWER LANGUAGE: [^\n]*\nEverything else stays[^\n]*(?:\n(?:Do not|The title)[^\n]*)?/,
+        /\n\nANSWER LANGUAGE: [^\n]*\nEverything else stays[^\n]*(?:\n(?:Do not)[^\n]*)?/,
         "",
       );
   return copy;

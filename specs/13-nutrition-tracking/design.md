@@ -646,6 +646,7 @@ Supersedes the "M9.5 Tier B — deferred" endpoint table above. STORY-013 (`POST
 - **Adapter seam**: `application/nutrition/services/aiEstimation.ts` exposes
   `estimateFromPhoto({ imageBase64, mediaType, mealType? }): Promise<AiEstimate>` and `estimateFromText({ description }): Promise<AiEstimate>`
   where `AiEstimate = { foods: AiFoodItem[], overallConfidence, notes }`, `AiFoodItem = { name, quantity, unit, estimatedGrams, kcal, proteinG, carbsG, fatG, confidence }`.
+  Since 2026-12-27 the model writes a shorter form (`grams`, `protein`, `carbs`, `fat`, `box` as `[left, top, width, height]`, no `notes`) and the adapter maps it to the shape above, which is unchanged (`notes` is always empty). Answer length is most of the wait.
   The Bedrock client is injectable (same pattern as `openFoodFacts.ts`'s injectable fetcher) — unit tests never make live calls; CI needs no AWS credentials. Client timeout 25s, `max_tokens` 1500, one retry on 5xx/timeout inside the 120s Lambda budget. Model refusal / missing tool_use block / schema-invalid input → `AiUnreadableError`.
 
 ### Endpoints

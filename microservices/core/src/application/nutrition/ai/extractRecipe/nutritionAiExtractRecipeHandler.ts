@@ -1,4 +1,3 @@
-import { answerLanguageFor } from "../../../ai/answerLanguage";
 import { AiUsageMeter } from "../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../ai/aiBudget";
 import Elysia, { t } from "elysia";
@@ -115,13 +114,11 @@ export const nutritionAiExtractRecipeHandler = new Elysia()
           return body;
         }
 
-        const answerLanguage = await answerLanguageFor(userId);
         reachedModel = true;
         const recipe = await meter.run(() =>
           extractRecipeFromPhoto({
             imageBase64,
             mediaType,
-            ...answerLanguage,
           }),
         );
 

@@ -68,10 +68,17 @@ export type AiFoodBox = { x: number; y: number; width: number; height: number };
 export type AiEstimate = {
   foods: AiFoodItem[];
   overallConfidence: number; // 0..1
+  /** Always empty: no app version shows it, so the model isn't asked for it. */
   notes: string;
 };
 
 // ─── JSON schema for the forced tool ────────────────────────────────────
+//
+// What the model WRITES, which is not what the API returns. A scan's wait is
+// mostly the model writing its answer, so this holds only what the app uses,
+// under one-word names, with the box as four numbers. `validateFoodItemShape`
+// turns it back into `AiFoodItem`. The numbers keep their names on purpose: an
+// unnamed list would be shorter still, but swapped macros would go unnoticed.
 
 const AI_FOOD_ITEM_SCHEMA = {
   type: "object",
@@ -79,36 +86,33 @@ const AI_FOOD_ITEM_SCHEMA = {
     name: { type: "string" },
     quantity: { type: "number", minimum: 0 },
     unit: { type: "string" },
-    estimatedGrams: { type: "number", minimum: 0 },
+    grams: { type: "number", minimum: 0 },
     kcal: { type: "number", minimum: 0 },
-    proteinG: { type: "number", minimum: 0 },
-    carbsG: { type: "number", minimum: 0 },
-    fatG: { type: "number", minimum: 0 },
+    protein: { type: "number", minimum: 0 },
+    carbs: { type: "number", minimum: 0 },
+    fat: { type: "number", minimum: 0 },
     confidence: { type: "number", minimum: 0, maximum: 1 },
   },
   required: [
     "name",
     "quantity",
     "unit",
-    "estimatedGrams",
+    "grams",
     "kcal",
-    "proteinG",
-    "carbsG",
-    "fatG",
+    "protein",
+    "carbs",
+    "fat",
     "confidence",
   ],
 };
 
 // PER-174: photo items may also say where they sit in the photo.
 const AI_FOOD_BOX_SCHEMA = {
-  type: "object",
-  properties: {
-    x: { type: "number", minimum: 0, maximum: 1 },
-    y: { type: "number", minimum: 0, maximum: 1 },
-    width: { type: "number", minimum: 0, maximum: 1 },
-    height: { type: "number", minimum: 0, maximum: 1 },
-  },
-  required: ["x", "y", "width", "height"],
+  type: "array",
+  description: "[left, top, width, height]",
+  items: { type: "number", minimum: 0, maximum: 1 },
+  minItems: 4,
+  maxItems: 4,
 };
 
 const AI_PHOTO_FOOD_ITEM_SCHEMA = {
@@ -122,9 +126,8 @@ function estimateSchema(itemSchema: object) {
     properties: {
       foods: { type: "array", items: itemSchema },
       overallConfidence: { type: "number", minimum: 0, maximum: 1 },
-      notes: { type: "string" },
     },
-    required: ["foods", "overallConfidence", "notes"],
+    required: ["foods", "overallConfidence"],
   };
 }
 
@@ -140,6 +143,9 @@ const REPORT_ESTIMATE_TOOL = {
 
 // ─── Prompts ─────────────────────────────────────────────────────────────
 
+const ROUNDING =
+  "Write grams and kcal as whole numbers, protein, carbs and fat to at most 1 decimal place, and everything else to at most 2.";
+
 const PHOTO_INSTRUCTIONS = `You are a nutrition-estimation assistant. Look at the attached photo of food/drink and identify each distinct item visible.
 
 For each item:
@@ -149,9 +155,11 @@ For each item:
 - Infer added cooking fats (oil, butter) from visual cues such as shine, pooling, or frying residue, and fold their calories into the relevant item.
 - Do NOT invent items that are not visible in the photo.
 - Set each item's confidence (0–1) to reflect your combined certainty about BOTH what the food is AND how big the portion is.
-- Set each item's box to where it sits in the photo: x and y are its top-left corner, width and height its size, all as fractions (0–1) of the photo's width and height. Leave box out if you can't place the item.
+- Set each item's box to where it sits in the photo, as four numbers in this order: [left, top, width, height]. Left and top are its top-left corner, width and height its size, all as fractions (0–1) of the photo's width and height. Leave box out if you can't place the item.
 
-Set overallConfidence (0-1) to your combined confidence across all identified items. Use notes for anything the user should know (e.g. "couldn't see under the sauce", "assumed a standard slice size").
+Set overallConfidence (0-1) to your combined confidence across all identified items.
+
+${ROUNDING}
 
 Call the report_estimate tool with your findings. Do not respond with plain text.`;
 
@@ -163,13 +171,15 @@ For each item:
 - Do NOT invent items that are not mentioned or clearly implied by the description.
 - Set each item's confidence (0–1) to reflect your combined certainty about BOTH what the food is AND how big the portion is — text descriptions are inherently less certain than a photo, so confidence should usually be lower than a photo-based estimate for the same food.
 
-Set overallConfidence (0-1) to your combined confidence across all identified items. Use notes for anything the user should know (e.g. "assumed a medium portion since no size was given").
+Set overallConfidence (0-1) to your combined confidence across all identified items.
+
+${ROUNDING}
 
 Call the report_estimate tool with your findings. Do not respond with plain text.`;
 
 /** The words a person reads in an estimate. */
 const ESTIMATE_TEXT =
-  "each food's `name`, its `unit` (such as slice or bowl) and `notes`";
+  "each food's `name` and its `unit` (such as slice or bowl)";
 
 // ─── Public API ──────────────────────────────────────────────────────────
 
@@ -251,8 +261,8 @@ export async function estimateFromText(
 // ─── Internal ────────────────────────────────────────────────────────────
 
 /**
- * Find the `report_estimate` tool_use block, validate its `.input`
- * roughly matches `AiEstimate`, and return it. Missing block, a refusal
+ * Find the `report_estimate` tool_use block, validate its `.input` and
+ * return it as an `AiEstimate`. Missing block, a refusal
  * stop_reason, or a shape mismatch all raise `AiUnreadableError`.
  */
 function parseEstimateResponse(
@@ -264,7 +274,7 @@ function parseEstimateResponse(
   const estimate = validateEstimateShape(rawInput, opts.boxes === true);
   if (!estimate) {
     throw new AiUnreadableError(
-      "ai_response_shape_invalid: report_estimate input did not match AiEstimate",
+      "ai_response_shape_invalid: report_estimate input did not match its schema",
     );
   }
 
@@ -280,7 +290,6 @@ function validateEstimateShape(
 
   if (!Array.isArray(obj.foods)) return null;
   if (!Number.isFinite(obj.overallConfidence)) return null;
-  if (typeof obj.notes !== "string") return null;
 
   const foods: AiFoodItem[] = [];
   for (const rawItem of obj.foods) {
@@ -293,7 +302,7 @@ function validateEstimateShape(
   return {
     foods,
     overallConfidence: clamp01(obj.overallConfidence as number),
-    notes: obj.notes,
+    notes: "",
   };
 }
 
@@ -303,11 +312,11 @@ function validateFoodItemShape(input: unknown): AiFoodItem | null {
 
   const numericFields = [
     "quantity",
-    "estimatedGrams",
+    "grams",
     "kcal",
-    "proteinG",
-    "carbsG",
-    "fatG",
+    "protein",
+    "carbs",
+    "fat",
     "confidence",
   ] as const;
 
@@ -321,11 +330,11 @@ function validateFoodItemShape(input: unknown): AiFoodItem | null {
     name: obj.name,
     quantity: clampNonNegative(obj.quantity as number),
     unit: obj.unit,
-    estimatedGrams: clampNonNegative(obj.estimatedGrams as number),
+    estimatedGrams: clampNonNegative(obj.grams as number),
     kcal: clampNonNegative(obj.kcal as number),
-    proteinG: clampNonNegative(obj.proteinG as number),
-    carbsG: clampNonNegative(obj.carbsG as number),
-    fatG: clampNonNegative(obj.fatG as number),
+    proteinG: clampNonNegative(obj.protein as number),
+    carbsG: clampNonNegative(obj.carbs as number),
+    fatG: clampNonNegative(obj.fat as number),
     confidence: clamp01(obj.confidence as number),
   };
 }
@@ -337,14 +346,13 @@ function validateFoodItemShape(input: unknown): AiFoodItem | null {
  */
 function validateBoxShape(item: unknown): AiFoodBox | null {
   const raw = (item as Record<string, unknown>).box;
-  if (typeof raw !== "object" || raw === null) return null;
-  const b = raw as Record<string, unknown>;
-  const fields = ["x", "y", "width", "height"] as const;
-  if (!fields.every((f) => Number.isFinite(b[f]))) return null;
-  const x = clamp01(b.x as number);
-  const y = clamp01(b.y as number);
-  const width = Math.min(clampNonNegative(b.width as number), 1 - x);
-  const height = Math.min(clampNonNegative(b.height as number), 1 - y);
+  if (!Array.isArray(raw) || raw.length !== 4) return null;
+  if (!raw.every((n) => Number.isFinite(n))) return null;
+  const [left, top, boxWidth, boxHeight] = raw as number[];
+  const x = clamp01(left);
+  const y = clamp01(top);
+  const width = Math.min(clampNonNegative(boxWidth), 1 - x);
+  const height = Math.min(clampNonNegative(boxHeight), 1 - y);
   if (width <= 0 || height <= 0) return null;
   return { x, y, width, height };
 }

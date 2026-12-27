@@ -36,14 +36,17 @@ vi.mock("@anthropic-ai/sdk", () => ({
 
 const MACROS = { kcal: 320, proteinG: 10, carbsG: 55, fatG: 6 };
 const FOOD = {
-  ...MACROS,
   name: "Porridge",
   quantity: 1,
   unit: "bowl",
-  estimatedGrams: 300,
+  grams: 300,
+  kcal: 320,
+  protein: 10,
+  carbs: 55,
+  fat: 6,
   confidence: 0.8,
 };
-const ESTIMATE = { foods: [FOOD], overallConfidence: 0.8, notes: "ok" };
+const ESTIMATE = { foods: [FOOD], overallConfidence: 0.8 };
 const RECIPE = {
   title: "Dal",
   servings: 4,
@@ -107,7 +110,7 @@ const CALLS: Call[] = [
       (
         await import("../../../nutrition/services/aiEstimation")
       ).estimateFromPhoto(IMAGE),
-    expected: { foods: [{ name: "Porridge", kcal: 320 }] },
+    expected: { foods: [{ name: "Porridge", ...MACROS }] },
   },
   {
     name: "text estimate",
@@ -117,7 +120,7 @@ const CALLS: Call[] = [
       (
         await import("../../../nutrition/services/aiEstimation")
       ).estimateFromText({ description: "porridge" }),
-    expected: { foods: [{ name: "Porridge", kcal: 320 }] },
+    expected: { foods: [{ name: "Porridge", ...MACROS }] },
   },
   {
     name: "recipe extraction",

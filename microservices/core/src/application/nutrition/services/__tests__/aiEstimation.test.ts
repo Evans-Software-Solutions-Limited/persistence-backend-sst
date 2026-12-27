@@ -7,22 +7,41 @@ import {
   type MinimalBedrockClient,
 } from "../aiEstimation";
 
+/** What the model writes. */
 const VALID_ESTIMATE_INPUT = {
   foods: [
     {
       name: "Grilled chicken breast",
-      quantity: 1,
+      quantity: 2,
+      unit: "piece",
+      grams: 150,
+      kcal: 250,
+      protein: 45.5,
+      carbs: 1,
+      fat: 6,
+      confidence: 0.85,
+    },
+  ],
+  overallConfidence: 0.8,
+};
+
+/** What the app gets for it. Installed apps read these names. */
+const VALID_ESTIMATE = {
+  foods: [
+    {
+      name: "Grilled chicken breast",
+      quantity: 2,
       unit: "piece",
       estimatedGrams: 150,
       kcal: 250,
-      proteinG: 45,
-      carbsG: 0,
+      proteinG: 45.5,
+      carbsG: 1,
       fatG: 6,
       confidence: 0.85,
     },
   ],
   overallConfidence: 0.8,
-  notes: "Portion estimated from plate size.",
+  notes: "",
 };
 
 function toolUseResponse(input: unknown) {
@@ -92,7 +111,7 @@ describe("estimateFromPhoto", () => {
       { client },
     );
 
-    expect(result).toEqual(VALID_ESTIMATE_INPUT);
+    expect(result).toEqual(VALID_ESTIMATE);
   });
 
   it("throws AiUnreadableError when no tool_use block is present", async () => {
@@ -141,7 +160,6 @@ describe("estimateFromPhoto", () => {
       toolUseResponse({
         foods: [{ ...VALID_ESTIMATE_INPUT.foods[0], kcal: "250" }],
         overallConfidence: 0.8,
-        notes: "n",
       }),
     );
 
@@ -158,7 +176,6 @@ describe("estimateFromPhoto", () => {
       toolUseResponse({
         foods: [{ ...VALID_ESTIMATE_INPUT.foods[0], kcal: Number.NaN }],
         overallConfidence: 0.8,
-        notes: "n",
       }),
     );
 
@@ -175,7 +192,6 @@ describe("estimateFromPhoto", () => {
       toolUseResponse({
         foods: [VALID_ESTIMATE_INPUT.foods[0]],
         overallConfidence: Number.POSITIVE_INFINITY,
-        notes: "n",
       }),
     );
 
@@ -195,13 +211,12 @@ describe("estimateFromPhoto", () => {
         foods: [
           {
             ...VALID_ESTIMATE_INPUT.foods[0],
-            fatG: -0.4,
+            fat: -0.4,
             kcal: -12,
             confidence: 1.7,
           },
         ],
         overallConfidence: -0.2,
-        notes: "n",
       }),
     );
 
@@ -263,7 +278,7 @@ describe("estimateFromPhoto", () => {
     );
 
     expect(create).toHaveBeenCalledTimes(2);
-    expect(result).toEqual(VALID_ESTIMATE_INPUT);
+    expect(result).toEqual(VALID_ESTIMATE);
   });
 
   it("resends once after a quick connection failure (no status) and succeeds", async () => {
@@ -280,7 +295,7 @@ describe("estimateFromPhoto", () => {
     );
 
     expect(create).toHaveBeenCalledTimes(2);
-    expect(result).toEqual(VALID_ESTIMATE_INPUT);
+    expect(result).toEqual(VALID_ESTIMATE);
   });
 
   it("throws AiUnavailableError when both attempts fail", async () => {
@@ -351,7 +366,7 @@ describe("estimateFromText", () => {
       { client },
     );
 
-    expect(result).toEqual(VALID_ESTIMATE_INPUT);
+    expect(result).toEqual(VALID_ESTIMATE);
   });
 
   it("throws AiUnreadableError when no tool_use block is present", async () => {
@@ -385,22 +400,26 @@ describe("estimateFromPhoto boxes", () => {
   }
 
   it("asks the photo model for a box per item and returns it", async () => {
-    const box = { x: 0.1, y: 0.2, width: 0.3, height: 0.25 };
-    const { result, params } = await photoWith(withBox(box));
+    const { result, params } = await photoWith(withBox([0.1, 0.2, 0.3, 0.25]));
 
     const schema = params.tools[0].input_schema as {
       properties: { foods: { items: { properties: Record<string, unknown> } } };
     };
     expect(schema.properties.foods.items.properties).toHaveProperty("box");
     const text = params.messages[0].content.find((b) => b.type === "text");
-    expect(text && "text" in text ? text.text : "").toContain("box");
-    expect(result.foods[0].box).toEqual(box);
+    expect(text && "text" in text ? text.text : "").toContain(
+      "[left, top, width, height]",
+    );
+    expect(result.foods[0].box).toEqual({
+      x: 0.1,
+      y: 0.2,
+      width: 0.3,
+      height: 0.25,
+    });
   });
 
   it("keeps a box inside the photo", async () => {
-    const { result } = await photoWith(
-      withBox({ x: -0.2, y: 0.9, width: 0.5, height: 0.4 }),
-    );
+    const { result } = await photoWith(withBox([-0.2, 0.9, 0.5, 0.4]));
     expect(result.foods[0].box).toEqual({
       x: 0,
       y: 0.9,
@@ -411,10 +430,12 @@ describe("estimateFromPhoto boxes", () => {
 
   it.each([
     ["missing", undefined],
-    ["not an object", "top-left"],
-    ["a non-finite field", { x: 0.1, y: Number.NaN, width: 0.2, height: 0.2 }],
-    ["a missing field", { x: 0.1, y: 0.1, width: 0.2 }],
-    ["empty once clamped", { x: 1, y: 0.1, width: 0.2, height: 0.2 }],
+    ["not a list", "top-left"],
+    ["holding a non-finite number", [0.1, Number.NaN, 0.2, 0.2]],
+    ["holding a word", [0.1, "0.1", 0.2, 0.2]],
+    ["a number short", [0.1, 0.1, 0.2]],
+    ["a number too long", [0.1, 0.1, 0.2, 0.2, 0.2]],
+    ["empty once clamped", [1, 0.1, 0.2, 0.2]],
   ])("drops a box that is %s and keeps the item", async (_label, box) => {
     const { result } = await photoWith(withBox(box));
     expect(result.foods).toHaveLength(1);
@@ -424,7 +445,7 @@ describe("estimateFromPhoto boxes", () => {
 
   it("never returns boxes from a text estimate", async () => {
     const create = vi.fn<MinimalBedrockClient["messages"]["create"]>(async () =>
-      toolUseResponse(withBox({ x: 0.1, y: 0.1, width: 0.2, height: 0.2 })),
+      toolUseResponse(withBox([0.1, 0.1, 0.2, 0.2])),
     );
     const result = await estimateFromText(
       { description: "chicken" },
@@ -441,7 +462,10 @@ describe("estimateFromPhoto boxes", () => {
 describe("estimate shape checks", () => {
   const item = VALID_ESTIMATE_INPUT.foods[0];
   it.each([
-    ["notes is not a string", { ...VALID_ESTIMATE_INPUT, notes: 3 }],
+    [
+      "a macro is missing",
+      { ...VALID_ESTIMATE_INPUT, foods: [{ ...item, protein: undefined }] },
+    ],
     ["an item is not an object", { ...VALID_ESTIMATE_INPUT, foods: [null] }],
     [
       "an item's name is not a string",
@@ -472,6 +496,62 @@ describe("estimate shape checks", () => {
       { imageBase64: "ZmFrZQ==", mediaType: "image/jpeg" },
       { client },
     );
-    expect(result.foods[0]).toEqual(item);
+    expect(result).toEqual(VALID_ESTIMATE);
+  });
+});
+
+describe("what the model is asked to write", () => {
+  // A scan's wait is mostly the model writing, so nothing the app doesn't use.
+  const FOOD = [
+    "name",
+    "quantity",
+    "unit",
+    "grams",
+    "kcal",
+    "protein",
+    "carbs",
+    "fat",
+    "confidence",
+  ];
+  type Schema = {
+    properties: {
+      foods: {
+        items: { properties: Record<string, unknown>; required: string[] };
+      };
+    };
+    required: string[];
+  };
+  it.each([
+    [
+      "photo",
+      [...FOOD, "box"],
+      (client: MinimalBedrockClient) =>
+        estimateFromPhoto(
+          { imageBase64: "ZmFrZQ==", mediaType: "image/jpeg" },
+          { client },
+        ),
+    ],
+    [
+      "text",
+      FOOD,
+      (client: MinimalBedrockClient) =>
+        estimateFromText({ description: "chicken" }, { client }),
+    ],
+  ])("%s: every field the app uses, and no note", async (_kind, keys, run) => {
+    const create = vi.fn<MinimalBedrockClient["messages"]["create"]>(async () =>
+      toolUseResponse(VALID_ESTIMATE_INPUT),
+    );
+    await run({ messages: { create } });
+    const params = create.mock.calls[0][0];
+    const schema = params.tools[0].input_schema as Schema;
+    const items = schema.properties.foods.items;
+    expect(Object.keys(items.properties)).toEqual(keys);
+    // The box stays optional; everything else must always come back.
+    expect(items.required).toEqual(FOOD);
+    expect(Object.keys(schema.properties)).toEqual([
+      "foods",
+      "overallConfidence",
+    ]);
+    expect(JSON.stringify(params)).not.toContain("notes");
   });
 });
