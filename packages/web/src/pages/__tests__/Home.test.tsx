@@ -45,7 +45,7 @@ describe("Home", () => {
     // `#tier-matrix-title`; `audience` initialises to "consumer" with no hash
     // wiring, so `MarketingLayout`'s `querySelector(hash)` finds nothing and
     // falls through to `scrollTo(0, 0)`. Same for the Mealprint section's
-    // `#athletes` and the coach section's `#coaches`.
+    // `#athletes`.
     //
     // So this asserts only that the section routes to the pricing PAGE, which
     // is the part that is true. Pinning the anchor would pin a bug. Two open
@@ -53,6 +53,16 @@ describe("Home", () => {
     // that a section selling a £29.99 consumer tier points at team pricing.
     expect(loadout!.textContent).toMatch(/Loadout · Premium\+/);
     expect(loadout!.querySelector('a[href^="/pricing"]')).not.toBeNull();
+  });
+
+  it("opens the coach plans, not the individual ones, from every coach plans button", () => {
+    renderPage(<Home />);
+    const links = screen.getAllByRole("link", { name: /see coach plans/i });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      // Pricing picks its tab from `?for=`; a hash leaves it on Individuals.
+      expect(link.getAttribute("href")).toBe("/pricing?for=coaches");
+    }
   });
 
   it("renders the Mealprint section with its picture and Premium+ link", () => {

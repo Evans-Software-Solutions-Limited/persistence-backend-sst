@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { COACH_PLANS_PATH } from "@/lib/coachPlans";
 import { useT } from "@/lib/useT";
 import { CheckIcon } from "../icons";
 import { Phone } from "../phone/Phone";
@@ -45,7 +46,7 @@ export function TwoWays() {
                       <span className="arw">→</span>
                     </a>
                   ) : (
-                    <Link to="/pricing#coaches" className="btn btn-line">
+                    <Link to={COACH_PLANS_PATH} className="btn btn-line">
                       {t("marketing:home.coach.plans")}{" "}
                       <span className="arw">→</span>
                     </Link>

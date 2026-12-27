@@ -1,4 +1,5 @@
 import type { Translate } from "@persistence/i18n";
+import { COACH_PLANS_PATH } from "@/lib/coachPlans";
 import { useT } from "@/lib/useT";
 import { Link } from "react-router";
 import type { CSSProperties } from "react";
@@ -305,7 +306,7 @@ export function Home() {
                     </div>
                   ),
                 )}
-                <Link to="/pricing#coaches" className="btn btn-line">
+                <Link to={COACH_PLANS_PATH} className="btn btn-line">
                   {t("marketing:home.coach.plans")}{" "}
                   <span className="arw">→</span>
                 </Link>
