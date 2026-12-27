@@ -97,7 +97,7 @@
   "home": {
     "seo": {
       "title": "Persistence — Workout & Nutrition Tracking App (UK) | Train Together · Fuel · Coach",
-      "description": "The UK workout and nutrition tracking app for training on your own, live with up to three friends, or with a coach. Offline-first logging, 146k UK foods and a barcode scanner, on iPhone and Android."
+      "description": "The UK workout and nutrition tracking app for training on your own, live with up to three friends, or with a coach. Offline-first logging, 380,000+ foods and a barcode scanner, on iPhone and Android."
     },
     "hero": {
       "kicker": "Solo · Together · With a coach",
@@ -879,7 +879,6 @@
     "carbohydrate": "Carbohydrate",
     "factsFor": "Nutrition facts · for {{grams}} g",
     "logDinner": "Log {{number}} kcal to Dinner",
-    "photoSlot": "Your meal photo goes here",
     "snapEyebrow": "Snap · AI · Premium+",
     "foundFoods": "We found {{number}} foods",
     "grilledChicken": "Grilled chicken",

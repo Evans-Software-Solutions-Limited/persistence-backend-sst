@@ -147,9 +147,6 @@ export function SnapScreen() {
         <FuelScreen />
       </div>
       <div className="ds-sheet ds-food-sheet">
-        <div className="ds-food-photo">
-          <span>{t("marketing:screen.photoSlot")}</span>
-        </div>
         <div className="ds-food-found">
           <i>{t("marketing:screen.snapEyebrow")}</i>
           <b>{t("marketing:screen.foundFoods", { number: foods.length })}</b>

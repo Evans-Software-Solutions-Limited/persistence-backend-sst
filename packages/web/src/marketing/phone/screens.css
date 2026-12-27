@@ -1498,18 +1498,8 @@
   flex: none;
   margin-top: 18px;
 }
-.ds-food-photo {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 236px;
-  margin: 4px -8px 18px;
-  border: 1px dashed rgba(255, 255, 255, 0.28);
-  border-radius: 18px;
-  background: #1a1d29;
-  font-size: 15px;
-  color: #c2c2ce;
+.ds-food-found {
+  margin-top: 16px;
 }
 .ds-food-found i {
   display: block;

@@ -97,7 +97,7 @@
   "home": {
     "seo": {
       "title": "Persistence: App für Training & Ernährung | Train Together · Essen · Coachen",
-      "description": "Die britische App für Training und Ernährung: allein, live mit bis zu drei Freunden oder mit Coach. Offline nutzbar, mit 146.000 britischen Lebensmitteln und Barcode-Scanner, für iPhone und Android."
+      "description": "Die britische App für Training und Ernährung: allein, live mit bis zu drei Freunden oder mit Coach. Offline nutzbar, mit über 380.000 Lebensmitteln und Barcode-Scanner, für iPhone und Android."
     },
     "hero": {
       "kicker": "Allein · Gemeinsam · Mit Coach",
@@ -879,7 +879,6 @@
     "carbohydrate": "Kohlenhydrate",
     "factsFor": "Nährwerte · für {{grams}} g",
     "logDinner": "{{number}} kcal fürs Abendessen erfassen",
-    "photoSlot": "Hier steht dein Essensfoto",
     "snapEyebrow": "Snap · KI · Premium+",
     "foundFoods": "{{number}} Lebensmittel gefunden",
     "grilledChicken": "Gegrilltes Hähnchen",
