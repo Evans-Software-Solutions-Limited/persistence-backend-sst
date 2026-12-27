@@ -110,9 +110,7 @@ describe("AI budgets — max_tokens is a wall-clock commitment", () => {
     // revisits, wearing a comment that says it isn't — worse than no test, since
     // the next reader trusts it.
     //
-    // Rates: Haiku ~122 tok/s, Opus ~45 tok/s, both measured 2026-07-28.
-    // `maxTokensForBudget` defaults to the (conservative) Haiku figure, so for
-    // the Opus surfaces the real receivable count is well below what it returns.
+    // `maxTokensForBudget` defaults to the Haiku rate, so Opus rows state theirs.
     const KNOWN_OVER_BUDGET: Array<{
       surface: string;
       maxTokens: number;
@@ -123,17 +121,18 @@ describe("AI budgets — max_tokens is a wall-clock commitment", () => {
         surface: "equipment scan (Opus)",
         maxTokens: EQUIPMENT_SCAN_MAX_TOKENS,
         attemptMs: EQUIPMENT_SCAN_TIMEOUT_MS,
+        tokensPerSecond: OPUS_OUTPUT_TOKENS_PER_SECOND,
       },
       {
         surface: "recipe extraction (Opus)",
         maxTokens: RECIPE_MAX_TOKENS,
         attemptMs: PHOTO_TIMEOUT_MS,
+        tokensPerSecond: OPUS_OUTPUT_TOKENS_PER_SECOND,
       },
       {
         // ⚠ Was missing from the first version of this list, which claimed to
         // document "the surfaces still over budget". An inventory that asserts
         // completeness and isn't is how the next one gets missed.
-        // Over budget only at the Opus rate, so the row states it.
         surface: "food photo (Opus)",
         maxTokens: ESTIMATE_MAX_TOKENS,
         attemptMs: PHOTO_TIMEOUT_MS,
