@@ -46,7 +46,7 @@ case file. Use the size the app uploads (640px wide for food).
 
 Failures count first: a timeout or unreadable answer is an error for the user.
 Opus 5.5 always thinks before it answers, so check `latencyMaxMs` against the
-route's timeout (12 s for `photo` and `recipe`, 20 s for `scan`).
+route's timeout (24 s for `photo` and `recipe`, 20 s for `scan`).
 
 For `photo` and `text`, `confidentKcalErrorMedian` covers answers at 0.7
 confidence and above. The app pre-ticks those items, so it should stay well below

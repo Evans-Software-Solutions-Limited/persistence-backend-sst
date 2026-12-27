@@ -343,6 +343,33 @@ export function resetDefaultClientForTests(): void {
 }
 
 /**
+ * One long attempt for the food and recipe photo calls, in place of two at
+ * {@link CLIENT_TIMEOUT_MS}.
+ *
+ * A meal photo took 10-11 s on Bedrock, so it only just fitted 12 s. On the
+ * Claude API (1.4.0) the first production scan ran past 12 s twice and failed
+ * at 24.07 s. The same wall clock spent on one attempt lets it finish.
+ */
+export const PHOTO_TIMEOUT_MS = 24_000;
+
+/**
+ * An `AiUnavailableError`, with its cause logged. The handlers answer 503 and
+ * drop the message, so without this line a timeout, a rejected key and an empty
+ * credit balance all look the same.
+ */
+function unavailable(
+  prefix: string,
+  error: unknown,
+  model: string,
+): AiUnavailableError {
+  const message = `${prefix}: ${describeError(error)}`;
+  console.error(
+    `[ai-provider] unavailable provider=${activeAiProvider()} model=${model} status=${extractStatus(error) ?? "none"} ${message}`,
+  );
+  return new AiUnavailableError(message);
+}
+
+/**
  * One retry on a 5xx / timeout-shaped failure. A second failure of the
  * same shape (or any non-retryable error) surfaces as
  * `AiUnavailableError` — we do not retry into a slow provider outage
@@ -361,17 +388,17 @@ export async function createWithRetry(
     });
   } catch (firstError) {
     if (!isRetryable(firstError)) {
-      throw new AiUnavailableError(
-        `${errorPrefix}: ${describeError(firstError)}`,
-      );
+      throw unavailable(errorPrefix, firstError, params.model);
     }
     try {
       return await client.messages.create(params, {
         timeout: CLIENT_TIMEOUT_MS,
       });
     } catch (secondError) {
-      throw new AiUnavailableError(
-        `${errorPrefix}_after_retry: ${describeError(secondError)}`,
+      throw unavailable(
+        `${errorPrefix}_after_retry`,
+        secondError,
+        params.model,
       );
     }
   }
@@ -492,9 +519,7 @@ export async function createSingleAttempt(
     return await client.messages.create(params, { timeout: timeoutMs });
   } catch (error) {
     const giveUp = () =>
-      new AiUnavailableError(
-        `ai_single_attempt_failed: ${describeError(error)}`,
-      );
+      unavailable("ai_single_attempt_failed", error, params.model);
 
     const elapsed = now() - startedAt;
     if (!isRetryable(error) || elapsed >= PREFILL_ALLOWANCE_MS) throw giveUp();
@@ -534,8 +559,10 @@ export async function createSingleAttempt(
       // transient failure becomes a permanent-looking one.
       return await client.messages.create(params, { timeout: remaining });
     } catch (retryError) {
-      throw new AiUnavailableError(
-        `ai_single_attempt_failed_after_retry: ${describeError(retryError)}`,
+      throw unavailable(
+        "ai_single_attempt_failed_after_retry",
+        retryError,
+        params.model,
       );
     }
   }
