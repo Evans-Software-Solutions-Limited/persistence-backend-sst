@@ -84,15 +84,17 @@ const inRouter = (node: React.ReactNode) =>
   render(<MemoryRouter>{node}</MemoryRouter>);
 
 const realLoad = screenLoader.load;
+const nearbyOnSite = trainTogether.nearby;
 beforeEach(() => {
   observers = [];
   forgetScreens();
+  trainTogether.nearby = true;
   screenLoader.load = async () => SCREENS;
   windowIs({ width: 1440 });
 });
 afterEach(() => {
   screenLoader.load = realLoad;
-  trainTogether.nearby = true;
+  trainTogether.nearby = nearbyOnSite;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });

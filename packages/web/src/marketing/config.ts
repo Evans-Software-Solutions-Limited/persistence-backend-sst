@@ -227,11 +227,13 @@ export const STORE_OFFER_CAMPAIGNS: readonly string[] = ["meta"];
  * What the site says Train Together can do. `nearby` is phones linking to each
  * other directly, without a signal: the "Same gym" way on Home, and the Nearby
  * choices inside its pictures. It must say what the app in the stores does
- * (`TOGETHER_NEARBY_ENABLED` in packages/mobile): set it to `false` here if a
- * release goes out without it, and the page tells people about two ways
- * instead of three.
+ * (`TOGETHER_NEARBY_ENABLED` in packages/mobile). With `false`, the page tells
+ * people about two ways instead of three.
+ *
+ * Off although the 1.4.1 app has Nearby: no iPhone-to-iPhone test has been
+ * recorded as passing yet (PER-249). Set it to `true` once one has.
  */
-export const trainTogether = { nearby: true };
+export const trainTogether = { nearby: false };
 
 /** Contact address — matches the live address used in the Privacy policy. */
 export const CONTACT_EMAIL = "admin@evans-software-solutions.com";
