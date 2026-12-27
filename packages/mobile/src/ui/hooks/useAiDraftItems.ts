@@ -199,33 +199,41 @@ export function draftItemReplacing(
   };
 }
 
-/** "2 eggs", "1/2 avocado": a number, then a word. */
-const COUNT_FIRST = /^[\d½¼¾][\d.,/]*\s+\p{L}/u;
 /** "200g chicken", "chicken 200 g": a number with a unit, anywhere. */
 const WITH_UNIT =
   /[\d½¼¾]\s*(?:k?g|mg|[mcd]?l|oz|lbs?|cups?|tbsp|tsp|slices?|pieces?|el|tl|tassen?|scheiben?|stück)(?!\p{L})/iu;
-
 /**
- * Typed words that carry their own amount. A number that is part of the food
- * is not one: "2% milk", "7up", "omega 3 eggs".
+ * "2 eggs", "half an avocado", "zwei Eier": a count in front. The same shape
+ * can be a name ("7 Up", "4 cheese pizza"), so on its own it isn't proof.
  */
-const hasAmount = (typed: string) =>
-  COUNT_FIRST.test(typed) || WITH_UNIT.test(typed);
+const COUNT_FIRST =
+  /^(?:[\d½¼¾][\d.,/]*|an?|half|one|two|three|four|five|six|seven|eight|nine|ten|ein(?:e[nrs]?)?|halbe[nrs]?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)\s+\p{L}/iu;
+
+/** Whether typed words carry their own amount: yes, maybe, or no. */
+function amountIn(typed: string): "yes" | "maybe" | "no" {
+  if (WITH_UNIT.test(typed)) return "yes";
+  return COUNT_FIRST.test(typed) ? "maybe" : "no";
+}
 
 /**
  * Brad, 27 Dec: what the AI is asked when a wrong food is typed over
  * ("chicken thigh"). The row's own portion goes with it, so only the food
- * changes, unless the person typed an amount or the row has none.
+ * changes, unless the person typed an amount or the row has none. When the
+ * words may hold a count, the AI gets both and decides.
  */
 export function describeRow(row: AiDraftItem, typed: string): string {
   const { amount, unit } = portionOf(row);
-  return hasAmount(typed) || amount <= 0 ? typed : `${amount} ${unit} ${typed}`;
+  const own = amountIn(typed);
+  if (own === "yes" || amount <= 0) return typed;
+  return own === "maybe"
+    ? `${typed} (a photo of it was guessed at ${amount} ${unit}; use that only if no count is given)`
+    : `${amount} ${unit} ${typed}`;
 }
 
 /**
  * The row once the AI has worked out the typed food. It stays ONE row even if
  * the AI split the words into several foods, under the person's own words, at
- * the grams it had. Null when the AI found no food in them. This is the row's
+ * the grams it had (or the AI's, when the words may hold an amount). Null when the AI found no food in them. This is the row's
  * basis, unrounded; `asShown` is what the row holds.
  */
 export function draftItemDescribed(
@@ -255,7 +263,7 @@ export function draftItemDescribed(
           confidence: Math.min(...all.map((f) => f.confidence)),
         };
   const name =
-    hasAmount(typed) && rest.length === 0
+    amountIn(typed) !== "no" && rest.length === 0
       ? first.name
       : typed.charAt(0).toUpperCase() + typed.slice(1);
   const [base] = draftItemsFromEstimate({
@@ -270,7 +278,7 @@ export function draftItemDescribed(
     base.estimatedGrams > 0 &&
     amount > 0 &&
     isWholeUnit(unit) &&
-    !hasAmount(typed);
+    amountIn(typed) === "no";
   const ratio = keepsPortion ? amount / base.estimatedGrams : 1;
   const portioned = {
     ...base,

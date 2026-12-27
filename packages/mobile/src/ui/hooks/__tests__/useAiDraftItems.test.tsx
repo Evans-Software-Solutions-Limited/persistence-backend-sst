@@ -968,10 +968,28 @@ describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
     expect(describeRow(cup, "soy milk")).toBe("1.25 cup soy milk");
   });
 
-  it.each(["2 eggs", "1/2 avocado", "½ avocado", "200g duck", "duck, 200 ml"])(
+  it.each(["200g duck", "duck, 200 ml", "2 slices toast", "½ cup rice"])(
     "%s carries its own amount",
     (typed) => expect(describeRow(scallop, typed)).toBe(typed),
   );
+
+  it.each([
+    "2 eggs",
+    "two eggs",
+    "half an avocado",
+    "1/2 avocado",
+    "zwei Eier",
+    "7 Up",
+    "4 cheese pizza",
+  ])("%s may hold a count, so the AI is told both and decides", (typed) => {
+    const asked = describeRow(scallop, typed);
+    expect(asked.startsWith(`${typed} (`)).toBe(true);
+    expect(asked).toContain("40 g");
+    // The AI's portion and name stand.
+    expect(
+      draftItemDescribed(scallop, scallop, typed, answer(thigh)),
+    ).toMatchObject({ name: thigh.name, estimatedGrams: 100, kcal: 210 });
+  });
 
   it.each(["2% milk", "Milch 1,5 %", "7up", "omega 3 eggs", "85% chocolate"])(
     "the number in %s is part of the food, so the row's portion stays",
