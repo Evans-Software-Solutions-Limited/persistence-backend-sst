@@ -201,13 +201,14 @@ export function draftItemReplacing(
 
 /** "200g chicken", "chicken 200 g": a number with a unit, anywhere. */
 const WITH_UNIT =
-  /[\d½¼¾]\s*(?:k?g|mg|[mcd]?l|oz|lbs?|cups?|tbsp|tsp|slices?|pieces?|el|tl|tassen?|scheiben?|stück)(?!\p{L})/iu;
+  /[\d½¼¾⅓⅔⅛]\s*(?:k?g|mg|[mcd]?l|oz|lbs?|cups?|tbsp|tsp|slices?|pieces?|el|tl|tassen?|scheiben?|stück)(?!\p{L})/iu;
 /**
- * "2 eggs", "half an avocado", "zwei Eier": a count in front. The same shape
- * can be a name ("7 Up", "4 cheese pizza"), so on its own it isn't proof.
+ * "2 eggs", "1 ½ eggs", "a half avocado", "zwei Eier": a count in front. The
+ * same shape can be a name ("7 Up", "4 cheese pizza"), so on its own it isn't
+ * proof. "A chicken thigh" is no count: it only names the food.
  */
 const COUNT_FIRST =
-  /^(?:[\d½¼¾][\d.,/]*|an?|half|one|two|three|four|five|six|seven|eight|nine|ten|ein(?:e[nrs]?)?|halbe[nrs]?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)\s+\p{L}/iu;
+  /^(?:[\d½¼¾⅓⅔⅛][\d.,/½¼¾⅓⅔⅛\s]*|(?:(?:an?|ein(?:e[nrs]?)?)\s+)?(?:half|dozen|halbe[nrs]?|dutzend)|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)\s+\p{L}/iu;
 
 /** Whether typed words carry their own amount: yes, maybe, or no. */
 function amountIn(typed: string): "yes" | "maybe" | "no" {

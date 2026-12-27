@@ -977,6 +977,13 @@ describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
     "2 eggs",
     "two eggs",
     "half an avocado",
+    "a half avocado",
+    "eine halbe Avocado",
+    "1½ eggs",
+    "1 ½ eggs",
+    "⅓ avocado",
+    "a dozen wings",
+    "zwölf Nüsse",
     "1/2 avocado",
     "zwei Eier",
     "7 Up",
@@ -991,9 +998,16 @@ describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
     ).toMatchObject({ name: thigh.name, estimatedGrams: 100, kcal: 210 });
   });
 
-  it.each(["2% milk", "Milch 1,5 %", "7up", "omega 3 eggs", "85% chocolate"])(
-    "the number in %s is part of the food, so the row's portion stays",
-    (typed) => expect(describeRow(scallop, typed)).toBe(`40 g ${typed}`),
+  it.each([
+    "a chicken thigh",
+    "ein Hähnchenschenkel",
+    "2% milk",
+    "Milch 1,5 %",
+    "7up",
+    "omega 3 eggs",
+    "85% chocolate",
+  ])("%s holds no amount, so the row's portion stays", (typed) =>
+    expect(describeRow(scallop, typed)).toBe(`40 g ${typed}`),
   );
 
   it("small macros survive a later, bigger amount", async () => {
