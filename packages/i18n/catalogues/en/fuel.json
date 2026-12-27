@@ -1234,12 +1234,19 @@
     "backToEstimate": "Back to the AI estimate",
     "keepEstimate": "Keep as AI estimate",
     "titleSearch": "Add a missing food",
-    "titleFix": "Fix this food",
+    "titleFix": "What is it?",
     "titleAmount": "Change the amount",
     "titleRecognizing": "Finding the foods…",
     "titleDefault": "Snap your meal",
     "note": "Portions are estimated from the photo. Check them before you log.",
-    "chooseAnother": "Choose another photo"
+    "chooseAnother": "Choose another photo",
+    "aiThought": "AI thought: {{name}}",
+    "describePlaceholder": "e.g. Chicken thigh",
+    "estimateAgain": "Estimate again",
+    "orPickFood": "Or pick an exact food",
+    "describeOffline": "You're offline. Connect to estimate this food again.",
+    "describeLimit": "Daily AI limit reached. It resets tomorrow. Pick an exact food instead.",
+    "describeFailed": "Couldn't estimate that. Try different words, or pick an exact food."
   },
   "recipeSnap": {
     "title": "Snap a recipe",

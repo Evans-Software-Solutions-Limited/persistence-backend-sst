@@ -1234,12 +1234,19 @@
     "backToEstimate": "Zurück zur KI-Schätzung",
     "keepEstimate": "KI-Schätzung behalten",
     "titleSearch": "Lebensmittel ergänzen",
-    "titleFix": "Lebensmittel korrigieren",
+    "titleFix": "Was ist das?",
     "titleAmount": "Menge ändern",
     "titleRecognizing": "Lebensmittel werden gesucht …",
     "titleDefault": "Mahlzeit fotografieren",
     "note": "Die Portionen sind anhand des Fotos geschätzt. Prüfe sie, bevor du sie erfasst.",
-    "chooseAnother": "Anderes Foto wählen"
+    "chooseAnother": "Anderes Foto wählen",
+    "aiThought": "KI-Vermutung: {{name}}",
+    "describePlaceholder": "z. B. Hähnchenschenkel",
+    "estimateAgain": "Neu schätzen",
+    "orPickFood": "Oder wähle ein genaues Lebensmittel",
+    "describeOffline": "Du bist offline. Stelle eine Verbindung her, um neu zu schätzen.",
+    "describeLimit": "Tägliches KI-Limit erreicht. Morgen geht es wieder. Wähle stattdessen ein genaues Lebensmittel.",
+    "describeFailed": "Das konnte nicht geschätzt werden. Formuliere es anders oder wähle ein genaues Lebensmittel."
   },
   "recipeSnap": {
     "title": "Rezept fotografieren",

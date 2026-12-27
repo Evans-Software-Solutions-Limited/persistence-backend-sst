@@ -1128,15 +1128,13 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     expect(mockProbe.last?.items[1]?.kcal).toBe(200);
   });
 
-  it("tapping a name opens search pre-filled with the AI's name; a pick replaces the row and logs as that food", async () => {
+  it("tapping a name opens an empty box; a picked food replaces the row and logs as that food", async () => {
     const { api, storage } = mount();
     api.foods = [STEAK];
     await openReview(api);
     act(() => mockProbe.last!.onFixFood(0));
     expect(mockProbe.last?.stage).toBe("fix");
-    expect(mockProbe.last?.query).toBe(
-      "Grilled steak (medium-rare, sliced against the grain)",
-    );
+    expect(mockProbe.last?.query).toBe("");
     expect(mockProbe.last?.fixName).toBe(
       "Grilled steak (medium-rare, sliced against the grain)",
     );
@@ -1178,10 +1176,7 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     act(() => mockProbe.last!.onFixFood(0));
     act(() => mockProbe.last!.onPickFood(STEAK));
     act(() => mockProbe.last!.onFixFood(0));
-    // The search opens on the AI's own name, not the chosen food's.
-    expect(mockProbe.last?.query).toBe(
-      "Grilled steak (medium-rare, sliced against the grain)",
-    );
+    expect(mockProbe.last?.query).toBe("");
     expect(mockProbe.last?.fixReplaced).toBe(true);
     act(() => mockProbe.last!.onKeepAi());
     expect(mockProbe.last?.stage).toBe("confirm");
@@ -1244,5 +1239,155 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
       aiEstimated: true,
     });
     await settleDelay(300);
+  });
+
+  describe("typing what a wrong food is (27 Dec)", () => {
+    const THIGH = {
+      foods: [
+        {
+          ...TWO_FOODS.foods[0]!,
+          name: "Chicken thigh, roasted",
+          estimatedGrams: 100,
+          kcal: 210,
+          confidence: 0.7,
+        },
+      ],
+      overallConfidence: 0.7,
+      notes: null,
+    };
+
+    async function typeFood(made: ReturnType<typeof mount>) {
+      await openReview(made.api);
+      made.api.aiEstimate = THIGH;
+      act(() => mockProbe.last!.onFixFood(0));
+      act(() => mockProbe.last!.onQueryChange(" chicken thigh "));
+    }
+    const estimateAgain = () => act(async () => mockProbe.last!.onDescribe());
+
+    it("estimates that one row again at its grams, and logs it as an AI estimate", async () => {
+      const made = mount();
+      await typeFood(made);
+      await estimateAgain();
+      expect(made.api.estimateFromTextCalls).toEqual([
+        { description: "120 g chicken thigh" },
+      ]);
+      expect(mockProbe.last).toMatchObject({
+        stage: "confirm",
+        describing: false,
+        totalKcal: 452,
+      });
+      expect(mockProbe.last?.items).toMatchObject([
+        { name: "Chicken thigh", estimatedGrams: 120, kcal: 252 },
+        { name: "Rice", kcal: 200 },
+      ]);
+      await act(async () => {
+        await mockProbe.last!.onConfirm();
+      });
+      const dinner = made.storage.getCachedFuelToday(USER, localDayISO())
+        ?.entriesBySlot.dinner;
+      expect(
+        dinner?.find((e) => e.customName === "Chicken thigh"),
+      ).toMatchObject({ aiEstimated: true });
+      await settle();
+    });
+
+    it.each([
+      [429, "Daily AI limit reached."],
+      [422, "Couldn't estimate that."],
+    ])("a %s says why and leaves the row alone", async (status, words) => {
+      const made = mount();
+      await typeFood(made);
+      made.api.nextAiEstimateError = { status, message: "no" };
+      await estimateAgain();
+      expect(mockProbe.last?.stage).toBe("fix");
+      expect(mockProbe.last?.describing).toBe(false);
+      expect(mockProbe.last?.describeError).toContain(words);
+      expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+      // Typing again clears it.
+      act(() => mockProbe.last!.onQueryChange("duck"));
+      expect(mockProbe.last?.describeError).toBeNull();
+      await settle();
+    });
+
+    it("no food in the answer counts as a failure", async () => {
+      const made = mount();
+      await typeFood(made);
+      made.api.aiEstimate = { ...THIGH, foods: [] };
+      await estimateAgain();
+      expect(mockProbe.last?.stage).toBe("fix");
+      expect(mockProbe.last?.describeError).toContain("Couldn't estimate");
+      await settle();
+    });
+
+    it("one call at a time, and going back drops its answer", async () => {
+      const made = mount();
+      await typeFood(made);
+      let answer!: (v: unknown) => void;
+      const call = jest
+        .spyOn(made.api, "estimateFromText")
+        .mockReturnValue(new Promise((r) => (answer = r)) as never);
+      await estimateAgain();
+      await estimateAgain();
+      expect(call).toHaveBeenCalledTimes(1);
+      expect(mockProbe.last?.describing).toBe(true);
+      act(() => mockProbe.last!.onCloseSearch());
+      expect(mockProbe.last?.describing).toBe(false);
+      await act(async () => answer(ok(THIGH)));
+      expect(mockProbe.last?.stage).toBe("confirm");
+      expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+      await settle();
+    });
+
+    it("closing the sheet drops the answer, on that open and the next", async () => {
+      const made = mount();
+      await typeFood(made);
+      let answer!: (v: unknown) => void;
+      jest
+        .spyOn(made.api, "estimateFromText")
+        .mockReturnValue(new Promise((r) => (answer = r)) as never);
+      await estimateAgain();
+      act(() => mockProbe.last!.onClose());
+      expect(mockProbe.last?.describing).toBe(false);
+      await openReview(made.api);
+      await act(async () => answer(ok(THIGH)));
+      expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+      await settle();
+    });
+
+    it("renaming a food estimated again keeps its calories, and can be undone", async () => {
+      const made = mount();
+      await typeFood(made);
+      await estimateAgain();
+      act(() => mockProbe.last!.onFixFood(0));
+      act(() => mockProbe.last!.onRename("Thigh, grilled"));
+      expect(mockProbe.last?.items[0]).toMatchObject({
+        name: "Thigh, grilled",
+        kcal: 252,
+      });
+      act(() => mockProbe.last!.onFixFood(0));
+      expect(mockProbe.last?.fixName).toBe(TWO_FOODS.foods[0]!.name);
+      act(() => mockProbe.last!.onKeepAi());
+      expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+      await settle();
+    });
+
+    it("a renamed food still shows what the AI thought", async () => {
+      const made = mount();
+      await typeFood(made);
+      act(() => mockProbe.last!.onRename("Ribeye"));
+      act(() => mockProbe.last!.onFixFood(0));
+      expect(mockProbe.last?.fixName).toBe(TWO_FOODS.foods[0]!.name);
+      expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+      await settle();
+    });
+
+    it("asks nothing for a single letter", async () => {
+      const made = mount();
+      await typeFood(made);
+      act(() => mockProbe.last!.onQueryChange("c"));
+      await estimateAgain();
+      expect(made.api.estimateFromTextCalls).toEqual([]);
+      await settle();
+    });
   });
 });

@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { BottomSheet, Btn, IconBtn } from "@/ui/components/foundation";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import {
   IconBack,
@@ -60,9 +61,9 @@ import { ColourMode, usePalette } from "@/ui/theme/ColourMode";
  * Brad, 15 Dec: each review row has a tick (unticked rows dim, on the photo
  * too, and aren't logged or counted in the title); the "120 g ⌄" pill opens
  * the `amount` stage (<AiAmountEditorPresenter>); tapping a food's name
- * opens the `fix` stage, a search pre-filled with the AI's name whose pick
- * replaces the row, with "Keep as AI estimate" and, when nothing is found, a
- * quick rename.
+ * opens the `fix` stage ("What is it?", Brad, 27 Dec): the typed food is
+ * estimated again for that row, or an exact food is picked below it, with
+ * "Keep as AI estimate".
  *
  * Implements: specs/13-nutrition-tracking/design.md § Revised 2026-07-03
  *             › Mobile flow (SnapAISheet)
@@ -134,8 +135,15 @@ export type SnapAISheetProps = {
   fixReplaced: boolean;
   /** Fix stage: leave the row as the AI's estimate (undoing a correction). */
   onKeepAi: () => void;
-  /** Fix stage: rename the AI estimate to the typed search. */
+  /** Fix stage: rename the AI estimate to the typed food, calories unchanged.
+   * Offered only when the AI can't be asked and no food matches. */
   onRename: (name: string) => void;
+  /** Fix stage: have the AI estimate the typed food for this row only. */
+  onDescribe: () => void;
+  /** Fix stage: that estimate is on its way. */
+  describing: boolean;
+  /** Fix stage: why it didn't change the row. */
+  describeError: string | null;
   errorMessage: string | null;
   onRetry: () => void;
   onChooseAnother: () => void;
@@ -514,56 +522,45 @@ function SearchResultRow({
   );
 }
 
-function SearchStage({
+/** The line under a search box: too short, searching, nothing found. */
+function searchHint({
   query,
-  onQueryChange,
   results,
   isSearching,
-  onPickFood,
-  onCloseSearch,
-  fix,
-}: Pick<
-  SnapAISheetProps,
-  | "query"
-  | "onQueryChange"
-  | "results"
-  | "isSearching"
-  | "onPickFood"
-  | "onCloseSearch"
-> & {
-  /** The fix stage's extras; absent for "Add missing". */
-  fix?: Pick<
+}: Pick<SnapAISheetProps, "query" | "results" | "isSearching">) {
+  if (query.trim().length < 2) return t("fuel:snap.typeMore");
+  if (results.length > 0) return null;
+  return t(isSearching ? "fuel:snap.searching" : "fuel:snap.noFoods");
+}
+
+function SearchStage(
+  props: Pick<
     SnapAISheetProps,
-    "fixName" | "fixReplaced" | "onKeepAi" | "onRename"
-  >;
-}) {
+    | "query"
+    | "onQueryChange"
+    | "results"
+    | "isSearching"
+    | "onPickFood"
+    | "onCloseSearch"
+  >,
+) {
   const t = useT();
-  const typed = query.trim();
-  const nothingFound =
-    typed.length >= 2 && !isSearching && results.length === 0;
-  const hint =
-    query.trim().length < 2
-      ? t("fuel:snap.typeMore")
-      : isSearching && results.length === 0
-        ? t("fuel:snap.searching")
-        : results.length === 0
-          ? t("fuel:snap.noFoods")
-          : null;
+  const hint = searchHint(props);
   return (
     <View gap={12} testID="snap-search">
       <View flexDirection="row" alignItems="center" gap={10}>
         <IconBtn
           icon={<IconBack size={18} />}
           tone="neutral"
-          onPress={onCloseSearch}
+          onPress={props.onCloseSearch}
           testID="snap-search-back"
           accessibilityLabel={t("fuel:ai.amount.back")}
         />
         <View flex={1}>
           <SearchBar
             placeholder={t("fuel:snap.searchFoods")}
-            value={query}
-            onChangeText={onQueryChange}
+            value={props.query}
+            onChangeText={props.onQueryChange}
             testID="snap-search-input"
           />
         </View>
@@ -579,45 +576,179 @@ function SearchStage({
         </Text>
       ) : (
         <View>
-          {results.map((food) => (
+          {props.results.map((food) => (
             <SearchResultRow
               key={food.id}
               food={food}
-              onPick={onPickFood}
-              replacing={fix !== undefined}
+              onPick={props.onPickFood}
+              replacing={false}
             />
           ))}
         </View>
       )}
-      {fix ? (
-        <View gap={10} testID="snap-fix-actions">
-          {nothingFound && typed !== fix.fixName ? (
-            <Btn
-              variant="outline"
-              tone="primary"
-              size="md"
-              full
-              icon={<IconEdit size={16} />}
-              onPress={() => fix.onRename(typed)}
-              testID="snap-fix-rename"
-            >
-              {t("fuel:snap.rename", { name: typed })}
-            </Btn>
-          ) : null}
+    </View>
+  );
+}
+
+/** The longest food a person can type; a logged name holds 200. */
+const FOOD_NAME_MAX = 100;
+
+/**
+ * Brad, 27 Dec: "What is it?" for a food the AI got wrong. The person types
+ * it and "Estimate again" has the AI work out that one row, at its portion.
+ * Foods matching the words show below, for an exact one instead.
+ */
+function FixStage(
+  props: Pick<
+    SnapAISheetProps,
+    | "query"
+    | "onQueryChange"
+    | "results"
+    | "isSearching"
+    | "onPickFood"
+    | "onCloseSearch"
+    | "fixName"
+    | "fixReplaced"
+    | "onKeepAi"
+    | "onRename"
+    | "onDescribe"
+    | "describing"
+    | "describeError"
+    | "offline"
+  >,
+) {
+  const t = useT();
+  const { color } = usePalette();
+  const { query, results, describing, offline, fixName } = props;
+  const problem = offline
+    ? t("fuel:snap.describeOffline")
+    : props.describeError;
+  const typed = query.trim();
+  const ready = typed.length >= 2;
+  const canEstimate = ready && !describing && !offline;
+  // With no AI and no food to pick, the name can still be put right.
+  const canRename =
+    ready &&
+    problem !== null &&
+    !props.isSearching &&
+    results.length === 0 &&
+    typed !== fixName;
+  return (
+    <View gap={12} testID="snap-fix">
+      <View flexDirection="row" alignItems="center" gap={10}>
+        <IconBtn
+          icon={<IconBack size={18} />}
+          tone="neutral"
+          onPress={props.onCloseSearch}
+          testID="snap-search-back"
+          accessibilityLabel={t("fuel:ai.amount.back")}
+        />
+        <Text
+          flex={1}
+          fontFamily="$body"
+          fontSize={13}
+          color="$text3"
+          testID="snap-fix-thought"
+        >
+          {t("fuel:snap.aiThought", { name: fixName })}
+        </Text>
+      </View>
+      <View
+        height={48}
+        justifyContent="center"
+        paddingHorizontal={14}
+        borderRadius={12}
+        backgroundColor="$surface2"
+        borderColor="$border2"
+        borderWidth={1}
+      >
+        <TextInput
+          value={query}
+          onChangeText={props.onQueryChange}
+          onSubmitEditing={canEstimate ? props.onDescribe : undefined}
+          placeholder={t("fuel:snap.describePlaceholder")}
+          placeholderTextColor={color.$text3}
+          accessibilityLabel={t("fuel:snap.titleFix")}
+          autoFocus
+          editable={!describing}
+          maxLength={FOOD_NAME_MAX}
+          returnKeyType="done"
+          style={{
+            fontFamily: "Geist",
+            fontSize: 16,
+            color: color.$text,
+            padding: 0,
+          }}
+          testID="snap-fix-input"
+        />
+      </View>
+      {problem ? (
+        <Text
+          fontFamily="$body"
+          fontSize={13}
+          color="$warningText"
+          accessibilityLiveRegion="polite"
+          testID="snap-fix-error"
+        >
+          {problem}
+        </Text>
+      ) : null}
+      <Btn
+        variant="filled"
+        tone="primary"
+        size="lg"
+        full
+        icon={<IconSparkles size={16} />}
+        disabled={!canEstimate}
+        onPress={props.onDescribe}
+        testID="snap-fix-estimate"
+      >
+        {describing
+          ? t("fuel:quickAdd.estimating")
+          : t("fuel:snap.estimateAgain")}
+      </Btn>
+      {ready && !describing && !offline ? (
+        <View gap={4} testID="snap-fix-foods">
+          <Text fontFamily="$body" fontSize={13} color="$text3">
+            {results.length > 0 ? t("fuel:snap.orPickFood") : searchHint(props)}
+          </Text>
+          {results.map((food) => (
+            <SearchResultRow
+              key={food.id}
+              food={food}
+              onPick={props.onPickFood}
+              replacing
+            />
+          ))}
+        </View>
+      ) : null}
+      <View gap={10} testID="snap-fix-actions">
+        {canRename ? (
           <Btn
-            variant="ghost"
+            variant="outline"
             tone="primary"
             size="md"
             full
-            onPress={fix.onKeepAi}
-            testID="snap-fix-keep"
+            icon={<IconEdit size={16} />}
+            onPress={() => props.onRename(typed)}
+            testID="snap-fix-rename"
           >
-            {fix.fixReplaced
-              ? t("fuel:snap.backToEstimate")
-              : t("fuel:snap.keepEstimate")}
+            {t("fuel:snap.rename", { name: typed })}
           </Btn>
-        </View>
-      ) : null}
+        ) : null}
+        <Btn
+          variant="ghost"
+          tone="primary"
+          size="md"
+          full
+          onPress={props.onKeepAi}
+          testID="snap-fix-keep"
+        >
+          {props.fixReplaced
+            ? t("fuel:snap.backToEstimate")
+            : t("fuel:snap.keepEstimate")}
+        </Btn>
+      </View>
     </View>
   );
 }
@@ -747,20 +878,7 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
           onCloseSearch={props.onCloseSearch}
         />
       ) : stage === "fix" ? (
-        <SearchStage
-          query={props.query}
-          onQueryChange={props.onQueryChange}
-          results={props.results}
-          isSearching={props.isSearching}
-          onPickFood={props.onPickFood}
-          onCloseSearch={props.onCloseSearch}
-          fix={{
-            fixName: props.fixName,
-            fixReplaced: props.fixReplaced,
-            onKeepAi: props.onKeepAi,
-            onRename: props.onRename,
-          }}
-        />
+        <FixStage {...props} />
       ) : stage === "amount" && props.amountEditor ? (
         <AiAmountEditorPresenter {...props.amountEditor} testID="snap-amount" />
       ) : reviewing ? (

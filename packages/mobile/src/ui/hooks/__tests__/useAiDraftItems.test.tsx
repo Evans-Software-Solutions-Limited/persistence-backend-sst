@@ -10,6 +10,9 @@ import { localDayISO, previousDayISO } from "@/shared/utils";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import {
+  asShown,
+  describeRow,
+  draftItemDescribed,
   draftItemFromFood,
   draftItemReplacing,
   draftItemsFromEstimate,
@@ -927,6 +930,224 @@ describe("Brad, 15 Dec: untick, correct, rename", () => {
       .snack;
     expect(snack?.find((e) => e.customName === "Turkey breast")).toMatchObject({
       aiEstimated: true,
+    });
+  });
+});
+
+describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
+  const thigh = {
+    name: "Chicken thigh, roasted",
+    quantity: 1,
+    unit: "piece",
+    estimatedGrams: 100,
+    kcal: 210,
+    proteinG: 25,
+    carbsG: 0,
+    fatG: 12,
+    confidence: 0.7,
+  };
+  const answer = (...foods: AiEstimate["foods"]): AiEstimate => ({
+    foods,
+    overallConfidence: 0.7,
+    notes: null,
+  });
+  const box = { x: 0.1, y: 0.1, width: 0.2, height: 0.2 };
+  const scallop = {
+    ...draftItemsFromEstimate(estimate)[0]!,
+    name: "Seared scallop",
+    estimatedGrams: 40,
+    kcal: 50,
+    box,
+  };
+
+  it("asks with the row's portion, unless there is none", () => {
+    expect(describeRow(scallop, "chicken thigh")).toBe("40 g chicken thigh");
+    expect(describeRow({ ...scallop, estimatedGrams: 0 }, "duck")).toBe("duck");
+    const cup = { ...scallop, byQuantity: true, quantity: 1.25, unit: "cup" };
+    expect(describeRow(cup, "soy milk")).toBe("1.25 cup soy milk");
+  });
+
+  it.each([
+    "200g duck",
+    "2 eggs",
+    "two eggs",
+    "1½ eggs",
+    "⅓ avocado",
+    "half an avocado",
+    "a cup of milk",
+    "a slice of pizza",
+    "a dozen wings",
+    "zwölf Nüsse",
+    "eine halbe Avocado",
+    "eine Scheibe Brot",
+    "ein Glas Milch",
+    "ein Stück Kuchen",
+    "a tbsp of peanut butter",
+    "a tsp sugar",
+    "a pint of lager",
+    "a wedge of cheese",
+    "ein EL Öl",
+    "ein Liter Milch",
+    // Names that only look like amounts go the same way.
+    "2% milk",
+    "7 Up",
+    "4 cheese pizza",
+  ])("%s may hold an amount, so the AI is told both and decides", (typed) => {
+    const asked = describeRow(scallop, typed);
+    expect(asked.startsWith(`${typed} (`)).toBe(true);
+    expect(asked).toContain("40 g");
+    // The AI's portion and name stand.
+    expect(
+      draftItemDescribed(scallop, scallop, typed, answer(thigh)),
+    ).toMatchObject({ name: thigh.name, estimatedGrams: 100, kcal: 210 });
+  });
+
+  it.each([
+    ["a chicken thigh", "Chicken thigh"],
+    ["An egg", "Egg"],
+    ["ein Hähnchenschenkel", "Hähnchenschenkel"],
+    ["eintopf", "Eintopf"],
+    ["bone marrow", "Bone marrow"],
+    ["cupcake", "Cupcake"],
+    ["tofu", "Tofu"],
+    ["potato", "Potato"],
+    ["elderberry", "Elderberry"],
+  ])("%s holds no amount, so the row's portion stays", (typed, name) => {
+    expect(describeRow(scallop, typed)).toMatch(/^40 g \S/);
+    expect(
+      draftItemDescribed(scallop, scallop, typed, answer(thigh)),
+    ).toMatchObject({ name, estimatedGrams: 40, kcal: 84 });
+  });
+
+  it("small macros survive a later, bigger amount", async () => {
+    const { adapters } = makeAdapters();
+    const { result } = renderHook(() => useAiDraftItems(), {
+      wrapper: wrapper(adapters),
+    });
+    act(() => result.current.setItems([{ ...scallop, estimatedGrams: 5 }]));
+    await settle();
+    const mayo = { ...thigh, estimatedGrams: 5, kcal: 36, proteinG: 0.1 };
+    act(() => {
+      result.current.replaceWithEstimate(
+        0,
+        "mayonnaise",
+        answer({ ...mayo, fatG: 3.8 }),
+      );
+    });
+    expect(result.current.items[0]).toMatchObject({ proteinG: 0, fatG: 4 });
+    act(() => result.current.onEditGrams(0, 50));
+    expect(result.current.items[0]).toMatchObject({
+      kcal: 360,
+      proteinG: 1,
+      fatG: 38,
+    });
+  });
+
+  it("keeps the row's grams, box and tick, whatever portion the AI answers for", () => {
+    const next = draftItemDescribed(
+      { ...scallop, off: true, on: false },
+      scallop,
+      "chicken thigh",
+      answer(thigh),
+    )!;
+    expect(asShown(next)).toMatchObject({
+      name: "Chicken thigh",
+      estimatedGrams: 40,
+      kcal: 84,
+      proteinG: 10,
+      fatG: 5,
+      confidence: 0.7,
+      box,
+      off: true,
+      on: false,
+      aiOriginal: scallop,
+    });
+    expect(next.foodId).toBeUndefined();
+  });
+
+  it("takes a typed amount over the row's, under the AI's name for it", () => {
+    expect(
+      draftItemDescribed(
+        scallop,
+        scallop,
+        "100 g chicken thigh",
+        answer(thigh),
+      ),
+    ).toMatchObject({
+      name: "Chicken thigh, roasted",
+      estimatedGrams: 100,
+      kcal: 210,
+    });
+  });
+
+  it("stays one row when the AI splits the words into several foods", () => {
+    const rice = { ...thigh, name: "Rice", kcal: 130, confidence: 0.5 };
+    expect(
+      asShown(
+        draftItemDescribed(
+          scallop,
+          scallop,
+          "chicken and rice",
+          answer(thigh, rice),
+        )!,
+      ),
+    ).toMatchObject({
+      name: "Chicken and rice",
+      estimatedGrams: 40,
+      kcal: 68,
+      confidence: 0.5,
+    });
+    // One of them has no grams: the calories stand as given.
+    expect(
+      draftItemDescribed(
+        scallop,
+        scallop,
+        "chicken and rice",
+        answer(thigh, { ...rice, estimatedGrams: 0 }),
+      ),
+    ).toMatchObject({ kcal: 340, fixedKcal: true, on: true });
+  });
+
+  it("changes nothing when the AI finds no food, or the row is gone", async () => {
+    const { adapters } = makeAdapters();
+    const { result } = renderHook(() => useAiDraftItems(), {
+      wrapper: wrapper(adapters),
+    });
+    act(() => result.current.setItems([scallop]));
+    await settle();
+    let changed = true;
+    act(() => {
+      changed = result.current.replaceWithEstimate(0, "xyzzy", answer());
+    });
+    expect(changed).toBe(false);
+    act(() => {
+      changed = result.current.replaceWithEstimate(4, "duck", answer(thigh));
+    });
+    expect(changed).toBe(false);
+    expect(result.current.items).toEqual([scallop]);
+  });
+
+  it("a later amount scales from the new food, and the AI's own row comes back", async () => {
+    const { adapters } = makeAdapters();
+    const { result } = renderHook(() => useAiDraftItems(), {
+      wrapper: wrapper(adapters),
+    });
+    act(() => result.current.setItems([scallop]));
+    await settle();
+    act(() => {
+      result.current.replaceWithEstimate(0, "chicken thigh", answer(thigh));
+    });
+    // Typed over a second time: still the photo's own row underneath.
+    act(() => {
+      result.current.replaceWithEstimate(0, "duck", answer(thigh));
+    });
+    expect(result.current.items[0]?.aiOriginal?.name).toBe("Seared scallop");
+    act(() => result.current.onEditGrams(0, 80));
+    expect(result.current.items[0]).toMatchObject({ name: "Duck", kcal: 168 });
+    act(() => result.current.restoreAi(0));
+    expect(result.current.items[0]).toMatchObject({
+      name: "Seared scallop",
+      kcal: 50,
     });
   });
 });

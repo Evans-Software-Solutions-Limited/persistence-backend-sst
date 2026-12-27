@@ -225,6 +225,9 @@ const snap: ComponentProps<typeof SnapAISheetPresenter> = {
   fixReplaced: false,
   onKeepAi: noop,
   onRename: noop,
+  onDescribe: noop,
+  describing: false,
+  describeError: null,
 };
 
 const food = {
@@ -615,6 +618,28 @@ export const fuelScenes: Record<string, Scene> = {
         stage="error"
         photo={null}
         errorMessage="We couldn't read that photo."
+      />
+    ),
+  },
+  "fuel-snap-fix": {
+    render: () => (
+      <SnapAISheetPresenter
+        {...snap}
+        stage="fix"
+        query="Oatmeal"
+        results={[food, { ...food, id: "f2", name: "Oatmeal, cooked" }]}
+        fixName="Seared scallop or halloumi"
+      />
+    ),
+  },
+  "fuel-snap-fix-failed": {
+    render: () => (
+      <SnapAISheetPresenter
+        {...snap}
+        stage="fix"
+        query="xyzzy"
+        fixName="Seared scallop or halloumi"
+        describeError="Couldn't estimate that. Try different words, or pick an exact food."
       />
     ),
   },

@@ -427,13 +427,14 @@ export function AiDraftConfirmPresenter({
             </Text>
           );
           // Where the food came from: the AI (how sure), a fix or search.
-          const source = item.aiOriginal
+          const came = item.aiOriginal
             ? t("fuel:ai.confirm.changedFrom", { name: item.aiOriginal.name })
             : item.foodId
               ? t("fuel:ai.confirm.fromSearch")
-              : `${confidenceWords(item.confidence)}${
-                  item.fixedKcal ? t("fuel:ai.confirm.fixedKcal") : ""
-                }`;
+              : confidenceWords(item.confidence);
+          const source = item.fixedKcal
+            ? `${came}${t("fuel:ai.confirm.fixedKcal")}`
+            : came;
           const sourceText = (
             <Text
               fontFamily="$body"
@@ -447,7 +448,7 @@ export function AiDraftConfirmPresenter({
                     : "$warningText"
               }
               flexShrink={1}
-              numberOfLines={item.aiOriginal ? 1 : undefined}
+              numberOfLines={item.aiOriginal && !item.fixedKcal ? 1 : undefined}
               testID={`${testID}-item-${i}-confidence`}
             >
               {source}
