@@ -148,7 +148,7 @@
       "notJoined": "Not joined yet",
       "online": {
         "title": "A phone each",
-        "body": "Share a code and everyone’s sets appear live, in the same gym or miles apart."
+        "body": "Share a code and everyone’s sets appear live, in the same gym or miles apart. Every phone needs internet."
       },
       "nearby": {
         "title": "Same gym",
@@ -170,7 +170,7 @@
       "snap": "Snap it",
       "snapBody": "Take a photo of your plate. You get the foods and the portions, and you can change any of them.",
       "plan": "Plan it",
-      "planBody": "Mealprint builds a day or a week of meals around your targets, tastes and allergies."
+      "planBody": "Mealprint builds a day of meals around your targets, tastes and allergies."
     },
     "track": {
       "title": "Track everything.",

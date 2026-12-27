@@ -148,7 +148,7 @@
       "notJoined": "Noch nicht dabei",
       "online": {
         "title": "Jeder am eigenen Handy",
-        "body": "Teile einen Code, und alle Sätze erscheinen live, im selben Studio oder weit voneinander entfernt."
+        "body": "Teile einen Code, und alle Sätze erscheinen live, im selben Studio oder weit voneinander entfernt. Jedes Handy braucht Internet."
       },
       "nearby": {
         "title": "Gleiches Studio",
@@ -170,7 +170,7 @@
       "snap": "Fotografieren",
       "snapBody": "Mach ein Foto von deinem Teller. Du bekommst die Lebensmittel und Portionen und kannst alles ändern.",
       "plan": "Planen",
-      "planBody": "Mealprint plant Mahlzeiten für einen Tag oder eine Woche, passend zu deinen Zielen, deinem Geschmack und deinen Allergien."
+      "planBody": "Mealprint plant die Mahlzeiten für einen ganzen Tag, passend zu deinen Zielen, deinem Geschmack und deinen Allergien."
     },
     "track": {
       "title": "Behalte alles im Blick.",
