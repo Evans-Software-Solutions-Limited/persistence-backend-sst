@@ -216,6 +216,12 @@ const MAY_HOLD_AMOUNT = new RegExp(
     "becher|schüsseln?|schalen?|teller|scheiben?|stücke?|dosen?|flaschen?",
     "packung(?:en)?|beutel|riegel|kugeln?|handvoll|löffel|esslöffel",
     "teelöffel|portion(?:en)?|kleine[nrs]?|große[nrs]?|ganze[nrs]?",
+    // "a wedge of cheese": the shape of a measure, whichever word it is.
+    "of|von|tbsps?|tsps?|pints?|shots?|pinch(?:es)?|splash(?:es)?|dash(?:es)?",
+    "rashers?|pots?|tubs?|jars?|cartons?|sachets?|loa(?:f|ves)|kilos?|pounds?",
+    "ounces?|grams?|litres?|liters?|oz|lbs?|ml|cl|kg|big|little|extra|more|less",
+    "el|tl|liter|maß|pfund|prise|schuss|gramm|krug|tüten?|tafeln?|laib|halb",
+    "große[ms]|kleine[ms]|eineinhalb|anderthalb|etwas|wenig|viel|mehr|weniger",
   ].join("|")})(?!\\p{L})`,
   "iu",
 );

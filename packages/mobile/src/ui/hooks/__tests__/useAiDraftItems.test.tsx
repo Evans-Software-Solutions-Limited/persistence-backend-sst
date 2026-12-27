@@ -982,6 +982,12 @@ describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
     "eine Scheibe Brot",
     "ein Glas Milch",
     "ein Stück Kuchen",
+    "a tbsp of peanut butter",
+    "a tsp sugar",
+    "a pint of lager",
+    "a wedge of cheese",
+    "ein EL Öl",
+    "ein Liter Milch",
     // Names that only look like amounts go the same way.
     "2% milk",
     "7 Up",
@@ -1003,6 +1009,9 @@ describe("Brad, 27 Dec: a wrong food typed over and estimated again", () => {
     ["eintopf", "Eintopf"],
     ["bone marrow", "Bone marrow"],
     ["cupcake", "Cupcake"],
+    ["tofu", "Tofu"],
+    ["potato", "Potato"],
+    ["elderberry", "Elderberry"],
   ])("%s holds no amount, so the row's portion stays", (typed, name) => {
     expect(describeRow(scallop, typed)).toMatch(/^40 g \S/);
     expect(
