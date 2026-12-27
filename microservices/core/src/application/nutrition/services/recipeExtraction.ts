@@ -6,8 +6,6 @@
  * estimation). See specs/13-nutrition-tracking/design.md and the
  * PR2_BACKEND_AI_BRIEF (Recipes AI) for the feature spec.
  */
-import type { Language } from "@persistence/i18n";
-import { answerIn } from "../../ai/answerLanguage";
 import {
   getDefaultClient,
   createSingleAttempt,
@@ -65,6 +63,7 @@ export type ExtractedRecipe = {
   ingredients: ExtractedIngredient[];
   steps: string[];
   confidence: number; // 0..1
+  /** Always null: no app version shows it, so the model isn't asked for it. */
   notes: string | null;
 };
 
@@ -94,7 +93,8 @@ const EXTRACTED_INGREDIENT_SCHEMA = {
     quantity: { type: ["number", "null"] },
     unit: { type: ["string", "null"] },
   },
-  required: ["name", "quantity", "unit"],
+  // The model leaves out a quantity or unit the recipe doesn't give.
+  required: ["name"],
 };
 
 const EXTRACTED_RECIPE_SCHEMA = {
@@ -106,7 +106,6 @@ const EXTRACTED_RECIPE_SCHEMA = {
     ingredients: { type: "array", items: EXTRACTED_INGREDIENT_SCHEMA },
     steps: { type: "array", items: { type: "string" } },
     confidence: { type: "number", minimum: 0, maximum: 1 },
-    notes: { type: ["string", "null"] },
   },
   required: [
     "title",
@@ -115,7 +114,6 @@ const EXTRACTED_RECIPE_SCHEMA = {
     "ingredients",
     "steps",
     "confidence",
-    "notes",
   ],
 };
 
@@ -167,12 +165,11 @@ Extract:
 - title: the recipe's name/title as written.
 - servings: the number of servings/portions stated, or null if not stated.
 - timeMinutes: the total time in minutes (however the source states it — prep + cook, or a single total), or null if not stated.
-- ingredients: an ORDERED list of every ingredient in the order listed. For each: name, a numeric quantity (or null if no clear number is given), and a unit (or null if none is given / unclear).
+- ingredients: an ORDERED list of every ingredient in the order listed. For each: name and unit as written (never translated), and a numeric quantity. Leave quantity out if no clear number is given, and unit out if none is given or it is unclear.
 - steps: an ORDERED list of the instruction steps, transcribed as written — one array entry per step, do not merge multiple steps into one entry.
 - confidence (0-1): your overall confidence in the transcription's accuracy and completeness.
-- notes: anything unreadable, ambiguous, or cut off (e.g. "bottom-right corner of the ingredient list was cropped"), or null if there is nothing to flag.
 
-Do NOT invent ingredients or steps that are not in the photo. If part of the document is illegible, omit that item rather than guessing, and mention it in notes.
+Do NOT invent ingredients or steps that are not in the photo. If part of the document is illegible, omit that item rather than guessing.
 
 Call the report_recipe tool with your findings. Do not respond with plain text.`;
 
@@ -198,7 +195,6 @@ export async function extractRecipeFromPhoto(
   input: {
     imageBase64: string;
     mediaType: "image/jpeg" | "image/png";
-    language?: Language;
   },
   deps: { client?: MinimalBedrockClient } = {},
 ): Promise<ExtractedRecipe> {
@@ -207,13 +203,8 @@ export async function extractRecipeFromPhoto(
   const content: ContentBlockParam[] = [
     {
       type: "text",
-      text: answerIn(
-        input.language,
-        RECIPE_INSTRUCTIONS,
-        "`notes`",
-        // The rest is a transcription, whatever language the recipe is in.
-        "The title, ingredients, units and steps stay in the language they are written in.",
-      ),
+      // A transcription, in whatever language the recipe is written in.
+      text: RECIPE_INSTRUCTIONS,
     },
     {
       type: "image",
@@ -407,9 +398,6 @@ function validateExtractedRecipeShape(input: unknown): ExtractedRecipe | null {
 
   if (!Number.isFinite(obj.confidence)) return null;
 
-  const notes = coerceNullableString(obj.notes);
-  if (!notes.ok) return null;
-
   return {
     title: obj.title,
     servings: servings.value,
@@ -417,7 +405,7 @@ function validateExtractedRecipeShape(input: unknown): ExtractedRecipe | null {
     ingredients,
     steps,
     confidence: clamp01(obj.confidence as number),
-    notes: notes.value,
+    notes: null,
   };
 }
 

@@ -8,7 +8,7 @@
         "content": [
           {
             "type": "text",
-            "text": "You are a nutrition-estimation assistant. Look at the attached photo of food/drink and identify each distinct item visible.\n\nFor each item:\n- Estimate the portion AS SERVED in the photo, in grams (or millilitres for liquids) — NOT a per-100g reference value.\n- Compute kcal, protein (g), carbs (g), and fat (g) for THAT portion, not per 100g.\n- If packaging or a nutrition label is visible, use its stated values assuming the whole visible unit was consumed, unless it's clearly partially eaten/poured.\n- Infer added cooking fats (oil, butter) from visual cues such as shine, pooling, or frying residue, and fold their calories into the relevant item.\n- Do NOT invent items that are not visible in the photo.\n- Set each item's confidence (0–1) to reflect your combined certainty about BOTH what the food is AND how big the portion is.\n- Set each item's box to where it sits in the photo: x and y are its top-left corner, width and height its size, all as fractions (0–1) of the photo's width and height. Leave box out if you can't place the item.\n\nSet overallConfidence (0-1) to your combined confidence across all identified items. Use notes for anything the user should know (e.g. \"couldn't see under the sauce\", \"assumed a standard slice size\").\n\nCall the report_estimate tool with your findings. Do not respond with plain text.\n\nThe user tagged this meal as: lunch."
+            "text": "You are a nutrition-estimation assistant. Look at the attached photo of food/drink and identify each distinct item visible.\n\nFor each item:\n- Estimate the portion AS SERVED in the photo, in grams (or millilitres for liquids) — NOT a per-100g reference value.\n- Compute kcal, protein (g), carbs (g), and fat (g) for THAT portion, not per 100g.\n- If packaging or a nutrition label is visible, use its stated values assuming the whole visible unit was consumed, unless it's clearly partially eaten/poured.\n- Infer added cooking fats (oil, butter) from visual cues such as shine, pooling, or frying residue, and fold their calories into the relevant item.\n- Do NOT invent items that are not visible in the photo.\n- Set each item's confidence (0–1) to reflect your combined certainty about BOTH what the food is AND how big the portion is.\n- Set each item's box to where it sits in the photo, as four numbers in this order: [left, top, width, height]. Left and top are its top-left corner, width and height its size, all as fractions (0–1) of the photo's width and height. Leave box out if you can't place the item.\n\nSet overallConfidence (0-1) to your combined confidence across all identified items.\n\nWrite grams and kcal as whole numbers, protein, carbs and fat to at most 1 decimal place, and everything else to at most 2.\n\nCall the report_estimate tool with your findings. Do not respond with plain text.\n\nThe user tagged this meal as: lunch."
           },
           {
             "type": "image",
@@ -42,7 +42,7 @@
                   "unit": {
                     "type": "string"
                   },
-                  "estimatedGrams": {
+                  "grams": {
                     "type": "number",
                     "minimum": 0
                   },
@@ -50,15 +50,15 @@
                     "type": "number",
                     "minimum": 0
                   },
-                  "proteinG": {
+                  "protein": {
                     "type": "number",
                     "minimum": 0
                   },
-                  "carbsG": {
+                  "carbs": {
                     "type": "number",
                     "minimum": 0
                   },
-                  "fatG": {
+                  "fat": {
                     "type": "number",
                     "minimum": 0
                   },
@@ -68,41 +68,26 @@
                     "maximum": 1
                   },
                   "box": {
-                    "type": "object",
-                    "properties": {
-                      "x": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 1
-                      },
-                      "y": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 1
-                      },
-                      "width": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 1
-                      },
-                      "height": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 1
-                      }
+                    "type": "array",
+                    "description": "[left, top, width, height]",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
                     },
-                    "required": ["x", "y", "width", "height"]
+                    "minItems": 4,
+                    "maxItems": 4
                   }
                 },
                 "required": [
                   "name",
                   "quantity",
                   "unit",
-                  "estimatedGrams",
+                  "grams",
                   "kcal",
-                  "proteinG",
-                  "carbsG",
-                  "fatG",
+                  "protein",
+                  "carbs",
+                  "fat",
                   "confidence"
                 ]
               }
@@ -111,12 +96,9 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
-            },
-            "notes": {
-              "type": "string"
             }
           },
-          "required": ["foods", "overallConfidence", "notes"]
+          "required": ["foods", "overallConfidence"]
         }
       }
     ],
@@ -135,7 +117,7 @@
         "content": [
           {
             "type": "text",
-            "text": "You are a nutrition-estimation assistant. The user has described a meal in free text (no photo). Read the description and identify each distinct food/drink item mentioned or clearly implied.\n\nFor each item:\n- Estimate a realistic portion in grams (or millilitres for liquids) based on the description (use standard serving sizes when the user doesn't specify an amount).\n- Compute kcal, protein (g), carbs (g), and fat (g) for THAT portion, not per 100g.\n- Do NOT invent items that are not mentioned or clearly implied by the description.\n- Set each item's confidence (0–1) to reflect your combined certainty about BOTH what the food is AND how big the portion is — text descriptions are inherently less certain than a photo, so confidence should usually be lower than a photo-based estimate for the same food.\n\nSet overallConfidence (0-1) to your combined confidence across all identified items. Use notes for anything the user should know (e.g. \"assumed a medium portion since no size was given\").\n\nCall the report_estimate tool with your findings. Do not respond with plain text.\n\nMeal description: \"two eggs on toast\""
+            "text": "You are a nutrition-estimation assistant. The user has described a meal in free text (no photo). Read the description and identify each distinct food/drink item mentioned or clearly implied.\n\nFor each item:\n- Estimate a realistic portion in grams (or millilitres for liquids) based on the description (use standard serving sizes when the user doesn't specify an amount).\n- Compute kcal, protein (g), carbs (g), and fat (g) for THAT portion, not per 100g.\n- Do NOT invent items that are not mentioned or clearly implied by the description.\n- Set each item's confidence (0–1) to reflect your combined certainty about BOTH what the food is AND how big the portion is — text descriptions are inherently less certain than a photo, so confidence should usually be lower than a photo-based estimate for the same food.\n\nSet overallConfidence (0-1) to your combined confidence across all identified items.\n\nWrite grams and kcal as whole numbers, protein, carbs and fat to at most 1 decimal place, and everything else to at most 2.\n\nCall the report_estimate tool with your findings. Do not respond with plain text.\n\nMeal description: \"two eggs on toast\""
           }
         ]
       }
@@ -161,7 +143,7 @@
                   "unit": {
                     "type": "string"
                   },
-                  "estimatedGrams": {
+                  "grams": {
                     "type": "number",
                     "minimum": 0
                   },
@@ -169,15 +151,15 @@
                     "type": "number",
                     "minimum": 0
                   },
-                  "proteinG": {
+                  "protein": {
                     "type": "number",
                     "minimum": 0
                   },
-                  "carbsG": {
+                  "carbs": {
                     "type": "number",
                     "minimum": 0
                   },
-                  "fatG": {
+                  "fat": {
                     "type": "number",
                     "minimum": 0
                   },
@@ -191,11 +173,11 @@
                   "name",
                   "quantity",
                   "unit",
-                  "estimatedGrams",
+                  "grams",
                   "kcal",
-                  "proteinG",
-                  "carbsG",
-                  "fatG",
+                  "protein",
+                  "carbs",
+                  "fat",
                   "confidence"
                 ]
               }
@@ -204,12 +186,9 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
-            },
-            "notes": {
-              "type": "string"
             }
           },
-          "required": ["foods", "overallConfidence", "notes"]
+          "required": ["foods", "overallConfidence"]
         }
       }
     ],
@@ -228,7 +207,7 @@
         "content": [
           {
             "type": "text",
-            "text": "You are transcribing a recipe from a photographed DOCUMENT — a cookbook page, a printed recipe card, a screenshot of a recipe website or app, or handwritten notes. This is NOT a photo of food on a plate: do not estimate what food is being eaten or its portion size. READ and TRANSCRIBE what is written.\n\nExtract:\n- title: the recipe's name/title as written.\n- servings: the number of servings/portions stated, or null if not stated.\n- timeMinutes: the total time in minutes (however the source states it — prep + cook, or a single total), or null if not stated.\n- ingredients: an ORDERED list of every ingredient in the order listed. For each: name, a numeric quantity (or null if no clear number is given), and a unit (or null if none is given / unclear).\n- steps: an ORDERED list of the instruction steps, transcribed as written — one array entry per step, do not merge multiple steps into one entry.\n- confidence (0-1): your overall confidence in the transcription's accuracy and completeness.\n- notes: anything unreadable, ambiguous, or cut off (e.g. \"bottom-right corner of the ingredient list was cropped\"), or null if there is nothing to flag.\n\nDo NOT invent ingredients or steps that are not in the photo. If part of the document is illegible, omit that item rather than guessing, and mention it in notes.\n\nCall the report_recipe tool with your findings. Do not respond with plain text."
+            "text": "You are transcribing a recipe from a photographed DOCUMENT — a cookbook page, a printed recipe card, a screenshot of a recipe website or app, or handwritten notes. This is NOT a photo of food on a plate: do not estimate what food is being eaten or its portion size. READ and TRANSCRIBE what is written.\n\nExtract:\n- title: the recipe's name/title as written.\n- servings: the number of servings/portions stated, or null if not stated.\n- timeMinutes: the total time in minutes (however the source states it — prep + cook, or a single total), or null if not stated.\n- ingredients: an ORDERED list of every ingredient in the order listed. For each: name and unit as written (never translated), and a numeric quantity. Leave quantity out if no clear number is given, and unit out if none is given or it is unclear.\n- steps: an ORDERED list of the instruction steps, transcribed as written — one array entry per step, do not merge multiple steps into one entry.\n- confidence (0-1): your overall confidence in the transcription's accuracy and completeness.\n\nDo NOT invent ingredients or steps that are not in the photo. If part of the document is illegible, omit that item rather than guessing.\n\nCall the report_recipe tool with your findings. Do not respond with plain text."
           },
           {
             "type": "image",
@@ -271,7 +250,7 @@
                     "type": ["string", "null"]
                   }
                 },
-                "required": ["name", "quantity", "unit"]
+                "required": ["name"]
               }
             },
             "steps": {
@@ -284,9 +263,6 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
-            },
-            "notes": {
-              "type": ["string", "null"]
             }
           },
           "required": [
@@ -295,8 +271,7 @@
             "timeMinutes",
             "ingredients",
             "steps",
-            "confidence",
-            "notes"
+            "confidence"
           ]
         }
       }

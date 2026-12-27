@@ -469,17 +469,21 @@ describe("extractRecipeFromPhoto", () => {
     ).rejects.toThrow(AiUnreadableError);
   });
 
-  it("rejects when notes is the wrong type (a number, not null/string)", async () => {
-    const client = fakeClient(async () =>
-      recipeToolUseResponse({ ...VALID_RECIPE_INPUT, notes: 42 }),
+  it("doesn't ask for a note, which no app version shows, and drops one if sent", async () => {
+    const create = vi.fn<MinimalBedrockClient["messages"]["create"]>(async () =>
+      recipeToolUseResponse({ ...VALID_RECIPE_INPUT, notes: "Page cut off." }),
     );
-
-    await expect(
-      extractRecipeFromPhoto(
-        { imageBase64: "ZmFrZQ==", mediaType: "image/jpeg" },
-        { client },
-      ),
-    ).rejects.toThrow(AiUnreadableError);
+    const result = await extractRecipeFromPhoto(
+      { imageBase64: "ZmFrZQ==", mediaType: "image/jpeg" },
+      { client: { messages: { create } } },
+    );
+    expect(result).toEqual(VALID_RECIPE_INPUT);
+    const params = create.mock.calls[0][0];
+    expect(params.tools[0].input_schema).not.toHaveProperty("properties.notes");
+    const text = params.messages[0].content.find((b) => b.type === "text");
+    expect(text && "text" in text ? text.text : "- notes").not.toMatch(
+      /(?:- |in )notes/,
+    );
   });
 
   it("coerces truly-missing (undefined, not null) nullable fields to null rather than rejecting", async () => {
