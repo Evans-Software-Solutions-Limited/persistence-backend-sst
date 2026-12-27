@@ -79,6 +79,7 @@
       ],
       "./plugins/withHealthConnectRationale",
       "./plugins/withAndroidStoreBilling",
+      "./plugins/withAndroidFacebookSdkVersion",
       "expo-sqlite",
       "./plugins/withExpoSQLiteHeader",
       "./plugins/withPodsUuidCollisionFix",
