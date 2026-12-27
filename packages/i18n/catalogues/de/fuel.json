@@ -1198,7 +1198,7 @@
       "logged": "Erfasst ✓",
       "logging": "Wird erfasst …",
       "source": "KI-Schätzung",
-      "changeFood": "{{name}}. Lebensmittel ändern",
+      "changeFood": "{{name}}. Lebensmittel tauschen",
       "swap": "Tauschen",
       "changedFrom": "Geändert von „{{name}}“",
       "fromSearch": "Aus der Suche hinzugefügt",

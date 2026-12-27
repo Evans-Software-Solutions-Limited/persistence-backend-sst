@@ -427,42 +427,30 @@ export function AiDraftConfirmPresenter({
             </Text>
           );
           // Where the food came from: the AI (how sure), a fix or search.
-          const sourceText = item.aiOriginal ? (
-            <Text
-              fontFamily="$body"
-              fontSize={12}
-              lineHeight={16}
-              color="$text3"
-              flexShrink={1}
-              numberOfLines={1}
-              testID={`${testID}-item-${i}-confidence`}
-            >
-              {t("fuel:ai.confirm.changedFrom", {
-                name: item.aiOriginal.name,
-              })}
-            </Text>
-          ) : item.foodId ? (
-            <Text
-              fontFamily="$body"
-              fontSize={12}
-              lineHeight={16}
-              color="$text3"
-              testID={`${testID}-item-${i}-confidence`}
-            >
-              {t("fuel:ai.confirm.fromSearch")}
-            </Text>
-          ) : (
+          const source = item.aiOriginal
+            ? t("fuel:ai.confirm.changedFrom", { name: item.aiOriginal.name })
+            : item.foodId
+              ? t("fuel:ai.confirm.fromSearch")
+              : `${confidenceWords(item.confidence)}${
+                  item.fixedKcal ? t("fuel:ai.confirm.fixedKcal") : ""
+                }`;
+          const sourceText = (
             <Text
               fontFamily="$body"
               fontSize={12}
               lineHeight={16}
               color={
-                item.confidence >= LIKELY ? "$successText" : "$warningText"
+                item.aiOriginal || item.foodId
+                  ? "$text3"
+                  : item.confidence >= LIKELY
+                    ? "$successText"
+                    : "$warningText"
               }
+              flexShrink={1}
+              numberOfLines={item.aiOriginal ? 1 : undefined}
               testID={`${testID}-item-${i}-confidence`}
             >
-              {confidenceWords(item.confidence)}
-              {item.fixedKcal ? t("fuel:ai.confirm.fixedKcal") : null}
+              {source}
             </Text>
           );
           return (
@@ -504,6 +492,9 @@ export function AiDraftConfirmPresenter({
                       accessibilityLabel={t("fuel:ai.confirm.changeFood", {
                         name: item.name,
                       })}
+                      // The label replaces the words inside the button, so a
+                      // screen reader is told how sure the AI is here.
+                      accessibilityValue={{ text: source }}
                       hitSlop={{ top: 6, bottom: 6 }}
                       testID={`${testID}-item-${i}-fix`}
                     >

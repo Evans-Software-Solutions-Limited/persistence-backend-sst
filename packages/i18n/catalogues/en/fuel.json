@@ -1198,7 +1198,7 @@
       "logged": "Logged ✓",
       "logging": "Logging…",
       "source": "AI estimate",
-      "changeFood": "{{name}}. Change food",
+      "changeFood": "{{name}}. Swap food",
       "swap": "Swap",
       "changedFrom": "Changed from “{{name}}”",
       "fromSearch": "Added from search",
