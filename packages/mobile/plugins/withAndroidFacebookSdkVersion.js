@@ -2,9 +2,9 @@ const { withProjectBuildGradle } = require("@expo/config-plugins");
 
 /**
  * react-native-fbsdk-next asks Gradle for "any 18.x" of Facebook's Android SDK.
- * A range makes every build fetch the version list from Maven Central, which
- * Expo's build cache does not serve, so a rate limit there (HTTP 429) fails the
- * build. The library reads `facebookSdkVersion` from the root project first, so
+ * A range makes every build ask Maven Central for the version list, and two
+ * production builds failed when that request was refused (HTTP 429) while every
+ * exact version resolved. The library reads `facebookSdkVersion` from the root project first, so
  * naming the version removes that lookup and makes builds repeatable.
  *
  * Keep this inside the range the installed library asks for (tested).
