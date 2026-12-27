@@ -19,15 +19,17 @@ const LOAD_AFTER_MS = 2500;
 /**
  * The large phone, and the names of its five screens. It moves on by itself
  * every five seconds, and waits while someone's pointer or keyboard is on it.
- * On a phone, or with Reduce Motion, it only changes when a name is picked.
+ * On a touch screen, or with Reduce Motion, it only changes when a name is picked.
  */
 export function HeroPhone() {
   const t = useT();
   const [step, setStep] = useState(0);
-  const [held, setHeld] = useState(false);
+  // Two holds, so letting go of one never ends the other.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [settled, setSettled] = useState(false);
   const still = useMedia(
-    "(max-width: 960px), (prefers-reduced-motion: reduce)",
+    "(max-width: 960px), (hover: none), (prefers-reduced-motion: reduce)",
   );
   const loaded = useExtraScreens(step > 0 || (settled && !still));
 
@@ -36,7 +38,7 @@ export function HeroPhone() {
     return () => window.clearTimeout(id);
   }, []);
 
-  const moving = !still && !held && loaded !== null;
+  const moving = !still && !hovered && !focused && loaded !== null;
   useEffect(() => {
     if (!moving) return;
     const id = window.setTimeout(
@@ -49,10 +51,10 @@ export function HeroPhone() {
   return (
     <div
       className="hm-hero-phone"
-      onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-      onFocus={(e) => e.target.matches(":focus-visible") && setHeld(true)}
-      onBlur={() => setHeld(false)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
+      onBlur={() => setFocused(false)}
     >
       <div className={`hm-glow${SCREENS[step] === "coach" ? " violet" : ""}`} />
       <Phone screen={SCREENS[step]!} screens={SCREENS} />
