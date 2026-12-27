@@ -27,6 +27,8 @@ export function HeroPhone() {
   // Two holds, so letting go of one never ends the other.
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  // A finger never leaves the way a mouse does, so one touch holds for good.
+  const [touched, setTouched] = useState(false);
   const [settled, setSettled] = useState(false);
   const still = useMedia(
     "(max-width: 960px), (hover: none), (prefers-reduced-motion: reduce)",
@@ -38,7 +40,7 @@ export function HeroPhone() {
     return () => window.clearTimeout(id);
   }, []);
 
-  const moving = !still && !hovered && !focused && loaded !== null;
+  const moving = !still && !hovered && !focused && !touched && loaded !== null;
   useEffect(() => {
     if (!moving) return;
     const id = window.setTimeout(
@@ -52,6 +54,7 @@ export function HeroPhone() {
     <div
       className="hm-hero-phone"
       onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+      onPointerDown={(e) => e.pointerType !== "mouse" && setTouched(true)}
       onPointerLeave={() => setHovered(false)}
       onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
       onBlur={() => setFocused(false)}

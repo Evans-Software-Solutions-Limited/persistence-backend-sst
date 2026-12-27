@@ -199,6 +199,17 @@ describe("the hero phone", () => {
     expect(shown()).toBe("home");
   });
 
+  it("stays on a screen tapped on a touchscreen laptop", async () => {
+    render(<HeroPhone />);
+    await wait(2500);
+    const fuel = screen.getByRole("button", { name: /^Fuel/ });
+    fireEvent.pointerDown(fuel, { pointerType: "touch" });
+    fireEvent.pointerLeave(document.querySelector(".hm-hero-phone")!);
+    fireEvent.click(fuel);
+    await wait(20_000);
+    expect(shown()).toBe("fuel");
+  });
+
   it("has a button for each screen and no Pause button", () => {
     render(<HeroPhone />);
     expect(screen.getAllByRole("button")).toHaveLength(5);
