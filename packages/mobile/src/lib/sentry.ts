@@ -356,3 +356,67 @@ export function captureSyncFailure(info: {
 }
 
 export { Sentry };
+
+/**
+ * Report a Together finish that did not complete (rating Submit for
+ * "Finish for all", "Save mine", leave or a plain finish).
+ *
+ * The app only ever showed a generic "could not confirm the save" line for
+ * these, and for one cause showed nothing at all, so a failed finish left no
+ * trace anywhere (production, 28 Dec 2026: a host's Finish for all sent no
+ * request and no error). The reason tag is the failure's own short code
+ * ("workout-changed", "cloud-unsaved-work", a native `code`); anything that
+ * is not shaped like a code (a database error, a sentence) is tagged "other",
+ * because tags are not scrubbed. The full message stays on the exception,
+ * which is.
+ * "review-required" is an expected step, not a failure, and is not reported.
+ *
+ * No-op when disabled.
+ */
+export function captureTogetherFinishFailure(
+  error: unknown,
+  mode: string | undefined,
+): void {
+  if (!enabled) return;
+  const failure = error instanceof Error ? error : new Error(String(error));
+  if (failure.message === "review-required") return;
+  // A native rejection keeps our code in `code` and prose in `message`.
+  const native = (error as { code?: unknown } | null)?.code;
+  const code = typeof native === "string" && native ? native : failure.message;
+  Sentry.captureException(failure, {
+    tags: {
+      subsystem: "together_finish",
+      together_finish_mode: mode ?? "finish",
+      together_finish_reason: /^[a-z0-9_-]{1,64}$/i.test(code) ? code : "other",
+    },
+  });
+}
+
+/** Flags and ids that say where a Together finish or end stopped. No athlete data. */
+export type TogetherStopContext = Record<
+  string,
+  string | boolean | null | undefined
+>;
+
+/**
+ * Report a Together finish or end that stopped WITHOUT an error to catch: a
+ * guard that returned early, a finish that never settled, a rating screen
+ * opened for a workout that is not there. Each of these left the athlete
+ * looking at a screen that did nothing, and left no trace to read afterwards.
+ *
+ * `reason` is one of the app's own short codes and groups the reports;
+ * `context` carries only modes, flags and session ids.
+ *
+ * No-op when disabled.
+ */
+export function captureTogetherFinishStop(
+  reason: string,
+  context?: TogetherStopContext,
+): void {
+  if (!enabled) return;
+  Sentry.captureMessage(`Together finish stopped: ${reason}`, {
+    level: "warning",
+    tags: { subsystem: "together_finish", together_finish_reason: reason },
+    ...(context ? { extra: context } : {}),
+  });
+}

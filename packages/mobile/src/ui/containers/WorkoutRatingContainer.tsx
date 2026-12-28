@@ -11,7 +11,7 @@ import { completeTogetherSession } from "@/application/commands/session/complete
  */
 
 import { t as translate } from "@persistence/i18n";
-import { Alert } from "react-native";
+import { Alert, AppState } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
@@ -27,6 +27,18 @@ import type { SummaryTogether } from "@/ui/presenters/SessionSummaryPresenter";
 import { useOwnPerson } from "@/ui/hooks/useOwnPerson";
 import { rosterSeen } from "@/ui/state/togetherRosterSeen";
 import type { Adapters } from "@/shared/types";
+import {
+  captureTogetherFinishFailure,
+  captureTogetherFinishStop,
+} from "@/lib/sentry";
+
+/**
+ * How long a Together finish may run before it is reported as not settling.
+ * The command alone polls the server up to 15 times a second apart, plus the
+ * time each of those requests takes, so a slow connection can pass this and
+ * still succeed.
+ */
+export const TOGETHER_FINISH_REPORT_MS = 30_000;
 
 export function WorkoutRatingContainer() {
   const t = useT();
@@ -68,9 +80,22 @@ export function WorkoutRatingContainer() {
   const authResolved = authSession !== undefined && authSession !== null;
   useEffect(() => {
     if (authResolved && !session && !submitting.current) {
+      // A Together finish that lands here closes again at once, which to the
+      // athlete is a button that did nothing.
+      if (params.mode || params.groupFinish)
+        captureTogetherFinishStop("rating-without-workout", {
+          mode: params.mode ?? "group-finish",
+          hadLocalSessionId: !!params.localSessionId,
+        });
       router.back();
     }
-  }, [authResolved, session]);
+  }, [
+    authResolved,
+    session,
+    params.mode,
+    params.groupFinish,
+    params.localSessionId,
+  ]);
 
   const onSubmit = useCallback(
     (rating: number, notes: string) => {
@@ -98,10 +123,29 @@ export function WorkoutRatingContainer() {
         },
       } as never;
       if (session?.together) {
+        const onScreen = () => mounted.current && owner.current === userId;
         const isCurrent = () =>
-          mounted.current &&
-          owner.current === userId &&
-          storage.getLatestSession(userId)?.id === session.id;
+          onScreen() && storage.getLatestSession(userId)?.id === session.id;
+        const stop = {
+          mode: params.mode ?? "finish",
+          transport: session.together.transport ?? "nearby",
+          togetherSessionId: session.together.sessionId,
+        };
+        // Once this screen has navigated away the submit lock stays on: letting
+        // go of it re-renders a screen with no workout, which then goes back a
+        // second time.
+        let leaving = false;
+        // A finish that neither succeeds nor fails shows only the spinner. The
+        // screen and app state tell a real hang from a phone that was put down.
+        const unsettled = setTimeout(
+          () =>
+            captureTogetherFinishStop("finish-not-settled", {
+              ...stop,
+              onScreen: onScreen(),
+              appState: AppState.currentState,
+            }),
+          TOGETHER_FINISH_REPORT_MS,
+        );
         void completeTogetherSession(
           {
             storage,
@@ -156,7 +200,9 @@ export function WorkoutRatingContainer() {
             cloud: togetherCloud,
             userId,
             localSessionId: session.id,
-            isCurrent,
+            // The command checks the workout itself and names that failure
+            // ("workout-changed"); this only answers for the screen and account.
+            isCurrent: onScreen,
           },
           { rating, notes, mode: params.mode },
         )
@@ -171,11 +217,29 @@ export function WorkoutRatingContainer() {
             );
             if (saved.status === "cancelled") {
               storage.clearActiveSession(userId);
+              leaving = true;
               router.dismissAll();
-            } else router.replace(summary);
+            } else {
+              leaving = true;
+              router.replace(summary);
+            }
           })
           .catch((error: unknown) => {
-            if (!isCurrent()) return;
+            // Only a screen that has gone, or a changed account, stays quiet.
+            // A workout that changed underneath the finish is the very thing
+            // the command refuses with ("workout-changed"), so gating on
+            // `isCurrent()` here swallowed that error whole: no message, no
+            // request, and a Submit button locked for good.
+            // Reported even after the athlete has left a finish that hung;
+            // "account-changed" is only what the command says once the screen
+            // itself has gone.
+            if (
+              onScreen() ||
+              !(error instanceof Error && error.message === "account-changed")
+            )
+              captureTogetherFinishFailure(error, params.mode);
+            if (!onScreen()) return;
+            const workoutGone = !isCurrent();
             Alert.alert(
               t("train:sessionRating.keptTitle"),
               error instanceof Error && error.message === "review-required"
@@ -203,9 +267,16 @@ export function WorkoutRatingContainer() {
                   : []),
               ],
             );
+            // This screen rates a workout that is no longer the current one,
+            // so there is nothing left on it to retry.
+            if (workoutGone) {
+              leaving = true;
+              router.back();
+            }
           })
           .finally(() => {
-            if (isCurrent()) {
+            clearTimeout(unsettled);
+            if (onScreen() && !leaving) {
               submitting.current = false;
               setIsSubmitting(false);
             }

@@ -10,6 +10,10 @@ import { discardTogetherSession } from "@/application/commands/session/discard-t
 import { cancelSessionCommand } from "@/application/commands/session";
 import { useAdapters } from "./useAdapters";
 import { useActiveWorkout } from "@/state/active-workout";
+import {
+  captureTogetherFinishFailure,
+  captureTogetherFinishStop,
+} from "@/lib/sentry";
 
 /** Every exit binds its confirmation to this account and workout, never a newer draft. */
 export function useDiscardWorkout(
@@ -48,7 +52,14 @@ export function useDiscardWorkout(
         )
           return;
         const own = storage.getActiveSession(expected.userId!);
-        if (!own || own.id !== expected.localSessionId) return;
+        if (!own || own.id !== expected.localSessionId) {
+          // The athlete confirmed, and nothing happens: say so somewhere.
+          captureTogetherFinishStop("discard-not-current", {
+            mode: "discard",
+            hadWorkout: !!own,
+          });
+          return;
+        }
         try {
           if (own.together) {
             discardTogetherSession({
@@ -64,7 +75,9 @@ export function useDiscardWorkout(
                 const channel = togetherLobby?.shared;
                 void channel
                   ?.close(live.role === "host" ? "save_own" : "leave")
-                  .catch(() => {})
+                  .catch((error: unknown) =>
+                    captureTogetherFinishFailure(error, "discard-close"),
+                  )
                   .then(() => {
                     if (
                       live.sessionId &&
@@ -72,7 +85,9 @@ export function useDiscardWorkout(
                     )
                       return togetherLobby.cancel();
                   })
-                  .catch(() => {});
+                  .catch((error: unknown) =>
+                    captureTogetherFinishFailure(error, "discard-cancel"),
+                  );
               }
             }
           } else {
@@ -85,7 +100,8 @@ export function useDiscardWorkout(
           if (useActiveWorkout.getState().active?.sessionId === own.id)
             void useActiveWorkout.getState().end();
           router.dismissAll();
-        } catch {
+        } catch (error) {
+          captureTogetherFinishFailure(error, "discard");
           Alert.alert(
             t("train:session.discard.keptTitle"),
             t("train:session.discard.failed"),

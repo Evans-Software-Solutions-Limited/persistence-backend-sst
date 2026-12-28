@@ -10,6 +10,12 @@ const mockDiscard = jest.fn(),
   mockDismiss = jest.fn(),
   mockEnd = jest.fn(),
   mockSolo = jest.fn();
+const mockFailure = jest.fn(),
+  mockStop = jest.fn();
+jest.mock("@/lib/sentry", () => ({
+  captureTogetherFinishFailure: (...a: any[]) => mockFailure(...a),
+  captureTogetherFinishStop: (...a: any[]) => mockStop(...a),
+}));
 const mockStorage = {
   getActiveSession: () => mockOwn,
   clearActiveSession: (...a: any[]) => mockClear(...a),
@@ -100,6 +106,14 @@ it.each(["account", "workout", "unmount", "cache"])(
     await act(async () => retained());
     expect(mockDiscard).not.toHaveBeenCalled();
     expect(mockDismiss).not.toHaveBeenCalled();
+    // Only the confirmed discard that finds a different workout is reported:
+    // the other three are a screen or account that has gone.
+    if (reason === "cache")
+      expect(mockStop).toHaveBeenCalledWith("discard-not-current", {
+        mode: "discard",
+        hadWorkout: true,
+      });
+    else expect(mockStop).not.toHaveBeenCalled();
   },
 );
 it("does not apply an old entry callback to a new account and ignores missing identity", () => {
@@ -127,6 +141,10 @@ it("keeps durable work when retirement fails", async () => {
   expect(Alert.alert).toHaveBeenLastCalledWith(
     "Workout kept on this device",
     expect.any(String),
+  );
+  expect(mockFailure).toHaveBeenCalledWith(
+    expect.objectContaining({ message: "disk" }),
+    "discard",
   );
 });
 it("cannot cancel a new sharing channel after a late close acknowledgement", async () => {
@@ -167,6 +185,14 @@ it("leaves a guest without terminating its peers and contains close or cancellat
   await act(async () => confirm()());
   expect(mockChannel.close).toHaveBeenCalledWith("leave");
   expect(mockDismiss).toHaveBeenCalled();
+  expect(mockFailure).toHaveBeenCalledWith(
+    expect.objectContaining({ message: "network" }),
+    "discard-close",
+  );
+  expect(mockFailure).toHaveBeenCalledWith(
+    expect.objectContaining({ message: "native" }),
+    "discard-cancel",
+  );
 });
 it("discards its draft safely even when it has no live transport membership", async () => {
   mockLobby.getSnapshot = () => ({ role: "guest", members: [] });
