@@ -1,5 +1,9 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-28 — The coach-tab order test no longer fails early in the week
+
+**`CoachTabContainer.test.tsx` "the coach's message leads…" depended on the weekday.** Its answered check-in was dated three days back, and `isThisWeek` (`athleteForms.service.ts`) moves anything before Monday into Past check-ins, so the row left Plan on Mondays to Wednesdays and the test failed (it turned PR #826's unit check red on Monday 28 Dec). The fixture is now dated today. Test only; no app code changed.
+
 ### 2026-12-28 — A failed Together finish no longer fails without a word
 
 **Together finish failures are shown and reported (28 Dec 2026).** In production a host pressed Finish for all on Online session `015126ff`; no close request reached the server and the app showed nothing. `WorkoutRatingContainer` gated its error alert and its submit lock on `isCurrent()`, which is false exactly when the command throws `workout-changed`, so that failure was swallowed and Submit stayed locked. Now only an unmounted screen or a changed account stays quiet; anything else shows the existing "Workout kept on this device" alert, releases the lock, reports through `captureTogetherFinishFailure` (tags `subsystem:together_finish`, mode, reason code) and goes back when the workout it was rating is gone. No new wording.
