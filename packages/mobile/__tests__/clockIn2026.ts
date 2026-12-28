@@ -10,6 +10,10 @@
  *
  * It only replaces `Date` for the importing test file: each file gets its own
  * globals.
+ *
+ * `jest.useFakeTimers()` puts the real date back until `useRealTimers()`. In a
+ * suite that uses both, pass the date too:
+ * `jest.useFakeTimers({ now: Date.now() })`.
  */
 const RealDate = Date;
 const offset = RealDate.parse("2026-12-28T12:00:00Z") - RealDate.now();
