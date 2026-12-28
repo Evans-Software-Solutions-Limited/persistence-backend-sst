@@ -1,3 +1,4 @@
+import "../../../../__tests__/clockIn2026";
 import { setCurrentLanguage } from "@persistence/i18n";
 import { Alert } from "react-native";
 import { act, fireEvent, within } from "@testing-library/react-native";

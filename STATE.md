@@ -1,5 +1,10 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-28 — Three coach suites keep passing after 1 January 2027
+
+**Tests written as a 2026 scene now run on a 2026 clock.** The app adds the year to a date from another year (`coachingSince`, the check-in date lines), so 15 tests in `CoachTabContainer`, `ClientCheckInsContainer` and `CoachFormContainer` expecting "Coaching you since August" or "Last done Sun 25 Oct" were due to fail from 1 January 2027. Each of those files now imports `packages/mobile/__tests__/clockIn2026.ts` first: it starts that file's clock at midday on Monday 28 Dec 2026 and lets it run on. Test only. Import it first in any new suite with dated 2026 fixtures.
+- Checked with the clock shifted to 1 Jan 2027, 3 Aug 2027 and 30 Dec 2026: 114 of 114 pass. Other suites were not checked on a 2027 clock; a reviewer's shifted run showed 4 more failures (`QuickAddSheetContainer`, `SnapAISheetContainer`, `useRunningWorkout`) that may come from the shift itself and are not traced.
+
 ### 2026-12-28 — The coach-tab order test no longer fails early in the week
 
 **`CoachTabContainer.test.tsx` "the coach's message leads…" depended on the weekday.** Its answered check-in was dated three days back, and `isThisWeek` (`athleteForms.service.ts`) moves anything before Monday into Past check-ins, so the row left Plan on Mondays to Wednesdays and the test failed (it turned PR #826's unit check red on Monday 28 Dec). The fixture is now dated today. Test only; no app code changed.
