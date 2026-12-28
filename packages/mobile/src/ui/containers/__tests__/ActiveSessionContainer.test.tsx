@@ -222,6 +222,12 @@ const mockLoadoutGate = {
   onUpgrade: jest.fn(),
   refetch: jest.fn(),
 };
+const mockTogetherFinishStop = jest.fn();
+jest.mock("@/lib/sentry", () => ({
+  ...jest.requireActual("@/lib/sentry"),
+  captureTogetherFinishStop: (...args: unknown[]) =>
+    mockTogetherFinishStop(...args),
+}));
 jest.mock("@/ui/hooks/useLoadoutGate", () => ({
   useLoadoutGate: () => mockLoadoutGate,
 }));
@@ -2561,8 +2567,17 @@ describe("Together finish scope", () => {
   it("rechecks host authority when selecting finish for all", async () => {
     const { r, snapshot } = await setupFinish();
     snapshot.hostId = "other";
+    mockTogetherFinishStop.mockClear();
     fireEvent.press(r.getByTestId("together-finish-all"));
     expect(mockRouterPush).not.toHaveBeenCalled();
+    expect(mockTogetherFinishStop).toHaveBeenCalledWith(
+      "finish-all-not-allowed",
+      {
+        mode: "finish_all",
+        transport: "cloud",
+        togetherSessionId: "shared-finish",
+      },
+    );
     r.unmount();
   });
   it("does not finish a replacement workout from an old choice", async () => {
@@ -2571,8 +2586,18 @@ describe("Together finish scope", () => {
       ...storage.getActiveSession("user-1")!,
       id: "replacement",
     });
+    mockTogetherFinishStop.mockClear();
     fireEvent.press(r.getByTestId("together-finish-own"));
     expect(mockRouterPush).not.toHaveBeenCalled();
+    // The screen shows nothing for this, so the report is the only trace.
+    expect(mockTogetherFinishStop).toHaveBeenCalledWith(
+      "choice-not-current",
+      expect.objectContaining({
+        mode: "save_own",
+        hadChoice: true,
+        sameAccount: true,
+      }),
+    );
     r.unmount();
   });
 });

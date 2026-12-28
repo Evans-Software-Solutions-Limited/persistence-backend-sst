@@ -1,4 +1,5 @@
 import { fireEvent, waitFor } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import React from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -9,6 +10,7 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import {
   togetherRoster,
+  TOGETHER_FINISH_REPORT_MS,
   WorkoutRatingContainer,
 } from "@/ui/containers/WorkoutRatingContainer";
 import { useActiveWorkout } from "@/state/active-workout";
@@ -64,6 +66,15 @@ let mockParams: {
 const mockRouterBack = jest.fn();
 const mockRouterReplace = jest.fn();
 const mockRouterDismissAll = jest.fn();
+const mockCaptureTogetherFinishFailure = jest.fn();
+const mockCaptureTogetherFinishStop = jest.fn();
+jest.mock("@/lib/sentry", () => ({
+  ...jest.requireActual("@/lib/sentry"),
+  captureTogetherFinishStop: (...args: unknown[]) =>
+    mockCaptureTogetherFinishStop(...args),
+  captureTogetherFinishFailure: (...args: unknown[]) =>
+    mockCaptureTogetherFinishFailure(...args),
+}));
 jest.mock("expo-router", () => ({
   __esModule: true,
   useLocalSearchParams: () => mockParams,
@@ -460,6 +471,11 @@ it("does not rate a newer active workout from an older Together completion route
   expect(r.queryByTestId("workout-rating-submit")).toBeNull();
   expect(storage.getActiveSession("user-1")?.id).toBe("local-1");
   expect(storage.getPendingMutations()).toHaveLength(0);
+  // The screen opens and closes again at once; the report says why.
+  expect(mockCaptureTogetherFinishStop).toHaveBeenCalledWith(
+    "rating-without-workout",
+    { mode: "finish_all", hadLocalSessionId: true },
+  );
   mockParams = {};
 });
 
@@ -661,6 +677,215 @@ it("replays a persisted finish-all closure after its failed delivery before leav
   );
   expect(cancel).toHaveBeenCalledTimes(1);
   r.unmount();
+});
+
+describe("Together finish that fails because the workout changed underneath it", () => {
+  // Production, 28 Dec 2026: a host pressed Finish for all, nothing was sent
+  // to the server and the screen said nothing. The command's own guard throws
+  // "workout-changed" exactly when the screen's `isCurrent()` is false, so the
+  // error was swallowed and the submit lock was never released.
+  const submitThenLoseTheWorkout = async () => {
+    jest.clearAllMocks();
+    mockParams = { localSessionId: "local-1", mode: "finish_all" };
+    const storage = new InMemoryStorageAdapter();
+    seed(storage);
+    const own = {
+      ...storage.getActiveSession("user-1")!,
+      together: { sessionId: "shared", executionId: "own" },
+    };
+    storage.cacheActiveSession("user-1", own);
+    const adapters = makeAdapters(storage);
+    const review = jest.fn(async () => {
+      // Another workout becomes this account's latest while the finish runs.
+      storage.cacheActiveSession("user-1", { ...own, id: "local-2" });
+      return { revision: 4, snapshotToken: "token" };
+    });
+    const finish = jest.fn();
+    adapters.togetherLobby = {
+      getSnapshot: () => ({
+        phase: "hosting",
+        role: "host",
+        members: [{ userId: "user-1", host: true }],
+        pending: [],
+      }),
+      shared: { getSnapshot: () => ({ profiles: {}, closures: [] }) },
+      workout: {
+        status: () => ({ sessionId: "shared", sharing: "active" }),
+        subscribe: () => () => {},
+        review,
+        finish,
+      },
+      cancel: jest.fn(async () => {}),
+    } as unknown as Adapters["togetherLobby"];
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const r = renderWithTheme(
+      <AdapterProvider adapters={adapters}>
+        <WorkoutRatingContainer />
+      </AdapterProvider>,
+    );
+    fireEvent.press(await r.findByTestId("workout-rating-submit"));
+    await waitFor(() => expect(review).toHaveBeenCalledTimes(1));
+    await settle();
+    return { r, alert, finish };
+  };
+
+  afterEach(() => {
+    mockParams = {};
+    jest.restoreAllMocks();
+  });
+
+  it("tells the athlete instead of failing without a word", async () => {
+    const { r, alert, finish } = await submitThenLoseTheWorkout();
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        "Workout kept on this device",
+        "Could not confirm the save. Retry when connected, or go Back to end and discard this workout.",
+        expect.anything(),
+      ),
+    );
+    expect(finish).not.toHaveBeenCalled();
+    expect(mockRouterReplace).not.toHaveBeenCalled();
+    r.unmount();
+  });
+
+  it("reports the failure so the next one can be read", async () => {
+    const { r } = await submitThenLoseTheWorkout();
+    await waitFor(() =>
+      expect(mockCaptureTogetherFinishFailure).toHaveBeenCalledWith(
+        expect.objectContaining({ message: "workout-changed" }),
+        "finish_all",
+      ),
+    );
+    r.unmount();
+  });
+
+  it("leaves the screen, so a dead Submit button is never left behind", async () => {
+    const { r } = await submitThenLoseTheWorkout();
+    await waitFor(() => expect(mockRouterBack).toHaveBeenCalledTimes(1));
+    r.unmount();
+  });
+
+  it("stays quiet once the screen has gone", async () => {
+    jest.clearAllMocks();
+    mockParams = { localSessionId: "local-1", mode: "finish_all" };
+    const storage = new InMemoryStorageAdapter();
+    seed(storage);
+    const own = {
+      ...storage.getActiveSession("user-1")!,
+      together: { sessionId: "shared", executionId: "own" },
+    };
+    storage.cacheActiveSession("user-1", own);
+    const adapters = makeAdapters(storage);
+    let fail!: (error: Error) => void;
+    const review = jest.fn(
+      () =>
+        new Promise<never>((_, reject) => {
+          fail = reject;
+        }),
+    );
+    adapters.togetherLobby = {
+      getSnapshot: () => ({
+        phase: "hosting",
+        role: "host",
+        members: [{ userId: "user-1", host: true }],
+        pending: [],
+      }),
+      shared: { getSnapshot: () => ({ profiles: {}, closures: [] }) },
+      workout: {
+        status: () => ({ sessionId: "shared", sharing: "active" }),
+        subscribe: () => () => {},
+        review,
+        finish: jest.fn(),
+      },
+      cancel: jest.fn(async () => {}),
+    } as unknown as Adapters["togetherLobby"];
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const r = renderWithTheme(
+      <AdapterProvider adapters={adapters}>
+        <WorkoutRatingContainer />
+      </AdapterProvider>,
+    );
+    fireEvent.press(await r.findByTestId("workout-rating-submit"));
+    await waitFor(() => expect(review).toHaveBeenCalledTimes(1));
+    r.unmount();
+    fail(new Error("delivery failed"));
+    await settle();
+    expect(alert).not.toHaveBeenCalled();
+    expect(mockRouterBack).not.toHaveBeenCalled();
+    expect(mockCaptureTogetherFinishFailure).not.toHaveBeenCalled();
+  });
+});
+
+describe("Together finish that stops without an error", () => {
+  const host = (
+    storage: InMemoryStorageAdapter,
+    workout: Record<string, unknown>,
+  ) => {
+    const adapters = makeAdapters(storage);
+    adapters.togetherLobby = {
+      getSnapshot: () => ({ phase: "idle", members: [] }),
+      workout: { status: () => null, subscribe: () => () => {}, ...workout },
+      cancel: jest.fn(async () => {}),
+    } as unknown as Adapters["togetherLobby"];
+    return adapters;
+  };
+  const seedTogether = () => {
+    jest.clearAllMocks();
+    mockParams = { localSessionId: "local-1", mode: "save_own" };
+    const storage = new InMemoryStorageAdapter();
+    seed(storage);
+    storage.cacheActiveSession("user-1", {
+      ...storage.getActiveSession("user-1")!,
+      together: { sessionId: "shared", executionId: "own" },
+    });
+    return { storage };
+  };
+  const stop = {
+    mode: "save_own",
+    transport: "nearby",
+    togetherSessionId: "shared",
+  };
+
+  afterEach(() => {
+    mockParams = {};
+    jest.restoreAllMocks();
+  });
+
+  it("reports a finish that is still running after the limit, and not one that settled", async () => {
+    const { storage } = seedTogether();
+    let fail!: (error: Error) => void;
+    const review = jest.fn(
+      () =>
+        new Promise<never>((_, reject) => {
+          fail = reject;
+        }),
+    );
+    const timers = jest.spyOn(globalThis, "setTimeout");
+    const clears = jest.spyOn(globalThis, "clearTimeout");
+    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const r = renderWithTheme(
+      <AdapterProvider adapters={host(storage, { review, finish: jest.fn() })}>
+        <WorkoutRatingContainer />
+      </AdapterProvider>,
+    );
+    fireEvent.press(await r.findByTestId("workout-rating-submit"));
+    await waitFor(() => expect(review).toHaveBeenCalledTimes(1));
+    const index = timers.mock.calls.findIndex(
+      ([, delay]) => delay === TOGETHER_FINISH_REPORT_MS,
+    );
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(mockCaptureTogetherFinishStop).not.toHaveBeenCalled();
+    (timers.mock.calls[index]![0] as () => void)();
+    expect(mockCaptureTogetherFinishStop).toHaveBeenCalledWith(
+      "finish-not-settled",
+      stop,
+    );
+    // Once it settles the timer is cancelled, so a normal finish reports nothing.
+    const handle = timers.mock.results[index]!.value;
+    fail(new Error("delivery failed"));
+    await waitFor(() => expect(clears).toHaveBeenCalledWith(handle));
+    r.unmount();
+  });
 });
 
 describe("togetherRoster", () => {

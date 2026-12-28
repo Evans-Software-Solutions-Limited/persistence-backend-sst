@@ -90,6 +90,10 @@ import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { AdaptiveSuiteRouteGuard } from "@/ui/components/subscription/AdaptiveSuiteRouteGuard";
 import { isIsoDateString } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
+import {
+  captureTogetherFinishFailure,
+  captureTogetherFinishStop,
+} from "@/lib/sentry";
 import { format, isAfter, isValid, parse, set } from "date-fns";
 
 // Default rest seconds when the workout template doesn't carry one.
@@ -782,9 +786,23 @@ export function ActiveSessionContainer() {
         !choice ||
         choice.userId !== userId ||
         storage.getActiveSession(choice.userId)?.id !== choice.localSessionId
-      )
+      ) {
+        // Nothing is shown for this, so it is at least reported.
+        captureTogetherFinishStop("choice-not-current", {
+          mode,
+          hadChoice: !!choice,
+          sameAccount: !!choice && choice.userId === userId,
+          transport: session?.together?.transport ?? "nearby",
+          togetherSessionId: session?.together?.sessionId,
+        });
         return;
+      }
       if (mode === "finish_all" && !canFinishForAll()) {
+        captureTogetherFinishStop("finish-all-not-allowed", {
+          mode,
+          transport: session?.together?.transport ?? "nearby",
+          togetherSessionId: session?.together?.sessionId,
+        });
         Alert.alert(
           t("train:session.alert.changedTitle"),
           t("train:session.alert.changedBody"),
@@ -796,7 +814,7 @@ export function ActiveSessionContainer() {
         params: { localSessionId: choice.localSessionId, mode },
       } as never);
     },
-    [finishChoice, userId, storage, canFinishForAll, t],
+    [finishChoice, userId, storage, canFinishForAll, t, session],
   );
 
   const onFinish = useCallback(() => {
@@ -874,8 +892,13 @@ export function ActiveSessionContainer() {
           workout: togetherLobby?.workout,
           cloud: togetherCloud,
         });
-        void togetherLobby?.cancel().catch(() => {});
-      } catch {
+        void togetherLobby
+          ?.cancel()
+          .catch((error: unknown) =>
+            captureTogetherFinishFailure(error, "end-cancel"),
+          );
+      } catch (error) {
+        captureTogetherFinishFailure(error, "end");
         Alert.alert(
           t("train:session.alert.closeTitle"),
           t("train:session.alert.closeBody"),

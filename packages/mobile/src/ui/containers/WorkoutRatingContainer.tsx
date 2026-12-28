@@ -27,6 +27,16 @@ import type { SummaryTogether } from "@/ui/presenters/SessionSummaryPresenter";
 import { useOwnPerson } from "@/ui/hooks/useOwnPerson";
 import { rosterSeen } from "@/ui/state/togetherRosterSeen";
 import type { Adapters } from "@/shared/types";
+import {
+  captureTogetherFinishFailure,
+  captureTogetherFinishStop,
+} from "@/lib/sentry";
+
+/**
+ * How long a Together finish may run before it is reported as not settling.
+ * The command itself waits up to 15 s for the server to confirm the result.
+ */
+export const TOGETHER_FINISH_REPORT_MS = 30_000;
 
 export function WorkoutRatingContainer() {
   const t = useT();
@@ -68,9 +78,22 @@ export function WorkoutRatingContainer() {
   const authResolved = authSession !== undefined && authSession !== null;
   useEffect(() => {
     if (authResolved && !session && !submitting.current) {
+      // A Together finish that lands here closes again at once, which to the
+      // athlete is a button that did nothing.
+      if (params.mode || params.groupFinish)
+        captureTogetherFinishStop("rating-without-workout", {
+          mode: params.mode ?? "group-finish",
+          hadLocalSessionId: !!params.localSessionId,
+        });
       router.back();
     }
-  }, [authResolved, session]);
+  }, [
+    authResolved,
+    session,
+    params.mode,
+    params.groupFinish,
+    params.localSessionId,
+  ]);
 
   const onSubmit = useCallback(
     (rating: number, notes: string) => {
@@ -98,10 +121,19 @@ export function WorkoutRatingContainer() {
         },
       } as never;
       if (session?.together) {
+        const onScreen = () => mounted.current && owner.current === userId;
         const isCurrent = () =>
-          mounted.current &&
-          owner.current === userId &&
-          storage.getLatestSession(userId)?.id === session.id;
+          onScreen() && storage.getLatestSession(userId)?.id === session.id;
+        const stop = {
+          mode: params.mode ?? "finish",
+          transport: session.together.transport ?? "nearby",
+          togetherSessionId: session.together.sessionId,
+        };
+        // A finish that neither succeeds nor fails shows only the spinner.
+        const unsettled = setTimeout(
+          () => captureTogetherFinishStop("finish-not-settled", stop),
+          TOGETHER_FINISH_REPORT_MS,
+        );
         void completeTogetherSession(
           {
             storage,
@@ -156,7 +188,9 @@ export function WorkoutRatingContainer() {
             cloud: togetherCloud,
             userId,
             localSessionId: session.id,
-            isCurrent,
+            // The command checks the workout itself and names that failure
+            // ("workout-changed"); this only answers for the screen and account.
+            isCurrent: onScreen,
           },
           { rating, notes, mode: params.mode },
         )
@@ -175,7 +209,14 @@ export function WorkoutRatingContainer() {
             } else router.replace(summary);
           })
           .catch((error: unknown) => {
-            if (!isCurrent()) return;
+            // Only a screen that has gone, or a changed account, stays quiet.
+            // A workout that changed underneath the finish is the very thing
+            // the command refuses with ("workout-changed"), so gating on
+            // `isCurrent()` here swallowed that error whole: no message, no
+            // request, and a Submit button locked for good.
+            if (!onScreen()) return;
+            captureTogetherFinishFailure(error, params.mode);
+            const workoutGone = !isCurrent();
             Alert.alert(
               t("train:sessionRating.keptTitle"),
               error instanceof Error && error.message === "review-required"
@@ -203,9 +244,13 @@ export function WorkoutRatingContainer() {
                   : []),
               ],
             );
+            // This screen rates a workout that is no longer the current one,
+            // so there is nothing left on it to retry.
+            if (workoutGone) router.back();
           })
           .finally(() => {
-            if (isCurrent()) {
+            clearTimeout(unsettled);
+            if (onScreen()) {
               submitting.current = false;
               setIsSubmitting(false);
             }

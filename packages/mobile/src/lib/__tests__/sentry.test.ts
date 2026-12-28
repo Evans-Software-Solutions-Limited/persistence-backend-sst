@@ -297,6 +297,89 @@ describe("captureBoundaryError", () => {
   });
 });
 
+describe("captureTogetherFinishFailure", () => {
+  it("is a no-op when Sentry is disabled", () => {
+    const mod = loadInitialised(undefined);
+    mod.captureTogetherFinishFailure(
+      new Error("workout-changed"),
+      "finish_all",
+    );
+    expect(mocks.captureException).not.toHaveBeenCalled();
+  });
+
+  it("tags the mode and the app's own reason code", () => {
+    const mod = loadInitialised("https://k@o.ingest.sentry.io/1");
+    const err = new Error("workout-changed");
+    mod.captureTogetherFinishFailure(err, "finish_all");
+    expect(mocks.captureException).toHaveBeenCalledWith(err, {
+      tags: {
+        subsystem: "together_finish",
+        together_finish_mode: "finish_all",
+        together_finish_reason: "workout-changed",
+      },
+    });
+  });
+
+  it("wraps a non-Error and names a plain finish", () => {
+    const mod = loadInitialised("https://k@o.ingest.sentry.io/1");
+    mod.captureTogetherFinishFailure("boom", undefined);
+    expect(mocks.captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "boom" }),
+      {
+        tags: {
+          subsystem: "together_finish",
+          together_finish_mode: "finish",
+          together_finish_reason: "boom",
+        },
+      },
+    );
+  });
+
+  it("does not report the expected review step", () => {
+    const mod = loadInitialised("https://k@o.ingest.sentry.io/1");
+    mod.captureTogetherFinishFailure(new Error("review-required"), "save_own");
+    expect(mocks.captureException).not.toHaveBeenCalled();
+  });
+});
+
+describe("captureTogetherFinishStop", () => {
+  it("is a no-op when Sentry is disabled", () => {
+    const mod = loadInitialised(undefined);
+    mod.captureTogetherFinishStop("choice-not-current");
+    expect(mocks.captureMessage).not.toHaveBeenCalled();
+  });
+
+  it("sends a warning grouped by reason, with and without context", () => {
+    const mod = loadInitialised("https://k@o.ingest.sentry.io/1");
+    mod.captureTogetherFinishStop("finish-not-settled", {
+      mode: "finish_all",
+      transport: "cloud",
+    });
+    expect(mocks.captureMessage).toHaveBeenCalledWith(
+      "Together finish stopped: finish-not-settled",
+      {
+        level: "warning",
+        tags: {
+          subsystem: "together_finish",
+          together_finish_reason: "finish-not-settled",
+        },
+        extra: { mode: "finish_all", transport: "cloud" },
+      },
+    );
+    mod.captureTogetherFinishStop("choice-not-current");
+    expect(mocks.captureMessage).toHaveBeenLastCalledWith(
+      "Together finish stopped: choice-not-current",
+      {
+        level: "warning",
+        tags: {
+          subsystem: "together_finish",
+          together_finish_reason: "choice-not-current",
+        },
+      },
+    );
+  });
+});
+
 describe("safeScrubEvent", () => {
   it("sends a stripped, tagged copy instead of silently dropping an event the scrubber can't handle", () => {
     const { safeScrubEvent } = load();
