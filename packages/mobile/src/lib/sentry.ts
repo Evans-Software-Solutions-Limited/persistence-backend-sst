@@ -364,8 +364,11 @@ export { Sentry };
  * The app only ever showed a generic "could not confirm the save" line for
  * these, and for one cause showed nothing at all, so a failed finish left no
  * trace anywhere (production, 28 Dec 2026: a host's Finish for all sent no
- * request and no error). The message is one of the app's own short codes
- * ("workout-changed", "cloud-unsaved-work", ...), never athlete data.
+ * request and no error). The reason tag is the failure's own short code
+ * ("workout-changed", "cloud-unsaved-work", a native `code`); anything that
+ * is not shaped like a code (a database error, a sentence) is tagged "other",
+ * because tags are not scrubbed. The full message stays on the exception,
+ * which is.
  * "review-required" is an expected step, not a failure, and is not reported.
  *
  * No-op when disabled.
@@ -377,11 +380,14 @@ export function captureTogetherFinishFailure(
   if (!enabled) return;
   const failure = error instanceof Error ? error : new Error(String(error));
   if (failure.message === "review-required") return;
+  // A native rejection keeps our code in `code` and prose in `message`.
+  const native = (error as { code?: unknown } | null)?.code;
+  const code = typeof native === "string" && native ? native : failure.message;
   Sentry.captureException(failure, {
     tags: {
       subsystem: "together_finish",
       together_finish_mode: mode ?? "finish",
-      together_finish_reason: failure.message.slice(0, 64),
+      together_finish_reason: /^[a-z0-9_-]{1,64}$/i.test(code) ? code : "other",
     },
   });
 }

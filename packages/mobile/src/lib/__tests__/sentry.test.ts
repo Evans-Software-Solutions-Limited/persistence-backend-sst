@@ -335,6 +335,24 @@ describe("captureTogetherFinishFailure", () => {
     );
   });
 
+  it("tags a native code, and never puts a sentence in a tag", () => {
+    const mod = loadInitialised("https://k@o.ingest.sentry.io/1");
+    const reason = () =>
+      mocks.captureException.mock.calls.at(-1)![1].tags.together_finish_reason;
+    mod.captureTogetherFinishFailure(
+      Object.assign(new Error("Nearby connection failed"), {
+        code: "connect_failed",
+      }),
+      "finish_all",
+    );
+    expect(reason()).toBe("connect_failed");
+    mod.captureTogetherFinishFailure(
+      new Error("UNIQUE constraint failed: active_sessions.id"),
+      "finish_all",
+    );
+    expect(reason()).toBe("other");
+  });
+
   it("does not report the expected review step", () => {
     const mod = loadInitialised("https://k@o.ingest.sentry.io/1");
     mod.captureTogetherFinishFailure(new Error("review-required"), "save_own");
