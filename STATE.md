@@ -2,7 +2,7 @@
 
 ### 2026-12-29 — Marketing email: the consent record, its API and the Resend list ([PER-266](https://linear.app/evans-software-solutions/issue/PER-266), PR 1 of 8)
 
-**Branch `feat/per-266-email-consent-record`, not committed, no PR yet.** Backend plus one admin panel. No email is sent by this change, and nothing calls `sendMarketingEmail` yet.
+**PR [#829](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/829), branch `feat/per-266-email-consent-record`, open and not merged.** Backend plus one admin panel. No email is sent by this change, and nothing calls `sendMarketingEmail` yet.
 
 - **Record.** Migration `20261229180000_email_marketing_consent` (with rollback): `email_marketing_consent_events` is the append-only history (email, account if any, grant / decline / withdraw, basis, wording version, surface, campaign, time); `email_marketing_subscriptions` is the current state, one row per email, with `sync_needed_at` for Resend. Keyed by email so a website sign-up needs no account and an unsubscribe outlives a purged account. Server-only, RLS on.
 - **One way in, one way out.** Every answer goes through `recordEmailAnswer` (`emailUpdates/emailConsent.ts`); every send decision asks `emailRefusal`. `emailUpdates/surfaces.ts` says which surface is opt-in and which is opt-out (only `coach_sign_up`, `founding_checkout`, `blc_checkout`) and names the wording version. Change the approach for a surface there and nowhere else.
@@ -14,7 +14,7 @@
 
 **Rule learned:** in a CHECK, `basis IN (...)` is NULL for a NULL basis and Postgres lets NULL through. Write `basis IS NOT NULL AND basis IN (...)`. The first version of this migration accepted a yes with no basis; the test caught it.
 
-**Checks (Mac):** prettier, lint, `i18n:check-english` pass. Core: typecheck clean, 10,659 of 10,659 tests pass, new files at 92% branches or better. Web: the admin tests pass (40 of 40); web typecheck/build and the same 36 coach tests fail on this Mac from the case-only filename clashes, with or without this change.
+**Checks (Mac):** prettier, lint, `i18n:check-english` pass. Core: typecheck clean, 10,663 of 10,663 tests pass, new files at 92% branches or better. Web: the admin tests pass (40 of 40); web typecheck/build and the same 36 coach tests fail on this Mac from the case-only filename clashes, with or without this change.
 
 **Not done / not verified:**
 - Nothing run against real Resend. Two things rest on Resend's docs being read correctly and must be checked on staging: what Resend answers when a contact already exists, and `POST /contacts/{email}/segments/{id}`.
