@@ -806,6 +806,10 @@
     "running": "Workout läuft, {{elapsed}}. {{name}}",
     "progress_one": "{{done}} von {{count}} Übung",
     "progress_other": "{{done}} von {{count}} Übungen",
+    "foodAdded": "Hinzugefügt. Du bist jetzt bei Ernährung.",
+    "weightAdded": "Gewicht hinzugefügt. Du bist jetzt in deinem Gewichtsverlauf.",
+    "clientWeightAdded": "Gewicht hinzugefügt. Du bist jetzt auf der Seite von {{name}}.",
+    "onCalendar": "Du bist jetzt in deinem Kalender.",
     "savedCount_one": "{{count}} gespeichertes Workout",
     "savedCount_other": "Deine {{count}} Workouts"
   },

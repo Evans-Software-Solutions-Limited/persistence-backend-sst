@@ -14,6 +14,10 @@ function setup(overrides: Partial<PrivacySettingsPresenterProps> = {}) {
     onOpenPrivacyPolicy: jest.fn(),
     onOpenTerms: jest.fn(),
     onDeleteAccount: jest.fn(),
+    emailUpdatesOn: false,
+    emailUpdatesReady: true,
+    emailUpdatesFailed: false,
+    onSetEmailUpdates: jest.fn(),
     metaAttributionAvailable: false,
     metaAttributionEnabled: false,
     onSetMetaAttributionEnabled: jest.fn(),
@@ -85,5 +89,56 @@ describe("PrivacySettingsPresenter — Profile Visibility hidden (v1 launch)", (
     expect(queryByTestId("privacy-settings-policy")).not.toBeNull();
     expect(queryByTestId("privacy-settings-terms")).not.toBeNull();
     expect(queryByTestId("privacy-settings-delete-account")).not.toBeNull();
+  });
+});
+
+describe("PrivacySettingsPresenter — Email updates (PER-266)", () => {
+  const body =
+    "Product updates, tips and offers by email. You can unsubscribe at any time.";
+
+  it("shows the switch with its name, state and what it does", () => {
+    const { props, getByTestId } = setup({ emailUpdatesOn: true });
+    const toggle = getByTestId("privacy-settings-email-switch");
+
+    expect(toggle.props.accessibilityLabel).toBe("Email updates");
+    expect(toggle.props.accessibilityHint).toBe(body);
+    expect(toggle.props.value).toBe(true);
+    expect(toggle.props.disabled).toBe(false);
+    fireEvent(toggle, "valueChange", false);
+    expect(props.onSetEmailUpdates).toHaveBeenCalledWith(false);
+  });
+
+  it("can't be moved before its position is known", () => {
+    const { getByTestId } = setup({ emailUpdatesReady: false });
+    expect(getByTestId("privacy-settings-email-switch").props.disabled).toBe(
+      true,
+    );
+  });
+
+  it("shows a failed save", () => {
+    const failed = "We couldn’t save that change. Please try again.";
+    expect(setup().queryByText(failed)).toBeNull();
+    expect(
+      setup({ emailUpdatesFailed: true }).getByText(failed).props
+        .accessibilityRole,
+    ).toBe("alert");
+  });
+
+  it("sits above advertising measurement", () => {
+    const { toJSON } = setup({ metaAttributionAvailable: true });
+    const tree = JSON.stringify(toJSON());
+    expect(tree.indexOf("privacy-settings-email-updates")).toBeLessThan(
+      tree.indexOf("privacy-settings-meta-attribution"),
+    );
+  });
+
+  it("marks the section titles as headings and the legal rows as buttons", () => {
+    const { getByText, getByTestId } = setup();
+    for (const title of ["Workout library", "Data & Privacy", "Legal"]) {
+      expect(getByText(title).props.accessibilityRole).toBe("header");
+    }
+    for (const id of ["privacy-settings-policy", "privacy-settings-terms"]) {
+      expect(getByTestId(id).props.accessibilityRole).toBe("button");
+    }
   });
 });

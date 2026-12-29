@@ -806,6 +806,10 @@
     "running": "Workout in progress, {{elapsed}}. {{name}}",
     "progress_one": "{{done}} of {{count}} exercise",
     "progress_other": "{{done}} of {{count}} exercises",
+    "foodAdded": "Added. You're on Fuel.",
+    "weightAdded": "Weight added. You're on your weight history.",
+    "clientWeightAdded": "Weight added. You're on {{name}}'s page.",
+    "onCalendar": "You're on your calendar.",
     "savedCount_one": "Your {{count}} workout",
     "savedCount_other": "Your {{count}} workouts"
   },

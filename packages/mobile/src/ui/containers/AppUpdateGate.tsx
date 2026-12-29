@@ -1,12 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
-import {
-  Alert,
-  AppState,
-  Linking,
-  Platform,
-  StyleSheet,
-  View,
-} from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 import Constants from "expo-constants";
 import { Sentry, isSentryEnabled } from "@/lib/sentry";
@@ -23,6 +16,8 @@ import {
 import { workoutInProgress } from "@/state/workout-in-progress";
 import { ThemeProvider, usePalette } from "@/ui/theme";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
+import { PopUp } from "@/ui/components/foundation/PopUp";
+import type { PopUpButton } from "@/ui/components/foundation/popUpQueue";
 import { t } from "@persistence/i18n";
 
 /** What this phone has installed, and whether its native modules are there. */
@@ -66,8 +61,11 @@ function pageFor(applicationId: string | null): UpdatePage | null {
  *   download the update either.
  * The bundled floor and missing native modules block regardless.
  *
- * It asks with the phone's own alert, over a plain background: iOS 26 lets
- * whatever is behind an alert show through it (Brad, 24 Dec).
+ * It asks with the app's pop-up (PER-266, frames U1-U4) over a plain
+ * background, and the pop-up stays up for as long as the app is blocked:
+ * no Cancel, and tapping outside or Android back do nothing. It draws
+ * `<PopUp>` itself rather than `showPopUp()`, so it never waits behind
+ * another pop-up and needs no host to be mounted.
  */
 export function AppUpdateGate({ children }: { children: ReactNode }) {
   const release =
@@ -75,6 +73,11 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<"checking" | "blocked" | "app">(
     release ? "checking" : "app",
   );
+  /** The words for a store that didn't open, until the next answer. */
+  const [failure, setFailure] = useState<string>();
+  /** "Check again" was pressed and its answer isn't in yet. */
+  const [checking, setChecking] = useState(false);
+  const press = useRef<(page: UpdatePage | null) => void>(() => {});
   useEffect(() => {
     if (!release) return;
     const missing = ["TogetherLan", "TogetherNearby"].filter(
@@ -96,62 +99,8 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
     let away = AppState.currentState === "background";
     let languageRestored = false;
     let letIn = false;
-    let blocked = false;
-    let shown: object | null = null;
-    let stillHere: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController | undefined;
     const environment = getApiBaseUrl();
-
-    const askToUpdate = (failure?: string) => {
-      // React Native loses an alert asked for in the background. The return
-      // checks again, and asks then.
-      if (away) return;
-      // iOS can't replace an open alert, so one left open stays, and is never
-      // joined by a second. Android replaces it.
-      // (iOS shows it from a window of its own, so a closing modal can't take it.)
-      if (shown && Platform.OS === "ios") return;
-      const mine = (shown = {});
-      const closed = () => {
-        if (shown === mine) shown = null;
-      };
-      const page = pageFor(readBinary().applicationId);
-      Alert.alert(
-        t("account:update.title"),
-        failure ?? t(page ? "account:update.body" : "account:update.testing"),
-        [
-          {
-            text: t(
-              page ? "account:update.action" : "account:update.checkAgain",
-            ),
-            onPress: () => {
-              closed();
-              // Left over from before the app was let in: closing it is enough.
-              if (!alive || !blocked) return;
-              if (page) void openPage(page);
-              else void check();
-            },
-          },
-        ],
-        {
-          cancelable: false,
-          // Android can close it with its screen; the next return asks again.
-          onDismiss: closed,
-        },
-      );
-    };
-
-    const openPage = async ({ url, failure: text }: UpdatePage) => {
-      const failure = await Linking.openURL(url).then(
-        () => undefined,
-        () => t(text),
-      );
-      const ask = () => {
-        if (alive && blocked && !shown) askToUpdate(failure);
-      };
-      if (failure) ask();
-      // Beside the store or TestFlight on a split screen, the app is never left.
-      else if (alive && !away) stillHere = setTimeout(ask, 3000);
-    };
 
     const check = async () => {
       // A return overtakes a check still waiting from before the app was left.
@@ -185,19 +134,27 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
         nativeReady,
       );
       if (required && letIn && (openAtStart || workoutInProgress())) return;
-      blocked = required;
       // Starting unseen in the background isn't being let in, but leaving while
       // a check finishes doesn't undo it.
       letIn = !required && (letIn || !away);
+      setChecking(false);
+      setFailure(undefined);
       setScreen(required ? "blocked" : "app");
-      if (required) askToUpdate();
+    };
+    press.current = (page) => {
+      if (page) {
+        void Linking.openURL(page.url).then(
+          () => setFailure(undefined),
+          () => setFailure(t(page.failure)),
+        );
+      } else {
+        setChecking(true);
+        void check();
+      }
     };
     void check();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "background") {
-        away = true;
-        clearTimeout(stillHere);
-      }
+      if (state === "background") away = true;
       if (state !== "active" || !away) return;
       // iOS's brief "inactive" (the share sheet, a system prompt) is not a
       // return to the app. Android reports those as "background", so they are.
@@ -206,13 +163,19 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
     });
     return () => {
       alive = false;
-      clearTimeout(stillHere);
       controller?.abort();
       subscription.remove();
     };
   }, [release]);
   if (screen === "app") return children;
-  if (screen === "blocked") return <Blocked />;
+  if (screen === "blocked")
+    return (
+      <Blocked
+        failure={failure}
+        checking={checking}
+        onPress={(page) => press.current(page)}
+      />
+    );
   return (
     <ThemeProvider>
       {/* Nothing above this fills the screen yet, so the loader gets its
@@ -224,14 +187,41 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
   );
 }
 
-/** Plain page colour under the update alert. */
-function Blocked() {
+/** The required update: the pop-up, on the plain page colour. */
+function Blocked({
+  failure,
+  checking,
+  onPress,
+}: {
+  failure?: string;
+  checking: boolean;
+  onPress: (page: UpdatePage | null) => void;
+}) {
   const { color } = usePalette();
+  const page = pageFor(readBinary().applicationId);
+  const button: PopUpButton = {
+    text: t(page ? "account:update.action" : "account:update.checkAgain"),
+    look: "filled",
+  };
   return (
     <View
       style={{ flex: 1, backgroundColor: color.$bg }}
       testID="app-update-required"
-    />
+    >
+      <PopUp
+        // New words are a new pop-up, so a screen reader reads them.
+        key={failure ?? "ask"}
+        title={t("account:update.title")}
+        body={
+          failure ?? t(page ? "account:update.body" : "account:update.testing")
+        }
+        buttons={[button]}
+        onPress={() => onPress(page)}
+        busy={checking ? button : null}
+        backdrop="page"
+        testID="app-update-pop-up"
+      />
+    </View>
   );
 }
 

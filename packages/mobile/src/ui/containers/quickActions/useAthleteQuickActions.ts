@@ -90,7 +90,7 @@ export function useAthleteQuickActions(
     usePlanSheets.getState().showFuelSection("log", today);
     useFuelSheets
       .getState()
-      .openQuickAdd(slot, defaultUserMealIdForSlot(meals, slot));
+      .openQuickAdd(slot, defaultUserMealIdForSlot(meals, slot), true);
   };
 
   return [
@@ -134,7 +134,8 @@ export function useAthleteQuickActions(
       icon: IconScales,
       title: t("train:quickActions.weighIn"),
       subtitle: t("train:quickActions.weighInBody"),
-      onPress: () => useHomeSheets.getState().openWeighIn(),
+      onPress: () =>
+        useHomeSheets.getState().openWeighIn("weight", "quickActions"),
     },
   ];
 }

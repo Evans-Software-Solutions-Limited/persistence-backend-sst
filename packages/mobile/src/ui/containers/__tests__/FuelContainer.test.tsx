@@ -416,6 +416,35 @@ describe("FuelContainer", () => {
     );
   });
 
+  it("names the meal a quick log went into until it has been shown (PER-266)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
+    render(
+      <Wrapper adapters={adapters}>
+        <FuelContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+    const show = (userMealId: string | null) =>
+      act(() =>
+        usePlanSheets.getState().showFuelSection("log", localDayISO(), {
+          mealSlot: "lunch",
+          userMealId,
+        }),
+      );
+    // No meal named: the slot's own.
+    show(null);
+    const lunch = mockProbe.last!.slots.find((m) => m.slot === "lunch")!;
+    await waitFor(() => expect(mockProbe.last!.revealMealKey).toBe(lunch.key));
+    expect(usePlanSheets.getState().fuelMeal).toBeNull();
+    act(() => mockProbe.last!.onMealRevealed!());
+    expect(mockProbe.last!.revealMealKey).toBeNull();
+    // A meal named: that one.
+    const last = mockProbe.last!.slots.at(-1)!;
+    show(last.key);
+    await waitFor(() => expect(mockProbe.last!.revealMealKey).toBe(last.key));
+  });
+
   it("fires the goal-hit haptic when a log moves the day into the target band", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFuelToday(USER, localDayISO(), makeFuel());

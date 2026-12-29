@@ -8,6 +8,7 @@ import {
   type LogClientWeightSaveInput,
 } from "@/ui/presenters/LogClientWeightPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { showLoggedClientWeight } from "@/ui/navigation/showLogged";
 
 /**
  * <LogClientWeightContainer> — wires the coach log-weight form (weight +
@@ -19,7 +20,12 @@ import { useT } from "@/ui/hooks/useT";
 export function LogClientWeightContainer() {
   const t = useT();
   const router = useRouter();
-  const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
+  // `from`: a quick action opened this, on another page or on this client's.
+  const { id, name, from } = useLocalSearchParams<{
+    id: string;
+    name?: string;
+    from?: "quickActions" | "quickActionsOnClient";
+  }>();
   const { api } = useAdapters();
   // The coach's own weight-display preference (PER-98). Keyed below so a
   // profile that resolves after mount still starts the toggle on it.
@@ -47,12 +53,20 @@ export function LogClientWeightContainer() {
       setSaving(false);
       if (result.ok) {
         setSuccess(true);
-        setTimeout(() => leaveAfterSave(onBack), 800);
+        const leave = from
+          ? () =>
+              showLoggedClientWeight(
+                { id, name },
+                from === "quickActionsOnClient",
+                onBack,
+              )
+          : onBack;
+        setTimeout(() => leaveAfterSave(leave), 800);
       } else {
         setFailed(true);
       }
     },
-    [api, id, leaveAfterSave, onBack],
+    [api, id, name, from, leaveAfterSave, onBack],
   );
 
   return (

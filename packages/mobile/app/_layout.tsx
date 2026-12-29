@@ -45,6 +45,7 @@ import { initAuthCallbackCapture } from "@/ui/hooks/useAuthCallbackUrl";
 import { usePurchasesIdentity } from "../src/ui/hooks/usePurchasesIdentity";
 import { useAccountLanguage } from "../src/ui/hooks/useAccountLanguage";
 import { useFoodMarketDefault } from "../src/ui/hooks/useFoodMarketDefault";
+import { useEmailUpdatesSync } from "../src/ui/hooks/useEmailUpdatesSync";
 import { usePushNotifications } from "../src/ui/hooks/usePushNotifications";
 import { useUserModeEligibility } from "../src/ui/hooks/useUserModeEligibility";
 import { useMetaAttribution } from "../src/ui/hooks/useMetaAttribution";
@@ -249,6 +250,12 @@ function AccountLanguage() {
 /** Gives an account with no food market the phone's (PER-246). */
 function AccountFoodMarket() {
   useFoodMarketDefault();
+  return null;
+}
+
+/** Sends an email answer still waiting for the signed-in account (PER-266). */
+function EmailUpdatesSync() {
+  useEmailUpdatesSync();
   return null;
 }
 
@@ -610,6 +617,7 @@ function RootLayout() {
                 <ScreenBackground>
                   <AccountLanguage />
                   <AccountFoodMarket />
+                  <EmailUpdatesSync />
                   <AuthGate />
                 </ScreenBackground>
               </AppProviders>

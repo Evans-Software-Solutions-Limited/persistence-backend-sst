@@ -108,6 +108,15 @@ function QueuedPopUp({
   };
 
   const safe = safeAnswer(entry.buttons, entry.options);
+  const footer = entry.options.footer;
+
+  /** The link: the pop-up closes with no answer, then the link is followed. */
+  const follow = () => {
+    if (answered.current) return;
+    answered.current = true;
+    closePopUp(entry.id);
+    footer?.onPress();
+  };
 
   return (
     <PopUp
@@ -120,6 +129,7 @@ function QueuedPopUp({
       layerKey={layerKey}
       busy={busy}
       backdrop={entry.options.backdrop}
+      footer={footer && { ...footer, onPress: follow }}
       testID={entry.options.testID}
     />
   );

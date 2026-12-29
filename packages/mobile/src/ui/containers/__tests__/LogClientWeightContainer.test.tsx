@@ -10,7 +10,11 @@ import { LogClientWeightContainer } from "@/ui/containers/LogClientWeightContain
 import { backToEnglish } from "../../../../__tests__/coachLeftInEnglish";
 
 const mockBack = jest.fn();
-const mockParams: { id?: string; name?: string } = {
+const mockShowLogged = jest.fn();
+jest.mock("@/ui/navigation/showLogged", () => ({
+  showLoggedClientWeight: (...a: unknown[]) => mockShowLogged(...a),
+}));
+const mockParams: { id?: string; name?: string; from?: string } = {
   id: "client-1",
   name: "Jordan",
 };
@@ -54,6 +58,7 @@ describe("LogClientWeightContainer", () => {
     jest.clearAllMocks();
     mockParams.id = "client-1";
     mockParams.name = "Jordan";
+    delete mockParams.from;
     mockProfile.weightUnit = null;
   });
 
@@ -79,6 +84,47 @@ describe("LogClientWeightContainer", () => {
     expect(logClientWeight).toHaveBeenCalledWith("client-1", { weightKg: 82 });
     expect(props().success).toBe(true);
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  });
+
+  it.each([
+    ["quickActions", false],
+    ["quickActionsOnClient", true],
+  ])(
+    "after a save from %s, shows the client's page (PER-266)",
+    async (from, onTheirPage) => {
+      mockParams.from = from;
+      renderWithApi(jest.fn(async () => ok({})));
+      await act(async () => {
+        await props().onSave({ weightKg: 82, bodyFatPercentage: null });
+      });
+      await waitFor(() =>
+        expect(mockShowLogged).toHaveBeenCalledWith(
+          { id: "client-1", name: "Jordan" },
+          onTheirPage,
+          expect.any(Function),
+        ),
+      );
+      expect(mockBack).not.toHaveBeenCalled();
+    },
+  );
+
+  it("moves nobody when a quick-action save fails (PER-266)", async () => {
+    jest.useFakeTimers();
+    try {
+      mockParams.from = "quickActions";
+      renderWithApi(
+        jest.fn(async () => fail({ kind: "api", code: "network" })),
+      );
+      await act(async () => {
+        await props().onSave({ weightKg: 82, bodyFatPercentage: null });
+      });
+      jest.advanceTimersByTime(2000);
+      expect(mockShowLogged).not.toHaveBeenCalled();
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(props().error).not.toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it.each([

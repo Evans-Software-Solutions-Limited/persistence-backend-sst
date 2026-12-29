@@ -34,6 +34,12 @@ jest.mock("@/ui/presenters/ScanBarcodeSheetPresenter", () => ({
   json: async () => ({ data: {} }),
 }));
 
+// PER-266: where a quick-action log goes; the moves have their own tests.
+const mockShowLoggedFood = jest.fn();
+jest.mock("@/ui/navigation/showLogged", () => ({
+  showLoggedFood: (...a: unknown[]) => mockShowLoggedFood(...a),
+}));
+
 const USER = "user-1";
 const food: Food = {
   id: "f1",
@@ -154,6 +160,28 @@ describe("ScanBarcodeSheetContainer", () => {
     );
     expect(useFuelSheets.getState().sheet).toBeNull();
     expect(useFuelSheets.getState().rev).toBe(1);
+  });
+
+  it("goes to Fuel after logging from quick actions, and not otherwise (PER-266)", async () => {
+    await openFound();
+    await act(async () => {
+      mockProbe.last!.onLog();
+    });
+    expect(mockShowLoggedFood).not.toHaveBeenCalled();
+
+    act(() => useFuelSheets.getState().openQuickAdd("snack", null, true));
+    act(() => useFuelSheets.getState().openScan("snack"));
+    await scan("5012345678900");
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("found"));
+    await act(async () => {
+      mockProbe.last!.onLog();
+    });
+    await waitFor(() =>
+      expect(mockShowLoggedFood).toHaveBeenCalledWith(
+        expect.objectContaining({ mealSlot: "snack" }),
+        localDayISO(),
+      ),
+    );
   });
 
   it("logs from the check in the corner too", async () => {

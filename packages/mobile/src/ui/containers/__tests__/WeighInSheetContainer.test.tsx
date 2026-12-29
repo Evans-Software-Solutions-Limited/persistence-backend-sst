@@ -64,6 +64,12 @@ const mockFetch = jest.fn(async () => ({
 }));
 (globalThis as Record<string, unknown>).fetch = mockFetch;
 
+// PER-266: where a quick-action log goes; the move has its own tests.
+const mockShowLoggedWeight = jest.fn();
+jest.mock("@/ui/navigation/showLogged", () => ({
+  showLoggedWeight: () => mockShowLoggedWeight(),
+}));
+
 const USER = "user-1";
 
 function makeAdapters(): {
@@ -112,6 +118,47 @@ describe("WeighInSheetContainer", () => {
     });
   });
   beforeEach(() => mockFetch.mockClear());
+
+  it.each([
+    ["quickActions", 1],
+    ["home", 0],
+    ["history", 0],
+  ] as const)(
+    "shows weight history after a save from %s: %s time(s) (PER-266)",
+    async (origin, moves) => {
+      mockShowLoggedWeight.mockClear();
+      useHomeSheets.setState({ measurementOrigin: origin });
+      const { adapters, storage } = makeAdapters();
+      const { getByTestId } = renderWithTheme(
+        <AdapterProvider adapters={adapters}>
+          <WeighInSheetContainer />
+        </AdapterProvider>,
+      );
+      await act(async () => {
+        fireEvent.press(getByTestId("weigh-in-save"));
+      });
+      await waitFor(() => expect(useHomeSheets.getState().sheet).toBeNull());
+      expect(mockShowLoggedWeight).toHaveBeenCalledTimes(moves);
+      // What weight history reads, before any network.
+      expect(storage.getCachedBodyTrend(USER)?.length).toBe(1);
+    },
+  );
+
+  it("moves nobody who closed the sheet before the save landed (PER-266)", async () => {
+    mockShowLoggedWeight.mockClear();
+    useHomeSheets.setState({ measurementOrigin: "quickActions" });
+    const { adapters } = makeAdapters();
+    const { getByTestId } = renderWithTheme(
+      <AdapterProvider adapters={adapters}>
+        <WeighInSheetContainer />
+      </AdapterProvider>,
+    );
+    await act(async () => {
+      fireEvent.press(getByTestId("weigh-in-save"));
+      useHomeSheets.getState().close();
+    });
+    expect(mockShowLoggedWeight).not.toHaveBeenCalled();
+  });
 
   it("logs the weigh-in and closes on save", async () => {
     const { adapters } = makeAdapters();

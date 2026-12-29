@@ -55,6 +55,22 @@ export async function canRequestSystemTracking(): Promise<boolean> {
   }
 }
 
+let askableThisSession: Promise<boolean> | null = null;
+
+/**
+ * Could the iPhone tracking request have been shown since the app started?
+ * True when iOS had not been asked yet the first time this was read, which is
+ * before `bootstrapMetaAttribution` can ask. The email question (PER-266)
+ * stays away for that whole session.
+ */
+export function trackingRequestPossibleThisSession(): Promise<boolean> {
+  if (Platform.OS !== "ios" || !isMetaAttributionConfigured()) {
+    return Promise.resolve(false);
+  }
+  askableThisSession ??= canRequestSystemTracking();
+  return askableThisSession;
+}
+
 export async function getMetaAttributionConsent(): Promise<MetaAttributionConsent> {
   const stored = await AsyncStorage.getItem(CONSENT_KEY).catch(() => null);
   return stored === "granted" || stored === "denied" ? stored : "unknown";
@@ -219,6 +235,8 @@ async function revokeMetaAttribution(
 }
 
 export async function bootstrapMetaAttribution(): Promise<MetaAttributionConsent> {
+  // Read before anything below can show the request.
+  void trackingRequestPossibleThisSession();
   const requestedGeneration = consentGeneration;
   const consent = await getMetaAttributionConsent();
   // A withdrawal that lands while storage is being read supersedes that
@@ -238,4 +256,5 @@ export function resetMetaAttributionForTests(): void {
   grantInFlight = null;
   revocationInFlight = null;
   consentGeneration = 0;
+  askableThisSession = null;
 }

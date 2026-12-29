@@ -1,6 +1,10 @@
 import { useState, useCallback } from "react";
 import { Platform } from "react-native";
 import { useRouter, type Href } from "expo-router";
+import {
+  answerFor,
+  holdEmailAnswer,
+} from "@/application/emailUpdates/emailUpdates";
 import type { OAuthProvider } from "@/domain/ports/auth.port";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { SignUpPresenter } from "@/ui/presenters/SignUpPresenter";
@@ -12,6 +16,8 @@ export function SignUpContainer() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  // PER-266: "Email me…". Optional, and never ticked for them.
+  const [emailUpdates, setEmailUpdates] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +45,19 @@ export function SignUpContainer() {
     }
 
     setIsLoading(true);
+    // Kept before signing up, so it is there when the session appears. Only
+    // the email form asks: Google and Apple sign-ups get the pop-up instead.
+    const forget = await holdEmailAnswer(
+      email,
+      answerFor(emailUpdates, "app_sign_up"),
+    );
     try {
       const { confirmationRequired, mayAlreadyExist: exists } = await signUp(
         email,
         password,
       );
+      // That address may be someone's account already: record nothing.
+      if (exists) await forget();
       if (confirmationRequired) {
         setMayAlreadyExist(exists);
         setConfirmationSent(true);
@@ -57,13 +71,14 @@ export function SignUpContainer() {
         router.push("/(auth)/subscription-selection" as Href);
       }
     } catch (err) {
+      await forget();
       setError(
         err instanceof Error ? err.message : t("account:auth.signUpFailed"),
       );
     } finally {
       setIsLoading(false);
     }
-  }, [email, password, confirmPassword, signUp, router]);
+  }, [email, password, confirmPassword, emailUpdates, signUp, router]);
 
   const handleOAuth = useCallback(
     async (provider: OAuthProvider) => {
@@ -97,6 +112,8 @@ export function SignUpContainer() {
       email={email}
       password={password}
       confirmPassword={confirmPassword}
+      emailUpdates={emailUpdates}
+      onEmailUpdatesChange={setEmailUpdates}
       onEmailChange={setEmail}
       onPasswordChange={setPassword}
       onConfirmPasswordChange={setConfirmPassword}

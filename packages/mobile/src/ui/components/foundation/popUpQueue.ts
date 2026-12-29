@@ -42,6 +42,12 @@ export type PopUpButton = {
   testID?: string;
 };
 
+export type PopUpFooter = {
+  text: string;
+  link: string;
+  onPress: () => void;
+};
+
 export type PopUpOptions = {
   /**
    * `false`: tapping outside and Android back do nothing, whatever the
@@ -61,6 +67,8 @@ export type PopUpOptions = {
    * opened it. Android puts focus back by itself; iPhone needs to be told.
    */
   returnFocusTo?: RefObject<unknown>;
+  /** A line with a link under the buttons. Pressing the link closes the pop-up. */
+  footer?: PopUpFooter;
   /** `page`: the plain page colour, for a pop-up with no screen behind it. */
   backdrop?: "dim" | "page";
   testID?: string;

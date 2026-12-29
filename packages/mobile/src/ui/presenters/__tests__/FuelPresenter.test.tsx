@@ -1,12 +1,16 @@
 import { Text } from "react-native";
-import { fireEvent, within } from "@testing-library/react-native";
+import { act, fireEvent, within } from "@testing-library/react-native";
 import { localDayISO, previousDayISO } from "@/shared/utils";
 import {
   expectOneVisibleGlow,
   inScreenLayout,
   renderWithTheme,
 } from "../../../../__tests__/test-utils";
-import { FuelPresenter, type FuelPresenterProps } from "../FuelPresenter";
+import {
+  FuelPresenter,
+  REVEAL_DELAY_MS,
+  type FuelPresenterProps,
+} from "../FuelPresenter";
 import type { MealSlotVM } from "../MealLogPresenter";
 import type { WeekDayVM } from "../fuel/FuelLogHeaderPresenter";
 
@@ -395,5 +399,34 @@ describe("FuelPresenter", () => {
     expect(queryByTestId("clear-plan-confirm")).toBeNull();
     expect(queryByText("Mealprint plan")).toBeNull();
     expect(queryByText("PLANNED")).toBeNull();
+  });
+});
+
+describe("FuelPresenter: the meal a quick log went into (PER-266)", () => {
+  const at = (y: number) => ({ nativeEvent: { layout: { y } } });
+
+  it("scrolls to it once everything has laid out, then says so", () => {
+    jest.useFakeTimers();
+    try {
+      const scrollTo = jest.fn();
+      const onMealRevealed = jest.fn();
+      const v = render({
+        revealMealKey: "m3",
+        onMealRevealed,
+        scrollRef: { current: { scrollTo } as never },
+      });
+      const scroll = () => {
+        act(() => void jest.advanceTimersByTime(REVEAL_DELAY_MS));
+      };
+      scroll();
+      expect(onMealRevealed).not.toHaveBeenCalled();
+      fireEvent(v.getByTestId("fuel-screen-log"), "layout", at(100));
+      fireEvent(v.getByTestId("fuel-meal-log"), "layout", at(200));
+      fireEvent(v.getByTestId("fuel-meal-m3"), "layout", at(30));
+      scroll();
+      expect(onMealRevealed).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

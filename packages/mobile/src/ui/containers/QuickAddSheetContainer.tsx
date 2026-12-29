@@ -15,6 +15,7 @@ import { useNutritionAiGate } from "@/ui/hooks/useNutritionAiGate";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useSnapPhotoCapture } from "@/ui/hooks/useSnapPhotoCapture";
 import { useT } from "@/ui/hooks/useT";
+import { showLoggedFood } from "@/ui/navigation/showLogged";
 import {
   useAiDraftItems,
   draftItemsFromEstimate,
@@ -289,24 +290,38 @@ export function QuickAddSheetContainer() {
     addingRef.current = true;
     setAdding(true);
     const save = startSave();
+    const fromQuickActions = useFuelSheets.getState().fromQuickActions;
     try {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await logEntries.mutate(
+      const entries = await logEntries.mutate(
         keys.map((k) => picks.get(k)!.input(target, loggedAt)),
       );
       notifyMutated();
+      if (fromQuickActions && entries.length > 0 && save.isOpen()) {
+        showLoggedFood(target, activeDate);
+      }
       save.close();
     } finally {
       addingRef.current = false;
       setAdding(false);
     }
-  }, [picked, picks, logEntries, target, loggedAt, notifyMutated, startSave]);
+  }, [
+    picked,
+    picks,
+    logEntries,
+    target,
+    loggedAt,
+    activeDate,
+    notifyMutated,
+    startSave,
+  ]);
 
   const onAdd = useCallback(async () => {
     if (!selected) return;
     const save = startSave();
+    const fromQuickActions = useFuelSheets.getState().fromQuickActions;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await logEntry.mutate({
+    const entry = await logEntry.mutate({
       foodId: selected.id,
       ...target,
       // The stepper counts the food's own servings (PER-100); the entry stores
@@ -315,6 +330,9 @@ export function QuickAddSheetContainer() {
       loggedAt,
     });
     notifyMutated();
+    if (fromQuickActions && entry && save.isOpen()) {
+      showLoggedFood(target, activeDate);
+    }
     save.close();
   }, [
     selected,
@@ -324,6 +342,7 @@ export function QuickAddSheetContainer() {
     notifyMutated,
     startSave,
     loggedAt,
+    activeDate,
   ]);
 
   const onSubmitDescribe = useCallback(async () => {
@@ -346,13 +365,15 @@ export function QuickAddSheetContainer() {
   const { confirm: confirmDescribeDraft } = describeDraft;
   const onConfirmDescribe = useCallback(async () => {
     const save = startSave();
+    const fromQuickActions = useFuelSheets.getState().fromQuickActions;
     const count = await confirmDescribeDraft(target);
     if (count === 0) return;
     notifyMutated();
     if (!save.isOpen()) return;
+    if (fromQuickActions) showLoggedFood(target, activeDate);
     setDescribeAdded(true);
     save.close(900);
-  }, [confirmDescribeDraft, target, notifyMutated, startSave]);
+  }, [confirmDescribeDraft, target, activeDate, notifyMutated, startSave]);
 
   return (
     <QuickAddSheetPresenter
@@ -388,8 +409,13 @@ export function QuickAddSheetContainer() {
           // PER-165: one tap → Take photo / Choose from photo library. This
           // sheet closes first, so cancelling leaves nothing open; the Snap
           // sheet opens once there is a photo, aimed at the picked meal.
+          const { fromQuickActions } = useFuelSheets.getState();
           close();
-          void startSnap(target.mealSlot, target.userMealId ?? null);
+          void startSnap(
+            target.mealSlot,
+            target.userMealId ?? null,
+            fromQuickActions,
+          );
           return;
         }
         aiGate.gateProps.onUpgrade();

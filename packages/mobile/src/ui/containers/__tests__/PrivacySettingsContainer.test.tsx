@@ -88,7 +88,12 @@ describe("PrivacySettingsContainer — delete account", () => {
       deleteAccount,
     });
     (useAdapters as jest.Mock).mockReturnValue({
-      api: { updateProfile: jest.fn() },
+      api: {
+        updateProfile: jest.fn(),
+        // PER-266: covered in PrivacySettingsContainer.emailUpdates.test.tsx.
+        getEmailUpdates: jest.fn(async () => ({ ok: false })),
+        setEmailUpdates: jest.fn(),
+      },
       storage: {
         invalidateProfilePage: jest.fn(),
         getCachedProfilePage,

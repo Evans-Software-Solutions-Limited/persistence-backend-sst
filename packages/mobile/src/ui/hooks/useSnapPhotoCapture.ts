@@ -178,7 +178,11 @@ export function snapStartFrom(result: SnapCaptureResult): SnapStart | null {
 
 export function useSnapPhotoCapture(): {
   /** Choice → camera/library → open the Snap sheet. Gate-check first. */
-  start: (slot: MealSlot, userMealId?: string | null) => Promise<void>;
+  start: (
+    slot: MealSlot,
+    userMealId?: string | null,
+    fromQuickActions?: boolean,
+  ) => Promise<void>;
   /** Choice → camera/library → what a sheet or screen opens with, or null
    * (cancelled, or a choice already up). Gate-check first. */
   capture: () => Promise<SnapStart | null>;
@@ -202,7 +206,13 @@ export function useSnapPhotoCapture(): {
   // and then hands the sheet the photo to send (or the error). Closed in the
   // meantime: the result is dropped, so it can't reopen the sheet.
   const start = useCallback(
-    async (slot: MealSlot, userMealId?: string | null) => {
+    async (
+      slot: MealSlot,
+      userMealId?: string | null,
+      fromQuickActions?: boolean,
+    ) => {
+      const open = (start: SnapSheetStart) =>
+        openSnap(start, slot, userMealId, fromQuickActions);
       if (busyRef.current) return;
       busyRef.current = true;
       try {
@@ -211,7 +221,7 @@ export function useSnapPhotoCapture(): {
         const result = await chooseAndCaptureSnapPhoto((preview) => {
           const preparing: SnapSheetStart = { kind: "preparing", preview };
           opened.start = preparing;
-          openSnap(preparing, slot, userMealId);
+          open(preparing);
         });
         const snapStart = snapStartFrom(result);
         const preparing = opened.start;
@@ -220,10 +230,10 @@ export function useSnapPhotoCapture(): {
           if (now.sheet !== "snap" || now.snapStart !== preparing) return;
           // Once picked, a capture ends in a photo or an error, never a
           // cancel; the fallback keeps the loader from ever sticking.
-          openSnap(snapStart ?? { kind: "photoUnreadable" }, slot, userMealId);
+          open(snapStart ?? { kind: "photoUnreadable" });
           return;
         }
-        if (snapStart) openSnap(snapStart, slot, userMealId);
+        if (snapStart) open(snapStart);
       } finally {
         busyRef.current = false;
       }

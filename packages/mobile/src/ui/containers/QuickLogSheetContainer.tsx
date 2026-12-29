@@ -32,6 +32,7 @@ import {
   quickLogAccepts,
   quickLogResolver,
 } from "@/ui/forms/fuelForms";
+import { showLoggedFood } from "@/ui/navigation/showLogged";
 
 /** Why the label wasn't read; the copy is looked up when it's shown. */
 type LabelError =
@@ -203,8 +204,9 @@ export function QuickLogSheetContainer() {
   const onLog = useCallback(async () => {
     if (draft.kcal === null) return;
     const save = startSave();
+    const fromQuickActions = useFuelSheets.getState().fromQuickActions;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await logEntry.mutate({
+    const entry = await logEntry.mutate({
       ...choice.target,
       servings: 1,
       kcal: draft.kcal,
@@ -216,6 +218,9 @@ export function QuickLogSheetContainer() {
       loggedAt: loggedAtNoonUtc(date),
     });
     notifyMutated();
+    if (fromQuickActions && entry && save.isOpen()) {
+      showLoggedFood(choice.target, date);
+    }
     save.close();
   }, [
     draft,

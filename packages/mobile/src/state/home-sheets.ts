@@ -38,7 +38,7 @@ import { create } from "zustand";
 
 export type HomeSheet = "weighIn" | "water" | "sleep" | null;
 export type MeasurementSheetContext = "weight" | "bodyFat";
-export type MeasurementSheetOrigin = "home" | "history";
+export type MeasurementSheetOrigin = "home" | "history" | "quickActions";
 
 export interface HomeSheetsState {
   sheet: HomeSheet;
@@ -75,7 +75,10 @@ export const useHomeSheets = create<HomeSheetsState>((set) => ({
       // can never corrupt the sheet context.
       measurementContext:
         measurementContext === "bodyFat" ? "bodyFat" : "weight",
-      measurementOrigin: measurementOrigin === "history" ? "history" : "home",
+      measurementOrigin:
+        measurementOrigin === "history" || measurementOrigin === "quickActions"
+          ? measurementOrigin
+          : "home",
     }),
   measurementLogged: () =>
     set((s) => ({ measurementsRev: s.measurementsRev + 1 })),

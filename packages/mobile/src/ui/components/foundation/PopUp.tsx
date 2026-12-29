@@ -28,6 +28,7 @@ import {
   inPopUpOrder,
   popUpLook,
   type PopUpButton,
+  type PopUpFooter,
   type PopUpLook,
 } from "./popUpQueue";
 
@@ -71,6 +72,8 @@ export type PopUpProps = {
   /** The button whose `busyText` shows. Every button is locked meanwhile. */
   busy?: PopUpButton | null;
   backdrop?: "dim" | "page";
+  /** A line with a link under the buttons. */
+  footer?: PopUpFooter;
   testID?: string;
 };
 
@@ -145,6 +148,7 @@ export function PopUp({
   layerKey,
   busy = null,
   backdrop = "dim",
+  footer,
   testID = "pop-up",
 }: PopUpProps) {
   const palette = usePalette();
@@ -221,6 +225,7 @@ export function PopUp({
                 shadowColor: color.$shadow,
                 shadowOpacity: pick(0.6, 0.25),
               },
+              footer && styles.boxWithFooter,
             ]}
             testID={`${testID}-box`}
           >
@@ -284,6 +289,33 @@ export function PopUp({
                 );
               })}
             </View>
+            {footer ? (
+              <View style={styles.footer}>
+                <Text
+                  style={[styles.footerText, { color: color.$text2 }]}
+                  maxFontSizeMultiplier={BUTTON_MAX_FONT_SCALE}
+                >
+                  {`${footer.text} `}
+                </Text>
+                <Pressable
+                  onPress={footer.onPress}
+                  disabled={locked}
+                  accessibilityRole="link"
+                  testID={`${testID}-link`}
+                >
+                  <Text
+                    style={[
+                      styles.footerText,
+                      styles.footerLink,
+                      { color: color.$primaryText },
+                    ]}
+                    maxFontSizeMultiplier={BUTTON_MAX_FONT_SCALE}
+                  >
+                    {footer.link}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         </View>
       </Animated.View>
@@ -313,6 +345,20 @@ const styles = StyleSheet.create({
     shadowRadius: 15,
     elevation: 24,
   },
+  boxWithFooter: { paddingBottom: 14 },
+  footer: {
+    marginTop: 4,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+  },
+  footerText: {
+    fontFamily: "Geist",
+    fontWeight: "400",
+    fontSize: 13,
+    lineHeight: 44,
+  },
+  footerLink: { textDecorationLine: "underline" },
   words: { flexGrow: 0, flexShrink: 1 },
   wordsContent: { flexGrow: 0 },
   title: {

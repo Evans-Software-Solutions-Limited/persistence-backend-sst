@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { MealSlot } from "@/domain/models/nutrition";
 
 /**
  * Plan tab state (PER-133): which plan the tab shows, and its root-mounted
@@ -16,6 +17,9 @@ export type PlanSheet =
 
 /** One meal of one plan. */
 export type PlanMealRef = { planId: string; mealId: string };
+
+/** The meal Fuel's Log should bring into view. */
+export type FuelMealRef = { mealSlot: MealSlot; userMealId?: string | null };
 
 /** "Log this plan meal into that one of Your meals", for the Plan tab. */
 export type PlanMealLogRequest = PlanMealRef & { userMealId: string };
@@ -55,7 +59,13 @@ export interface PlanSheetsState {
    * person lands on the entries just added (Brad, 15 Dec).
    */
   fuelDate: string | null;
-  showFuelSection: (section: "log" | "plan" | null, date?: string) => void;
+  /** PER-266: the meal to scroll to with `fuelSection`, after a quick log. */
+  fuelMeal: FuelMealRef | null;
+  showFuelSection: (
+    section: "log" | "plan" | null,
+    date?: string,
+    meal?: FuelMealRef,
+  ) => void;
 }
 
 export const usePlanSheets = create<PlanSheetsState>((set) => ({
@@ -83,6 +93,11 @@ export const usePlanSheets = create<PlanSheetsState>((set) => ({
   close: () => set({ sheet: null }),
   fuelSection: null,
   fuelDate: null,
-  showFuelSection: (section, date) =>
-    set({ fuelSection: section, fuelDate: section ? (date ?? null) : null }),
+  fuelMeal: null,
+  showFuelSection: (section, date, meal) =>
+    set({
+      fuelSection: section,
+      fuelDate: section ? (date ?? null) : null,
+      fuelMeal: section ? (meal ?? null) : null,
+    }),
 }));

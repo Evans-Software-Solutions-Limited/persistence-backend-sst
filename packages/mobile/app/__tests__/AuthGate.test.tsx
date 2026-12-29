@@ -159,6 +159,13 @@ jest.mock("../../src/ui/hooks/useWorkoutInProgress", () => ({
   useWorkoutInProgress: () => mockUseWorkoutInProgress(),
 }));
 
+// PER-266: sends a waiting email answer; needs the adapters (covered in
+// src/ui/hooks/__tests__/useEmailUpdatesSync.test.tsx).
+const mockUseEmailUpdatesSync = jest.fn<void, []>();
+jest.mock("../../src/ui/hooks/useEmailUpdatesSync", () => ({
+  useEmailUpdatesSync: () => mockUseEmailUpdatesSync(),
+}));
+
 // Mock usePurchasesIdentity — same rationale: the real hook calls
 // useAdapters/useAuth and throws without the provider plumbing (its own
 // behaviour is covered in
@@ -1183,5 +1190,17 @@ describe("PurchasesIdentityBootstrap (RevenueCat identity wiring, M12)", () => {
     render(<RootLayout />);
 
     expect(mockUsePurchasesIdentity).toHaveBeenCalled();
+  });
+});
+
+describe("EmailUpdatesSync (PER-266)", () => {
+  it("sends a waiting email answer from the root", () => {
+    mockUseEmailUpdatesSync.mockClear();
+    mockUseAuth.mockReturnValue({ session: null, isLoading: true });
+    mockUseSegments.mockReturnValue([]);
+
+    render(<RootLayout />);
+
+    expect(mockUseEmailUpdatesSync).toHaveBeenCalled();
   });
 });

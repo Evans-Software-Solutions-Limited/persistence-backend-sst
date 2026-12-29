@@ -30,6 +30,7 @@ import {
   ScanBarcodeSheetPresenter,
   type ScanStage,
 } from "@/ui/presenters/ScanBarcodeSheetPresenter";
+import { showLoggedFood } from "@/ui/navigation/showLogged";
 
 /**
  * <ScanBarcodeSheetContainer> — root-mounted barcode scanner. Owns the camera
@@ -149,8 +150,9 @@ export function ScanBarcodeSheetContainer() {
     async (p: FoodPortion) => {
       if (!food) return;
       const save = startSave();
+      const fromQuickActions = useFuelSheets.getState().fromQuickActions;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await logEntry.mutate({
+      const entry = await logEntry.mutate({
         foodId: food.id,
         ...target,
         servings: p.servings,
@@ -160,6 +162,9 @@ export function ScanBarcodeSheetContainer() {
         loggedAt: loggedAtNoonUtc(activeDate),
       });
       notifyMutated();
+      if (fromQuickActions && entry && save.isOpen()) {
+        showLoggedFood(target, activeDate);
+      }
       save.close();
     },
     [food, target, logEntry, activeDate, notifyMutated, startSave],

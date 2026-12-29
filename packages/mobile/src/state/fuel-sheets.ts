@@ -94,8 +94,17 @@ export interface FuelSheetsState {
    * (the sheets and screen are separate containers over the same SQLite cache).
    */
   rev: number;
+  /**
+   * PER-266: the open flow started from quick actions, so a save goes to
+   * Fuel. Carried from sheet to sheet; cleared on close.
+   */
+  fromQuickActions: boolean;
   openScan: (slot?: MealSlot, userMealId?: string | null) => void;
-  openQuickAdd: (slot?: MealSlot, userMealId?: string | null) => void;
+  openQuickAdd: (
+    slot?: MealSlot,
+    userMealId?: string | null,
+    fromQuickActions?: boolean,
+  ) => void;
   /** M9.5 Tier B — open the AI Snap sheet with what the camera or library
    * produced (PER-165, `useSnapPhotoCapture`). Gate-checked by the caller
    * before the camera opens (aiGate.allowed) — the store doesn't re-check. */
@@ -103,6 +112,8 @@ export interface FuelSheetsState {
     start: SnapSheetStart,
     slot?: MealSlot,
     userMealId?: string | null,
+    // For the camera, which opens after Quick add has closed.
+    fromQuickActions?: boolean,
   ) => void;
   /** What the open Snap sheet starts with. Cleared on close. */
   snapStart: SnapSheetStart | null;
@@ -149,28 +160,40 @@ function keptMeal(
   return s.slot === slot ? s.userMealId : null;
 }
 
+/** A sheet opened from another keeps where the flow started. */
+function keptOrigin(
+  s: Pick<FuelSheetsState, "sheet" | "fromQuickActions">,
+  fromQuickActions?: boolean,
+): boolean {
+  return fromQuickActions ?? (s.sheet !== null && s.fromQuickActions);
+}
+
 export const useFuelSheets = create<FuelSheetsState>((set) => ({
   sheet: null,
   slot: "breakfast",
   date: localDayISO(),
   rev: 0,
   userMealId: null,
+  fromQuickActions: false,
   openScan: (slot = "breakfast", userMealId) =>
     set((s) => ({
       sheet: "scan",
+      fromQuickActions: keptOrigin(s),
       slot,
       userMealId: keptMeal(s, slot, userMealId),
     })),
-  openQuickAdd: (slot = "breakfast", userMealId) =>
+  openQuickAdd: (slot = "breakfast", userMealId, fromQuickActions) =>
     set((s) => ({
       sheet: "quickAdd",
+      fromQuickActions: keptOrigin(s, fromQuickActions),
       slot,
       userMealId: keptMeal(s, slot, userMealId),
     })),
   snapStart: null,
-  openSnap: (start, slot = "breakfast", userMealId) =>
+  openSnap: (start, slot = "breakfast", userMealId, fromQuickActions) =>
     set((s) => ({
       sheet: "snap",
+      fromQuickActions: keptOrigin(s, fromQuickActions),
       snapStart: start,
       slot,
       userMealId: keptMeal(s, slot, userMealId),
@@ -178,6 +201,7 @@ export const useFuelSheets = create<FuelSheetsState>((set) => ({
   openQuickLog: (slot = "breakfast", userMealId) =>
     set((s) => ({
       sheet: "quickLog",
+      fromQuickActions: keptOrigin(s),
       slot,
       userMealId: keptMeal(s, slot, userMealId),
     })),
@@ -190,6 +214,7 @@ export const useFuelSheets = create<FuelSheetsState>((set) => ({
     set({
       sheet: null,
       userMealId: null,
+      fromQuickActions: false,
       snapStart: null,
       foodEntryId: null,
       foodTapped: null,

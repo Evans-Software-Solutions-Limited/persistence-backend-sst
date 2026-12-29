@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Linking } from "react-native";
+import { AccessibilityInfo, Alert, Linking } from "react-native";
 import {
   PrivacySettingsPresenter,
   type PrivacyVisibility,
@@ -16,6 +16,13 @@ import {
   grantMetaAttributionConsent,
   isMetaAttributionConfigured,
 } from "@/application/analytics/metaAttribution";
+import {
+  answerFor,
+  dropPendingAnswer,
+  lastKnownEmailOn,
+  rememberEmailOn,
+  sendPendingAnswer,
+} from "@/application/emailUpdates/emailUpdates";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
 import { t } from "@persistence/i18n";
 
@@ -44,6 +51,60 @@ export function PrivacySettingsContainer() {
     ? profilePage.payload.profile.showTemplateWorkouts !== false
     : null;
   const hydrated = cachedIsPublic !== null;
+
+  // PER-266: "Email updates". `null` until the position is known.
+  const [emailUpdatesOn, setEmailUpdatesOn] = useState<boolean | null>(null);
+  const [emailUpdatesFailed, setEmailUpdatesFailed] = useState(false);
+  const emailTouchedRef = useRef(false);
+  const emailSavingRef = useRef(false);
+  const userId = session?.userId ?? null;
+  const email = session?.email || null;
+
+  useEffect(() => {
+    if (!userId) return;
+    let current = true;
+    // A save made while this was loading wins over what it read.
+    const stale = () => !current || emailTouchedRef.current;
+    void (async () => {
+      const known = await lastKnownEmailOn(userId);
+      if (known !== null && !stale()) setEmailUpdatesOn(known);
+      if (email) await sendPendingAnswer(api, email);
+      const answer = await api.getEmailUpdates();
+      if (!answer.ok || stale()) return;
+      const on = answer.value.status === "on";
+      setEmailUpdatesOn(on);
+      await rememberEmailOn(userId, on);
+    })();
+    return () => {
+      current = false;
+    };
+  }, [api, email, userId]);
+
+  const onSetEmailUpdates = useCallback(
+    async (wants: boolean) => {
+      if (!userId || emailSavingRef.current) return;
+      emailSavingRef.current = true;
+      emailTouchedRef.current = true;
+      setEmailUpdatesFailed(false);
+      setEmailUpdatesOn(wants);
+      const saved = await api.setEmailUpdates(answerFor(wants, "app_settings"));
+      emailSavingRef.current = false;
+      if (!saved.ok) {
+        setEmailUpdatesOn(!wants);
+        setEmailUpdatesFailed(true);
+        AccessibilityInfo.announceForAccessibility(
+          t("account:emailUpdates.saveFailed"),
+        );
+        return;
+      }
+      const on = saved.value.status === "on";
+      setEmailUpdatesOn(on);
+      // This is the newest answer: nothing older may overwrite it.
+      if (email) await dropPendingAnswer(email);
+      await rememberEmailOn(userId, on);
+    },
+    [api, email, userId],
+  );
 
   const [isProfilePublic, setIsProfilePublic] = useState<boolean>(
     cachedIsPublic ?? false,
@@ -231,6 +292,10 @@ export function PrivacySettingsContainer() {
       onOpenPrivacyPolicy={onOpenPrivacyPolicy}
       onOpenTerms={onOpenTerms}
       onDeleteAccount={onDeleteAccount}
+      emailUpdatesOn={emailUpdatesOn ?? false}
+      emailUpdatesReady={emailUpdatesOn !== null}
+      emailUpdatesFailed={emailUpdatesFailed}
+      onSetEmailUpdates={onSetEmailUpdates}
       metaAttributionAvailable={isMetaAttributionConfigured()}
       metaAttributionEnabled={metaAttributionEnabled}
       onSetMetaAttributionEnabled={onSetMetaAttributionEnabled}

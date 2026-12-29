@@ -1,3 +1,7 @@
+import type {
+  EmailAnswerInput,
+  EmailUpdatesView,
+} from "@/domain/models/emailUpdates";
 import type { ExerciseHistoryPage } from "@/domain/models/exerciseHistory";
 import {
   type Language,
@@ -917,6 +921,22 @@ export class SSTApiAdapter implements ApiPort {
   async restoreAccount(): Promise<Result<{ restored: true }, ApiError>> {
     return this.requestEnvelope<{ restored: true }>("/account/restore", {
       method: "POST",
+    });
+  }
+
+  async getEmailUpdates(): Promise<Result<EmailUpdatesView, ApiError>> {
+    return this.requestEnvelope<EmailUpdatesView>("/me/email-updates", {
+      timeoutMs: DASHBOARD_REQUEST_TIMEOUT_MS,
+    });
+  }
+
+  async setEmailUpdates(
+    input: EmailAnswerInput,
+  ): Promise<Result<EmailUpdatesView, ApiError>> {
+    return this.requestEnvelope<EmailUpdatesView>("/me/email-updates", {
+      method: "PUT",
+      body: input,
+      timeoutMs: DASHBOARD_REQUEST_TIMEOUT_MS,
     });
   }
 

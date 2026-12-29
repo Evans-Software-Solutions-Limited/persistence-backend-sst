@@ -56,6 +56,12 @@ const manipulate = ImageManipulator.manipulateAsync as jest.Mock;
 const PHOTO = { base64: "BASE64DATA", mediaType: "image/jpeg" } as const;
 const PHOTO_START: SnapStart = { kind: "photo", photo: PHOTO };
 
+// PER-266: where a quick-action log goes; the moves have their own tests.
+const mockShowLoggedFood = jest.fn();
+jest.mock("@/ui/navigation/showLogged", () => ({
+  showLoggedFood: (...a: unknown[]) => mockShowLoggedFood(...a),
+}));
+
 const USER = "user-1";
 
 /** The name of the meal the sheet will log into (PER-174). */
@@ -590,6 +596,33 @@ describe("SnapAISheetContainer", () => {
       expect(mockProbe.last?.items).toHaveLength(1);
     });
   });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])(
+    "after confirm, goes to Fuel only if it started in quick actions: %s (PER-266)",
+    async (fromQuickActions, moves) => {
+      mockShowLoggedFood.mockClear();
+      mount();
+      act(() =>
+        useFuelSheets
+          .getState()
+          .openSnap(PHOTO_START, "dinner", null, fromQuickActions),
+      );
+      await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+      await act(async () => {
+        await mockProbe.last!.onConfirm();
+      });
+      expect(mockShowLoggedFood).toHaveBeenCalledTimes(moves);
+      if (moves) {
+        expect(mockShowLoggedFood).toHaveBeenCalledWith(
+          expect.objectContaining({ mealSlot: "dinner" }),
+          localDayISO(),
+        );
+      }
+    },
+  );
 
   it("confirm logs kept items, notifies mutation, and auto-closes after the added affirmation", async () => {
     const { storage } = mount();
