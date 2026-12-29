@@ -33,6 +33,10 @@ jest.mock("expo-clipboard", () => ({
 jest.mock("expo-crypto", () => ({
   randomUUID: () => "9cadb8b7-c5ce-4c74-b458-e78296864282",
 }));
+const mockReport = jest.fn();
+jest.mock("@/diagnostics/together/togetherReport", () => ({
+  reportTogetherFailure: (failure: unknown) => mockReport(failure),
+}));
 let mockUser: string | null = "u";
 let mockApi: TogetherSocialApi | undefined;
 let mockOnePhone: ReturnType<typeof fakeApi> | undefined;
@@ -54,6 +58,15 @@ jest.mock("expo-router", () => ({
   useFocusEffect: (cb: any) => jest.requireActual("react").useEffect(cb, [cb]),
   useLocalSearchParams: () => mockParams,
   router: { back: jest.fn() },
+  useNavigation: () => ({
+    // As the router: the param goes, and the screen sees it on its next render.
+    setParams: (next: Record<string, string | undefined>) => {
+      const merged = { ...mockParams, ...next };
+      mockParams = Object.fromEntries(
+        Object.entries(merged).filter(([, v]) => v !== undefined),
+      ) as Record<string, string>;
+    },
+  }),
 }));
 const ok = <T,>(value: T) => ({ ok: true as const, value });
 const page = <T,>(data: T[]) => ok({ data, nextCursor: null });
@@ -477,9 +490,10 @@ it("explains rejected loads, search and code lookup without fake data", async ()
   await act(async () => props(r).onResolve());
   expect(api.resolvePersonCode).not.toHaveBeenCalled();
   act(() => props(r).onCode("b".repeat(32)));
-  (api.resolvePersonCode as jest.Mock).mockRejectedValueOnce(
-    new Error("expired"),
-  );
+  (api.resolvePersonCode as jest.Mock).mockResolvedValueOnce({
+    ok: false,
+    error: { kind: "api", code: "not_found", status: 404 },
+  });
   await act(async () => props(r).onResolve());
   expect(props(r).error).toMatch(/unavailable or expired/);
 });
@@ -752,7 +766,10 @@ it("shares and copies a link to you, not the bare code", async () => {
   await waitFor(() => expect(props(r).codeReady).toBe(true));
   const link = `persistencemobile://together/partners?code=${"a".repeat(32)}`;
   act(() => props(r).onShareLink());
-  expect(share).toHaveBeenCalledWith({ message: link });
+  // Words a person would send, with the link in them (PER-265).
+  expect(share).toHaveBeenCalledWith({
+    message: `Become my training partner on Persistence: ${link}`,
+  });
   await act(async () => props(r).onCopyLink());
   expect(Clipboard.setStringAsync).toHaveBeenCalledWith(link);
   // The raw code is never printed (PER-241).
@@ -862,6 +879,219 @@ describe("cold-start transient failures (PER-80)", () => {
     await act(async () => props(r).onRefresh());
     expect(props(r).error).toMatch(/Could not refresh/);
     expect(props(r).friends[0].displayName).toBe("Mia");
+  });
+});
+
+it("tells somebody who opens their own link that it's theirs, without asking the server", async () => {
+  // The phone issues and keeps its code, then its own link is opened here.
+  mockParams = { code: "1" };
+  const api = setup();
+  const first = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(first).codeReady).toBe(true));
+  first.unmount();
+  mockParams = { code: "a".repeat(32) };
+  const r = renderWithTheme(<TogetherPartnersContainer />);
+  const own =
+    "This is your own link. Send it to the person you want to train with.";
+  await r.findByText(own);
+  expect(api.resolvePersonCode).not.toHaveBeenCalled();
+  expect(props(r).results).toEqual([]);
+  // Coming back to the app reloads the lists, and the message stays.
+  await act(async () => {
+    await props(r).onRefresh();
+  });
+  expect(props(r).error).toBe(own);
+  // Somebody else's link first, then their own: the other person goes.
+  mockParams = { code: "c".repeat(32) };
+  r.rerender(<TogetherPartnersContainer />);
+  await waitFor(() =>
+    expect(props(r).results[0]?.displayName).toBe("Private person"),
+  );
+  r.rerender(<TogetherPartnersContainer />);
+  mockParams = { code: "a".repeat(32) };
+  r.rerender(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(r).error).toBe(own));
+  expect(props(r).results).toEqual([]);
+});
+
+describe("a partner's link that doesn't get through", () => {
+  const refused = (code: string, status?: number) => ({
+    ok: false as const,
+    error: { kind: "api" as const, code, message: code, status },
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it("loads the lists after a cold start where they and the link both failed", async () => {
+    jest.useFakeTimers();
+    mockParams = { code: "c".repeat(32) };
+    const api = setup();
+    (api.friends as jest.Mock).mockResolvedValueOnce(refused("server", 503));
+    (api.resolvePersonCode as jest.Mock).mockResolvedValueOnce(
+      refused("server", 503),
+    );
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    // The lists' own retry lands while the lookup still holds the lock.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(TRANSIENT_RETRY_MS * 2);
+    });
+    expect(props(r).results[0]?.displayName).toBe("Private person");
+    expect(api.friends).toHaveBeenCalledTimes(2);
+    expect(props(r).error).toBe("");
+  });
+
+  it("keeps the link while the session is still being read", async () => {
+    mockParams = { code: "c".repeat(32) };
+    const api = setup();
+    // Every mount starts signed out, and mounts again once the session is read.
+    mockUser = null;
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    expect(mockParams.code).toBe("c".repeat(32));
+    mockUser = "u";
+    r.rerender(<TogetherPartnersContainer />);
+    await waitFor(() =>
+      expect(props(r).results[0]?.displayName).toBe("Private person"),
+    );
+    expect(api.resolvePersonCode).toHaveBeenCalledTimes(1);
+    expect(props(r).tab).toBe("Add");
+  });
+
+  it("opening the same link again tries again", async () => {
+    mockParams = { code: "c".repeat(32) };
+    const api = setup();
+    (api.resolvePersonCode as jest.Mock).mockResolvedValueOnce(
+      refused("not_found", 404),
+    );
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await waitFor(() =>
+      expect(props(r).error).toMatch(/unavailable or expired/),
+    );
+    // The code left the address once it was read.
+    expect(mockParams.code).toBeUndefined();
+    r.rerender(<TogetherPartnersContainer />);
+    mockParams = { code: "c".repeat(32) };
+    r.rerender(<TogetherPartnersContainer />);
+    await waitFor(() =>
+      expect(props(r).results[0]?.displayName).toBe("Private person"),
+    );
+    expect(api.resolvePersonCode).toHaveBeenCalledTimes(2);
+    expect(props(r).error).toBe("");
+  });
+
+  it("doesn't call a code expired when there were too many searches", async () => {
+    const api = setup();
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await waitFor(() => expect(props(r).loading).toBe(false));
+    act(() => props(r).onCode("b".repeat(32)));
+    (api.resolvePersonCode as jest.Mock).mockResolvedValueOnce(
+      refused("server", 429),
+    );
+    await act(async () => props(r).onResolve());
+    expect(props(r).error).toMatch(/Search is unavailable/);
+    expect(props(r).error).not.toMatch(/expired/);
+  });
+
+  it("finds the person when the link is opened with this screen already up", async () => {
+    const api = setup();
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await waitFor(() => expect(props(r).loading).toBe(false));
+    expect(props(r).tab).toBe("Partners");
+    expect(api.resolvePersonCode).not.toHaveBeenCalled();
+    // The router hands an open screen new params; it is not mounted again.
+    mockParams = { code: "c".repeat(32) };
+    r.rerender(<TogetherPartnersContainer />);
+    await waitFor(() =>
+      expect(props(r).results[0]?.displayName).toBe("Private person"),
+    );
+    expect(api.resolvePersonCode).toHaveBeenCalledWith("c".repeat(32));
+    expect(props(r).tab).toBe("Add");
+    // A second link, from someone else, replaces the first.
+    (api.resolvePersonCode as jest.Mock).mockResolvedValueOnce(
+      ok({ userId: "other", displayName: "Other person", avatarUrl: null }),
+    );
+    mockParams = { code: "d".repeat(32) };
+    r.rerender(<TogetherPartnersContainer />);
+    await waitFor(() =>
+      expect(props(r).results[0]?.displayName).toBe("Other person"),
+    );
+    expect(api.request).not.toHaveBeenCalled();
+  });
+
+  it("tries an opened link again after a cold-start failure, and finds them", async () => {
+    jest.useFakeTimers();
+    mockParams = { code: "c".repeat(32) };
+    const api = setup();
+    (api.resolvePersonCode as jest.Mock).mockResolvedValueOnce(
+      refused("server", 503),
+    );
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(api.resolvePersonCode).toHaveBeenCalledTimes(1);
+    expect(props(r).error).toBe("");
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(TRANSIENT_RETRY_MS);
+    });
+    expect(api.resolvePersonCode).toHaveBeenCalledTimes(2);
+    expect(props(r).results[0]?.displayName).toBe("Private person");
+    expect(props(r).error).toBe("");
+    expect(mockReport).not.toHaveBeenCalled();
+  });
+
+  it("doesn't call a code expired when the lookup never reached the server", async () => {
+    jest.useFakeTimers();
+    mockParams = { code: "c".repeat(32) };
+    const api = setup();
+    (api.resolvePersonCode as jest.Mock)
+      .mockResolvedValueOnce(refused("network"))
+      .mockResolvedValueOnce(refused("timeout"));
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(TRANSIENT_RETRY_MS);
+    });
+    expect(api.resolvePersonCode).toHaveBeenCalledTimes(2);
+    expect(props(r).error).toMatch(/Connect to the internet and try again/);
+    expect(props(r).error).not.toMatch(/expired/);
+    expect(props(r).results).toEqual([]);
+    expect(mockReport).toHaveBeenCalledWith({
+      mode: "online",
+      stage: "partner-code",
+      code: "timeout",
+      copy: "fallback",
+    });
+  });
+
+  it("says a code is unavailable or expired only when the server says so, at once", async () => {
+    const api = setup();
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await waitFor(() => expect(props(r).loading).toBe(false));
+    act(() => props(r).onCode("b".repeat(32)));
+    (api.resolvePersonCode as jest.Mock).mockResolvedValueOnce(
+      refused("not_found", 404),
+    );
+    await act(async () => props(r).onResolve());
+    expect(api.resolvePersonCode).toHaveBeenCalledTimes(1);
+    expect(props(r).error).toMatch(/unavailable or expired/);
+    expect(mockReport).toHaveBeenCalledWith({
+      mode: "online",
+      stage: "partner-code",
+      code: "not_found",
+      copy: "specific",
+    });
+    // A typed code that fails for want of signal isn't retried behind the
+    // person's back, and isn't called expired either.
+    (api.resolvePersonCode as jest.Mock).mockResolvedValueOnce(
+      refused("network"),
+    );
+    await act(async () => props(r).onResolve());
+    expect(api.resolvePersonCode).toHaveBeenCalledTimes(2);
+    expect(props(r).error).toMatch(/Connect to the internet and try again/);
   });
 });
 

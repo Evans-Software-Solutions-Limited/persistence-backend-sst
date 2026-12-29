@@ -1,4 +1,3 @@
-import { Platform } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { usePalette } from "@/ui/theme/ColourMode";
@@ -26,11 +25,7 @@ export function HandOverPresenter(p: {
   const t = useT();
   const tones = useTogetherToneColours();
   return (
-    <ScreenShell
-      template="pushed"
-      topInset={Platform.OS === "android"}
-      testID="one-phone-hand-over"
-    >
+    <ScreenShell template="pushed" topInset="card" testID="one-phone-hand-over">
       <View
         flex={1}
         alignItems="center"

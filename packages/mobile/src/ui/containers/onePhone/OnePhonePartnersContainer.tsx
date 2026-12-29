@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Share } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import * as Linking from "expo-linking";
 import { CameraView } from "expo-camera";
 import { randomUUID } from "expo-crypto";
 import QRCode from "react-native-qrcode-svg";
@@ -14,7 +13,7 @@ import {
   type OnePhoneContact,
   type OnePhonePerson,
 } from "@/domain/services/onePhoneSession";
-import { PARTNER_LINK_PATH } from "@/domain/services/partnerLink";
+import { partnerInviteLink } from "@/adapters/together/partnerInviteLink";
 import { useOnePhoneSessionStore } from "@/state/one-phone-session";
 import { useAddPartner } from "@/ui/hooks/useAddPartner";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -214,8 +213,8 @@ function PickPartners({ userId }: { userId: string }) {
         onShareLink={() => {
           if (add.code)
             void Share.share({
-              message: Linking.createURL(PARTNER_LINK_PATH, {
-                queryParams: { code: add.code },
+              message: t("together:partners.shareMessage", {
+                link: partnerInviteLink(add.code),
               }),
             }).catch(() => undefined);
         }}

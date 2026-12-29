@@ -1,4 +1,4 @@
-import { Platform, ScrollView } from "react-native";
+import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
@@ -151,7 +151,7 @@ export function OnePhoneSavedPresenter(p: {
   return (
     <ScreenShell
       template="pushed"
-      topInset={Platform.OS === "android"}
+      topInset="card"
       onBack={p.onBack}
       backLabel={t("together:onePhone.sent.back")}
       testID="one-phone-saved"

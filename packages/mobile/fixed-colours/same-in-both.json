@@ -17,11 +17,11 @@
   },
   "src/ui/presenters/coachPhotos/PanZoomPhoto.tsx": {
     "count": 2,
-    "why": "Photo compare stays dark."
+    "why": "The well behind a photo is dark in both modes."
   },
   "src/ui/presenters/coachPhotos/PhotoComparePresenter.tsx": {
-    "count": 14,
-    "why": "Photo compare stays dark."
+    "count": 3,
+    "why": "Side by side is two photos on black in both modes."
   },
   "src/ui/presenters/progressPhotos/ProgressPhotoViewerPresenter.tsx": {
     "count": 17,

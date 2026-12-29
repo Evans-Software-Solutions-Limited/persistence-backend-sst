@@ -4,7 +4,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCameraPermissions } from "expo-camera";
 import { randomUUID } from "expo-crypto";
 import type { OnePhonePerson } from "@/domain/services/onePhoneSession";
-import { partnerCodeFrom } from "@/domain/services/partnerLink";
+import {
+  partnerCodeFrom,
+  partnerCodeGone,
+} from "@/domain/services/partnerLink";
 import {
   isPartnerCodeLive,
   keptPartnerCode,
@@ -29,6 +32,9 @@ export const ADD_PARTNER_ERRORS = {
   },
   get gone() {
     return t("together:partners.error.gone");
+  },
+  get search() {
+    return t("together:partners.error.search");
   },
   get camera() {
     return t("together:partners.error.camera");
@@ -154,7 +160,13 @@ export function useAddPartner(p: {
         const personCode = partnerCodeFrom(data);
         if (!personCode) return fail(ADD_PARTNER_ERRORS.notCode);
         const found = await social.resolvePersonCode(personCode);
-        if (!found.ok) return fail(ADD_PARTNER_ERRORS.gone);
+        // Only the server can say a code has gone (PER-265).
+        if (!found.ok)
+          return fail(
+            partnerCodeGone(found.error)
+              ? ADD_PARTNER_ERRORS.gone
+              : ADD_PARTNER_ERRORS.search,
+          );
         const person = found.value;
         const me = latest.current.userId;
         if (person.userId === me) return fail(ADD_PARTNER_ERRORS.notCode);

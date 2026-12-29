@@ -4,13 +4,17 @@ import QRCode from "react-native-qrcode-svg";
 import * as Clipboard from "expo-clipboard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Share } from "react-native";
-import * as Linking from "expo-linking";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { randomUUID } from "expo-crypto";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
-  PARTNER_LINK_PATH,
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+  useNavigation,
+} from "expo-router";
+import {
   partnerCodeFrom,
+  partnerCodeGone,
 } from "@/domain/services/partnerLink";
 import {
   isPartnerCodeLive,
@@ -34,13 +38,28 @@ import type {
 } from "@/domain/ports/togetherSocial.port";
 import type { CloudResult } from "@/domain/ports/togetherCloud.port";
 import { useT } from "@/ui/hooks/useT";
+import { reportTogetherFailure } from "@/diagnostics/together/togetherReport";
+import { partnerInviteLink } from "@/adapters/together/partnerInviteLink";
 
 /** Delay before the single automatic retry of a transient cold-start load failure. */
 export const TRANSIENT_RETRY_MS = 4_000;
 
-/** A link this build of the app opens: Training partners with that person found. */
-const linkTo = (code: string) =>
-  Linking.createURL(PARTNER_LINK_PATH, { queryParams: { code } });
+/**
+ * A failure that says nothing about what was asked for: no signal, a timeout,
+ * a session still starting, or the API edge shedding a cold start (5xx).
+ */
+const isTransient = (failure: unknown) => {
+  const { code, status } = (failure ?? {}) as {
+    code?: unknown;
+    status?: unknown;
+  };
+  return (
+    code === "unauthorized" ||
+    code === "network" ||
+    code === "timeout" ||
+    (code === "server" && typeof status === "number" && status >= 500)
+  );
+};
 
 /** A keyed account boundary removes rendered personal data immediately on account changes. */
 /** Kept in place of its text, so it can be told apart in any language. */
@@ -83,6 +102,10 @@ function PartnersAccount({
   // `?code=1` opens the Add tab with your QR; a partner's link carries their
   // code, and opens it with them found.
   const params = useLocalSearchParams<{ code?: string }>();
+  // This screen's own, so a param is never cleared on a screen opened over it.
+  const navigation = useNavigation() as {
+    setParams(params: { code?: string }): void;
+  };
   const linkedCode = partnerCodeFrom(params.code);
   const [code, setCode] = useState(""),
     // Undefined until the phone has been asked for the one it kept.
@@ -118,6 +141,7 @@ function PartnersAccount({
   }, []);
   const mounted = useRef(false),
     lock = useRef(false),
+    reloadWanted = useRef(false),
     searchVersion = useRef(0);
   const [tab, setTab] = useState<PartnersTab>(params.code ? "Add" : "Partners"),
     [finding, setFinding] = useState(false),
@@ -125,6 +149,9 @@ function PartnersAccount({
   const [friends, setFriends] = useState<PartnerRow[]>([]),
     [requests, setRequests] = useState<PartnerRow[]>([]),
     [results, setResults] = useState<PartnerRow[]>([]),
+    // What a code lookup said. Kept apart from `error`, which every reload
+    // of the lists clears.
+    [lookupError, setLookupError] = useState(""),
     [offers, setOffers] = useState<TemplateOffer[]>([]);
   const [reporting, setReporting] = useState(false);
   const [selected, setSelected] = useState<PartnerRow | null>(null),
@@ -147,12 +174,19 @@ function PartnersAccount({
     if (!result.ok) throw result.error;
     return result.value;
   }
-  async function load(pull = false) {
-    if (!api || !userId || !live() || lock.current) return;
+  async function load(pull = false, keepError = false) {
+    if (!api || !userId || !live()) return;
+    if (lock.current) {
+      // A code lookup holds the lock through its retry wait; the load it
+      // turned away runs when it lets go, or the lists would stay empty.
+      reloadWanted.current = true;
+      return;
+    }
     lock.current = true;
+    reloadWanted.current = false;
     setLoading(true);
     if (pull) setRefreshing(true);
-    setError("");
+    if (!keepError) setError("");
     try {
       // Read complete bounded server pages, never silently presenting the first page as the whole list.
       const pages = async <T,>(
@@ -201,17 +235,9 @@ function PartnersAccount({
       transientFailures.current = 0;
     } catch (failure) {
       if (!live()) return;
-      const { code, status } = (failure ?? {}) as {
-        code?: unknown;
-        status?: unknown;
-      };
       // Cold start fires many requests at once; the API edge answers the
       // overflow with 503 before the handler runs, so a 5xx is retried once.
-      const transient =
-        code === "unauthorized" ||
-        code === "network" ||
-        code === "timeout" ||
-        (code === "server" && typeof status === "number" && status >= 500);
+      const transient = isTransient(failure);
       if (!pull && transient && transientFailures.current === 0) {
         transientFailures.current = 1;
         clearTimeout(retryTimer.current);
@@ -229,6 +255,16 @@ function PartnersAccount({
     }
   }
   reloadRef.current = load;
+  /**
+   * A lookup lets go of the lock, and the reload it turned away during its
+   * retry wait runs. That reload leaves the line on screen alone: it is not
+   * what the person asked for.
+   */
+  function release() {
+    lock.current = false;
+    setBusy(false);
+    if (reloadWanted.current) void load(false, true);
+  }
   // PER-254: while this person's own QR shows (the Add tab, with no sheet or
   // other screen over it), someone may be scanning it.
   const [onScreen, setOnScreen] = useState(false);
@@ -278,6 +314,17 @@ function PartnersAccount({
   const [viaLink, setViaLink] = useState(
     params.code !== undefined && params.code !== "1",
   );
+  // A link opened while this screen is already up changes the params without
+  // mounting it again, so the state above never saw its code.
+  const seenLink = useRef(linkedCode);
+  useEffect(() => {
+    if (seenLink.current === linkedCode) return;
+    seenLink.current = linkedCode;
+    if (!linkedCode) return;
+    setTab("Add");
+    setViaLink(true);
+    setPendingLink(linkedCode);
+  }, [linkedCode]);
   const codeAsked = useRef(false);
   const readKept = async () => {
     const value = userId ? await keptPartnerCode.read(userId) : null;
@@ -323,9 +370,11 @@ function PartnersAccount({
   }, [kept]);
   useEffect(() => {
     if (loading || busy || lock.current || !api || !userId) return;
+    // Not before this phone's own code is read: the link may be its own.
+    if (kept === undefined) return;
     if (pendingLink) {
       setPendingLink(null);
-      void resolveCode(pendingLink);
+      void resolveCode(pendingLink, true);
     } else if (tab === "Add" && !viaLink && kept === null && !codeAsked.current)
       void prepareCode();
     // `prepareCode` and `resolveCode` are component-scope functions that read
@@ -407,29 +456,68 @@ function PartnersAccount({
       }
     }
   }
-  async function resolveCode(value = code) {
+  /**
+   * `opened` is a link the app was opened with: it arrives with the cold
+   * start, so one transient failure is retried before anything is said.
+   */
+  async function resolveCode(value = code, opened = false) {
     if (!api || !userId || !live() || lock.current) return;
     const normalized = partnerCodeFrom(value);
     if (!normalized) {
-      setError(t("together:partners.error.notCode"));
+      setError("");
+      setLookupError(t("together:partners.error.notCode"));
       return;
     }
     const version = ++searchVersion.current;
-    lock.current = true;
-    setBusy(true);
+    const current = () => live() && version === searchVersion.current;
     setError("");
     setResults([]);
+    // Somebody opening the link they were about to send: it isn't expired.
+    if (normalized === ownCode?.code) {
+      setLookupError(t("together:partners.error.own"));
+      if (opened) navigation.setParams({ code: undefined });
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setLookupError("");
     try {
-      const person = await unwrap(api.resolvePersonCode(normalized));
-      if (live() && version === searchVersion.current)
-        setResults([{ ...person, personCode: normalized }]);
-    } catch {
-      if (live() && version === searchVersion.current)
-        setError(t("together:partners.error.gone"));
+      let found = await api.resolvePersonCode(normalized);
+      if (!found.ok && opened && isTransient(found.error) && current()) {
+        await new Promise((done) => setTimeout(done, TRANSIENT_RETRY_MS));
+        if (!current()) return;
+        found = await api.resolvePersonCode(normalized);
+      }
+      if (!found.ok) throw found.error;
+      if (current()) setResults([{ ...found.value, personCode: normalized }]);
+    } catch (failure) {
+      if (!current()) return;
+      // Only the server can say a code has gone. Anything else (no signal,
+      // too many searches, a broken answer) must not send someone to ask for
+      // a new code that works no better.
+      const gone = partnerCodeGone(failure);
+      setLookupError(
+        t(
+          gone
+            ? "together:partners.error.gone"
+            : "together:partners.error.search",
+        ),
+      );
+      const failed = (failure as { code?: unknown } | null)?.code;
+      reportTogetherFailure({
+        mode: "online",
+        stage: "partner-code",
+        code: typeof failed === "string" ? failed : "unknown",
+        copy: gone ? "specific" : "fallback",
+      });
     } finally {
       if (live()) {
-        lock.current = false;
-        setBusy(false);
+        release();
+        // Once answered, the code leaves the address, so opening the same
+        // link again (after a lookup that failed, say) is a change this
+        // screen sees. Not before: the screen mounts again once the session
+        // is read, and would find no code.
+        if (opened) navigation.setParams({ code: undefined });
       }
     }
   }
@@ -472,17 +560,24 @@ function PartnersAccount({
         setCode(value);
         searchVersion.current++;
         setResults([]);
+        setLookupError("");
       }}
       onResolve={() => void resolveCode()}
       onCopyLink={() => {
         if (ownCode && isPartnerCodeLive(ownCode) && live())
-          void Clipboard.setStringAsync(linkTo(ownCode.code)).catch(() => {
-            if (live()) setError(t("together:partners.error.copy"));
-          });
+          void Clipboard.setStringAsync(partnerInviteLink(ownCode.code)).catch(
+            () => {
+              if (live()) setError(t("together:partners.error.copy"));
+            },
+          );
       }}
       onShareLink={() => {
         if (ownCode && isPartnerCodeLive(ownCode) && live())
-          void Share.share({ message: linkTo(ownCode.code) }).catch(() => {
+          void Share.share({
+            message: t("together:partners.shareMessage", {
+              link: partnerInviteLink(ownCode.code),
+            }),
+          }).catch(() => {
             if (live()) setError(t("together:partners.error.share"));
           });
       }}
@@ -493,6 +588,7 @@ function PartnersAccount({
         setResults([]);
         setNotice("");
         setError("");
+        setLookupError("");
       }}
       onScan={() => void scan()}
       qr={
@@ -543,7 +639,7 @@ function PartnersAccount({
           ? t("together:partners.error.signIn")
           : !api
             ? t("together:partners.error.version")
-            : error
+            : error || lookupError
       }
       notice={
         notice === REQUEST_SENT ? t("together:partners.done.sent") : notice
@@ -582,6 +678,7 @@ function PartnersAccount({
         if (value === "Add") setViaLink(false);
         searchVersion.current++;
         setResults([]);
+        setLookupError("");
         setNotice("");
         setFinding(false);
       }}

@@ -5,6 +5,7 @@ import Pricing from "./pages/Pricing";
 import Support from "./pages/Support";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
+import PartnerInvite from "./pages/PartnerInvite";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import DeleteAccount from "./pages/DeleteAccount";
@@ -138,6 +139,15 @@ function App() {
       <RedemptionBoundary>
         <RedeemPage />
       </RedemptionBoundary>
+    );
+  }
+  // A partner's invitation link (PER-265) carries their code in the address,
+  // so, like the pages above, nothing that reports the address may run on it.
+  if (/^\/partner\/?$/.test(location.pathname)) {
+    return (
+      <ThemeProvider defaultTheme="dark">
+        <PartnerInvite />
+      </ThemeProvider>
     );
   }
   return (

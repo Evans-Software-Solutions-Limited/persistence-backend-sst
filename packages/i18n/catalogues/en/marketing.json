@@ -346,6 +346,15 @@
     "confirmedBody": "Open the Persistence app to continue. If it didn't open automatically, tap the button below on your phone.",
     "open": "Open the app"
   },
+  "partner": {
+    "tab": "Training partner invitation · Persistence",
+    "title": "Become training partners on Persistence",
+    "body": "Open this invitation in the Persistence app. You become training partners once you have both agreed.",
+    "open": "Open in Persistence",
+    "noApp": "No app yet? Get Persistence, then open this link again.",
+    "onPhone": "Open this link on the phone you use Persistence on.",
+    "incomplete": "This link is incomplete. Ask your partner to share it again."
+  },
   "redeem": {
     "opening": "Opening secure redemption…",
     "apple": "Continue with Apple",

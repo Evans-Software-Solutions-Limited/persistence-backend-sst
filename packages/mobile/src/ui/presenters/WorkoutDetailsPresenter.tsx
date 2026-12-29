@@ -10,7 +10,7 @@
 
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
-import { Platform, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { Text, View } from "@tamagui/core";
 import {
   muscleShare,
@@ -63,7 +63,7 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
   return (
     <ScreenShell
       template="pushed"
-      topInset={Platform.OS === "android"}
+      topInset="card"
       title={t("train:sessionDetails.title")}
       onBack={p.onBack}
       backLabel={t("train:sessionDetails.back")}

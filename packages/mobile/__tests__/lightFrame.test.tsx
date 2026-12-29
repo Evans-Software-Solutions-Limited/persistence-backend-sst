@@ -7,8 +7,6 @@ import {
 import { StyleSheet } from "react-native";
 
 import ProgressPhotoViewerRoute from "../app/(app)/progress-photo-viewer";
-import ProgressPhotoCompareRoute from "../app/(app)/progress-photos-compare";
-import ClientPhotoCompareRoute from "../app/(app)/clients/[id]/photos-compare";
 import { useUserMode } from "@/state/user-mode";
 import { ComingSoon } from "@/ui/components/ComingSoon";
 import { DrawerRow } from "@/ui/components/composite";
@@ -47,13 +45,6 @@ jest.mock(
   "@/ui/containers/progressPhotos/ProgressPhotoViewerContainer",
   () => ({ ProgressPhotoViewerContainer: () => <MockPhotoPage /> }),
 );
-jest.mock(
-  "@/ui/containers/progressPhotos/ProgressPhotoCompareContainer",
-  () => ({ ProgressPhotoCompareContainer: () => <MockPhotoPage /> }),
-);
-jest.mock("@/ui/containers/coachPhotos/ClientPhotoCompareContainer", () => ({
-  ClientPhotoCompareContainer: () => <MockPhotoPage />,
-}));
 jest.mock("expo-router", () => ({
   ...jest.requireActual("expo-router"),
   useLocalSearchParams: () => ({ id: "client-1" }),
@@ -214,8 +205,16 @@ const compareProps: PhotoCompareProps = {
   left: side("a", "15 Sep"),
   right: side("b", "26 Oct"),
   dates: [{ id: "b", dateLabel: "26 Oct" }],
-  strip: null,
-  thumbs: [],
+  strip: {
+    weight: { from: "82.4", to: "80.6" },
+    weightUnit: "kg",
+    bodyFat: { from: "18", to: "16" },
+    apart: { value: "7", unit: "wk" },
+  },
+  thumbs: [
+    { ...side("b", "26 Oct"), selected: true },
+    { ...side("a", "15 Sep"), selected: true },
+  ],
   wipe: 0.5,
   offline: false,
   onBack: noop,
@@ -227,41 +226,52 @@ const compareProps: PhotoCompareProps = {
   onRetry: noop,
 };
 
-describe("what stays dark in light", () => {
+describe("photo compare follows the mode", () => {
   it.each([
-    ["the photo viewer", ProgressPhotoViewerRoute],
-    ["the athlete's compare", ProgressPhotoCompareRoute],
-    ["the coach's compare", ClientPhotoCompareRoute],
-  ])("%s, with light words in the status bar", (_, Route) => {
-    act(() => useUserMode.setState({ mode: "coach" }));
-    const view = renderInLight(<Route />);
-    expect(view.getByTestId("photos").props.children).toBe("dark");
-    const bars = view.UNSAFE_root.findAll(
+    ["overview", "trainer"],
+    ["wipe", "trainer"],
+    ["overview", "primary"],
+  ] as const)("%s (%s) has no dark-only colour in light", (mode, accent) => {
+    const light = renderInLight(
+      <PhotoComparePresenter {...compareProps} mode={mode} accent={accent} />,
+    );
+    expect(darkColoursIn(light)).toEqual([]);
+    expect(styleOf(light.getAllByText(/Compare/)[0]!).color).toBe(
+      lightColours.$text,
+    );
+  });
+});
+
+describe("what stays dark in light", () => {
+  it.each([["the photo viewer", ProgressPhotoViewerRoute]])(
+    "%s, with light words in the status bar",
+    (_, Route) => {
+      act(() => useUserMode.setState({ mode: "coach" }));
+      const view = renderInLight(<Route />);
+      expect(view.getByTestId("photos").props.children).toBe("dark");
+      const bars = view.UNSAFE_root.findAll(
+        (node) => node.props.barStyle !== undefined,
+      );
+      expect(bars[0]!.props.barStyle).toBe("light-content");
+      expect(pageBehind(view.getByTestId("photos"))).toBe(darkColours.$bg);
+    },
+  );
+
+  it("photo compare's Side by side: two photos on black", () => {
+    const light = renderInLight(
+      <PhotoComparePresenter {...compareProps} mode="side" />,
+    );
+    const date = light.getByText("26 Oct");
+    expect(styleOf(date).color).toBe(darkColours.$text);
+    expect(
+      styleOf(light.getByTestId("photo-compare-landscape")).backgroundColor,
+    ).toBe(darkColours.$bg);
+    // And light words in the status bar, over the black.
+    const bars = light.UNSAFE_root.findAll(
       (node) => node.props.barStyle !== undefined,
     );
     expect(bars[0]!.props.barStyle).toBe("light-content");
-    expect(pageBehind(view.getByTestId("photos"))).toBe(darkColours.$bg);
   });
-
-  it.each(["overview", "wipe"] as const)(
-    "photo compare's %s, on a dark page with one glow",
-    (mode) => {
-      const compare = (
-        <ScreenBackground>
-          <StayDark>
-            <PhotoComparePresenter {...compareProps} mode={mode} />
-          </StayDark>
-        </ScreenBackground>
-      );
-      const light = renderInLight(compare);
-      const title = light.getAllByText(/Compare/)[0]!;
-      expect(styleOf(title).color).toBe(darkColours.$text);
-      expect(pageBehind(title)).toBe(darkColours.$bg);
-      expect(
-        light.getAllByTestId("screen-glow", { includeHiddenElements: true }),
-      ).toHaveLength(1);
-    },
-  );
 
   it("the QR scanner's window, but not the words around it", () => {
     const view = renderInLight(
