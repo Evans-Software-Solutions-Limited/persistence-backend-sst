@@ -6,6 +6,7 @@ import {
   enableLegacyHeaderAppearance,
   Slot,
   useGlobalSearchParams,
+  usePathname,
   useRouter,
   useSegments,
 } from "expo-router";
@@ -13,6 +14,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import * as Notifications from "expo-notifications";
 import { ErrorBoundary } from "../src/ui/components/ErrorBoundary";
+import { PopUpHost } from "../src/ui/components/foundation/PopUpHost";
 import { ErrorState } from "../src/ui/components/ErrorState";
 import { ScreenBackground } from "../src/ui/components/ScreenBackground";
 import { PLogoDrawLoader } from "../src/ui/components/PLogoDrawLoader";
@@ -109,6 +111,15 @@ Notifications.setNotificationHandler({
  * notifications and auth are independent concerns — keep the
  * coupling visible at the layout level.
  */
+/**
+ * PER-266: draws every `showPopUp()` call. A route that opens after a pop-up
+ * is placed above it on iPhone, so the route on screen is the host's key: a
+ * change of route puts the pop-up back in front.
+ */
+function RootPopUpHost() {
+  return <PopUpHost layerKey={usePathname()} />;
+}
+
 function NotificationPermissionsBootstrap() {
   useNotificationPermissions(true);
   return null;
@@ -604,6 +615,9 @@ function RootLayout() {
               </AppProviders>
             </AppUpdateGate>
           </ErrorBoundary>
+          {/* PER-266: draws every showPopUp() call. Outside the update gate,
+            the providers and the error boundary, so it serves all three. */}
+          <RootPopUpHost />
         </KeyboardProvider>
       </AppRoot>
     </AppMode>
