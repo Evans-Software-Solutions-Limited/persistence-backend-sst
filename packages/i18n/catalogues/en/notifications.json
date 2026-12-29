@@ -228,7 +228,9 @@
     "office": "Registered office: 320 Loughborough Road, West Bridgford, Nottingham, England, NG2 7FB",
     "terms": "Terms",
     "privacy": "Privacy",
-    "logo": "Persistence logo"
+    "logo": "Persistence logo",
+    "marketingWhy": "You asked for product updates, tips and offers.",
+    "unsubscribe": "Unsubscribe"
   },
   "authEmail": {
     "confirmation": {

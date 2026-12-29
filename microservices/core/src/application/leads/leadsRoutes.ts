@@ -1,8 +1,18 @@
 import { buildInternalEmail } from "../email/emailShell";
 import Elysia, { t } from "elysia";
+import { getDb } from "@persistence/db/client";
+import {
+  cleanEmail,
+  withoutAddressInErrors,
+} from "../emailUpdates/emailConsent";
+import { pushToResend } from "../emailUpdates/emailListSync";
+import { wordingFor } from "../emailUpdates/surfaces";
+import {
+  recordWebsiteSignUp,
+  type WebsiteSurface,
+} from "../emailUpdates/websiteSignUp";
 import {
   addContactToAudience,
-  getResendAthletesAudienceId,
   getResendCoachesAudienceId,
   RESEND_NOTIFICATION_TO,
   sendEmail,
@@ -26,9 +36,12 @@ import { clientIp, rateLimitExceeded } from "./rateLimit";
  * flipping that would break a package with no edited files. Both routes
  * declare absolute paths, so nesting adds no prefix.
  *
- * There is no database for leads — Resend Audiences ARE the store (see
+ * `/leads/waitlist` is the website's "Get Persistence updates" form (PER-266):
+ * a yes is saved in the marketing-email record with where it came from, the
+ * campaign and the wording shown, and that record is copied to Resend. The
+ * coach enquiry has no database: its Resend Audience is the store (see
  * ./resendClient). Both routes: a non-empty `hp` (honeypot) field silently
- * drops the submission as a bot with a 200, WITHOUT calling Resend.
+ * drops the submission as a bot with a 200, WITHOUT saving anything.
  *
  * ABUSE GATE (all three public endpoints — `/leads/waitlist`, `/leads/coach`,
  * `/store-click`). Unthrottled they are abuse vectors:
@@ -337,7 +350,9 @@ export const leadsRoutes = new Elysia()
 
       const {
         email,
-        name,
+        source,
+        campaign,
+        wording,
         hp,
         fbc,
         fbp,
@@ -357,17 +372,43 @@ export const leadsRoutes = new Elysia()
         return { ok: false as const, error: "challenge_failed" as const };
       }
 
-      const normalizedEmail = normalizeEmail(email);
-      if (!EMAIL_RE.test(normalizedEmail)) {
+      const normalizedEmail = cleanEmail(email);
+      if (!normalizedEmail) {
         ctx.set.status = 400;
         return { ok: false as const, error: "invalid_email" as const };
       }
 
+      // The page says which wording its box showed. A page that doesn't, or
+      // shows another wording (an old copy still open in a browser), has not
+      // collected this consent, so nothing is saved.
+      const surface: WebsiteSurface =
+        source === "updates" ? "website_updates_page" : "website_form";
+      if (wording !== wordingFor(surface)) {
+        ctx.set.status = 409;
+        return {
+          ok: false as const,
+          error: "consent_wording_changed" as const,
+        };
+      }
+
       try {
-        await addContactToAudience(getResendAthletesAudienceId(), {
-          email: normalizedEmail,
-          ...splitName(name),
-        });
+        const db = getDb();
+        const outcome = await withoutAddressInErrors(() =>
+          recordWebsiteSignUp(db, {
+            email: normalizedEmail,
+            surface,
+            campaign:
+              campaign && CAMPAIGN_SLUG_RE.test(campaign) ? campaign : null,
+          }),
+        );
+        // Someone who unsubscribed is answered the same way, with nothing
+        // changed and nothing sent anywhere.
+        if (outcome === "left_unsubscribed") return { ok: true as const };
+        // Never throws: the scheduler retries what doesn't reach Resend now.
+        // Unsubscribed at Resend and nowhere else: the yes was withdrawn, so,
+        // as above, the same answer and nothing sent anywhere.
+        if ((await pushToResend(db, normalizedEmail)) === "withdrawn")
+          return { ok: true as const };
         // Best-effort funnel emit (never affects the 200/503; emitEvent
         // swallows its own errors — HC-2). Deduped with the browser pixel via
         // the shared event_id (WS3).
@@ -381,11 +422,9 @@ export const leadsRoutes = new Elysia()
         );
         return { ok: true as const };
       } catch (err) {
-        console.error(
-          `[leads:waitlist] Resend add-contact failed: ${
-            err instanceof Error ? err.message : String(err)
-          }`,
-        );
+        console.error("[leads:waitlist] sign-up not saved", {
+          error: err instanceof Error ? err.message : "unknown error",
+        });
         ctx.set.status = 503;
         return { ok: false as const, error: "unavailable" as const };
       }
@@ -395,14 +434,18 @@ export const leadsRoutes = new Elysia()
       // payloads (Elysia rejects over-length with a 422 before the handler).
       body: t.Object({
         email: t.String({ maxLength: 320 }),
-        name: t.Optional(t.String({ maxLength: 200 })),
+        // "home" or "updates": which page's form this was.
         source: t.Optional(t.String({ maxLength: 60 })),
+        // The marketing site's campaign slug, when the page had one.
+        campaign: t.Optional(t.String({ maxLength: 32 })),
+        // The wording version of the box that was ticked (`surfaces.ts`).
+        wording: t.Optional(t.String({ maxLength: 64 })),
         hp: t.Optional(t.String({ maxLength: 200 })),
         ...attributionFields,
       }),
       detail: {
         description:
-          "Public — add an email to the launch waitlist (ATHLETES Resend audience).",
+          "Public — sign an email address up for Persistence updates (marketing email).",
         tags: ["Leads"],
       },
     },

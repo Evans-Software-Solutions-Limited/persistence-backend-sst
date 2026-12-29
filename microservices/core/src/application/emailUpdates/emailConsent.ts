@@ -9,7 +9,12 @@ import {
 } from "@persistence/db";
 import type { DbOrTx } from "../repositories/personalRecordsRepository";
 import type { DbTransaction } from "../relationships/auditTrainerAction";
-import { basisFor, type EmailSurface, wordingFor } from "./surfaces";
+import {
+  basisFor,
+  type EmailSurface,
+  provesOwnership,
+  wordingFor,
+} from "./surfaces";
 
 /**
  * Who has asked for marketing email ("Email updates"), and the proof of each
@@ -121,11 +126,32 @@ export async function recordEmailAnswer(
   const row = current!;
   let change: Partial<typeof emailMarketingSubscriptions.$inferInsert>;
   if (action === "grant" && row.status === "subscribed") {
-    // Already on the list. Only an explicit yes over a soft opt-in changes
-    // what the subscription rests on.
+    // Already on the list. An explicit yes over a soft opt-in changes what
+    // the subscription rests on. And a yes from someone who proved the
+    // address is theirs takes over a yes nobody proved that is still waiting
+    // to reach Resend: the push asks whose yes it is carrying, and must not
+    // withdraw theirs as if it were the form's. A settled row keeps where
+    // they first joined.
+    const nowProved =
+      row.syncNeededAt !== null &&
+      provesOwnership(surface) &&
+      !provesOwnership(row.surface);
     change =
-      row.basis === "soft_opt_in" && basis === "consent"
-        ? { basis, surface, campaign, wordingVersion, answeredAt: now }
+      nowProved || (row.basis === "soft_opt_in" && basis === "consent")
+        ? {
+            basis,
+            surface,
+            campaign,
+            wordingVersion,
+            answeredAt: now,
+            ...(nowProved
+              ? {
+                  syncNeededAt: now,
+                  syncAttempts: 0,
+                  syncVersion: row.syncVersion + 1,
+                }
+              : {}),
+          }
         : {};
   } else if (action === "grant") {
     change = {
@@ -263,20 +289,29 @@ export async function emailRefusal(
   if (!row) return "never_asked";
   if (row.status === "declined") return "declined";
   if (row.status !== "subscribed" || row.basis === null) return "withdrawn";
+  return (await deletedAccountBehind(db, email, row.userId))
+    ? "account_deleted"
+    : null;
+}
+
+/**
+ * Whether the account behind this row is deleted or gone. A linked row
+ * answers for its own account only: `profiles.email` is not a proven address,
+ * so it must never decide for a row that some account has confirmed as its
+ * own. A row no account has claimed is matched by address instead.
+ */
+export async function deletedAccountBehind(
+  db: DbOrTx,
+  email: string,
+  userId: string | null,
+): Promise<boolean> {
   const accounts = await db
     .select({ id: profiles.id, deletedAt: profiles.deletedAt })
     .from(profiles)
-    .where(
-      // A linked row answers for its own account only. `profiles.email` is
-      // not a proven address, so it must never decide for a row that some
-      // account has confirmed as its own.
-      row.userId ? eq(profiles.id, row.userId) : sameAddress(email),
-    );
-  if (accounts.some((a) => a.deletedAt !== null)) return "account_deleted";
+    .where(userId ? eq(profiles.id, userId) : sameAddress(email));
+  if (accounts.some((a) => a.deletedAt !== null)) return true;
   // Linked to an account that no longer exists.
-  if (row.userId !== null && !accounts.some((a) => a.id === row.userId))
-    return "account_deleted";
-  return null;
+  return userId !== null && !accounts.some((a) => a.id === userId);
 }
 
 /** Profiles whose address is this one, whatever its letter case. */

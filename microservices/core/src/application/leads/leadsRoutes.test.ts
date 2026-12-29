@@ -6,6 +6,17 @@ const resendMocks = {
   sendEmail: vi.fn(),
 };
 
+/** What the website sign-up was asked to save, and what it answers. */
+const signUp = vi.fn();
+const pushToResend = vi.fn();
+vi.mock("@persistence/db/client", () => ({ getDb: () => "db" }));
+vi.mock("../emailUpdates/websiteSignUp", () => ({
+  recordWebsiteSignUp: (...args: unknown[]) => signUp(...args),
+}));
+vi.mock("../emailUpdates/emailListSync", () => ({
+  pushToResend: (...args: unknown[]) => pushToResend(...args),
+}));
+
 vi.mock("./resendClient", () => ({
   addContactToAudience: (...args: unknown[]) =>
     resendMocks.addContactToAudience(...args),
@@ -38,11 +49,17 @@ async function post(path: string, body: Record<string, unknown>, ip?: string) {
   // Distinct IPs land in distinct rate-limit buckets; omit for the common case
   // (shares the "unknown" bucket, reset before every test).
   if (ip) headers["x-forwarded-for"] = ip;
+  // The website's form says which wording its box showed. `null` leaves it out.
+  const { wording = "box-1", ...rest } = body;
+  const sent =
+    path === "/leads/waitlist" && wording !== null
+      ? { ...rest, wording }
+      : rest;
   return leadsRoutes.handle(
     new Request(`http://localhost${path}`, {
       method: "POST",
       headers,
-      body: JSON.stringify(body),
+      body: JSON.stringify(sent),
     }),
   );
 }
@@ -77,35 +94,71 @@ async function preflight(path: string) {
 beforeEach(() => {
   turnstileOutcome = "skipped";
   resetRateLimits();
+  signUp.mockReset().mockResolvedValue("recorded");
+  pushToResend.mockReset().mockResolvedValue("synced");
+  vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("POST /leads/waitlist", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    resendMocks.addContactToAudience.mockResolvedValue(undefined);
   });
 
-  it("adds a valid email to the athletes audience", async () => {
+  it("saves a yes from Home's form and copies it to Resend", async () => {
     const res = await post("/leads/waitlist", {
       email: "  Athlete@Example.com  ",
-      name: "Ada Lovelace",
-      source: "hero-cta",
+      source: "home",
+      campaign: "ig",
     });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(resendMocks.addContactToAudience).toHaveBeenCalledWith(
-      "aud_athletes",
-      { email: "athlete@example.com", firstName: "Ada", lastName: "Lovelace" },
-    );
+    expect(signUp).toHaveBeenCalledWith("db", {
+      email: "athlete@example.com",
+      surface: "website_form",
+      campaign: "ig",
+    });
+    expect(pushToResend).toHaveBeenCalledWith("db", "athlete@example.com");
+    // The waitlist no longer writes to Resend by itself.
+    expect(resendMocks.addContactToAudience).not.toHaveBeenCalled();
   });
 
-  it("works without an optional name", async () => {
+  it("knows the /updates page from Home, and drops a campaign that isn't a slug", async () => {
+    await post("/leads/waitlist", {
+      email: "a@example.com",
+      source: "updates",
+      campaign: "Not A Slug",
+    });
+    expect(signUp).toHaveBeenCalledWith("db", {
+      email: "a@example.com",
+      surface: "website_updates_page",
+      campaign: null,
+    });
+  });
+
+  it.each([
+    ["no wording", null],
+    ["another wording", "box-0"],
+  ])("saves nothing from a page that sends %s", async (_name, wording) => {
+    const res = await post("/leads/waitlist", {
+      email: "a@example.com",
+      wording,
+    });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: "consent_wording_changed",
+    });
+    expect(signUp).not.toHaveBeenCalled();
+    expect(pushToResend).not.toHaveBeenCalled();
+  });
+
+  it("answers someone who unsubscribed the same way, and sends nothing on", async () => {
+    signUp.mockResolvedValue("left_unsubscribed");
     const res = await post("/leads/waitlist", { email: "a@example.com" });
     expect(res.status).toBe(200);
-    expect(resendMocks.addContactToAudience).toHaveBeenCalledWith(
-      "aud_athletes",
-      { email: "a@example.com" },
-    );
+    expect(await res.json()).toEqual({ ok: true });
+    expect(pushToResend).not.toHaveBeenCalled();
+    expect(emitEventMock).not.toHaveBeenCalled();
   });
 
   it("drops the submission silently when the honeypot is filled", async () => {
@@ -115,40 +168,35 @@ describe("POST /leads/waitlist", () => {
     });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(resendMocks.addContactToAudience).not.toHaveBeenCalled();
+    expect(signUp).not.toHaveBeenCalled();
   });
 
   it("rejects an invalid email", async () => {
     const res = await post("/leads/waitlist", { email: "not-an-email" });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ ok: false, error: "invalid_email" });
-    expect(resendMocks.addContactToAudience).not.toHaveBeenCalled();
+    expect(signUp).not.toHaveBeenCalled();
   });
 
-  it("returns 503 when Resend add-contact fails", async () => {
-    resendMocks.addContactToAudience.mockRejectedValue(new Error("boom"));
-    const res = await post("/leads/waitlist", { email: "a@example.com" });
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ ok: false, error: "unavailable" });
-  });
-
-  it("returns 503 when Resend is not configured", async () => {
-    resendMocks.addContactToAudience.mockRejectedValue(
-      new Error("Resend is not configured"),
+  it("returns 503 when the sign-up can't be saved, without logging the address", async () => {
+    signUp.mockRejectedValue(
+      new Error("Failed query: insert … params: a@example.com"),
     );
     const res = await post("/leads/waitlist", { email: "a@example.com" });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ ok: false, error: "unavailable" });
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(
+      "a@example.com",
+    );
+    expect(pushToResend).not.toHaveBeenCalled();
   });
 
-  it("returns 503 on a non-Error rejection", async () => {
-    resendMocks.addContactToAudience.mockRejectedValue("some string failure");
+  it("still answers yes when Resend can't be reached: the record is saved", async () => {
+    pushToResend.mockResolvedValue("failed");
     const res = await post("/leads/waitlist", { email: "a@example.com" });
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ ok: false, error: "unavailable" });
+    expect(res.status).toBe(200);
   });
 });
-
 describe("POST /leads/coach", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -312,7 +360,7 @@ describe("growth instrumentation (spec-30 WS1/WS3)", () => {
     const res = await post("/leads/waitlist", { email: "a@example.com" });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ ok: false, error: "challenge_failed" });
-    expect(resendMocks.addContactToAudience).not.toHaveBeenCalled();
+    expect(signUp).not.toHaveBeenCalled();
     expect(emitEventMock).not.toHaveBeenCalled();
   });
 
@@ -330,7 +378,7 @@ describe("growth instrumentation (spec-30 WS1/WS3)", () => {
     turnstileOutcome = "passed";
     const res = await post("/leads/waitlist", { email: "a@example.com" });
     expect(res.status).toBe(200);
-    expect(resendMocks.addContactToAudience).toHaveBeenCalled();
+    expect(signUp).toHaveBeenCalled();
     expect(emitEventMock).toHaveBeenCalled();
   });
 });
@@ -567,7 +615,8 @@ describe("per-IP origin-backstop rate limit (spec-30 R3.3)", () => {
       ip,
     );
     expect(res.status).toBe(429);
-    expect(resendMocks.addContactToAudience).toHaveBeenCalledTimes(10);
+    expect(signUp).toHaveBeenCalledTimes(10);
+    expect(resendMocks.addContactToAudience).not.toHaveBeenCalled();
   });
 
   it("rate-limits BEFORE any work — no Resend call, no emit on the throttled request", async () => {

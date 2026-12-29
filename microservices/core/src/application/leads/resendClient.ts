@@ -1,4 +1,4 @@
-import { getEnv } from "@persistence/api-utils/env";
+import { getEnv, getEnvOrDefault } from "@persistence/api-utils/env";
 
 /**
  * Resend REST client for marketing lead capture (waitlist + coach enquiry).
@@ -27,6 +27,11 @@ export function getResendAthletesAudienceId(): string {
 
 export function getResendCoachesAudienceId(): string {
   return getEnv("RESEND_COACHES_AUDIENCE_ID");
+}
+
+/** The signing secret of the Resend webhook (`whsec_…`). Empty: not set up. */
+export function getResendWebhookSecret(): string {
+  return getEnvOrDefault("RESEND_WEBHOOK_SECRET", "");
 }
 
 /**
@@ -203,7 +208,7 @@ export function getResendUpdatesSegmentId(): string {
 }
 
 async function contactRequest(
-  method: "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH",
   path: string,
   body: Record<string, unknown> | undefined,
   apiKey: string,
@@ -236,14 +241,25 @@ async function alreadyThere(res: Response): Promise<boolean> {
  * (Resend's flag is global, so no Broadcast reaches them). No contact is made
  * just to unsubscribe it.
  *
+ * Resend's flag is also where the person's own unsubscribe (the link Resend
+ * puts in a Broadcast) lives, including for people our record has never
+ * heard of. So the contact is looked at before anything is written, and one
+ * that is unsubscribed there is only turned back on when `mayClearUnsubscribe`
+ * says this yes was given by someone who proved the address is theirs.
+ * Otherwise nothing is changed and the answer is `unsubscribed_at_resend`,
+ * for the caller to record as a withdrawal.
+ *
  * Throws on any failure so the caller keeps the change queued. Messages never
  * carry Resend's response body, which can echo the address.
  */
+export type SetContactResult = "done" | "unsubscribed_at_resend";
+
 export async function setMarketingContact(
   email: string,
   subscribed: boolean,
   signal?: AbortSignal,
-): Promise<void> {
+  options: { mayClearUnsubscribe?: boolean } = {},
+): Promise<SetContactResult> {
   const apiKey = getResendApiKey();
   const segmentId = getResendUpdatesSegmentId();
   requireConfigured(apiKey, segmentId);
@@ -257,32 +273,27 @@ export async function setMarketingContact(
       apiKey,
       signal,
     );
-    if (res.ok || res.status === 404) return;
+    if (res.ok || res.status === 404) return "done";
     throw new Error(`Resend unsubscribe-contact failed: ${res.status}`);
   }
 
-  const created = await contactRequest(
-    "POST",
-    "/contacts",
-    { email, unsubscribed: false, segments: [{ id: segmentId }] },
-    apiKey,
-    signal,
-  );
-  if (created.ok) return;
-  if (!(await alreadyThere(created))) {
+  // Look first: creating a contact must never be how an existing one's
+  // unsubscribe gets overwritten.
+  const held = await getMarketingContact(email, signal);
+  if (!held) {
+    const created = await contactRequest(
+      "POST",
+      "/contacts",
+      { email, unsubscribed: false, segments: [{ id: segmentId }] },
+      apiKey,
+      signal,
+    );
+    if (created.ok) return "done";
+    // Made by someone else since we looked: the retry looks again.
     throw new Error(`Resend create-contact failed: ${created.status}`);
   }
-  // Known to Resend already (an earlier yes, or the old waitlist): turn the
-  // flag back on and make sure they are on the list.
-  const updated = await contactRequest(
-    "PATCH",
-    contact,
-    { unsubscribed: false },
-    apiKey,
-    signal,
-  );
-  if (!updated.ok) {
-    throw new Error(`Resend resubscribe-contact failed: ${updated.status}`);
+  if (held.unsubscribed && !options.mayClearUnsubscribe) {
+    return "unsubscribed_at_resend";
   }
   const added = await contactRequest(
     "POST",
@@ -291,6 +302,50 @@ export async function setMarketingContact(
     apiKey,
     signal,
   );
-  if (added.ok || (await alreadyThere(added))) return;
-  throw new Error(`Resend add-to-segment failed: ${added.status}`);
+  if (!added.ok && !(await alreadyThere(added))) {
+    throw new Error(`Resend add-to-segment failed: ${added.status}`);
+  }
+  // Last, so a push that stops half way leaves the flag as it was.
+  if (held.unsubscribed) {
+    const updated = await contactRequest(
+      "PATCH",
+      contact,
+      { unsubscribed: false },
+      apiKey,
+      signal,
+    );
+    if (!updated.ok) {
+      throw new Error(`Resend resubscribe-contact failed: ${updated.status}`);
+    }
+  }
+  return "done";
+}
+
+/**
+ * What Resend holds for one address right now: whether its contact is
+ * unsubscribed, or null when it has no contact. Used to check a webhook
+ * against the present, since webhooks can arrive late or out of order.
+ */
+export async function getMarketingContact(
+  email: string,
+  signal?: AbortSignal,
+): Promise<{ unsubscribed: boolean } | null> {
+  const apiKey = getResendApiKey();
+  requireConfigured(apiKey, getResendUpdatesSegmentId());
+  const res = await contactRequest(
+    "GET",
+    `/contacts/${encodeURIComponent(email)}`,
+    undefined,
+    apiKey,
+    signal,
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Resend get-contact failed: ${res.status}`);
+  const body = (await res.json().catch(() => null)) as {
+    unsubscribed?: unknown;
+  } | null;
+  if (typeof body?.unsubscribed !== "boolean") {
+    throw new Error("Resend get-contact failed: unreadable answer");
+  }
+  return { unsubscribed: body.unsubscribed };
 }

@@ -6,7 +6,7 @@ import {
 } from "@persistence/subscription-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { COACH_PLANS_PATH } from "@/lib/coachPlans";
 import { displayLocale } from "@/lib/locale";
 import { fetchLiveTierPricing } from "@/lib/tierPricing";
@@ -20,6 +20,7 @@ import { Phone } from "@/marketing/phone/Phone";
 import { useReveal } from "@/marketing/hooks";
 import { useSeo } from "@/marketing/seo";
 import { appStoreLive, playStoreLive } from "@/marketing/config";
+import { campaignFromPath } from "@/marketing/campaign";
 import { WaitlistForm, CoachEnquiryForm } from "@/marketing/LeadForms";
 import { AppStoreCta } from "@/marketing/AppStoreCta";
 import { PlayStoreCta } from "@/marketing/PlayStoreCta";
@@ -144,6 +145,8 @@ export function Home() {
   const t = useT();
   const revealRef = useReveal<HTMLDivElement>();
   const [enquiring, setEnquiring] = useState(false);
+  // The campaign page they arrived on (`/ig`, `/li`…), saved with a sign-up.
+  const campaign = campaignFromPath(useLocation().pathname);
   useSeo({
     title: t("marketing:home.seo.title"),
     description: t("marketing:home.seo.description"),
@@ -409,34 +412,12 @@ export function Home() {
             </div>
             <StoreOfferCta variant="store" />
             <p className="hm-free">{storeLine(t)}</p>
-            {/*
-             * The launch waitlist, repurposed rather than removed.
-             *
-             * It offered a bare email field and "Notify me at launch" with no
-             * context, directly beneath a LIVE App Store button — so from 15 Aug
-             * it invited people to wait for something that had already shipped.
-             * The only launch still ahead is Google Play, so it now says so, and
-             * it removes itself when `playStore.available` flips instead of
-             * going stale a third time.
-             *
-             * ⚠ Sign-ups still POST /leads/waitlist and land in the ATHLETES
-             * Resend audience. That endpoint accepts a `source` field but never
-             * reads it (the audience and the `lead_captured` event are both
-             * hardcoded), so these Android sign-ups CANNOT be told apart from
-             * the original pre-launch list without a backend change.
-             */}
-            {!playStoreLive() && (
-              <div
-                className="store-waitlist"
-                data-reveal
-                style={{ margin: "34px auto 0" }}
-              >
-                <p className="store-sub" style={{ marginBottom: 10 }}>
-                  {t("marketing:home.store.androidNext")}
-                </p>
-                <WaitlistForm />
-              </div>
-            )}
+            {/* "Get Persistence updates" (PER-266, canvas frames 8a–8c). */}
+            <div className="updates-block" data-reveal>
+              <h2 className="updates-title">{t("marketing:updates.title")}</h2>
+              <p className="updates-sub">{t("marketing:updates.body")}</p>
+              <WaitlistForm source="home" campaign={campaign} />
+            </div>
             <PlanPrices />
             <Link to="/pricing" className="hm-link">
               {t("marketing:home.download.compare")}{" "}

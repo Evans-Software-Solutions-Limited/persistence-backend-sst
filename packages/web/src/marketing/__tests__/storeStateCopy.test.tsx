@@ -130,24 +130,23 @@ describe("store-availability copy tracks the store flags", () => {
     });
   });
 
-  it("offers the Android notify list if the Play listing is pulled", () => {
+  it("offers email updates if the Play listing is pulled", () => {
+    // The updates form (PER-266) took the Android notify list's place, and it
+    // is there whatever the stores are doing.
     withStores({ play: false }, () => {
       renderPage(<Home />);
-      expect(bodyText()).toMatch(/android is next/i);
-      expect(screen.getByText("Notify me at launch")).toBeDefined();
+      expect(bodyText()).toMatch(/coming soon to/i);
+      expect(screen.getByText("Email me updates")).toBeDefined();
     });
   });
 
-  it("swaps the Android notify list for a real Play link once Play goes live", () => {
-    // Removing the notify list is only half of it, and on its own it strands
-    // the visitor: the Play button used to be a hardcoded permanently-disabled
-    // span, so flipping the flag would have deleted the notify list, left the
-    // button reading "Coming soon", and had /support say the app was on Play —
-    // no way to reach it from anywhere. A flag flip has to leave a coherent
-    // page, so assert what APPEARS, not just what goes.
+  it("shows a real Play link, and still offers updates, once Play is live", () => {
+    // The Play button used to be a hardcoded permanently-disabled span, so
+    // flipping the flag would have left the button reading "Coming soon" and
+    // had /support say the app was on Play — no way to reach it from anywhere.
+    // A flag flip has to leave a coherent page, so assert what APPEARS.
     const { container } = renderPage(<Home />);
-    expect(bodyText()).not.toMatch(/android is next/i);
-    expect(screen.queryByText("Notify me at launch")).toBeNull();
+    expect(screen.getByText("Email me updates")).toBeDefined();
     expect(bodyText()).not.toMatch(/coming soon to/i);
     expect(
       container.querySelectorAll('a[href*="play.google.com"]').length,
@@ -194,7 +193,7 @@ describe("store-availability copy tracks the store flags", () => {
    * The half-states: `available` flipped, `url` left behind. These are not
    * hypothetical — flipping the flag is a one-line edit, and Home's own comment
    * used to invite exactly that. The rule is that a visitor always has SOMEWHERE
-   * to go: a live store link, or the notify list. Never neither.
+   * to go: a live store link, or the email updates form. Never neither.
    */
   describe("a half-configured store never strands the visitor", () => {
     it("treats Play as not-live when the flag is on but no URL is set", () => {
@@ -204,8 +203,9 @@ describe("store-availability copy tracks the store flags", () => {
         const { container } = renderPage(<Home />);
         const hasPlayLink =
           container.querySelectorAll('a[href*="play.google.com"]').length > 0;
-        const hasNotifyList = /android is next/i.test(bodyText());
-        expect(hasPlayLink || hasNotifyList).toBe(true);
+        const hasUpdatesForm =
+          container.querySelector(".updates-block form.lead-form") !== null;
+        expect(hasPlayLink || hasUpdatesForm).toBe(true);
       });
     });
 

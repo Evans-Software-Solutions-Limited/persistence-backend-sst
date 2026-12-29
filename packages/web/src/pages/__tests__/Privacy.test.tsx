@@ -245,7 +245,7 @@ describe("Privacy", () => {
 
   it("discloses grant and optional-contribution retention", () => {
     renderPage(<Privacy />);
-    expect(screen.getByText("Last updated: 26 December 2026")).toBeTruthy();
+    expect(screen.getByText("Last updated: 29 December 2026")).toBeTruthy();
     expect(
       screen.getByText(/Administrative access grants and contributions/),
     ).toBeTruthy();
@@ -325,5 +325,28 @@ describe("Privacy", () => {
     // AI no longer runs on AWS, and no gap in the draft may ship.
     expect(screen.queryByText(/UK or EEA regions/)).toBeNull();
     expect(screen.queryByText(/TO CONFIRM/)).toBeNull();
+  });
+
+  it("covers marketing email: asked for, recorded, and stopped at any time", () => {
+    renderPage(<Privacy />);
+    expect(
+      screen.getByRole("heading", {
+        name: "Email updates and website enquiries",
+      }),
+    ).toBeTruthy();
+    // The same paragraph as the in-app copy.
+    expect(
+      screen.getByText(
+        /If you ask for Persistence updates by email, on this website or where\s+the app offers the choice/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/The box is never ticked for you/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /we keep your address\s+on record only so that we do not email you again, and we never sell/,
+      ),
+    ).toBeTruthy();
+    // The old launch waitlist is gone from the policy with the form.
+    expect(screen.queryByText(/launch waitlist/)).toBeNull();
   });
 });

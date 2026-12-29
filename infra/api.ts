@@ -12,6 +12,7 @@ import {
   resendApiKey,
   resendAthletesAudienceId,
   resendCoachesAudienceId,
+  resendWebhookSecret,
   revenueCatApiKey,
   revenueCatProjectId,
   revenueCatWebhookSecret,
@@ -258,6 +259,13 @@ export const coreRoute = coreAPI.route("$default", {
     RESEND_API_KEY: resendApiKey.value,
     RESEND_ATHLETES_AUDIENCE_ID: resendAthletesAudienceId.value,
     RESEND_COACHES_AUDIENCE_ID: resendCoachesAudienceId.value,
+    // PER-266: verifies Resend's unsubscribe and complaint webhook. Empty =
+    // the webhook route answers 503.
+    RESEND_WEBHOOK_SECRET: resendWebhookSecret.value,
+    // PER-266: this API's own public address, for the one-click unsubscribe
+    // link in a marketing email's headers. Empty on stages with no domain,
+    // where `sendMarketingEmail` then refuses to send.
+    CORE_API_ORIGIN: coreApiDomain ? `https://${coreApiDomain}` : "",
     // Public website origin — used to build the store/download link inside the
     // founding-member invite email (FOUNDING-OFFER). Named stages get their
     // real host; dev/personal stages fall back to the production site so a

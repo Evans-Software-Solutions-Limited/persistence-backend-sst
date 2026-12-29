@@ -29,7 +29,7 @@ export const appStore = {
  * Play Store: LIVE since 31 Aug 2026. Every Android CTA and the `/g/<slug>`
  * QR redirect reads from here, so this is the single launch switch.
  *
- * Flipping it also retires the Android notify list on Home and re-points the
+ * Flipping it also re-points the
  * /support Android answer and the `/g/<slug>` edge redirect, all from here.
  */
 export const playStore = {
