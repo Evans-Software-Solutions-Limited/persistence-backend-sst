@@ -19,6 +19,18 @@ vi.mock("../../coaching/clientProfileRepository", async (original) => ({
   },
 }));
 
+// PER-266: the purge stops the account's marketing email first. What the
+// withdrawal does to the rows is covered against PGlite in
+// emailUpdates/__tests__/emailUpdates.integration.test.ts.
+const withdrawForDeletedAccount = vi.fn<
+  (tx: unknown, userId: string) => Promise<string[]>
+>(async () => []);
+vi.mock("../../emailUpdates/emailConsent", async (original) => ({
+  ...(await original<object>()),
+  withdrawForDeletedAccount: (tx: unknown, userId: string) =>
+    withdrawForDeletedAccount(tx, userId),
+}));
+
 import { getDb } from "@persistence/db/client";
 import {
   AccountRepository,
@@ -82,6 +94,57 @@ describe("AccountRepository.purgeUserData", () => {
     expect(dialect.sqlToQuery(executed[executed.length - 1]!).sql).toContain(
       '"profiles"',
     );
+  });
+
+  it("withdraws the account's marketing email in the same transaction, before anything is deleted (PER-266)", async () => {
+    const executed: SQL[] = [];
+    const tx = makeTx(executed);
+    let deletedBefore = -1;
+    withdrawForDeletedAccount.mockImplementationOnce(async () => {
+      deletedBefore = executed.length;
+      return [];
+    });
+    (getDb as any).mockReturnValue({
+      transaction: vi.fn(async (cb: (t: typeof tx) => Promise<unknown>) =>
+        cb(tx),
+      ),
+    });
+    await new AccountRepository().purgeUserData("user-9");
+    expect(withdrawForDeletedAccount).toHaveBeenCalledExactlyOnceWith(
+      tx,
+      "user-9",
+    );
+    expect(deletedBefore).toBe(0);
+
+    // A failed withdrawal fails the purge, so the sweep tries again: the
+    // profile must not go while its address can still be emailed.
+    withdrawForDeletedAccount.mockRejectedValueOnce(
+      Object.assign(new Error("Failed query … params: ada@example.test"), {
+        cause: { code: "40P01" },
+      }),
+    );
+    const again: SQL[] = [];
+    const tx2 = makeTx(again);
+    (getDb as any).mockReturnValue({
+      transaction: vi.fn(async (cb: (t: typeof tx2) => Promise<unknown>) =>
+        cb(tx2),
+      ),
+    });
+    await expect(
+      new AccountRepository().purgeUserData("user-9"),
+    ).rejects.toThrow("Email updates: database error (40P01)");
+    expect(again).toHaveLength(0);
+
+    // A restored account keeps its subscription.
+    withdrawForDeletedAccount.mockClear();
+    const tx3 = makeTx([], []);
+    (getDb as any).mockReturnValue({
+      transaction: vi.fn(async (cb: (t: typeof tx3) => Promise<unknown>) =>
+        cb(tx3),
+      ),
+    });
+    expect(await new AccountRepository().purgeUserData("user-9")).toBe(false);
+    expect(withdrawForDeletedAccount).not.toHaveBeenCalled();
   });
 
   it("re-stamps the coach-profile tombstones AFTER the purge transaction commits (PER-108)", async () => {

@@ -1,5 +1,32 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-29 — Marketing email: the consent record, its API and the Resend list ([PER-266](https://linear.app/evans-software-solutions/issue/PER-266), PR 1 of 8)
+
+**PR [#829](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/829), branch `feat/per-266-email-consent-record`, open and not merged.** Backend plus one admin panel. No email is sent by this change, and nothing calls `sendMarketingEmail` yet.
+
+- **Record.** Migration `20261229180000_email_marketing_consent` (with rollback): `email_marketing_consent_events` is the append-only history (email, account if any, grant / decline / withdraw, basis, wording version, surface, campaign, time); `email_marketing_subscriptions` is the current state, one row per email, with `sync_needed_at` for Resend. Keyed by email so a website sign-up needs no account and an unsubscribe outlives a purged account. Server-only, RLS on.
+- **One way in, one way out.** Every answer goes through `recordEmailAnswer` (`emailUpdates/emailConsent.ts`); every send decision asks `emailRefusal`. `emailUpdates/surfaces.ts` says which surface is opt-in and which is opt-out (only `coach_sign_up`, `founding_checkout`, `blc_checkout`) and names the wording version. Change the approach for a surface there and nowhere else.
+- **API.** `GET` / `PUT /me/email-updates`, account and email from the token only. A yes must name the wording the app showed, and any yes that starts a subscription needs an account whose address Supabase has confirmed. A website row is linked to an account only on the same proof (`claimForAccount`). `GET /admin/marketing/email-list` gives counts, never addresses, and the admin Marketing page shows them.
+- **Resend.** `setMarketingContact` copies one address's state to the list. One push per address at a time (`sync_lease_until`), and the mark is cleared only for the `sync_version` that was sent, so a slow "subscribed" can never land after a later "unsubscribed" and stay. `pushToResend` never throws. The list is the existing Athletes audience (`getResendUpdatesSegmentId`), so the old waitlist stays on it. A request pushes its own change; the coach scheduler's `email_list_sync` job retries the rest every 15 minutes, 60 s at most. The cron now has `RESEND_ATHLETES_AUDIENCE_ID`.
+- **Deleting an account** withdraws its yes and unsubscribes it, three times over: at deletion (best effort), from the scheduler every 15 minutes (`withdrawDeletedAccounts`), and inside the purge's transaction before the profile goes. Restoring the account does not bring it back. A linked row answers for its own account only; `profiles.email` is the user's to edit and is never proof.
+- **No address in logs.** A Drizzle error's message is the query with its parameters. Every route and job here goes through `withoutAddressInErrors`.
+- `profiles.marketing_consent` is never read or written here; a test holds that.
+
+**Rule learned:** in a CHECK, `basis IN (...)` is NULL for a NULL basis and Postgres lets NULL through. Write `basis IS NOT NULL AND basis IN (...)`. The first version of this migration accepted a yes with no basis; the test caught it.
+
+**Checks (Mac):** prettier, lint, `i18n:check-english` pass. Core: typecheck clean, 10,663 of 10,663 tests pass, new files at 92% branches or better. Web: the admin tests pass (40 of 40); web typecheck/build and the same 36 coach tests fail on this Mac from the case-only filename clashes, with or without this change.
+
+**Not done / not verified:**
+- Nothing run against real Resend. Two things rest on Resend's docs being read correctly and must be checked on staging: what Resend answers when a contact already exists, and `POST /contacts/{email}/segments/{id}`.
+- Checked in Resend's dashboard on 29 Dec: the Athletes segment has 0 contacts and the whole account has 1 (Brad, in Coaches), so there is no waitlist to import.
+- The Resend account has one Athletes segment, so staging and production almost certainly share its id (secret values not read). If so, staging tests add contacts to the real list; a staging segment is needed first.
+- Update emails send from `updates@noreply.evans-software-solutions.com`, the subdomain verified in Resend (Brad, 29 Dec). Resend's docs confirm adding a contact to a segment by email; its answer for a contact that already exists is still untested.
+- An account that changes its email keeps its row under the old address.
+- A website sign-up no account has claimed can be suppressed by someone who puts that address on their own profile and deletes their account. It only ever stops email. Closing it means revoking client `UPDATE (email)` on `profiles`.
+- `emailRefusal` matches unlinked rows with `lower(btrim(profiles.email))`, which scans `profiles`. Add an index on that expression before a per-recipient campaign calls it.
+- German wording arrives with the screens (PR 4); the versions in `surfaces.ts` name the canvas text.
+- PR 2 still to do: website form, `/leads/waitlist` saving source and wording, unsubscribe page and footer, Resend webhook, privacy policy.
+
 ### 2026-12-29 — Partner invites are a web link, pages opened by a link clear the status bar, Compare photos follows light mode ([PER-265](https://linear.app/evans-software-solutions/issue/PER-265))
 
 **Same branch as the entry below (`fix/partner-link-opens-and-honest-errors`), nothing committed.** Four things Brad reported from his phone on 29 Dec.

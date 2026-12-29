@@ -236,6 +236,17 @@ export interface MarketingPlanRow {
   updatedAt: string;
 }
 
+/** PER-266: the marketing email list. Counts only, never addresses. */
+export interface EmailListNumbers {
+  canEmail: number;
+  unsubscribed: number;
+  declined: number;
+  /** Changes not yet copied to Resend. */
+  waitingForResend: number;
+  /** `canEmail` by where and under which campaign people joined. */
+  bySurface: { surface: string; campaign: string | null; count: number }[];
+}
+
 export interface MarketingPlanListRow extends MarketingPlanRow {
   channelsCount: number;
   spendMinor: number;
@@ -489,6 +500,8 @@ export const adminApi = {
         "/admin/marketing/campaign-slugs",
       ),
     ).then((d) => d.slugs),
+  emailList: () =>
+    data(adminFetch<{ data: EmailListNumbers }>("/admin/marketing/email-list")),
   marketingPlans: (status?: string) =>
     data(
       adminFetch<{ data: MarketingPlanListRow[] }>(

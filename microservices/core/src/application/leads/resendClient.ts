@@ -148,6 +148,10 @@ export interface SendEmailInput {
    * so a retry after a timeout or a 5xx never sends it twice (PER-201).
    */
   idempotencyKey?: string;
+  /** Another sender than `RESEND_FROM` (marketing email, PER-266). */
+  from?: string;
+  /** Extra headers, such as `List-Unsubscribe`. */
+  headers?: Record<string, string>;
 }
 
 /**
@@ -172,12 +176,13 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
         : {}),
     },
     body: JSON.stringify({
-      from: RESEND_FROM,
+      from: input.from ?? RESEND_FROM,
       to: input.to,
       subject: input.subject,
       text: input.text,
       ...(input.html ? { html: input.html } : {}),
       ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+      ...(input.headers ? { headers: input.headers } : {}),
     }),
     ...(input.signal ? { signal: input.signal } : {}),
   });
@@ -185,4 +190,107 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
   if (!res.ok) {
     throw new ResendSendError(res.status, res.statusText);
   }
+}
+
+/**
+ * The one list marketing email is sent to (PER-266): everyone with a current
+ * yes or soft opt-in, from every surface. It is the list the website waitlist
+ * already filled, so those people stay on it. Resend now calls an audience a
+ * segment; the id is the same value.
+ */
+export function getResendUpdatesSegmentId(): string {
+  return getResendAthletesAudienceId();
+}
+
+async function contactRequest(
+  method: "POST" | "PATCH",
+  path: string,
+  body: Record<string, unknown> | undefined,
+  apiKey: string,
+  signal: AbortSignal | undefined,
+): Promise<Response> {
+  return fetch(`${RESEND_API_BASE}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    ...(signal ? { signal } : {}),
+  });
+}
+
+/** Resend's answers for "that contact is already there". */
+async function alreadyThere(res: Response): Promise<boolean> {
+  if (res.status === 409) return true;
+  if (res.status !== 422) return false;
+  return /already|exists/i.test(await res.text().catch(() => ""));
+}
+
+/**
+ * Make Resend match our record for one address (PER-266). Our database is the
+ * source of truth; this only copies it.
+ *
+ * `subscribed`: the contact exists, is on the updates list and is not
+ * unsubscribed. Otherwise: the contact, if Resend has one, is unsubscribed
+ * (Resend's flag is global, so no Broadcast reaches them). No contact is made
+ * just to unsubscribe it.
+ *
+ * Throws on any failure so the caller keeps the change queued. Messages never
+ * carry Resend's response body, which can echo the address.
+ */
+export async function setMarketingContact(
+  email: string,
+  subscribed: boolean,
+  signal?: AbortSignal,
+): Promise<void> {
+  const apiKey = getResendApiKey();
+  const segmentId = getResendUpdatesSegmentId();
+  requireConfigured(apiKey, segmentId);
+  const contact = `/contacts/${encodeURIComponent(email)}`;
+
+  if (!subscribed) {
+    const res = await contactRequest(
+      "PATCH",
+      contact,
+      { unsubscribed: true },
+      apiKey,
+      signal,
+    );
+    if (res.ok || res.status === 404) return;
+    throw new Error(`Resend unsubscribe-contact failed: ${res.status}`);
+  }
+
+  const created = await contactRequest(
+    "POST",
+    "/contacts",
+    { email, unsubscribed: false, segments: [{ id: segmentId }] },
+    apiKey,
+    signal,
+  );
+  if (created.ok) return;
+  if (!(await alreadyThere(created))) {
+    throw new Error(`Resend create-contact failed: ${created.status}`);
+  }
+  // Known to Resend already (an earlier yes, or the old waitlist): turn the
+  // flag back on and make sure they are on the list.
+  const updated = await contactRequest(
+    "PATCH",
+    contact,
+    { unsubscribed: false },
+    apiKey,
+    signal,
+  );
+  if (!updated.ok) {
+    throw new Error(`Resend resubscribe-contact failed: ${updated.status}`);
+  }
+  const added = await contactRequest(
+    "POST",
+    `${contact}/segments/${encodeURIComponent(segmentId)}`,
+    undefined,
+    apiKey,
+    signal,
+  );
+  if (added.ok || (await alreadyThere(added))) return;
+  throw new Error(`Resend add-to-segment failed: ${added.status}`);
 }

@@ -99,6 +99,9 @@ const ENGLISH_ONLY = [
 /** They pass on words that were already chosen. */
 const PASSES_ON = [
   "coaching/scheduler/jobs/clientWorkouts.ts",
+  // PER-266: the guard every marketing email goes through. Its caller
+  // writes the email, in the reader's language.
+  "emailUpdates/sendMarketingEmail.ts",
   "leads/resendClient.ts",
   "notifications/push/notificationDispatcher.ts",
   "streaks/notifier.ts",

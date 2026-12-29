@@ -9,6 +9,7 @@ import {
   adminApi,
   formatDay,
   formatMinor,
+  type EmailListNumbers,
   type MarketingPlanListRow,
   type OfferLane,
 } from "../adminApi";
@@ -17,11 +18,67 @@ import {
   ErrorState,
   PageHeader,
   Panel,
+  Stat,
   StatusBadge,
   Table,
   selectClass,
 } from "../ui";
 import { suggestPlanSlug } from "../codeHelpers";
+
+/** Where someone said yes to marketing email (PER-266). */
+const SURFACE_LABEL: Record<string, string> = {
+  app_sign_up: "App sign-up",
+  app_prompt_existing: "App pop-up, existing users",
+  app_prompt_new: "App pop-up, Google and Apple sign-ups",
+  app_settings: "App Privacy Settings",
+  website_form: "Website form",
+  voucher_redeem: "Voucher redemption",
+  coach_sign_up: "Coach plan sign-up",
+  founding_checkout: "Founding access checkout",
+  blc_checkout: "Blue Light Card checkout",
+  resubscribe_link: "Resubscribe link",
+};
+
+/**
+ * The marketing email list in numbers. These come from our own record of who
+ * said yes; Resend is a copy of it. Nothing here sends anything.
+ */
+function EmailListPanel({ numbers }: { numbers: EmailListNumbers }) {
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat
+          label="Can be emailed"
+          value={numbers.canEmail}
+          hint={
+            numbers.waitingForResend > 0
+              ? `${numbers.waitingForResend} ${
+                  numbers.waitingForResend === 1 ? "change" : "changes"
+                } not in Resend yet`
+              : "Resend is up to date"
+          }
+        />
+        <Stat label="Unsubscribed" value={numbers.unsubscribed} />
+        <Stat label="Said no when asked" value={numbers.declined} />
+      </div>
+      {numbers.bySurface.length === 0 ? (
+        <EmptyState>Nobody has signed up for email updates yet.</EmptyState>
+      ) : (
+        <div className="mt-4">
+          <Table head={["Joined from", "Campaign", "People"]}>
+            {numbers.bySurface.map((row) => (
+              <tr key={`${row.surface}|${row.campaign ?? ""}`}>
+                <td>{SURFACE_LABEL[row.surface] ?? row.surface}</td>
+                <td className="font-mono text-xs">{row.campaign ?? "—"}</td>
+                <td className="tabular-nums">{row.count}</td>
+              </tr>
+            ))}
+          </Table>
+        </div>
+      )}
+    </>
+  );
+}
 
 const LANE_LABEL: Record<OfferLane, string> = {
   founding_access: "Founding access",
@@ -245,6 +302,10 @@ export function AdminMarketing() {
     queryKey: ["admin", "marketing", "plans", status],
     queryFn: () => adminApi.marketingPlans(status || undefined),
   });
+  const emailList = useQuery({
+    queryKey: ["admin", "marketing", "email-list"],
+    queryFn: adminApi.emailList,
+  });
 
   return (
     <>
@@ -270,6 +331,11 @@ export function AdminMarketing() {
             />
           </Panel>
         ) : null}
+
+        <Panel title="Email updates list">
+          {emailList.isError ? <ErrorState error={emailList.error} /> : null}
+          {emailList.data ? <EmailListPanel numbers={emailList.data} /> : null}
+        </Panel>
 
         <Panel>
           <div className="mb-3">

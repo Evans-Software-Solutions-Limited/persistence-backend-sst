@@ -45,6 +45,10 @@ const NO_TEXT = new Set([
   "unknown_kind",
   // The screens say this themselves, and mobile's Habits tab compares it.
   "not_shared",
+  // PER-266: the Email updates switch shows its own "couldn't save" line
+  // (canvas 2c) for any refusal, so these are never shown as a sentence.
+  "email_not_confirmed",
+  "no_email",
 ]);
 
 /** One text stands for every message these send. */
