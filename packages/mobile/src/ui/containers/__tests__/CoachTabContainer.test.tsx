@@ -1,3 +1,4 @@
+import "../../../../__tests__/clockIn2026";
 import { setCurrentLanguage } from "@persistence/i18n";
 import { Alert } from "react-native";
 import { act, fireEvent, within } from "@testing-library/react-native";
@@ -1789,6 +1790,9 @@ describe("Plan order and header (PER-247, T1)", () => {
 
   const day = (n: number) =>
     new Date(Date.now() - n * 86_400_000).toISOString();
+  // Answered today, so it is always one of "this week's" and stays on Plan.
+  // Dated a few days back it dropped into Past check-ins on Mondays to
+  // Wednesdays, and this test failed on those days (28 Dec 2026).
   const SENT_ONLY: AthleteFormHistory = {
     items: [
       {
@@ -1798,16 +1802,16 @@ describe("Plan order and header (PER-247, T1)", () => {
         coach: { id: "t-rel-ellie", name: "Ellie Hart" },
         trigger: "weekly",
         periodKey: "2026-W47",
-        sentAt: day(3),
-        dueAt: day(2),
+        sentAt: day(0),
+        dueAt: day(0),
         status: "completed",
         replaced: false,
         response: {
           id: "resp-1",
-          submittedAt: day(3),
+          submittedAt: day(0),
           late: false,
           answers: {},
-          reviewedAt: day(2),
+          reviewedAt: day(0),
           replyText: "Great week.",
           version: { id: "v", version: 1, questions: [] },
         },

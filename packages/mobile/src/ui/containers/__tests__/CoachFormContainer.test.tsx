@@ -1,3 +1,4 @@
+import "../../../../__tests__/clockIn2026";
 import { setCurrentLanguage } from "@persistence/i18n";
 import { backToEnglish } from "../../../../__tests__/coachLeftInEnglish";
 import { fireEvent, waitFor } from "@testing-library/react-native";

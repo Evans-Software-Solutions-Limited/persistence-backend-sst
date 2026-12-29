@@ -1,3 +1,4 @@
+import "../../../../__tests__/clockIn2026";
 import { clientWorkoutRow } from "@/domain/models/__tests__/clientWorkoutFixtures";
 import { useClientWorkoutEdit } from "@/state/client-workout-edit";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
