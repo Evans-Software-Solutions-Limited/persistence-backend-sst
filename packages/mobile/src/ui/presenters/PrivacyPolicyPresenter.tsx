@@ -59,7 +59,7 @@ export function PrivacyPolicyPresenter({
       backTestID="privacy-policy-back"
     >
       <ScrollView style={styles.content} testID="privacy-policy-scroll">
-        <Text style={styles.lastUpdated}>Last Updated: 26 December 2026</Text>
+        <Text style={styles.lastUpdated}>Last Updated: 29 December 2026</Text>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>1. Who we are</Text>
@@ -164,6 +164,16 @@ export function PrivacyPolicyPresenter({
             your personal data, and we never use your workouts, nutrition,
             progress or health data for advertising — none of it is sent to Meta
             or any advertising network.
+          </Text>
+          <Text style={styles.bodyText}>
+            If you ask for Persistence updates by email, on our website or where
+            the app offers the choice, we use your email address to send you
+            product updates, tips and offers. We keep a record of what you
+            agreed to, when and where, so that we can show it and honour it. You
+            can stop these emails at any time with the unsubscribe link in any
+            of them, or by contacting us. We then keep your address on record
+            only so that we do not email you again. Deleting your account stops
+            them too.
           </Text>
         </View>
 
@@ -525,6 +535,11 @@ export function PrivacyPolicyPresenter({
           <Text style={styles.listItem}>
             • Anthropic — the AI processing behind the features described in
             section 5, and translation between you and your coach.
+          </Text>
+          <Text style={styles.listItem}>
+            • Resend — email delivery and list management for product updates,
+            tips and offers, where you have asked to hear from us. You can
+            unsubscribe at any time.
           </Text>
           <Text style={styles.listItem}>
             • Sentry — error and crash reporting to help us keep the app

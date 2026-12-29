@@ -50,7 +50,7 @@ export function Privacy() {
       <section className="legal">
         <span className="kicker c-accent legal-kicker">Legal</span>
         <h1>Privacy Policy</h1>
-        <p className="legal-updated">Last updated: 26 December 2026</p>
+        <p className="legal-updated">Last updated: 29 December 2026</p>
 
         <p>
           Persistence ("we", "us", "our") is a fitness-tracking application
@@ -156,6 +156,15 @@ export function Privacy() {
           personal data, and we never use your workouts, nutrition, progress or
           health data for advertising &mdash; none of it is sent to Meta or any
           advertising network.
+        </p>
+        <p>
+          If you ask for Persistence updates by email, on this website or where
+          the app offers the choice, we use your email address to send you
+          product updates, tips and offers. We keep a record of what you agreed
+          to, when and where, so that we can show it and honour it. You can stop
+          these emails at any time with the unsubscribe link in any of them, or
+          by contacting us. We then keep your address on record only so that we
+          do not email you again. Deleting your account stops them too.
         </p>
 
         <h2>AI features and what they do with your data</h2>
@@ -532,9 +541,9 @@ export function Privacy() {
             remove personal information before it is sent.
           </li>
           <li>
-            <strong>Resend</strong> — email delivery and list management for our
-            launch waitlist, coach enquiries and product updates, where you have
-            asked to hear from us. You can unsubscribe at any time.
+            <strong>Resend</strong> — email delivery and list management for
+            coach enquiries and for product updates, tips and offers, where you
+            have asked to hear from us. You can unsubscribe at any time.
           </li>
         </ul>
 
@@ -723,22 +732,25 @@ export function Privacy() {
           contact us before approaching the ICO.
         </p>
 
-        <h2>Website enquiries and launch emails</h2>
+        <h2>Email updates and website enquiries</h2>
         <p>
-          If you join our launch waitlist or send a coach enquiry through this
-          website, we collect the details you give us — your email address, and
-          for a coach enquiry your name and any information you add about your
-          practice (such as how many clients you train or the tools you use
-          today). We use these details only to email you about the launch and
-          product updates you asked for, and to respond to your enquiry.
+          If you sign up for Persistence updates or send a coach enquiry through
+          this website, we collect the details you give us — your email address,
+          and for a coach enquiry your name and any information you add about
+          your practice (such as how many clients you train or the tools you use
+          today). We use these details only to email you the product updates,
+          tips and offers you asked for, and to respond to your enquiry. With a
+          sign-up for updates we also record which page you signed up on and the
+          wording you agreed to.
         </p>
         <p>
           Our lawful basis is your consent, which you give by ticking the box on
-          the form. You can withdraw it at any time by using the unsubscribe
-          link in any email or by contacting us at the address below —
-          withdrawing it does not affect anything we did beforehand. We keep
-          these details only while they remain useful for this purpose, and we
-          never sell them. Where you have consented, a hashed version of your
+          the form. The box is never ticked for you. You can withdraw your
+          consent at any time by using the unsubscribe link in any email or by
+          contacting us at the address below — withdrawing it does not affect
+          anything we did beforehand. After you unsubscribe we keep your address
+          on record only so that we do not email you again, and we never sell
+          these details. Where you have consented, a hashed version of your
           email may be shared with Meta to measure our advertising &mdash; see
           &ldquo;Advertising and measurement&rdquo; below &mdash; and you can
           withdraw that consent at any time.

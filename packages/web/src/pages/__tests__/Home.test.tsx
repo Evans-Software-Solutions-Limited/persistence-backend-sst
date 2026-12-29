@@ -1,8 +1,8 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderPage } from "@/test-utils";
 import Home from "../Home";
-import { playStore, trainTogether } from "@/marketing/config";
+import { trainTogether } from "@/marketing/config";
 
 const PRICES = [
   { tierName: "premium", priceMonthly: 4.99, priceYearly: 39.99 },
@@ -43,6 +43,7 @@ describe("Home", () => {
       "Get consistent. Turn up again tomorrow.",
       "Every client, in one place.",
       "Use Persistence. Start free today.",
+      "Get Persistence updates",
     ]);
   });
 
@@ -176,16 +177,60 @@ describe("Home", () => {
     }
   });
 
-  it("ships the Android notify list only while Play isn't live, and the coach enquiry", () => {
-    // Derived from the flag, so Android launch day doesn't read as "Home broke".
-    const expectedForms = playStore.available ? 1 : 2;
+  it("offers Persistence updates under the store buttons, and the coach enquiry", () => {
     const { container } = renderPage(<Home />);
-    expect(container.querySelectorAll("form.lead-form")).toHaveLength(
-      expectedForms,
-    );
-    // Every form carries a required marketing-consent checkbox (UK-GDPR).
     expect(
-      container.querySelectorAll('.lead-consent input[type="checkbox"]'),
-    ).toHaveLength(expectedForms);
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Get Persistence updates",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("New features first, plus training tips."),
+    ).toBeTruthy();
+    expect(container.querySelectorAll("form.lead-form")).toHaveLength(2);
+    // Every form carries a box that must be ticked, and none starts ticked.
+    const boxes = container.querySelectorAll<HTMLInputElement>(
+      '.lead-consent input[type="checkbox"]',
+    );
+    expect(boxes).toHaveLength(2);
+    expect([...boxes].every((box) => !box.checked)).toBe(true);
+    // The updates form sits after the store buttons, inside the same section.
+    const block = container.querySelector(".updates-block")!;
+    const buttons = container.querySelector(".store-btns")!;
+    expect(
+      buttons.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("saves a sign-up against the campaign page it was made on", async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ ok: true }),
+    } as Response);
+    vi.stubGlobal("fetch", fetchSpy);
+    const { container } = renderPage(<Home />, { route: "/ig" });
+    const form = container.querySelector(".updates-block form")!;
+    fireEvent.change(form.querySelector('input[type="email"]')!, {
+      target: { value: "me@example.com" },
+    });
+    fireEvent.click(form.querySelector('input[type="checkbox"]')!);
+    fireEvent.submit(form);
+    await waitFor(() =>
+      expect(
+        fetchSpy.mock.calls.some(([url]) =>
+          String(url).endsWith("/leads/waitlist"),
+        ),
+      ).toBe(true),
+    );
+    const [, init] = fetchSpy.mock.calls.find(([url]) =>
+      String(url).endsWith("/leads/waitlist"),
+    )!;
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      source: "home",
+      campaign: "ig",
+      wording: "box-1",
+    });
+    vi.unstubAllGlobals();
   });
 });

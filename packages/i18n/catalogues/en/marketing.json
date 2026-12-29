@@ -74,11 +74,9 @@
     "honeypot": "Leave this field blank",
     "required": "Required",
     "consent": "Tick to confirm you're happy for us to email you about the launch and product updates. You can unsubscribe at any time — see our",
-    "listed": "You're on the list — we'll email you the moment the Android app lands on Google Play.",
     "emailPlaceholder": "you@email.com",
     "email": "Email address",
     "joining": "Joining…",
-    "notify": "Notify me at launch",
     "badEmail": "Enter a valid email address.",
     "tickBox": "Please tick the box so we can email you.",
     "thanks": "Thanks — we've got your details and we'll be in touch soon.",
@@ -93,6 +91,31 @@
     "register": "Register your interest",
     "nameAndEmail": "Please add your name and a valid email.",
     "tickConsent": "Please tick the consent box so we can reply."
+  },
+  "updates": {
+    "title": "Get Persistence updates",
+    "body": "New features first, plus training tips.",
+    "submit": "Email me updates",
+    "box": "Email me product updates, tips and offers. You can unsubscribe at any time. See our",
+    "policy": "Privacy Policy",
+    "done": "You’re on the list. We’ll email you when there’s something new.",
+    "seoTitle": "Get Persistence updates",
+    "seoDescription": "New Persistence features first, plus training tips, by email. Unsubscribe at any time.",
+    "unsub": {
+      "working": "One moment…",
+      "offTitle": "You’re unsubscribed",
+      "offBody": "We won’t send you product updates, tips or offers. You’ll still get emails about your account and purchases.",
+      "changed": "Changed your mind?",
+      "resubscribe": "Resubscribe",
+      "onTitle": "You’re back on the list",
+      "onBody": "We’ll email you product updates, tips and offers. You can unsubscribe at any time.",
+      "unsubscribe": "Unsubscribe",
+      "failTitle": "That link didn’t work",
+      "failBody": "You haven’t been unsubscribed yet. Turn off Email updates in the app under Privacy Settings, or email us and we’ll do it for you.",
+      "emailUs": "Email us to unsubscribe",
+      "subject": "Unsubscribe",
+      "company": "Evans Software Solutions Limited"
+    }
   },
   "home": {
     "seo": {
@@ -224,8 +247,7 @@
       "compare": "Compare plans"
     },
     "store": {
-      "soon": "Coming to iPhone and Android — the store links land here when available.",
-      "androidNext": "Android is next — get an email the day it lands on Google Play."
+      "soon": "Coming to iPhone and Android — the store links land here when available."
     },
     "loadout": {
       "hotel": "Hotel gym"

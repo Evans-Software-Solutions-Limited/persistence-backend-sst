@@ -1,10 +1,12 @@
 import { and, asc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { emailMarketingSubscriptions } from "@persistence/db";
-import type { DbOrTx } from "../repositories/personalRecordsRepository";
+import type { Db } from "@persistence/db/client";
 import {
   ResendNotConfiguredError,
   setMarketingContact,
 } from "../leads/resendClient";
+import { recordEmailAnswer } from "./emailConsent";
+import { provesOwnership } from "./surfaces";
 
 /**
  * Keeps the one Resend list in step with our record (PER-266). The database is
@@ -27,12 +29,21 @@ import {
  *  - **The mark is cleared only for the version that was sent.** If the state
  *    changed while the push was in flight, the mark stays.
  *
+ * One thing flows the other way. Resend's "unsubscribed" flag is also where
+ * a person's own unsubscribe (the link Resend puts in a Broadcast) is kept,
+ * including for people this record never heard of. Only a yes whose giver
+ * proved the address is theirs (`provesOwnership`: the app, or their own
+ * resubscribe link) may clear it. For any other yes, the website form above
+ * all, the push changes nothing at Resend and withdraws the yes here instead.
+ *
  * No email is sent from here.
  */
 
 export type SetContact = typeof setMarketingContact;
 export type PushOutcome =
   | "synced"
+  /** Resend held the person's own unsubscribe, so our yes was withdrawn. */
+  | "withdrawn"
   | "nothing_to_do"
   | "busy"
   | "not_configured"
@@ -51,7 +62,7 @@ const leaseFree = (now: Date) =>
   or(isNull(subs.syncLeaseUntil), lt(subs.syncLeaseUntil, now));
 
 export async function pushToResend(
-  db: DbOrTx,
+  db: Db,
   email: string,
   setContact: SetContact = setMarketingContact,
   clock: () => number = Date.now,
@@ -62,7 +73,12 @@ export async function pushToResend(
     const until = new Date(now.getTime() + PUSH_LEASE_MS);
     const [row] = await db
       .update(subs)
-      .set({ syncLeaseUntil: until })
+      .set({
+        syncLeaseUntil: until,
+        // Written before the call: a push that lands but is never answered
+        // still happened, and its echo will reach the webhook.
+        resendOffSentAt: sql`case when ${subs.status} <> 'subscribed' then ${now.toISOString()}::timestamptz else ${subs.resendOffSentAt} end`,
+      })
       .where(
         and(
           eq(subs.email, email),
@@ -70,7 +86,11 @@ export async function pushToResend(
           leaseFree(now),
         ),
       )
-      .returning({ status: subs.status, version: subs.syncVersion });
+      .returning({
+        status: subs.status,
+        version: subs.syncVersion,
+        surface: subs.surface,
+      });
     if (!row) {
       const [waiting] = await db
         .select({ email: subs.email })
@@ -79,11 +99,13 @@ export async function pushToResend(
       return waiting ? "busy" : "nothing_to_do";
     }
     lease = until;
+    let result: Awaited<ReturnType<SetContact>>;
     try {
-      await setContact(
+      result = await setContact(
         email,
         row.status === "subscribed",
         AbortSignal.timeout(PUSH_TIMEOUT_MS),
+        { mayClearUnsubscribe: provesOwnership(row.surface) },
       );
     } catch (err) {
       if (err instanceof ResendNotConfiguredError) {
@@ -106,6 +128,32 @@ export async function pushToResend(
       logFailure(err);
       return "failed";
     }
+    if (result === "unsubscribed_at_resend") {
+      // Their own unsubscribe, made at Resend. It outranks the yes we were
+      // about to copy over it, unless they have answered again since.
+      await db.transaction(async (tx) => {
+        const [current] = await tx
+          .select({
+            status: subs.status,
+            userId: subs.userId,
+            version: subs.syncVersion,
+          })
+          .from(subs)
+          .where(eq(subs.email, email))
+          .for("update");
+        if (current?.status === "subscribed" && current.version === row.version)
+          await recordEmailAnswer(tx, {
+            email,
+            userId: current.userId,
+            wants: false,
+            surface: "resend_webhook",
+          });
+      });
+      // The withdrawal is marked for sync like any other; the scheduler
+      // copies it (Resend already agrees) and clears the mark.
+      await release(db, email, lease);
+      return "withdrawn";
+    }
     // In step, unless the state changed again while this was in flight.
     await db
       .update(subs)
@@ -126,7 +174,7 @@ export async function pushToResend(
 const mine = (email: string, lease: Date) =>
   and(eq(subs.email, email), eq(subs.syncLeaseUntil, lease));
 
-const release = (db: DbOrTx, email: string, lease: Date) =>
+const release = (db: Db, email: string, lease: Date) =>
   db.update(subs).set({ syncLeaseUntil: null }).where(mine(email, lease));
 
 const cutOff = (err: unknown) =>
@@ -148,7 +196,7 @@ export const SYNC_BATCH = 40;
  * `limit` rows, or as soon as Resend turns out not to be configured.
  */
 export async function syncEmailList(
-  db: DbOrTx,
+  db: Db,
   options: {
     limit?: number;
     deadline?: number;

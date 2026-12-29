@@ -135,17 +135,22 @@ describe("the site in German", () => {
     ).toBeTruthy();
   });
 
-  it("explains a refused form", () => {
+  it("explains a refused form", async () => {
     setCurrentLanguage("de");
     const { container } = render(
       <MemoryRouter>
-        <WaitlistForm />
+        <WaitlistForm source="home" />
       </MemoryRouter>,
     );
     fireEvent.submit(container.querySelector("form")!);
-    expect(screen.getByRole("alert").textContent).toBe(
+    expect((await screen.findByRole("alert")).textContent).toBe(
       "Gib eine gültige E-Mail-Adresse ein.",
     );
+    // The box and the button are in German too.
+    expect(container.textContent).toContain(
+      "Schickt mir Produktneuigkeiten, Tipps und Angebote per E-Mail.",
+    );
+    expect(screen.getByRole("button").textContent).toBe("Updates per E-Mail");
     expect(fetch).not.toHaveBeenCalled();
   });
 

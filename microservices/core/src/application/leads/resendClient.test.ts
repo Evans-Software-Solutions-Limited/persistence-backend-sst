@@ -8,6 +8,9 @@ let envMap: Record<string, string> = {
 
 vi.mock("@persistence/api-utils/env", () => ({
   getEnv: vi.fn((name: string) => envMap[name] ?? ""),
+  getEnvOrDefault: vi.fn(
+    (name: string, fallback: string) => envMap[name] ?? fallback,
+  ),
 }));
 
 import {
@@ -16,6 +19,8 @@ import {
   getResendAthletesAudienceId,
   getResendCoachesAudienceId,
   getResendUpdatesSegmentId,
+  getMarketingContact,
+  getResendWebhookSecret,
   setMarketingContact,
   RESEND_FROM,
   RESEND_NOTIFICATION_TO,
@@ -391,6 +396,9 @@ describe("sendEmail sender and headers (PER-266)", () => {
 
 describe("setMarketingContact (PER-266)", () => {
   const EMAIL = "a+b@example.test";
+  /** Resend's answer for a contact it holds. */
+  const HELD = (unsubscribed: boolean) =>
+    JSON.stringify({ id: "c1", unsubscribed });
   const CONTACT = `https://api.resend.com/contacts/${encodeURIComponent(EMAIL)}`;
   type Call = [string, RequestInit];
   /** Answers each request in turn. */
@@ -421,53 +429,81 @@ describe("setMarketingContact (PER-266)", () => {
     expect(getResendUpdatesSegmentId()).toBe("aud_athletes");
   });
 
-  it("adds a new contact to the list, subscribed", async () => {
-    const calls = stubReplies([201]);
+  it("looks first, then adds a new contact to the list, subscribed", async () => {
+    const calls = stubReplies([404], [201]);
     const signal = AbortSignal.timeout(1_000);
-    await setMarketingContact(EMAIL, true, signal);
-    expect(calls).toHaveLength(1);
-    expect(sent(calls[0]!)).toEqual([
-      "POST",
-      "https://api.resend.com/contacts",
-      { email: EMAIL, unsubscribed: false, segments: [{ id: "aud_athletes" }] },
+    expect(await setMarketingContact(EMAIL, true, signal)).toBe("done");
+    for (const call of calls) {
+      expect(call[1].signal).toBe(signal);
+      expect((call[1].headers as Record<string, string>).Authorization).toBe(
+        "Bearer re_test_key",
+      );
+    }
+    expect(calls.map(sent)).toEqual([
+      ["GET", CONTACT, undefined],
+      [
+        "POST",
+        "https://api.resend.com/contacts",
+        {
+          email: EMAIL,
+          unsubscribed: false,
+          segments: [{ id: "aud_athletes" }],
+        },
+      ],
     ]);
-    expect(calls[0]![1].signal).toBe(signal);
-    expect((calls[0]![1].headers as Record<string, string>).Authorization).toBe(
-      "Bearer re_test_key",
-    );
   });
 
-  it.each([
-    ["409", [409] as [number, string?]],
-    [
-      "422 already exists",
-      [422, "Contact already exists"] as [number, string?],
-    ],
-  ])(
-    "resubscribes a contact Resend already has (%s) and puts it on the list",
-    async (_name, duplicate) => {
-      const calls = stubReplies(duplicate, [200], [201]);
-      await setMarketingContact(EMAIL, true);
-      expect(calls.map(sent)).toEqual([
-        expect.arrayContaining(["POST", "https://api.resend.com/contacts"]),
-        ["PATCH", CONTACT, { unsubscribed: false }],
-        ["POST", `${CONTACT}/segments/aud_athletes`, undefined],
-      ]);
-    },
-  );
+  it("puts a contact Resend already has on the list, and leaves its flag alone", async () => {
+    const calls = stubReplies([200, HELD(false)], [201]);
+    expect(await setMarketingContact(EMAIL, true)).toBe("done");
+    expect(calls.map(sent)).toEqual([
+      ["GET", CONTACT, undefined],
+      ["POST", `${CONTACT}/segments/aud_athletes`, undefined],
+    ]);
+  });
 
-  it("a 422 it can't read is a failure, not an existing contact", async () => {
-    const unreadable = new Response(null, { status: 422 });
-    vi.spyOn(unreadable, "text").mockRejectedValue(new Error("stream gone"));
-    const fetchMock = vi.fn(async () => unreadable);
-    vi.stubGlobal("fetch", fetchMock);
-    await expect(setMarketingContact(EMAIL, true)).rejects.toThrow("422");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+  it("never clears an unsubscribe held at Resend for a yes nobody proved", async () => {
+    // A coach enquirer, say, who used the link in a Broadcast, and whose
+    // address someone then typed into the public form. Nothing is written.
+    for (const options of [undefined, {}, { mayClearUnsubscribe: false }]) {
+      const calls = stubReplies([200, HELD(true)]);
+      expect(await setMarketingContact(EMAIL, true, undefined, options)).toBe(
+        "unsubscribed_at_resend",
+      );
+      expect(calls.map((call) => call[1].method)).toEqual(["GET"]);
+    }
+  });
+
+  it("clears it for a yes the person proved is theirs, last of all", async () => {
+    const calls = stubReplies([200, HELD(true)], [201], [200]);
+    expect(
+      await setMarketingContact(EMAIL, true, undefined, {
+        mayClearUnsubscribe: true,
+      }),
+    ).toBe("done");
+    expect(calls.map(sent)).toEqual([
+      ["GET", CONTACT, undefined],
+      ["POST", `${CONTACT}/segments/aud_athletes`, undefined],
+      ["PATCH", CONTACT, { unsubscribed: false }],
+    ]);
   });
 
   it("accepts a contact that is already on the list", async () => {
-    stubReplies([409], [200], [409]);
-    await expect(setMarketingContact(EMAIL, true)).resolves.toBeUndefined();
+    stubReplies([200, HELD(false)], [409]);
+    await expect(setMarketingContact(EMAIL, true)).resolves.toBe("done");
+    stubReplies([200, HELD(false)], [422, "Contact already exists in segment"]);
+    await expect(setMarketingContact(EMAIL, true)).resolves.toBe("done");
+  });
+
+  it("a 422 it can't read is a failure, not a contact already on the list", async () => {
+    const unreadable = new Response(null, { status: 422 });
+    vi.spyOn(unreadable, "text").mockRejectedValue(new Error("stream gone"));
+    const replies = [new Response(HELD(false), { status: 200 }), unreadable];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => replies.shift()!),
+    );
+    await expect(setMarketingContact(EMAIL, true)).rejects.toThrow("422");
   });
 
   it("unsubscribes the contact, and is content when Resend has none", async () => {
@@ -481,21 +517,35 @@ describe("setMarketingContact (PER-266)", () => {
   });
 
   it.each([
-    ["create", true, [[500]], /create-contact failed: 500/],
+    ["look-up", true, [[500]], /get-contact failed: 500/],
+    ["look-up (unreadable)", true, [[200, "{}"]], /get-contact failed/],
+    ["create", true, [[404], [500]], /create-contact failed: 500/],
     [
-      "create, another 422",
+      "create, made since we looked",
       true,
-      [[422, `invalid ${EMAIL}`]],
-      /create-contact failed: 422/,
+      [[404], [409, `exists ${EMAIL}`]],
+      /create-contact failed: 409/,
     ],
-    ["resubscribe", true, [[409], [500]], /resubscribe-contact failed: 500/],
-    ["add to list", true, [[409], [200], [500]], /add-to-segment failed: 500/],
+    [
+      "add to list",
+      true,
+      [[200, HELD(false)], [500]],
+      /add-to-segment failed: 500/,
+    ],
+    [
+      "resubscribe",
+      true,
+      [[200, HELD(true)], [201], [500]],
+      /resubscribe-contact failed: 500/,
+    ],
     ["unsubscribe", false, [[503]], /unsubscribe-contact failed: 503/],
   ] as [string, boolean, [number, string?][], RegExp][])(
     "throws when Resend refuses the %s, without the address",
     async (_name, subscribed, replies, message) => {
       stubReplies(...replies);
-      const err = await setMarketingContact(EMAIL, subscribed).catch((e) => e);
+      const err = await setMarketingContact(EMAIL, subscribed, undefined, {
+        mayClearUnsubscribe: true,
+      }).catch((e) => e);
       expect(err).toBeInstanceOf(Error);
       expect(err.message).toMatch(message);
       expect(err.message).not.toContain("example.test");
@@ -513,5 +563,68 @@ describe("setMarketingContact (PER-266)", () => {
       ResendNotConfiguredError,
     );
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("getMarketingContact (PER-266)", () => {
+  const EMAIL = "a+b@example.test";
+  function stubReply(status: number, text = "{}") {
+    const fetchMock = vi.fn(async () => new Response(text, { status }));
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock.mock.calls as unknown as [string, RequestInit][];
+  }
+
+  beforeEach(() => {
+    envMap = {
+      RESEND_API_KEY: "re_test_key",
+      RESEND_ATHLETES_AUDIENCE_ID: "aud_athletes",
+    };
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([true, false])(
+    "reads whether the contact is unsubscribed (%s)",
+    async (unsubscribed) => {
+      const calls = stubReply(200, JSON.stringify({ id: "c1", unsubscribed }));
+      expect(await getMarketingContact(EMAIL)).toEqual({ unsubscribed });
+      expect(calls).toHaveLength(1);
+      expect(calls[0]![0]).toBe(
+        `https://api.resend.com/contacts/${encodeURIComponent(EMAIL)}`,
+      );
+      expect(calls[0]![1].method).toBe("GET");
+      expect(calls[0]![1].body).toBeUndefined();
+    },
+  );
+
+  it("answers null for an address Resend has no contact for", async () => {
+    stubReply(404, '{"name":"not_found"}');
+    expect(await getMarketingContact(EMAIL)).toBeNull();
+  });
+
+  it.each([
+    ["Resend refuses", 500, "{}", "Resend get-contact failed: 500"],
+    ["the answer has no unsubscribed flag", 200, '{"id":"c1"}', "unreadable"],
+    ["the answer isn't JSON", 200, "<html>", "unreadable"],
+  ])("throws when %s, without the address", async (_n, status, text, said) => {
+    stubReply(status, text);
+    const failure = await getMarketingContact(EMAIL).catch((e: Error) => e);
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).toContain(said);
+    expect((failure as Error).message).not.toContain("example.test");
+  });
+
+  it("asks nothing when Resend isn't configured", async () => {
+    envMap = {};
+    const calls = stubReply(200);
+    await expect(getMarketingContact(EMAIL)).rejects.toBeInstanceOf(
+      ResendNotConfiguredError,
+    );
+    expect(calls).toHaveLength(0);
+  });
+
+  it("the webhook secret is empty until it is set", () => {
+    expect(getResendWebhookSecret()).toBe("");
+    envMap = { RESEND_WEBHOOK_SECRET: "whsec_abc" };
+    expect(getResendWebhookSecret()).toBe("whsec_abc");
   });
 });
