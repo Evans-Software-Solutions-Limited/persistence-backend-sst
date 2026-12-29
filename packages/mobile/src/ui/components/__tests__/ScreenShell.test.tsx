@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { Dimensions, StyleSheet, View } from "react-native";
 import { Text } from "@tamagui/core";
 
 import { fireEvent, renderWithTheme } from "../../../../__tests__/test-utils";
@@ -146,6 +146,32 @@ describe("ScreenShell · pushed", () => {
         .map((n) => flat(n).paddingBottom);
     expect(paddings({ bottomInset: true })).toContain(34);
     expect(paddings({})).not.toContain(34);
+  });
+});
+
+describe("ScreenShell · a pushed page on a modal route", () => {
+  const laidOut = (os: "ios" | "android", height: number) =>
+    withPlatform({ OS: os }, () => {
+      const v = render({ template: "pushed", title: "A", topInset: "card" });
+      fireEvent(v.getByTestId("page"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
+      });
+      return flat(v.getByTestId("page")).paddingTop;
+    });
+  const full = Dimensions.get("window").height;
+
+  it("leaves a card alone on an iPhone: it's already below the status bar", () => {
+    expect(laidOut("ios", full - 54)).toBe(0);
+    // Exactly the room under the status bar still fits below it.
+    expect(laidOut("ios", full - 44)).toBe(0);
+  });
+
+  it("clears the status bar when the iPhone opened it full screen", () => {
+    expect(laidOut("ios", full)).toBe(44);
+  });
+
+  it("always clears it on Android, where every modal is full screen", () => {
+    expect(laidOut("android", full - 54)).toBe(44);
   });
 });
 

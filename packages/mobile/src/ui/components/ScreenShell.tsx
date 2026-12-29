@@ -1,6 +1,6 @@
 import { View } from "@tamagui/core";
-import type { ReactNode } from "react";
-import { Platform } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTabChrome } from "@/ui/navigation/TabChrome";
@@ -33,8 +33,13 @@ import { useT } from "@/ui/hooks/useT";
 
 type ShellBase = {
   children?: ReactNode;
-  /** Off where something above the page already cleared the status bar. */
-  topInset?: boolean;
+  /**
+   * Off where something above the page already cleared the status bar.
+   * `"card"` is for a route presented as `modal`: an iPhone draws that as a
+   * card below the status bar, but full screen when nothing is under it, so
+   * the page clears the status bar only when it turns out to reach it.
+   */
+  topInset?: boolean | "card";
   /** On for a page whose content doesn't clear the home indicator itself. */
   bottomInset?: boolean;
   testID?: string;
@@ -86,11 +91,20 @@ export type ScreenShellProps =
 export function ScreenShell(props: ScreenShellProps) {
   const { children, topInset = true, bottomInset = false, testID } = props;
   const insets = useSafeAreaInsets();
+  const screen = useWindowDimensions();
+  // A page too tall to sit below the status bar is under it.
+  const [height, setHeight] = useState(0);
   // iOS draws a card already below the status bar; Android draws every modal
   // full screen. Insets come from the hook, never the native SafeAreaView: that
   // one measured zero inside a full-screen modal (see LoadoutScaffold).
   const isCard = props.template === "sheet" && props.card === true;
-  const clearsStatusBar = topInset && !(isCard && Platform.OS === "ios");
+  // A modal route with nothing under it (opened by a link) is drawn full
+  // screen on an iPhone too, so a card is measured, never assumed.
+  const measured =
+    Platform.OS === "ios" && (topInset === "card" || (isCard && topInset));
+  const clearsStatusBar = measured
+    ? height > screen.height - insets.top
+    : !!topInset;
   const page = (
     <View flex={1} testID={`screen-shell-${props.template}`}>
       <ShellHeader {...props} />
@@ -103,6 +117,11 @@ export function ScreenShell(props: ScreenShellProps) {
     <View
       flex={1}
       paddingTop={clearsStatusBar ? insets.top : 0}
+      onLayout={
+        measured
+          ? (event) => setHeight(event.nativeEvent.layout.height)
+          : undefined
+      }
       testID={testID}
     >
       {page}

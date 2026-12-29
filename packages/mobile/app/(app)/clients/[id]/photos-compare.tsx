@@ -1,7 +1,6 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
 
 import { useUserMode } from "@/state/user-mode";
-import { StayDark } from "@/ui/components/StayDark";
 import { ClientPhotoCompareContainer } from "@/ui/containers/coachPhotos/ClientPhotoCompareContainer";
 
 /**
@@ -14,9 +13,5 @@ export default function ClientPhotoCompareScreen() {
   if (mode !== "coach" || !id) {
     return <Redirect href="/(app)/(tabs)" />;
   }
-  return (
-    <StayDark>
-      <ClientPhotoCompareContainer />
-    </StayDark>
-  );
+  return <ClientPhotoCompareContainer />;
 }

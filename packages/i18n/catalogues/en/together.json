@@ -314,6 +314,7 @@
       "cameraPaste": "Camera is unavailable. Paste the partner code instead.",
       "copy": "Could not copy the link.",
       "share": "Could not share the link. Copy it instead.",
+      "own": "This is your own link. Send it to the person you want to train with.",
       "signIn": "Sign in to manage training partners.",
       "version": "Training partners are unavailable in this app version."
     },
@@ -336,6 +337,7 @@
     "plans": "Shared workout plans",
     "preparing": "Preparing your code",
     "copyLink": "Copy link",
+    "shareMessage": "Become my training partner on Persistence: {{link}}",
     "find": "Find by name",
     "findDetail": "Search people who allow it",
     "scanTitle": "Scan partner QR",

@@ -26,7 +26,7 @@ import {
   type TogetherAvatarTone,
 } from "./TogetherAthleteAvatar";
 import React, { useState, type ReactNode } from "react";
-import { Keyboard, Platform, Text, TouchableOpacity, View } from "react-native";
+import { Keyboard, Text, TouchableOpacity, View } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useT } from "@/ui/hooks/useT";
@@ -121,7 +121,7 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
   return (
     <ScreenShell
       template="pushed"
-      topInset={Platform.OS === "android"}
+      topInset="card"
       title={one?.title ?? t("train:sessionRating.title")}
       onBack={props.onBack}
       backLabel={one?.backLabel ?? t("train:sessionRating.back")}

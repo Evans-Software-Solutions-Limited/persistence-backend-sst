@@ -314,6 +314,7 @@
       "cameraPaste": "Die Kamera ist nicht verfügbar. Füge stattdessen den Partnercode ein.",
       "copy": "Der Link konnte nicht kopiert werden.",
       "share": "Der Link konnte nicht geteilt werden. Kopiere ihn stattdessen.",
+      "own": "Das ist dein eigener Link. Schick ihn der Person, mit der du trainieren möchtest.",
       "signIn": "Melde dich an, um Trainingspartner zu verwalten.",
       "version": "Trainingspartner sind in dieser App-Version nicht verfügbar."
     },
@@ -336,6 +337,7 @@
     "plans": "Geteilte Trainingspläne",
     "preparing": "Dein Code wird vorbereitet",
     "copyLink": "Link kopieren",
+    "shareMessage": "Werde mein Trainingspartner auf Persistence: {{link}}",
     "find": "Nach Namen suchen",
     "findDetail": "Suche nach Personen, die das erlauben",
     "scanTitle": "QR-Code des Partners scannen",

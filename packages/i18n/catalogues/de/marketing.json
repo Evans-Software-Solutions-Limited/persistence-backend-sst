@@ -346,6 +346,15 @@
     "confirmedBody": "Öffne die Persistence-App, um weiterzumachen. Wenn sie sich nicht von selbst geöffnet hat, tippe auf deinem Handy auf die Schaltfläche unten.",
     "open": "App öffnen"
   },
+  "partner": {
+    "tab": "Einladung als Trainingspartner · Persistence",
+    "title": "Werdet Trainingspartner auf Persistence",
+    "body": "Öffne diese Einladung in der Persistence-App. Ihr werdet Trainingspartner, sobald ihr beide zugestimmt habt.",
+    "open": "In Persistence öffnen",
+    "noApp": "Noch keine App? Hol dir Persistence und öffne diesen Link dann noch einmal.",
+    "onPhone": "Öffne diesen Link auf dem Handy, auf dem du Persistence nutzt.",
+    "incomplete": "Dieser Link ist unvollständig. Bitte die andere Person, ihn noch einmal zu teilen."
+  },
   "redeem": {
     "opening": "Sichere Einlösung wird geöffnet …",
     "apple": "Weiter mit Apple",

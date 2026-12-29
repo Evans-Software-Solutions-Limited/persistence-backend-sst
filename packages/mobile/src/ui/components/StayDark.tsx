@@ -7,7 +7,7 @@ import { ColourMode } from "@/ui/theme/ColourMode";
 import { ScreenBackground } from "./ScreenBackground";
 
 /**
- * A whole route that's dark in both modes: the photo viewer and photo compare.
+ * A whole route that's dark in both modes: the photo viewer.
  * It brings its own page and glow, because the navigator's follow the mode,
  * and dark's status bar, which it gives back when it closes or another page
  * opens over it. For a dark window inside an ordinary page use

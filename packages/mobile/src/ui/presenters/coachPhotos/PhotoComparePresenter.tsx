@@ -12,7 +12,8 @@ import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheet } from "@/ui/components/foundation";
 import { IconCheck, IconChevronD, IconX } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
+import { ModeStatusBar } from "@/ui/theme/AppMode";
+import { ColourMode, themed, usePalette } from "@/ui/theme/ColourMode";
 import type { CompareMode } from "@/domain/models/coachProgressPhotos";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { PanZoomPhoto } from "./PanZoomPhoto";
@@ -90,23 +91,24 @@ export type PhotoCompareProps = {
   onRetry(): void;
 };
 
-const ACCENTS = {
+/** One colour in dark; in light, words and outlines each take their own. */
+const useAccents = themed(({ color, edge }) => ({
   trainer: {
-    base: "$accentTrainer",
-    bright: "$accentTrainerBright",
-    dim: "$accentTrainerDim",
-    hex: color.$accentTrainer,
-    edge: "rgba(167,139,250,0.45)",
+    line: color.$accentTrainerLine,
+    text: color.$accentTrainerText,
+    bright: color.$accentTrainerBright,
+    dim: color.$accentTrainerDim,
+    edge: edge("accentTrainer", 0.45),
   },
   primary: {
-    base: "$primary",
-    bright: "$primaryBright",
-    dim: "$primaryDim",
-    hex: color.$primary,
-    edge: "rgba(34,211,238,0.45)",
+    line: color.$primaryLine,
+    text: color.$primaryText,
+    bright: color.$primaryBright,
+    dim: color.$primaryDim,
+    edge: edge("primary", 0.45),
   },
-} as const;
-type Accent = (typeof ACCENTS)[keyof typeof ACCENTS];
+}));
+type Accent = ReturnType<typeof useAccents>["trainer"];
 
 const POSES: PhotosPose[] = ["Front", "Side", "Back"];
 const MODES: CompareMode[] = ["overview", "side", "wipe"];
@@ -214,7 +216,7 @@ function Wipe(p: {
         bottom={0}
         left={width * p.wipe - 1}
         width={2}
-        backgroundColor={p.accent.base}
+        backgroundColor={p.accent.line}
         pointerEvents="none"
       />
     </View>
@@ -223,7 +225,7 @@ function Wipe(p: {
 
 export function PhotoComparePresenter(p: PhotoCompareProps) {
   const t = useT();
-  const accent = ACCENTS[p.accent ?? "trainer"];
+  const accent = useAccents()[p.accent ?? "trainer"];
   // The side whose date list is open in the sheet, if any.
   const [picking, setPicking] = useState<CompareSlot | null>(null);
   // The side a thumbnail fills: the date last opened (the later photo first).
@@ -239,7 +241,12 @@ export function PhotoComparePresenter(p: PhotoCompareProps) {
   return (
     <View flex={1}>
       {ready && p.mode === "side" ? (
-        <LandscapeCompare {...p} tone={accent} onOpenDates={openDates} />
+        // Two photos on black, like the photo viewer: dark in both modes,
+        // with the status bar's light words.
+        <ColourMode mode="dark">
+          <ModeStatusBar mode="dark" />
+          <LandscapeCompare {...p} onOpenDates={openDates} />
+        </ColourMode>
       ) : (
         <ComparePage
           {...p}
@@ -279,7 +286,7 @@ export function PhotoComparePresenter(p: PhotoCompareProps) {
                     minHeight={48}
                     gap={8}
                     borderBottomWidth={1}
-                    borderBottomColor="rgba(255,255,255,0.06)"
+                    borderBottomColor="$border"
                   >
                     <Text
                       flex={1}
@@ -289,7 +296,7 @@ export function PhotoComparePresenter(p: PhotoCompareProps) {
                     >
                       {d.dateLabel}
                     </Text>
-                    {on ? <IconCheck size={16} color={accent.hex} /> : null}
+                    {on ? <IconCheck size={16} color={accent.text} /> : null}
                   </View>
                 </Pressable>
               );
@@ -363,6 +370,7 @@ function DateButton(p: {
   onPress(): void;
 }) {
   const t = useT();
+  const chevron = usePalette().color.$text3;
   return (
     <Pressable
       style={{ flex: 1 }}
@@ -395,7 +403,7 @@ function DateButton(p: {
         >
           {p.side.dateLabel}
         </Text>
-        <IconChevronD size={14} color={color.$text3} />
+        <IconChevronD size={14} color={chevron} />
       </View>
     </Pressable>
   );
@@ -453,7 +461,7 @@ function ComparePage(
               <LoadingSpinner size="sm" />
             </View>
           ) : !p.ready ? (
-            <CompareState {...p} state={p.state} accentColor={accent.base} />
+            <CompareState {...p} state={p.state} accentColor={accent.text} />
           ) : (
             <>
               {p.offline ? (
@@ -470,7 +478,7 @@ function ComparePage(
                 marginTop={6}
                 marginBottom={10}
                 borderBottomWidth={1}
-                borderBottomColor="rgba(255,255,255,0.08)"
+                borderBottomColor="$hairline"
                 accessibilityRole="tablist"
               >
                 {POSES.map((pose) => {
@@ -488,7 +496,7 @@ function ComparePage(
                         paddingHorizontal={14}
                         justifyContent="center"
                         borderBottomWidth={2}
-                        borderBottomColor={on ? accent.hex : "transparent"}
+                        borderBottomColor={on ? accent.line : "transparent"}
                       >
                         <Text
                           fontFamily="$body"
@@ -533,7 +541,7 @@ function ComparePage(
                           borderRadius={14}
                           borderWidth={2}
                           borderColor={
-                            p.active === slot ? accent.base : "transparent"
+                            p.active === slot ? accent.line : "transparent"
                           }
                           testID={`photo-compare-tile-${slot}`}
                         >
@@ -607,7 +615,7 @@ function ComparePage(
                     <View
                       borderRadius={9}
                       borderWidth={1}
-                      borderColor={thumb.selected ? accent.base : "transparent"}
+                      borderColor={thumb.selected ? accent.line : "transparent"}
                     >
                       <CoachPhotoTile
                         photo={thumb.photo}
@@ -676,12 +684,11 @@ function SwapButton(p: { accent: Accent; onSwap(): void }) {
  * (Brad, 15 Dec).
  */
 function LandscapeCompare(
-  p: PhotoCompareProps & {
-    tone: Accent;
-    onOpenDates(slot: CompareSlot): void;
-  },
+  p: PhotoCompareProps & { onOpenDates(slot: CompareSlot): void },
 ) {
   const t = useT();
+  const { color } = usePalette();
+  const tone = useAccents()[p.accent ?? "trainer"];
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const half = width / 2;
@@ -818,7 +825,7 @@ function LandscapeCompare(
         bottom={Math.max(insets.bottom, 16)}
         right={Math.max(insets.right, 16)}
       >
-        <SwapButton accent={p.tone} onSwap={p.onSwap} />
+        <SwapButton accent={tone} onSwap={p.onSwap} />
       </View>
     </View>
   );

@@ -561,7 +561,7 @@ describe("adding a partner in place (A3–A4b)", () => {
     expect(usePartnerRequests.getState().ownQrVisible).toBe(true);
     await press(r, "Share or copy your link");
     expect(share).toHaveBeenCalledWith({
-      message: `app://together/partners?code=${CODE}`,
+      message: `Become my training partner on Persistence: app://together/partners?code=${CODE}`,
     });
     fireEvent.press(r.getByLabelText("Close"));
     await settle();
@@ -726,9 +726,19 @@ describe("adding a partner in place (A3–A4b)", () => {
     ],
     [
       "an old code",
-      () => mockSocial.resolvePersonCode.mockResolvedValue(refuse()),
+      () =>
+        mockSocial.resolvePersonCode.mockResolvedValue(
+          refuse(undefined, "not_found"),
+        ),
       CODE,
       /unavailable or expired/,
+    ],
+    [
+      // Only the server can say a code has gone (PER-265).
+      "a lookup that failed for another reason",
+      () => mockSocial.resolvePersonCode.mockResolvedValue(refuse()),
+      CODE,
+      /Search is unavailable/,
     ],
     [
       "my own code",

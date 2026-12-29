@@ -112,8 +112,8 @@ second must be a name from the table.
 
 ## What stays dark
 
-Cameras, the barcode scanner, the photo viewer and photo compare, and the
-splash.
+Cameras, the barcode scanner, the photo viewer, photo compare's Side by side,
+and the splash.
 
 - **A whole screen**: wrap it in `<StayDark>` in its route file. It brings
   its own dark page and glow, and takes the status bar while it's on top. See `app/(app)/progress-photo-viewer.tsx`.

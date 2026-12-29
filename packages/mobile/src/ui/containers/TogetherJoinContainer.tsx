@@ -883,7 +883,7 @@ export function TogetherJoinContainer() {
   if (!gate.allowed || blocked) {
     const locked = gate.state === "locked";
     return (
-      <View flex={1} paddingTop={insets.top} padding={20} gap={16}>
+      <View flex={1} padding={20} paddingTop={insets.top + 20} gap={16}>
         <Card surface={0}>
           <View gap={12}>
             <Text color="$text2" fontFamily="$body">

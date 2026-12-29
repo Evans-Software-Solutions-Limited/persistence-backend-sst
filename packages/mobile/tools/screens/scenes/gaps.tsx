@@ -932,7 +932,7 @@ export const gapsScenes: Record<string, Scene> = {
   "gap-photo-viewer": screen(
     darkRoute(<ProgressPhotoViewerPresenter {...viewer} />),
   ),
-  "gap-photo-compare": coach(darkRoute(<PhotoComparePresenter {...compare} />)),
+  "gap-photo-compare": coach(<PhotoComparePresenter {...compare} />),
   "gap-referral-entry": part(
     <>
       <Referral applied={false} />
