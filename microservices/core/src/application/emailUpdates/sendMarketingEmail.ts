@@ -22,9 +22,12 @@ import {
  * own dashboard goes to the synced list and skips unsubscribed contacts there.
  */
 
-/** Marketing has its own sender, so it can't hurt service email delivery. */
+/**
+ * Marketing has its own sender, so it can't hurt service email delivery.
+ * This subdomain is the one verified in Resend for it.
+ */
 export const MARKETING_FROM =
-  "Persistence <updates@updates.evans-software-solutions.com>";
+  "Persistence <updates@noreply.evans-software-solutions.com>";
 
 export class MarketingEmailRefusedError extends Error {
   readonly reason: EmailRefusal | "invalid_email" | "no_unsubscribe_link";

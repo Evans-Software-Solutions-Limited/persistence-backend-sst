@@ -18,8 +18,9 @@
 
 **Not done / not verified:**
 - Nothing run against real Resend. Two things rest on Resend's docs being read correctly and must be checked on staging: what Resend answers when a contact already exists, and `POST /contacts/{email}/segments/{id}`.
-- People already on the Resend waitlist have no row in the new tables, so `sendMarketingEmail` would refuse them and the admin count leaves them out. Brad to decide whether to import them (they agreed to "launch and product updates").
-- Whether staging and production share an audience id is not known. If they do, staging tests add contacts to the real list.
+- Checked in Resend's dashboard on 29 Dec: the Athletes segment has 0 contacts and the whole account has 1 (Brad, in Coaches), so there is no waitlist to import.
+- The Resend account has one Athletes segment, so staging and production almost certainly share its id (secret values not read). If so, staging tests add contacts to the real list; a staging segment is needed first.
+- Update emails send from `updates@noreply.evans-software-solutions.com`, the subdomain verified in Resend (Brad, 29 Dec). Resend's docs confirm adding a contact to a segment by email; its answer for a contact that already exists is still untested.
 - An account that changes its email keeps its row under the old address.
 - A website sign-up no account has claimed can be suppressed by someone who puts that address on their own profile and deletes their account. It only ever stops email. Closing it means revoking client `UPDATE (email)` on `profiles`.
 - `emailRefusal` matches unlinked rows with `lower(btrim(profiles.email))`, which scans `profiles`. Add an index on that expression before a per-recipient campaign calls it.
