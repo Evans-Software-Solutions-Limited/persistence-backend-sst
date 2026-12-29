@@ -228,7 +228,9 @@
     "office": "Eingetragener Sitz: 320 Loughborough Road, West Bridgford, Nottingham, England, NG2 7FB",
     "terms": "Nutzungsbedingungen",
     "privacy": "Datenschutz",
-    "logo": "Persistence-Logo"
+    "logo": "Persistence-Logo",
+    "marketingWhy": "Du hast Produktneuigkeiten, Tipps und Angebote abonniert.",
+    "unsubscribe": "Abmelden"
   },
   "authEmail": {
     "confirmation": {

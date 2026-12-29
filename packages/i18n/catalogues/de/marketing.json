@@ -74,11 +74,9 @@
     "honeypot": "Lass dieses Feld leer",
     "required": "Erforderlich",
     "consent": "Setze das Häkchen, wenn wir dir E-Mails zum Start und zu Neuigkeiten über das Produkt schicken dürfen. Du kannst dich jederzeit abmelden. Mehr dazu in unserer",
-    "listed": "Du stehst auf der Liste. Wir schreiben dir, sobald es die Android-App bei Google Play gibt.",
     "emailPlaceholder": "du@email.de",
     "email": "E-Mail-Adresse",
     "joining": "Wird eingetragen …",
-    "notify": "Zum Start benachrichtigen",
     "badEmail": "Gib eine gültige E-Mail-Adresse ein.",
     "tickBox": "Bitte setze das Häkchen, damit wir dir schreiben können.",
     "thanks": "Danke! Wir haben deine Angaben und melden uns bald.",
@@ -93,6 +91,31 @@
     "register": "Interesse anmelden",
     "nameAndEmail": "Bitte gib deinen Namen und eine gültige E-Mail-Adresse ein.",
     "tickConsent": "Bitte setze das Häkchen zur Einwilligung, damit wir antworten können."
+  },
+  "updates": {
+    "title": "Persistence-Updates erhalten",
+    "body": "Neue Funktionen zuerst, dazu Trainingstipps.",
+    "submit": "Updates per E-Mail",
+    "box": "Schickt mir Produktneuigkeiten, Tipps und Angebote per E-Mail. Du kannst dich jederzeit abmelden. Mehr dazu in unserer",
+    "policy": "Datenschutzerklärung",
+    "done": "Du stehst auf der Liste. Wir schreiben dir, wenn es etwas Neues gibt.",
+    "seoTitle": "Persistence-Updates erhalten",
+    "seoDescription": "Neue Persistence-Funktionen zuerst, dazu Trainingstipps, per E-Mail. Jederzeit abmeldbar.",
+    "unsub": {
+      "working": "Einen Moment …",
+      "offTitle": "Du bist abgemeldet",
+      "offBody": "Wir schicken dir keine Produktneuigkeiten, Tipps oder Angebote mehr. E-Mails zu deinem Konto und deinen Käufen bekommst du weiterhin.",
+      "changed": "Anders überlegt?",
+      "resubscribe": "Wieder anmelden",
+      "onTitle": "Du stehst wieder auf der Liste",
+      "onBody": "Wir schicken dir Produktneuigkeiten, Tipps und Angebote per E-Mail. Du kannst dich jederzeit abmelden.",
+      "unsubscribe": "Abmelden",
+      "failTitle": "Der Link hat nicht funktioniert",
+      "failBody": "Du bist noch nicht abgemeldet. Schalte „E-Mail-Updates“ in der App unter „Datenschutz-Einstellungen“ aus oder schreib uns, dann erledigen wir das für dich.",
+      "emailUs": "Per E-Mail abmelden",
+      "subject": "Abmelden",
+      "company": "Evans Software Solutions Limited"
+    }
   },
   "home": {
     "seo": {
@@ -224,8 +247,7 @@
       "compare": "Abos vergleichen"
     },
     "store": {
-      "soon": "Kommt für iPhone und Android. Die Links zu den Stores stehen hier, sobald es so weit ist.",
-      "androidNext": "Android ist als Nächstes dran. Wir schreiben dir an dem Tag, an dem die App bei Google Play erscheint."
+      "soon": "Kommt für iPhone und Android. Die Links zu den Stores stehen hier, sobald es so weit ist."
     },
     "loadout": {
       "hotel": "Hotelstudio"

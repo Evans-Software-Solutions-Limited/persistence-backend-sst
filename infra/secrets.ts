@@ -108,6 +108,14 @@ export const resendCoachesAudienceId = new sst.Secret(
   "ResendCoachesAudienceId",
   "",
 );
+// `ResendWebhookSecret` — the signing secret (`whsec_…`) of the Resend webhook
+// that tells us about unsubscribes and spam complaints (PER-266). Create the
+// webhook in Resend → Webhooks, pointing at `<core API>/resend/webhook`, with
+// the events `contact.updated` and `email.complained`. OPTIONAL + fail-safe:
+// empty means the route answers 503 and nothing else changes.
+// Set per-stage from CI (RESEND_WEBHOOK_SECRET on the staging and Production
+// GitHub environments). Never file-commit values — the repo is public.
+export const resendWebhookSecret = new sst.Secret("ResendWebhookSecret", "");
 
 // Meta Conversions API — server-side ad-conversion signals (spec-30 / M20-P1).
 // No Meta SDK; a native-fetch client posts hashed conversion events to the

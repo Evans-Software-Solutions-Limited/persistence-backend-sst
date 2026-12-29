@@ -76,6 +76,12 @@ import { getAchievementsHandler } from "./application/progress/getAchievementsHa
 import { streaksRoutes } from "./application/streaksRoutes";
 import { handleStripeWebhook } from "./application/stripe/stripeWebhookHandler";
 import { handleRevenueCatWebhook } from "./application/revenuecat/revenueCatWebhookHandler";
+import { handleResendWebhook } from "./application/emailUpdates/resendWebhookHandler";
+import {
+  emailLinkPreflight,
+  handleResubscribeLink,
+  handleUnsubscribeLink,
+} from "./application/emailUpdates/emailLinks";
 import { handleStreamWebhook } from "./application/chat/streamWebhookHandler";
 import { subscriptionsRoutes } from "./application/subscriptionsRoutes";
 import { notificationsListHandler } from "./application/notifications/list/notificationsListHandler";
@@ -299,6 +305,19 @@ honoApp.post("/revenuecat/webhook", (c) => handleRevenueCatWebhook(c.req.raw));
 // PER-120: `/chat/stream-webhook` — Stream signs the exact body (HMAC-SHA256
 // with the API secret), so it needs the raw bytes like Stripe.
 honoApp.post("/chat/stream-webhook", (c) => handleStreamWebhook(c.req.raw));
+// PER-266: Resend signs the exact body (Svix), so it needs the raw bytes too.
+honoApp.post("/resend/webhook", (c) => handleResendWebhook(c.req.raw));
+// PER-266: the unsubscribe link in a marketing email, with no sign-in. On the
+// parent because a mail app's one-click unsubscribe posts a form body, which
+// an Elysia JSON route would refuse, and to keep the Eden route type as it is.
+honoApp.post("/email-updates/unsubscribe", (c) =>
+  handleUnsubscribeLink(c.req.raw),
+);
+honoApp.post("/email-updates/resubscribe", (c) =>
+  handleResubscribeLink(c.req.raw),
+);
+honoApp.options("/email-updates/unsubscribe", () => emailLinkPreflight());
+honoApp.options("/email-updates/resubscribe", () => emailLinkPreflight());
 // Keep Together's separately exported typed contract out of the existing Eden
 // API type's instantiation limit. Preserve full paths for its Elysia handlers.
 for (const prefix of ["/together/*", "/social/*", "/places/*"]) {

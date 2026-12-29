@@ -44,8 +44,14 @@ export const EMAIL_SURFACES = {
   app_prompt_new: { approach: "opt_in", wording: "prompt-new-1", from: "app" },
   /** 2a–2c: the "Email updates" switch in Privacy Settings. */
   app_settings: { approach: "opt_in", wording: "settings-1", from: "app" },
-  /** 8a–8d: the website form on Home and /updates. */
+  /** 8a–8c: the website form on Home. */
   website_form: { approach: "opt_in", wording: "box-1", from: "website" },
+  /** 8d: the same form on /updates, the page posts link to. */
+  website_updates_page: {
+    approach: "opt_in",
+    wording: "box-1",
+    from: "website",
+  },
   /** Voucher redemption is free, so it uses the box from 1a. */
   voucher_redeem: { approach: "opt_in", wording: "box-1", from: "website" },
   /** 4a/4b: coach plan sign-up. */
@@ -105,3 +111,15 @@ export const wordingFor = (surface: EmailSurface): string =>
 /** The basis a yes on this surface rests on. */
 export const basisFor = (surface: EmailSurface): EmailMarketingBasis =>
   EMAIL_SURFACES[surface].approach === "opt_out" ? "soft_opt_in" : "consent";
+
+/**
+ * Whether a yes from this surface was given by someone who proved the address
+ * is theirs: signed in to the app with a confirmed address, or holding the
+ * address's own unsubscribe link. Only such a yes may turn email back on for
+ * an address that is unsubscribed at Resend. A form anyone can type any
+ * address into never may, and nor may a checkout until it proves the address.
+ */
+export const provesOwnership = (surface: string): boolean =>
+  surface === "resubscribe_link" ||
+  (Object.hasOwn(EMAIL_SURFACES, surface) &&
+    EMAIL_SURFACES[surface as EmailSurface].from === "app");

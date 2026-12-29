@@ -8,6 +8,8 @@ import AuthCallback from "./pages/AuthCallback";
 import PartnerInvite from "./pages/PartnerInvite";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
+import Updates from "./pages/Updates";
+import Unsubscribe from "./pages/Unsubscribe";
 import DeleteAccount from "./pages/DeleteAccount";
 import OrganisationAdmin from "./pages/OrganisationAdmin";
 import FoundingThanks from "./pages/FoundingThanks";
@@ -150,6 +152,16 @@ function App() {
       </ThemeProvider>
     );
   }
+  // The unsubscribe link in a marketing email (PER-266) carries the address's
+  // token, so, like the pages above, nothing that reports the address may run
+  // on it.
+  if (/^\/unsubscribe\/?$/.test(location.pathname)) {
+    return (
+      <ThemeProvider defaultTheme="dark">
+        <Unsubscribe />
+      </ThemeProvider>
+    );
+  }
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="dark">
@@ -164,6 +176,8 @@ function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
+          {/* The page posts and bios link to (PER-266, canvas frame 8d). */}
+          <Route path="/updates" element={<Updates />} />
           <Route
             path="/founding"
             element={

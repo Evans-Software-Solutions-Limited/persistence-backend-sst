@@ -82,6 +82,18 @@ export const emailMarketingSubscriptions = pgTable(
     syncVersion: integer("sync_version").notNull().default(0),
     /** Set while a push to Resend is in flight; expires by itself. */
     syncLeaseUntil: timestamp("sync_lease_until", { withTimezone: true }),
+    /** Random, never changes. The only thing an unsubscribe link carries. */
+    unsubscribeToken: text("unsubscribe_token")
+      .notNull()
+      .default(
+        sql`replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')`,
+      ),
+    /**
+     * When we last set out to tell Resend this address is unsubscribed. The
+     * webhook uses it to tell the echo of our own push from the person's own
+     * unsubscribe at Resend.
+     */
+    resendOffSentAt: timestamp("resend_off_sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -97,5 +109,8 @@ export const emailMarketingSubscriptions = pgTable(
       .on(t.syncNeededAt)
       .where(sql`${t.syncNeededAt} is not null`),
     index("email_marketing_subscriptions_status_idx").on(t.status, t.surface),
+    uniqueIndex("email_marketing_subscriptions_token_uq").on(
+      t.unsubscribeToken,
+    ),
   ],
 );

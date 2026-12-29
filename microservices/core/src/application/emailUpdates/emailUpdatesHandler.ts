@@ -16,7 +16,7 @@ import {
   withoutAddressInErrors,
 } from "./emailConsent";
 import { pushToResend } from "./emailListSync";
-import { APP_SURFACES, wordingFor } from "./surfaces";
+import { APP_SURFACES, provesOwnership, wordingFor } from "./surfaces";
 
 /**
  * A signed-in person's own answer about marketing email, "Email updates"
@@ -147,7 +147,11 @@ export const emailUpdatesRoutesWith = (
           // refused.
           if (wants && mine && mine.email !== tokenAddress)
             return mine.status === "subscribed" ? mine : "unconfirmed";
-          if (wants && mine?.status !== "subscribed" && !(await confirmed()))
+          // The same goes for a yes over one nobody proved (the website
+          // form): it would count as this account's own.
+          const restsOnProof =
+            mine?.status === "subscribed" && provesOwnership(mine.surface);
+          if (wants && !restsOnProof && !(await confirmed()))
             return "unconfirmed";
           // An account that changed its address keeps the row it answered on.
           const email = mine?.email ?? tokenAddress;

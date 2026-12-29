@@ -17,7 +17,7 @@ describe("PrivacyPolicyPresenter", () => {
       <PrivacyPolicyPresenter onBack={jest.fn()} />,
     );
     expect(getByText("Privacy Policy")).toBeTruthy();
-    expect(getByText("Last Updated: 26 December 2026")).toBeTruthy();
+    expect(getByText("Last Updated: 29 December 2026")).toBeTruthy();
   });
 
   it("renders all fourteen section titles verbatim", () => {
@@ -250,7 +250,7 @@ describe("PrivacyPolicyPresenter", () => {
     const { getByText } = renderWithTheme(
       <PrivacyPolicyPresenter onBack={jest.fn()} />,
     );
-    expect(getByText("Last Updated: 26 December 2026")).toBeTruthy();
+    expect(getByText("Last Updated: 29 December 2026")).toBeTruthy();
     expect(
       getByText(/Administrative access grants and contributions/),
     ).toBeTruthy();
@@ -319,5 +319,25 @@ describe("PrivacyPolicyPresenter", () => {
     // AI no longer runs on AWS, and no gap in the draft may ship.
     expect(queryByText(/UK or EEA regions/)).toBeNull();
     expect(queryByText(/TO CONFIRM/)).toBeNull();
+  });
+
+  it("covers marketing email: asked for, recorded, and stopped at any time", () => {
+    const { getByText } = renderWithTheme(
+      <PrivacyPolicyPresenter onBack={jest.fn()} />,
+    );
+    // The same paragraph as the website copy.
+    expect(
+      getByText(
+        /If you ask for Persistence updates by email, on our website or where\s+the app offers the choice/,
+      ),
+    ).toBeTruthy();
+    expect(
+      getByText(
+        /keep your address on record\s+only so that we do not email you again/,
+      ),
+    ).toBeTruthy();
+    expect(
+      getByText(/Resend — email delivery and list management/),
+    ).toBeTruthy();
   });
 });

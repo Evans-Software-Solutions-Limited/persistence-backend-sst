@@ -17,7 +17,7 @@ const CODE = /^[a-z0-9]+(_[a-z0-9]+)+$/;
 
 /** Not shown in the app or the coach workspace: these keep their English. */
 const ELSEWHERE =
-  /__tests__|\.test\.|[/\\](admin|together|blc|founding|leads|social|coachCheckout|redemption|places|revenuecat|stripe)[/\\]|streamWebhookHandler/;
+  /__tests__|\.test\.|[/\\](admin|together|blc|founding|leads|social|coachCheckout|redemption|places|revenuecat|stripe)[/\\]|streamWebhookHandler|resendWebhookHandler/;
 
 /** Sent when an app sends something wrong, or never shown as a sentence. */
 const NO_TEXT = new Set([
@@ -48,6 +48,9 @@ const NO_TEXT = new Set([
   // PER-266: the Email updates switch shows its own "couldn't save" line
   // (canvas 2c) for any refusal, so these are never shown as a sentence.
   "email_not_confirmed",
+  // PER-266: the website's unsubscribe page shows its own "That link didn't
+  // work" (canvas 6c) for any refusal.
+  "invalid_link",
   "no_email",
 ]);
 

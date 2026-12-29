@@ -102,6 +102,8 @@ import {
 } from "../surfaces";
 
 const MIGRATION = "20261229180000_email_marketing_consent";
+/** PR 2 added each row's unsubscribe token. */
+const TOKEN_MIGRATION = "20261230090000_email_marketing_unsubscribe_token";
 const subs = schema.emailMarketingSubscriptions;
 const events = schema.emailMarketingConsentEvents;
 
@@ -202,6 +204,7 @@ beforeAll(async () => {
   // migration instead, so its constraints and indexes are the real ones.
   await pg.exec(sqlFile("rollbacks", MIGRATION));
   await pg.exec(sqlFile("migrations", MIGRATION));
+  await pg.exec(sqlFile("migrations", TOKEN_MIGRATION));
   db = drizzleOn(pg);
   holder.db = db;
   core = db as unknown as Db;
@@ -236,6 +239,7 @@ describe("the migration", () => {
     expect(left.rows).toHaveLength(0);
 
     await pg.exec(sqlFile("migrations", MIGRATION));
+    await pg.exec(sqlFile("migrations", TOKEN_MIGRATION));
     expect(await rowOf(WREN)).toBeUndefined();
   });
 
@@ -536,6 +540,32 @@ describe("a website sign-up with no account", () => {
     expect(holder.resend).toHaveLength(0);
   });
 
+  it("an unconfirmed account can't make a form's yes count as its own", async () => {
+    // It says no (which needs no proof and links the row), anyone turns the
+    // row on through the public form, and then it says yes.
+    confirmed.delete(ada.id);
+    expect((await answer(ada, false)).status).toBe(200);
+    await record(ada.email, true, "website_form");
+    const res = await answer(ada, true);
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("email_not_confirmed");
+    expect(await rowOf(ada.email)).toMatchObject({
+      status: "subscribed",
+      surface: "website_form",
+    });
+    // Confirmed, the same yes is its own, and takes over while the form's
+    // is still waiting to reach Resend.
+    confirmed.add(ada.id);
+    const waiting = (await rowOf(ada.email))!;
+    expect(waiting.syncNeededAt).not.toBeNull();
+    expect((await answer(ada, true)).status).toBe(200);
+    expect(await rowOf(ada.email)).toMatchObject({
+      status: "subscribed",
+      surface: "app_settings",
+      syncVersion: waiting.syncVersion + 1,
+    });
+  });
+
   it("is not linked while Supabase can't be asked", async () => {
     await record(ada.email, true, "website_form");
     identityDown = true;
@@ -742,11 +772,15 @@ describe("keeping Resend in step", () => {
 });
 
 describe("sendMarketingEmail", () => {
+  beforeEach(() => {
+    vi.stubEnv("WEB_ORIGIN", "https://persistence.example.test");
+    vi.stubEnv("CORE_API_ORIGIN", "https://api.example.test");
+  });
   const email = (to: string, more: object = {}) => ({
     to,
     subject: "New in Persistence",
     text: "Hello",
-    unsubscribeUrl: "https://persistence.example.test/unsubscribe?t=abc",
+    bodyHtml: "<p>Hello</p>",
     ...more,
   });
   const refused = async (to: string, more: object = {}) => {
@@ -756,30 +790,51 @@ describe("sendMarketingEmail", () => {
     return (err as MarketingEmailRefusedError).reason;
   };
 
-  it("sends to a current yes, from the marketing sender, with one-click unsubscribe", async () => {
+  it("sends to a current yes, from the marketing sender, with the footer and one-click unsubscribe", async () => {
     await record(WREN, true, "website_form");
+    const token = (await rowOf(WREN))!.unsubscribeToken;
     await sendMarketingEmail(
       core,
-      email(" Wren@Example.test ", {
-        html: "<p>Hello</p>",
-        idempotencyKey: "k1",
-      }),
+      email(" Wren@Example.test ", { idempotencyKey: "k1" }),
     );
-    expect(holder.sent).toEqual([
-      {
-        to: WREN,
-        subject: "New in Persistence",
-        text: "Hello",
-        html: "<p>Hello</p>",
-        from: MARKETING_FROM,
-        headers: {
-          "List-Unsubscribe":
-            "<https://persistence.example.test/unsubscribe?t=abc>",
-          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
-        idempotencyKey: "k1",
+    expect(holder.sent).toHaveLength(1);
+    const sent = holder.sent[0] as Record<string, string>;
+    const page = `https://persistence.example.test/unsubscribe?token=${token}`;
+    expect(sent).toMatchObject({
+      to: WREN,
+      subject: "New in Persistence",
+      from: MARKETING_FROM,
+      replyTo: "admin@evans-software-solutions.com",
+      headers: {
+        "List-Unsubscribe": `<https://api.example.test/email-updates/unsubscribe?token=${token}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
-    ]);
+      idempotencyKey: "k1",
+    });
+    // Canvas frame 7, in both parts of the email.
+    expect(sent.text).toBe(
+      `Hello\n\nYou asked for product updates, tips and offers. Unsubscribe: ${page}\n\n` +
+        "Evans Software Solutions Limited · Company number 16938357 · Registered in England and Wales\n" +
+        "Registered office: 320 Loughborough Road, West Bridgford, Nottingham, England, NG2 7FB\n" +
+        "Terms: https://persistence.example.test/terms\nPrivacy: https://persistence.example.test/privacy",
+    );
+    expect(sent.html).toContain("<p>Hello</p>");
+    expect(sent.html).toContain(
+      `You asked for product updates, tips and offers. <a href="${page}"`,
+    );
+    expect(sent.html).toContain(">Unsubscribe</a>");
+    // The address is in neither link.
+    expect(`${sent.html}${sent.text}`).not.toContain(WREN);
+  });
+
+  it("writes the footer in the recipient's language", async () => {
+    await record(WREN, true, "website_form");
+    await sendMarketingEmail(core, email(WREN, { language: "de" }));
+    const sent = holder.sent[0] as Record<string, string>;
+    expect(sent.text).toContain(
+      "Du hast Produktneuigkeiten, Tipps und Angebote abonniert. Abmelden: https://",
+    );
+    expect(sent.html).toContain(">Abmelden</a>");
   });
 
   it("sends to a soft opt-in, and passes a signal through", async () => {
@@ -812,17 +867,20 @@ describe("sendMarketingEmail", () => {
     expect(holder.sent).toHaveLength(0);
   });
 
-  it("refuses a bad address and a missing or insecure unsubscribe link", async () => {
-    await record(WREN, true, "website_form");
-    expect(await refused("not an email")).toBe("invalid_email");
-    expect(await refused(WREN, { unsubscribeUrl: "" })).toBe(
-      "no_unsubscribe_link",
-    );
-    expect(
-      await refused(WREN, { unsubscribeUrl: "http://example.test/u" }),
-    ).toBe("no_unsubscribe_link");
-    expect(holder.sent).toHaveLength(0);
-  });
+  it.each([
+    ["the website's address isn't known", "WEB_ORIGIN", ""],
+    ["the API's address isn't known", "CORE_API_ORIGIN", ""],
+    ["the API's address isn't https", "CORE_API_ORIGIN", "http://api.test"],
+  ])(
+    "refuses a bad address, and won't send when %s",
+    async (_name, variable, value) => {
+      await record(WREN, true, "website_form");
+      expect(await refused("not an email")).toBe("invalid_email");
+      vi.stubEnv(variable, value);
+      expect(await refused(WREN)).toBe("no_unsubscribe_link");
+      expect(holder.sent).toHaveLength(0);
+    },
+  );
 });
 
 describe("deleting an account", () => {
@@ -1445,7 +1503,7 @@ describe("database errors never carry the address out", () => {
       to: WREN,
       subject: "s",
       text: "t",
-      unsubscribeUrl: "https://example.test/u",
+      bodyHtml: "<p>t</p>",
     }).catch((e) => e);
     await mend();
     expect(job).toBeInstanceOf(EmailUpdatesStoreError);
