@@ -3,6 +3,10 @@ import { profiles, userDevices } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { ACCOUNT_DELETION_STEPS, buildStatement } from "./accountDeletionPlan";
 import { ClientProfileRepository } from "../coaching/clientProfileRepository";
+import {
+  withdrawForDeletedAccount,
+  withoutAddressInErrors,
+} from "../emailUpdates/emailConsent";
 
 /** Rows from `tx.execute`: postgres.js gives an array, PGlite `{ rows }`. */
 function executedRows(result: unknown): Array<{ id?: unknown }> {
@@ -56,6 +60,15 @@ export class AccountRepository {
       // cascades to profiles and would destroy the restored account anyway
       // (Inspector Brad, #553).
       if (stillSoftDeleted.length === 0) return false;
+
+      // PER-266: stop the account's marketing email before its profile
+      // goes, in case the withdrawal at deletion failed or the address was
+      // never linked. After this the row has no account behind it, so this
+      // is the last moment the two can be matched. The scheduler tells
+      // Resend (`email_list_sync`).
+      // The sweep logs whatever this throws, and a database error from
+      // these tables carries the address.
+      await withoutAddressInErrors(() => withdrawForDeletedAccount(tx, userId));
 
       for (const step of ACCOUNT_DELETION_STEPS) {
         const result = await tx.execute(buildStatement(step, userId));

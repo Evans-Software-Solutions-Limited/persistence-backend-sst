@@ -4330,3 +4330,5 @@ export * from "./mealprintCacheSchema";
 export * from "./coachDataSharingAreasSchema";
 // PER-205: per-plan targets on a coach's plan sent to a client (canvas C3.2a).
 export * from "./mealPlanTargetsSchema";
+// PER-266: who has asked for marketing email, and the proof of each answer.
+export * from "./emailMarketingSchema";

@@ -58,6 +58,12 @@ describe("the /admin/marketing API wrappers", () => {
     expect(lastRequest().url).toContain("/admin/marketing/campaign-slugs");
   });
 
+  it("reads the email list numbers", async () => {
+    await adminApi.emailList();
+    expect(lastRequest().url).toMatch(/\/admin\/marketing\/email-list$/);
+    expect(lastRequest().method).toBe("GET");
+  });
+
   it("omits the status filter when none is given", async () => {
     await adminApi.marketingPlans();
     expect(lastRequest().url).toMatch(/\/admin\/marketing\/plans$/);

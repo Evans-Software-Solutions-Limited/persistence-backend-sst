@@ -11,6 +11,7 @@ import { formPeriodsJob } from "./formPeriods";
 import { formPushesJob, missedFormsJob } from "./formRequests";
 import { clientCopiesJob, heldPushesJob } from "./clientWorkouts";
 import { sessionRemindersJob } from "./sessionReminders";
+import { emailListSyncJob } from "./emailListSync";
 
 /**
  * Every job `coachSchedulerCron` runs, in order (PER-117, design C D2).
@@ -39,6 +40,9 @@ export const COACH_SCHEDULER_JOBS: readonly SchedulerJob[] = [
   // PER-262: pushes held for a coach's chat reply, then copies nothing uses.
   heldPushesJob,
   clientCopiesJob,
+  // PER-266: marketing-email changes Resend doesn't have yet. Writes no coach
+  // events and gives itself a minute at most, so it can't hold reminders up.
+  emailListSyncJob,
   // PER-123 (design I): athlete session reminders. Writes no coach events, so
   // it runs after coachPushesJob.
   sessionRemindersJob,

@@ -600,6 +600,9 @@ export const coachSchedulerCron = new sst.aws.Cron("coach-scheduler", {
       // and the sweep for emails a writer never sent. Optional; empty = email
       // unavailable and nothing is emailed (same secret as the API route).
       RESEND_API_KEY: resendApiKey.value,
+      // PER-266: the email_list_sync job copies marketing-email changes to
+      // this Resend list. Optional; empty = the job does nothing.
+      RESEND_ATHLETES_AUDIENCE_ID: resendAthletesAudienceId.value,
     },
   },
 });

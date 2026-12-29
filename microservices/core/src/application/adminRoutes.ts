@@ -11,6 +11,7 @@ import { adminAttributionsHandler } from "./admin/attributions/adminAttributions
 import { adminFoundingGrantsHandler } from "./admin/founding-grants/adminFoundingGrantsHandler";
 import { adminAuditLogHandler } from "./admin/audit/adminAuditLogHandler";
 import { adminMarketingHandler } from "./admin/marketing/adminMarketingHandler";
+import { adminEmailListHandler } from "./admin/marketing/adminEmailListHandler";
 import { adminVouchersHandler } from "./admin/vouchers/adminVouchersHandler";
 import { adminFoundingActionsHandler } from "./admin/founding-grants/adminFoundingActionsHandler";
 import { adminCors } from "./admin/adminCors";
@@ -28,4 +29,5 @@ export const adminRoutes = new Elysia()
   .use(adminFoundingActionsHandler)
   .use(adminAuditLogHandler)
   .use(adminMarketingHandler)
+  .use(adminEmailListHandler)
   .use(adminVouchersHandler);

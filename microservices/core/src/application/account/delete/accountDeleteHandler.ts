@@ -7,6 +7,9 @@ import {
 import { AccountRepository } from "../accountRepository";
 import { getSupabaseAdminConfig } from "../supabaseAdminClient";
 import { cancelStripeSubscriptions } from "../cancelUserStripeSubscriptions";
+import { getDb } from "@persistence/db/client";
+import { withdrawForDeletedAccount } from "../../emailUpdates/emailConsent";
+import { pushToResend } from "../../emailUpdates/emailListSync";
 
 const accountRepository = new AccountRepository();
 
@@ -31,6 +34,8 @@ const accountRepository = new AccountRepository();
  *   3. Stamp `profiles.deleted_at` / `purge_after` (30 days out). NO data
  *      purge and NO auth-user delete here — those are the nightly purge
  *      worker's job once the window elapses (`accountPurgeCron.ts`).
+ *   4. Withdraw the account's marketing email, if it had said yes (PER-266).
+ *      Restoring the account does not bring it back.
  *
  * Idempotent: re-calling before the window elapses just re-stamps both
  * columns (extends the cooling-off window from "now"), and re-cancelling an
@@ -82,6 +87,23 @@ export const accountDeleteHandler = new Elysia()
         code: "account_delete_failed",
         error: "Failed to delete account",
       };
+    }
+
+    // 4. PER-266: a deleted account gets no marketing email. Best effort
+    //    here: the deletion has already happened, `sendMarketingEmail`
+    //    refuses a deleted account, and the purge withdraws again in its own
+    //    transaction (`AccountRepository.purgeUserData`).
+    try {
+      const db = getDb();
+      const stopped = await db.transaction((tx) =>
+        withdrawForDeletedAccount(tx, userId),
+      );
+      for (const email of stopped) await pushToResend(db, email);
+    } catch (err) {
+      // The name only: a database error's message carries the address.
+      console.error("[account:delete] marketing email not withdrawn", {
+        error: err instanceof Error ? err.name : "unknown error",
+      });
     }
 
     return {

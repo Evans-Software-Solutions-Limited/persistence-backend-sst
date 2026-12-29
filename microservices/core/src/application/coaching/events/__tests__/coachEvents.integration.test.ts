@@ -166,6 +166,8 @@ const dialect = new PgDialect();
 
 const BASE_TABLES = [
   schema.profiles,
+  // PER-266: the scheduler's email_list_sync job reads this.
+  schema.emailMarketingSubscriptions,
   schema.ptClientRelationships,
   schema.coachDataSharingAreas,
   // PER-123: offboarding cancels this relationship's future bookings, and

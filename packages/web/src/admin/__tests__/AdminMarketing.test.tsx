@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderPage } from "@/test-utils";
 
 const api = vi.hoisted(() => ({
   marketingPlans: vi.fn(),
   createMarketingPlan: vi.fn(),
+  emailList: vi.fn(),
 }));
 vi.mock("../adminApi", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../adminApi")>();
@@ -35,10 +36,78 @@ const basePlan = {
   grants: 4,
 };
 
+const emptyList = {
+  canEmail: 0,
+  unsubscribed: 0,
+  declined: 0,
+  waitingForResend: 0,
+  bySurface: [],
+};
+
 describe("AdminMarketing", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.marketingPlans.mockResolvedValue([basePlan]);
+    api.emailList.mockResolvedValue(emptyList);
+  });
+
+  describe("email updates list (PER-266)", () => {
+    it("shows who can be emailed, by where and under which campaign they joined", async () => {
+      api.emailList.mockResolvedValue({
+        canEmail: 57,
+        unsubscribed: 6,
+        declined: 9,
+        waitingForResend: 0,
+        bySurface: [
+          { surface: "website_form", campaign: "ig", count: 40 },
+          { surface: "founding_checkout", campaign: null, count: 15 },
+          { surface: "something_new", campaign: null, count: 2 },
+        ],
+      });
+      renderPage(<AdminMarketing />);
+      const panel = within(
+        (await screen.findByText("Email updates list")).closest("section")!,
+      );
+      expect(await panel.findByText("57")).toBeDefined();
+      expect(panel.getByText("6")).toBeDefined();
+      expect(panel.getByText("9")).toBeDefined();
+      expect(panel.getByText("Resend is up to date")).toBeDefined();
+      const website = panel.getByText("Website form").closest("tr")!;
+      expect(within(website).getByText("ig")).toBeDefined();
+      expect(within(website).getByText("40")).toBeDefined();
+      expect(panel.getByText("Founding access checkout")).toBeDefined();
+      // A surface this page has no name for still shows.
+      expect(panel.getByText("something_new")).toBeDefined();
+    });
+
+    it.each([
+      [1, "1 change not in Resend yet"],
+      [3, "3 changes not in Resend yet"],
+    ])("says when %i change hasn't reached Resend", async (waiting, text) => {
+      api.emailList.mockResolvedValue({
+        ...emptyList,
+        canEmail: 4,
+        waitingForResend: waiting,
+      });
+      renderPage(<AdminMarketing />);
+      expect(await screen.findByText(text)).toBeDefined();
+    });
+
+    it("says so when nobody has signed up", async () => {
+      renderPage(<AdminMarketing />);
+      expect(
+        await screen.findByText("Nobody has signed up for email updates yet."),
+      ).toBeDefined();
+    });
+
+    it("shows an error without hiding the plans", async () => {
+      api.emailList.mockRejectedValue(new Error("list unavailable"));
+      renderPage(<AdminMarketing />);
+      expect(await screen.findByText(/list unavailable/)).toBeDefined();
+      expect(
+        await screen.findByText("Founders' offer — Sep 2026"),
+      ).toBeDefined();
+    });
   });
 
   it("lists a plan with its roll-ups", async () => {
