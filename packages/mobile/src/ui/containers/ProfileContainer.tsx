@@ -1,7 +1,6 @@
 import Constants from "expo-constants";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
 import type {
   ProfilePageRole,
   ProfilePageSubscription,
@@ -11,6 +10,7 @@ import type {
   SubscriptionStatus,
   SubscriptionTierName,
 } from "@/domain/models/subscription";
+import { showPopUp } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useAvatarUpload } from "@/ui/hooks/useAvatarUpload";
@@ -117,7 +117,7 @@ export function ProfileContainer() {
   }, [signOut]);
 
   const promptSignOut = useCallback(() => {
-    Alert.alert(t("account:page.signOut"), t("account:page.signOutBody"), [
+    showPopUp(t("account:page.signOut"), t("account:page.signOutBody"), [
       { text: t("cancel"), style: "cancel" },
       {
         text: t("account:page.signOut"),
@@ -148,7 +148,7 @@ export function ProfileContainer() {
     (relationshipId: string, coachName: string | null) => {
       if (isLeavingCoachRef.current) return;
       isLeavingCoachRef.current = true;
-      Alert.alert(
+      showPopUp(
         coachName
           ? t("account:page.leaveTitle", { name: coachName })
           : t("account:page.leaveTitleUnnamed"),
@@ -168,7 +168,7 @@ export function ProfileContainer() {
               try {
                 const result = await api.leaveCoach(relationshipId);
                 if (!result.ok) {
-                  Alert.alert(
+                  showPopUp(
                     t("account:page.leaveFailed"),
                     result.error.message,
                     [{ text: t("account:ok") }],
@@ -194,10 +194,9 @@ export function ProfileContainer() {
             },
           },
         ],
-        // Android tap-outside / hardware-back fires neither button's onPress;
-        // reset the guard here too or the button stays dead for the session.
+        // Reset the guard on tap-outside / hardware-back too, or the button
+        // stays dead for the session.
         {
-          cancelable: true,
           onDismiss: () => {
             isLeavingCoachRef.current = false;
           },

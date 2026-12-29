@@ -1,5 +1,4 @@
 import React from "react";
-import { Modal } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { EndConfirmDialogPresenter } from "@/ui/presenters/EndConfirmDialogPresenter";
@@ -24,7 +23,7 @@ it("cancels without discarding and clears the confirmation before confirming exa
   void act(() => retained());
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });
-it("ignores cleanup from an older owner and allows backdrop cancellation", () => {
+it("ignores cleanup from an older owner and allows cancelling by tapping outside", () => {
   const old = { ownerKey: "old:workout", onConfirm: jest.fn() };
   const current = { ownerKey: "new:workout", onConfirm: jest.fn() };
   const r = renderWithTheme(<DiscardWorkoutConfirmationContainer />);
@@ -34,20 +33,24 @@ it("ignores cleanup from an older owner and allows backdrop cancellation", () =>
     useDiscardConfirmation.getState().close(old);
   });
   expect(useDiscardConfirmation.getState().request).toBe(current);
-  fireEvent.press(r.getByTestId("discard-workout-dialog-backdrop"));
+  fireEvent.press(r.getByTestId("discard-workout-dialog-outside"));
   expect(useDiscardConfirmation.getState().request).toBeNull();
   expect(current.onConfirm).not.toHaveBeenCalled();
 });
 
-it("a retained hidden dialog cannot dismiss or confirm a later request", () => {
+it("a retained earlier dialog cannot dismiss or confirm a later request", () => {
   const r = renderWithTheme(<DiscardWorkoutConfirmationContainer />);
-  const hidden = r.UNSAFE_getByType(Modal).props.children.props;
+  expect(r.queryByTestId("discard-workout-dialog")).toBeNull();
+  const earlier = { ownerKey: "me:old", onConfirm: jest.fn() };
+  act(() => useDiscardConfirmation.getState().open(earlier));
+  const retained = r.UNSAFE_getByType(EndConfirmDialogPresenter).props;
   const current = { ownerKey: "me:new", onConfirm: jest.fn() };
   act(() => useDiscardConfirmation.getState().open(current));
   act(() => {
-    hidden.onEnd();
-    hidden.onKeepGoing();
+    retained.onEnd();
+    retained.onKeepGoing();
   });
   expect(useDiscardConfirmation.getState().request).toBe(current);
+  expect(earlier.onConfirm).not.toHaveBeenCalled();
   expect(current.onConfirm).not.toHaveBeenCalled();
 });

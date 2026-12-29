@@ -1,7 +1,6 @@
 import { t } from "@persistence/i18n";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { deleteExerciseCommand } from "@/application/commands/delete-exercise.command";
 import {
   getExercisesQuery,
@@ -12,6 +11,7 @@ import {
   sortExercisesByName,
 } from "@/domain/services/exercise.service";
 import { EXERCISE_TABLES } from "@/adapters/storage";
+import { showPopUp } from "@/ui/components/foundation";
 import { ExerciseListPresenter } from "@/ui/presenters/ExerciseListPresenter";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
@@ -212,8 +212,8 @@ export function ExerciseListContainer() {
   }, [router]);
 
   /**
-   * Guard against accidental double-taps that would open two Alerts
-   * (and ship two DELETE requests). Refs (not state) because Alert
+   * Guard against accidental double-taps that would open two pop-ups
+   * (and ship two DELETE requests). Refs (not state) because pop-up
    * presentation is asynchronous and a debounce via React state
    * would still allow the second trigger to land before the
    * re-render.
@@ -240,7 +240,7 @@ export function ExerciseListContainer() {
       // legacy behaviour.
       if (!exercise || !exercise.isCustom) return;
       isDeletePendingRef.current = true;
-      Alert.alert(
+      showPopUp(
         t("train:exercise.list.deleteTitle", { name: exercise.name }),
         t("train:exercise.list.deleteBody"),
         [
@@ -261,7 +261,7 @@ export function ExerciseListContainer() {
                   id,
                 );
                 if (!result.ok) {
-                  Alert.alert(
+                  showPopUp(
                     t("train:exercise.list.deleteFailed"),
                     result.error.message,
                     [{ text: t("train:exercise.list.ok") }],
@@ -284,10 +284,8 @@ export function ExerciseListContainer() {
           },
         ],
         {
-          cancelable: true,
-          // Android only — fires when the user taps outside the alert
-          // or presses the hardware back button. Without this, neither
-          // Cancel nor Delete onPress runs and the guard ref stays
+          // Tapping outside or Android back. Without this the guard ref
+          // could stay
           // true forever, blocking every subsequent long-press.
           onDismiss: () => {
             isDeletePendingRef.current = false;

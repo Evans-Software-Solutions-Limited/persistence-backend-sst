@@ -1,10 +1,10 @@
 import { t } from "@persistence/i18n";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
-import { Alert } from "react-native";
 
 import { updateExerciseCommand } from "@/application/commands/update-exercise.command";
 import type { CreateExerciseInput } from "@/domain/models/exercise";
+import { showPopUp } from "@/ui/components/foundation";
 import {
   toCreateExerciseInput,
   toFormInput,
@@ -101,7 +101,7 @@ export function ExerciseEditorContainer() {
         const firstFieldMessage =
           Object.values(result.error.fields)[0] ??
           t("train:exercise.editor.failed");
-        Alert.alert(t("train:exercise.create.invalid"), firstFieldMessage);
+        showPopUp(t("train:exercise.create.invalid"), firstFieldMessage);
         throw new Error(firstFieldMessage);
       }
       markChanged();

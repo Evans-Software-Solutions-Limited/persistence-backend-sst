@@ -239,6 +239,7 @@ describe("SyncBlockedContainer", () => {
       "Discard blocked items?",
       expect.stringContaining("this 1 item"),
       expect.any(Array),
+      expect.any(Object),
     );
     // After the destructive button fires, storage was cleared and the
     // hook refresh re-rendered the empty state.
@@ -290,6 +291,8 @@ describe("SyncBlockedContainer", () => {
     expect(alertSpy).toHaveBeenCalledWith(
       "Contact support",
       expect.stringContaining("admin@evans-software-solutions.com"),
+      expect.any(Array),
+      expect.any(Object),
     );
     alertSpy.mockRestore();
     await settle();

@@ -50,7 +50,7 @@ import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import { TogetherJoinRequestBar } from "@/ui/presenters/TogetherJoinRequestBar";
 import { useTogetherSettings } from "@/state/together-settings";
 import { togetherAppState } from "@/adapters/together/promptLifecycle";
-import { Alert, Linking, Share, Platform } from "react-native";
+import { Linking, Share, Platform } from "react-native";
 import { TogetherSharingPresenter } from "@/ui/presenters/TogetherSharingPresenter";
 import type {
   TogetherPreviousRow,
@@ -74,7 +74,7 @@ import type {
   TogetherLobbyPort,
 } from "@/domain/ports/togetherLobby.port";
 import type { WorkoutSession } from "@/domain/models/session";
-import { BottomSheet, Btn } from "@/ui/components/foundation";
+import { BottomSheet, Btn, showPopUp } from "@/ui/components/foundation";
 import {
   TogetherLobbyPresenter,
   togetherErrorCopy,
@@ -612,11 +612,15 @@ export function TogetherLobbyContainer({
   ]);
   const confirmRemoval = (id: string) => {
     const dialogGeneration = generation.current;
-    Alert.alert(
+    showPopUp(
       t("together:removePerson.title"),
       t("together:removePerson.bodyNearby"),
       [
-        { text: t("together:removePerson.keep"), style: "cancel" },
+        {
+          text: t("together:removePerson.keep"),
+          style: "cancel",
+          look: "choice",
+        },
         {
           text: t("together:remove"),
           style: "destructive",

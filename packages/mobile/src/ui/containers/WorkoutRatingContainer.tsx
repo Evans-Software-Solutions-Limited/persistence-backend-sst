@@ -1,3 +1,4 @@
+import { showPopUp } from "@/ui/components/foundation";
 import { useDiscardWorkout } from "@/ui/hooks/useDiscardWorkout";
 import { completeTogetherSession } from "@/application/commands/session/complete-together-session.command";
 /**
@@ -11,7 +12,7 @@ import { completeTogetherSession } from "@/application/commands/session/complete
  */
 
 import { t as translate } from "@persistence/i18n";
-import { Alert, AppState } from "react-native";
+import { AppState } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
@@ -240,13 +241,20 @@ export function WorkoutRatingContainer() {
               captureTogetherFinishFailure(error, params.mode);
             if (!onScreen()) return;
             const workoutGone = !isCurrent();
-            Alert.alert(
+            showPopUp(
               t("train:sessionRating.keptTitle"),
               error instanceof Error && error.message === "review-required"
                 ? t("train:sessionRating.reviewRequired")
                 : t("train:sessionRating.saveUnconfirmed"),
               [
-                { text: t("train:sessionRating.ok") },
+                {
+                  text: t("train:sessionRating.ok"),
+                  // Beside "Review", OK is the safe answer.
+                  ...(error instanceof Error &&
+                  error.message === "review-required"
+                    ? { style: "cancel" as const }
+                    : {}),
+                },
                 ...(error instanceof Error &&
                 error.message === "review-required"
                   ? [
@@ -297,10 +305,7 @@ export function WorkoutRatingContainer() {
       if (!result.ok && result.error.kind === "together_completion_pending") {
         submitting.current = false;
         setIsSubmitting(false);
-        Alert.alert(
-          t("train:sessionRating.savedLocally"),
-          result.error.message,
-        );
+        showPopUp(t("train:sessionRating.savedLocally"), result.error.message);
         return;
       }
       // STORY-009 AC 9.4 — the session is finalized (or already was), so

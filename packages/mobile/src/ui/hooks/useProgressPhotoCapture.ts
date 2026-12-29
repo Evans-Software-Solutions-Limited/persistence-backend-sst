@@ -1,7 +1,6 @@
 import type { UploadFile } from "@/domain/models/uploadFile";
 import { t } from "@persistence/i18n";
 import { useCallback } from "react";
-import { Alert } from "react-native";
 import type {
   PendingProgressPhoto,
   ProgressPhotoPose,
@@ -11,6 +10,7 @@ import { localDayISO } from "@/shared/utils";
 import { readLocalFile } from "@/shared/utils/localFile";
 import { compressImageForUpload } from "@/shared/utils/uploadImage";
 import { chooseImageSource, pickImage } from "./imagePicker";
+import { showPopUp } from "@/ui/components/foundation/popUpQueue";
 
 /** Design F: every photo is a JPEG with a long edge of at most 2048 px. */
 export const PROGRESS_PHOTO_MAX_EDGE = 2048;
@@ -75,7 +75,7 @@ export function useProgressPhotoCapture(): {
       if (!source) return null;
       const picked = await pickImage(source, exif ? { exif: true } : {});
       if (picked.status === "denied") {
-        Alert.alert(
+        showPopUp(
           t("photo.permissionRequired"),
           source === "camera"
             ? t("train:photos.cameraAccess")

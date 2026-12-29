@@ -1,6 +1,5 @@
 import { t } from "@persistence/i18n";
 import { useCallback, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { notifyChatChanged } from "@/application/commands/chat.command";
 import { forgetCoachCommand } from "@/application/commands/leaveCoach.command";
 import { refreshWorkouts } from "@/application/queries/workouts.query";
@@ -18,6 +17,7 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { dropClientRelationship } from "@/ui/hooks/useClientRelationships";
 import { useGetHome } from "@/ui/hooks/useGetHome";
 import { notifyMyCoachesChanged } from "@/ui/hooks/useMyCoaches";
+import { showPopUp } from "@/ui/components/foundation";
 
 /** Their coach ended it first, or an earlier attempt landed: already left. */
 const alreadyEnded = (e: ApiError) => e.code === "not_found";
@@ -65,7 +65,7 @@ export function useLeaveCoach(opts: { onLeft(): void; onFailed(): void }): {
       if (!userId) return;
       const result = await api.leaveCoach(coach.relationshipId);
       if (!result.ok && !alreadyEnded(result.error)) {
-        Alert.alert(t("coach:leave.failed"), result.error.message, [
+        showPopUp(t("coach:leave.failed"), result.error.message, [
           { text: t("coach:words.ok") },
         ]);
         callbacks.current.onFailed();
@@ -90,7 +90,7 @@ export function useLeaveCoach(opts: { onLeft(): void; onFailed(): void }): {
       const release = () => {
         busy.current = false;
       };
-      Alert.alert(
+      showPopUp(
         t("coach:leave.title", {
           name: coach.name.trim() || t("coach:leave.thisCoach"),
         }),
@@ -112,7 +112,7 @@ export function useLeaveCoach(opts: { onLeft(): void; onFailed(): void }): {
           },
         ],
         // Android's back or a tap outside presses neither button.
-        { cancelable: true, onDismiss: release },
+        { onDismiss: release },
       );
     },
     [end],

@@ -280,6 +280,8 @@ it("sends nothing when my own workout couldn't be saved, and lets me try again",
   expect(alert).toHaveBeenCalledWith(
     "Workout kept on this device",
     expect.any(String),
+    expect.any(Array),
+    expect.any(Object),
   );
   expect(store.getState().sent).toEqual([]);
   expect(store.getState().live!.finishingAt).toBeUndefined();

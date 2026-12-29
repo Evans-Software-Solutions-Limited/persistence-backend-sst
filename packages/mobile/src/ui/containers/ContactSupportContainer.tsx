@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
+import { showPopUp } from "@/ui/components/foundation";
 import {
   ContactSupportPresenter,
   SUPPORT_EMAIL,
@@ -18,7 +19,7 @@ import { t } from "@persistence/i18n";
  *   system mail client with `mailto:admin@evans-software-solutions.com`, subject +
  *   body pre-encoded. Body prefixes with `From: <email>` so support sees
  *   who wrote in even if the user's mail client re-writes the From: header.
- * - If `Linking.openURL` rejects, we surface the same fallback Alert
+ * - If `Linking.openURL` rejects, we surface the same fallback pop-up
  *   legacy did, naming the direct support address.
  */
 export { SUPPORT_EMAIL };
@@ -37,7 +38,7 @@ export function ContactSupportContainer() {
 
   const onSend = useCallback(() => {
     if (!subject || !message) {
-      Alert.alert(t("account:support.error"), t("account:auth.needAll"));
+      showPopUp(t("account:support.error"), t("account:auth.needAll"));
       return;
     }
     const emailBody = t("account:support.emailBody", {
@@ -48,7 +49,7 @@ export function ContactSupportContainer() {
       subject,
     )}&body=${encodeURIComponent(emailBody)}`;
     Linking.openURL(mailtoLink).catch(() => {
-      Alert.alert(
+      showPopUp(
         t("account:support.error"),
         t("account:support.openFailed", { address: SUPPORT_EMAIL }),
       );
@@ -57,7 +58,7 @@ export function ContactSupportContainer() {
 
   const onOpenDirectEmail = useCallback(() => {
     Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => {
-      Alert.alert(
+      showPopUp(
         t("account:support.error"),
         t("account:support.openFailed", { address: SUPPORT_EMAIL }),
       );

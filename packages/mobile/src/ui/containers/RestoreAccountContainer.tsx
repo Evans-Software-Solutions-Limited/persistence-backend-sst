@@ -1,6 +1,6 @@
 import { useCallback } from "react";
-import { Alert } from "react-native";
 import { useRouter } from "expo-router";
+import { showPopUp } from "@/ui/components/foundation";
 import { RestoreAccountPresenter } from "@/ui/presenters/RestoreAccountPresenter";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
@@ -43,7 +43,7 @@ export function RestoreAccountContainer() {
       // the user can retry.
       const status = (err as { status?: number } | undefined)?.status;
       if (status !== 409) {
-        Alert.alert(t("account:restore.failed"), t("somethingWentWrongRetry"));
+        showPopUp(t("account:restore.failed"), t("somethingWentWrongRetry"));
         return;
       }
     }

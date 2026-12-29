@@ -1,5 +1,6 @@
-import { fireEvent } from "@testing-library/react-native";
+import { act, fireEvent } from "@testing-library/react-native";
 import React from "react";
+import { Modal, Platform } from "react-native";
 import { EndConfirmDialogPresenter } from "../EndConfirmDialogPresenter";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 
@@ -50,32 +51,57 @@ describe("EndConfirmDialogPresenter", () => {
     expect(onKeepGoing).not.toHaveBeenCalled();
   });
 
-  it("backdrop tap dismisses via onKeepGoing (STORY-005 AC 5.4)", () => {
+  it("tap outside dismisses via onKeepGoing and never ends (STORY-005 AC 5.4)", () => {
     const onKeepGoing = jest.fn();
+    const onEnd = jest.fn();
     const { getByTestId } = renderWithTheme(
       <EndConfirmDialogPresenter
         elapsed="0:30"
         onKeepGoing={onKeepGoing}
-        onEnd={jest.fn()}
+        onEnd={onEnd}
       />,
     );
-    fireEvent.press(getByTestId("end-confirm-dialog-backdrop"));
+    fireEvent.press(getByTestId("end-confirm-dialog-outside"));
     expect(onKeepGoing).toHaveBeenCalledTimes(1);
+    expect(onEnd).not.toHaveBeenCalled();
   });
 
-  it("card claims the touch (onStartShouldSetResponder) so taps on it don't dismiss", () => {
-    const onKeepGoing = jest.fn();
-    const { getByTestId } = renderWithTheme(
+  it("Android back means 'Keep going', never 'End'", () => {
+    const os = Platform.OS;
+    Platform.OS = "android";
+    try {
+      const onKeepGoing = jest.fn();
+      const onEnd = jest.fn();
+      const { UNSAFE_getByType } = renderWithTheme(
+        <EndConfirmDialogPresenter
+          elapsed="0:30"
+          onKeepGoing={onKeepGoing}
+          onEnd={onEnd}
+        />,
+      );
+      void act(() => UNSAFE_getByType(Modal).props.onRequestClose());
+      expect(onKeepGoing).toHaveBeenCalledTimes(1);
+      expect(onEnd).not.toHaveBeenCalled();
+    } finally {
+      Platform.OS = os;
+    }
+  });
+
+  it("puts 'End' first and the safe answer last, with the discard words too", () => {
+    const { getAllByRole, getByText } = renderWithTheme(
       <EndConfirmDialogPresenter
-        elapsed="0:30"
-        onKeepGoing={onKeepGoing}
+        elapsed=""
+        variant="discard"
+        onKeepGoing={jest.fn()}
         onEnd={jest.fn()}
       />,
     );
-    // The card's responder returns true (claims the gesture); a tap on the
-    // card must NOT bubble to the backdrop's dismiss.
-    fireEvent(getByTestId("end-confirm-dialog"), "startShouldSetResponder");
-    expect(onKeepGoing).not.toHaveBeenCalled();
+    expect(getByText("Discard workout?")).toBeTruthy();
+    expect(getAllByRole("button").map((button) => button.props.testID)).toEqual(
+      ["end-confirm-dialog-end", "end-confirm-dialog-keep-going"],
+    );
+    expect(getByText("Discard")).toBeTruthy();
+    expect(getByText("Keep")).toBeTruthy();
   });
 
   it("honours a custom testID", () => {

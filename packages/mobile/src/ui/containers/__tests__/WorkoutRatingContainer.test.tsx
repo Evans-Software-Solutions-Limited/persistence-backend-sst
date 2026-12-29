@@ -21,6 +21,10 @@ import {
 } from "@/ui/state/togetherRosterSeen";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { settle } from "../../../../__tests__/settle";
+import {
+  safeAnswer,
+  type PopUpButton,
+} from "@/ui/components/foundation/popUpQueue";
 
 function makeAdapters(storage: InMemoryStorageAdapter): Adapters {
   const session: AuthSession = {
@@ -684,7 +688,7 @@ describe("Together finish that fails because the workout changed underneath it",
   // to the server and the screen said nothing. The command's own guard throws
   // "workout-changed" exactly when the screen's `isCurrent()` is false, so the
   // error was swallowed and the submit lock was never released.
-  const submitThenLoseTheWorkout = async () => {
+  const submitThenLoseTheWorkout = async (heldChanges = false) => {
     jest.clearAllMocks();
     mockParams = { localSessionId: "local-1", mode: "finish_all" };
     const storage = new InMemoryStorageAdapter();
@@ -697,8 +701,13 @@ describe("Together finish that fails because the workout changed underneath it",
     const adapters = makeAdapters(storage);
     const review = jest.fn(async () => {
       // Another workout becomes this account's latest while the finish runs.
-      storage.cacheActiveSession("user-1", { ...own, id: "local-2" });
-      return { revision: 4, snapshotToken: "token" };
+      if (!heldChanges)
+        storage.cacheActiveSession("user-1", { ...own, id: "local-2" });
+      return {
+        revision: 4,
+        snapshotToken: "token",
+        retainedLocalChanges: heldChanges,
+      };
     });
     const finish = jest.fn();
     adapters.togetherLobby = {
@@ -734,6 +743,19 @@ describe("Together finish that fails because the workout changed underneath it",
     jest.restoreAllMocks();
   });
 
+  it("keeps OK as the safe answer beside Review changes", async () => {
+    const { r, alert } = await submitThenLoseTheWorkout(true);
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    const buttons = alert.mock.calls[0]![2]!;
+    expect(buttons.map((b) => [b.text, b.style])).toEqual([
+      ["OK", "cancel"],
+      ["Review changes", undefined],
+    ]);
+    // A tap outside presses OK, so it never opens the review by itself.
+    expect(safeAnswer(buttons as PopUpButton[])?.text).toBe("OK");
+    r.unmount();
+  });
+
   it("tells the athlete instead of failing without a word", async () => {
     const { r, alert, finish } = await submitThenLoseTheWorkout();
     await waitFor(() =>
@@ -741,6 +763,7 @@ describe("Together finish that fails because the workout changed underneath it",
         "Workout kept on this device",
         "Could not confirm the save. Retry when connected, or go Back to end and discard this workout.",
         expect.anything(),
+        expect.any(Object),
       ),
     );
     expect(finish).not.toHaveBeenCalled();

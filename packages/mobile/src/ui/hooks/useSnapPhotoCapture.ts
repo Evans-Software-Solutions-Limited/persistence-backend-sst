@@ -1,6 +1,6 @@
 import { t } from "@persistence/i18n";
 import { useCallback, useRef } from "react";
-import { ActionSheetIOS, Alert, Platform } from "react-native";
+import { ActionSheetIOS, Platform } from "react-native";
 import * as ImageManipulator from "expo-image-manipulator";
 import type { MealSlot } from "@/domain/models/nutrition";
 import { resizeToLongEdge } from "@/shared/utils";
@@ -12,6 +12,7 @@ import {
   type SnapStart,
 } from "@/state/fuel-sheets";
 import { pickImage, type ImageSource } from "./imagePicker";
+import { showPopUp } from "@/ui/components/foundation/popUpQueue";
 
 /**
  * PER-165 (Brad, 2 Dec, approved change from legacy): one tap from a Snap
@@ -70,7 +71,7 @@ export function chooseSnapSource(): Promise<ImageSource | null> {
       );
       return;
     }
-    Alert.alert(
+    showPopUp(
       t("fuel:snap.chooserTitle"),
       undefined,
       [
@@ -81,7 +82,7 @@ export function chooseSnapSource(): Promise<ImageSource | null> {
         },
         { text: t("cancel"), style: "cancel", onPress: () => resolve(null) },
       ],
-      { cancelable: true, onDismiss: () => resolve(null) },
+      { onDismiss: () => resolve(null) },
     );
   });
 }

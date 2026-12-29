@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 import type {
   CoachEvent,
@@ -25,6 +24,7 @@ import {
   type FeedTypeId,
 } from "@/domain/services/coachNotifications.service";
 import { useCoachNotificationsFilter } from "@/state/coach-notifications-filter";
+import { showPopUp } from "@/ui/components/foundation";
 import {
   useCoachFeed,
   useCoachNotificationMarks,
@@ -228,7 +228,7 @@ export function CoachNotificationsContainer({
           // Fixed now, not on confirm: something can arrive while it asks.
           const target = feed.data ? clearTarget(feed.data, filter) : null;
           if (!target) return;
-          Alert.alert(
+          showPopUp(
             isFiltered(filter)
               ? t("coach:notices.clearFilteredConfirm")
               : t("account:notices.clearAllConfirm"),

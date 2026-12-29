@@ -83,6 +83,8 @@ describe("coach resources messages in German", () => {
     expect(alert).toHaveBeenCalledWith(
       "Du bist offline",
       expect.stringMatching(/^Zum Öffnen einer Datei brauchst du/),
+      expect.any(Array),
+      expect.anything(),
     );
   });
 
@@ -92,6 +94,8 @@ describe("coach resources messages in German", () => {
     expect(alert).toHaveBeenLastCalledWith(
       "Öffnen hat nicht geklappt",
       expect.stringMatching(/^Diese Datei ist gerade nicht verfügbar/),
+      expect.any(Array),
+      expect.anything(),
     );
     jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no app"));
     const link = await opener({ ...FILE, kind: "link", url: "https://a.de" });
@@ -99,6 +103,8 @@ describe("coach resources messages in German", () => {
     expect(alert).toHaveBeenLastCalledWith(
       "Öffnen hat nicht geklappt",
       "Versuche es gleich noch einmal.",
+      expect.any(Array),
+      expect.anything(),
     );
   });
 
@@ -107,7 +113,8 @@ describe("coach resources messages in German", () => {
     for (const index of [0, 1]) {
       alert.mockImplementation((title: string, message, buttons) => {
         seen.push(title);
-        if (buttons) buttons[index].onPress?.();
+        // Two or more buttons is the Camera / Photo Library question.
+        if (buttons && buttons.length > 1) buttons[index].onPress?.();
         else seen.push(message);
       });
       const { result } = renderHook(() => useResourceImagePicker());

@@ -5,7 +5,6 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type {
   BillingCycle,
@@ -18,6 +17,7 @@ import {
   isFoundingAccess as isFoundingAccessCheck,
   TRAINER_TIER_NAMES,
 } from "@/domain/services/subscriptionService";
+import { showPopUp } from "@/ui/components/foundation";
 import { useCancelSubscription } from "@/ui/hooks/useCancelSubscription";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
@@ -69,10 +69,7 @@ export const SLOW_NETWORK_INDICATOR_DELAY_MS = 8000;
  * consistent.
  */
 function alertOffline() {
-  Alert.alert(
-    t("account:plan.offline.title"),
-    t("account:plan.offline.message"),
-  );
+  showPopUp(t("account:plan.offline.title"), t("account:plan.offline.message"));
 }
 
 /**
@@ -309,7 +306,7 @@ function SubscriptionCatalogueContainer({
       ) {
         return;
       }
-      Alert.alert(
+      showPopUp(
         t("account:plan.otherDevice.title"),
         t("account:plan.otherDevice.body"),
       );
@@ -351,7 +348,7 @@ function SubscriptionCatalogueContainer({
         displayLocale("en-GB"),
         { day: "numeric", month: "long", year: "numeric" },
       );
-      Alert.alert(
+      showPopUp(
         t("account:plan.cancel.done"),
         t("account:plan.cancel.doneBody", { date: formatted }),
         [
@@ -362,10 +359,7 @@ function SubscriptionCatalogueContainer({
         ],
       );
     } catch (err) {
-      Alert.alert(
-        t("account:plan.error"),
-        (err as { message: string }).message,
-      );
+      showPopUp(t("account:plan.error"), (err as { message: string }).message);
     } finally {
       setIsCancellingSubscription(false);
       setShowCancelConfirm(false);

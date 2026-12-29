@@ -451,6 +451,8 @@ it("retains an old Together workout when Discard cannot finalize it", async () =
     expect(alert).toHaveBeenCalledWith(
       "Workout saved on this device",
       expect.stringContaining("Result saving is not available yet"),
+      expect.any(Array),
+      expect.anything(),
     ),
   );
   expect(storage.getActiveSession(USER)).toEqual(session);

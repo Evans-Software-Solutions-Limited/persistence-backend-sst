@@ -1,6 +1,6 @@
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { act, fireEvent, within } from "@testing-library/react-native";
-import { Alert } from "react-native";
 import { FROZEN } from "@/adapters/chat/__tests__/fake-chat.adapter";
 import { useUserMode } from "@/state/user-mode";
 import {
@@ -212,7 +212,9 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
   });
 
   it("coach: attaches a photo and a link; the week button opens the client", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const { h, v } = await open();
     mockPick.mockResolvedValueOnce("file:///photo.jpg");
     fireEvent.press(v.getByTestId("chat-attach"));
@@ -334,7 +336,9 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     v.unmount();
 
     mockParams.channelId = "coach-rel-1";
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const again = await open();
     fireEvent.press(again.v.getByTestId("chat-attach"));
     await act(async () => alert.mock.calls[0]![2]![1]!.onPress!());
@@ -346,7 +350,9 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
   });
 
   it("the Send a workout sheet keeps its title and sections while it closes; Attach reopens it for every kind", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const { v } = await open();
     const picker = () => v.UNSAFE_getByType(ChatLinkPickerPresenter).props;
     const kinds = () =>
@@ -453,7 +459,9 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
   });
 
   it("a photo that can't be compressed isn't attached, and says so", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     useUserMode.setState({ mode: "athlete" });
     const { v } = await open();

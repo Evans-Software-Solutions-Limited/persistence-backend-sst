@@ -6,8 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { Alert } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { showPopUp } from "@/ui/components/foundation";
 import { useGetClientBodyTrend } from "@/ui/hooks/useGetClientBodyTrend";
 import { useGetClientDetail } from "@/ui/hooks/useGetClientDetail";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -257,14 +257,14 @@ export function ClientDetailContainer({
   // destructive confirm rather than an intermediate action-sheet step —
   // mirrors ExerciseListContainer's long-press-delete pattern (this app has
   // no dedicated action-sheet primitive). A ref guards against a double-tap
-  // opening two Alerts (and firing two DELETEs) — Alert presentation is
+  // opening two pop-ups (and firing two DELETEs) — presentation is
   // async, so a state-based guard would still race the second tap in.
   const isRemovingClientRef = useRef(false);
   const onRemoveClient = useCallback(() => {
     if (!id || isRemovingClientRef.current) return;
     const clientLabel = clientName ?? t("coach:words.thisClient");
     isRemovingClientRef.current = true;
-    Alert.alert(
+    showPopUp(
       t("coach:remove.title", { name: clientLabel }),
       t("coach:remove.body"),
       [
@@ -282,7 +282,7 @@ export function ClientDetailContainer({
             try {
               const result = await api.removeClient(id);
               if (!result.ok) {
-                Alert.alert(t("coach:remove.failed"), result.error.message, [
+                showPopUp(t("coach:remove.failed"), result.error.message, [
                   { text: t("coach:words.ok") },
                 ]);
                 return;
@@ -305,7 +305,6 @@ export function ClientDetailContainer({
       // Android tap-outside / hardware-back fires neither button's onPress;
       // reset the guard here too or the More button stays dead until remount.
       {
-        cancelable: true,
         onDismiss: () => {
           isRemovingClientRef.current = false;
         },
@@ -726,7 +725,7 @@ export function ClientDetailContainer({
           client: { id, name: clientName ?? t("coach:calendar.client") },
         }}
         onClose={() => setScheduling(false)}
-        onSaved={(message) => Alert.alert(message)}
+        onSaved={(message) => showPopUp(message)}
       />
     </>
   );

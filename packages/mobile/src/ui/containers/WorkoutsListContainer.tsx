@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, type ScrollViewInstance } from "react-native";
+import { type ScrollViewInstance } from "react-native";
+import { showPopUp } from "@/ui/components/foundation";
 import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
 
 import { deleteWorkoutCommand } from "@/application/commands/delete-workout.command";
@@ -109,7 +110,7 @@ export function WorkoutsListContainer() {
 
   const confirmDelete = useCallback(
     (workout: Workout) => {
-      Alert.alert(
+      showPopUp(
         t("train:workout.delete.title"),
         t("train:workout.delete.body", { name: workout.name }),
         [
@@ -143,7 +144,7 @@ export function WorkoutsListContainer() {
   // ownership here. Delete opens a destructive confirm before committing.
   const onLongPress = useCallback(
     (workout: Workout) => {
-      Alert.alert(workout.name, undefined, [
+      showPopUp(workout.name, undefined, [
         {
           text: t("train:workout.edit"),
           onPress: () =>

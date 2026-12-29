@@ -170,6 +170,7 @@ describe("SyncFailedContainer", () => {
       "Discard this item?",
       expect.stringContaining("will be removed from your sync queue"),
       expect.any(Array),
+      expect.any(Object),
     );
     await waitFor(() => {
       expect(storage.getFailedExhaustedEntries()).toHaveLength(0);
@@ -189,6 +190,7 @@ describe("SyncFailedContainer", () => {
       "Discard this item?",
       expect.stringContaining("that workout is lost"),
       expect.any(Array),
+      expect.any(Object),
     );
     alertSpy.mockRestore();
   });

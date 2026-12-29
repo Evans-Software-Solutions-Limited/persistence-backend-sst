@@ -34,6 +34,10 @@ import type { TogetherCloudPort } from "@/domain/ports/togetherCloud.port";
 import type { WorkoutSession } from "@/domain/models/session";
 import { useTogetherSettings } from "@/state/together-settings";
 import { forgetRoster, rosterSeen } from "@/ui/state/togetherRosterSeen";
+import {
+  safeAnswer,
+  type PopUpButton,
+} from "@/ui/components/foundation/popUpQueue";
 // Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
 // fallback, so the Online-only flow stays covered: those tests set
 // mockNearby.enabled = false.
@@ -1073,6 +1077,8 @@ it("confirms removal; only the host is offered it", async () => {
   });
   expect(shareProps(r).removable?.map((p) => p.userId)).toEqual(["other"]);
   act(() => shareProps(r).onRemove!("other"));
+  // What a tap outside presses: never the destructive one.
+  expect(safeAnswer(lastDialog() as PopUpButton[])?.text).toBe("Keep training");
   await act(async () =>
     lastDialog().find((b) => b.text === "Remove")!.onPress!(),
   );

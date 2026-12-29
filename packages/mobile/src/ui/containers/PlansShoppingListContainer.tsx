@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import { router, type Href } from "expo-router";
 import { t as translate } from "@persistence/i18n";
+import { showPopUp } from "@/ui/components/foundation";
 import { useT } from "@/ui/hooks/useT";
 import type {
   NutritionPlansCache,
@@ -174,7 +174,7 @@ export function PlansShoppingListContainer() {
   const onAdd = useCallback(() => setSheetOpen(true), []);
   const onClose = useCallback(() => setSheetOpen(false), []);
   const onClear = useCallback(() => {
-    Alert.alert(
+    showPopUp(
       t("train:plans.shopping.clearTitle"),
       t("train:plans.shopping.clearBody"),
       [

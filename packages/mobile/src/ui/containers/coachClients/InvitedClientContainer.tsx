@@ -1,7 +1,6 @@
 import { t } from "@persistence/i18n";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useEffect, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { Text } from "@tamagui/core";
@@ -28,6 +27,7 @@ import { DeclarationSheetContainer } from "./DeclarationSheetContainer";
 import { coachClientRoutes } from "./routes";
 import { useSetupLibrary } from "./useSetupLibrary";
 import { useT } from "@/ui/hooks/useT";
+import { showPopUp } from "@/ui/components/foundation";
 
 /** The line under Resend / Copy link: the code's state. */
 export function inviteLine(
@@ -110,7 +110,7 @@ export function InvitedClientContainer() {
   const count = checklistCount(detail);
 
   const confirmCancel = () =>
-    Alert.alert(
+    showPopUp(
       t("coach:invite.cancelTitle", { name: firstName(detail.displayName) }),
       t("coach:invite.cancelBody"),
       [

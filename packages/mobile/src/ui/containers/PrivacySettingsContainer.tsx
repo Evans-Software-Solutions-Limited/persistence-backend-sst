@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Alert, Linking } from "react-native";
+import { AccessibilityInfo, Linking } from "react-native";
+import { showPopUp } from "@/ui/components/foundation";
 import {
   PrivacySettingsPresenter,
   type PrivacyVisibility,
@@ -151,7 +152,7 @@ export function PrivacySettingsContainer() {
       );
       if (!result.ok) {
         setShowTemplateWorkouts(!enabled);
-        Alert.alert(
+        showPopUp(
           t("account:support.error"),
           t("account:privacy.libraryFailed"),
         );
@@ -181,7 +182,7 @@ export function PrivacySettingsContainer() {
       });
       if (!result.ok) {
         setIsProfilePublic(prev);
-        Alert.alert(
+        showPopUp(
           t("account:support.error"),
           t("account:privacy.updateFailed"),
         );
@@ -238,7 +239,7 @@ export function PrivacySettingsContainer() {
       if (outcome === "activated") return;
 
       if (outcome === "pending") {
-        Alert.alert(
+        showPopUp(
           t("account:privacy.notShown"),
           t("account:privacy.notShownBody"),
         );
@@ -246,7 +247,7 @@ export function PrivacySettingsContainer() {
       }
 
       if (outcome === "failed") {
-        Alert.alert(
+        showPopUp(
           t("account:privacy.enableFailed"),
           t("account:privacy.saveFailed"),
         );
@@ -257,7 +258,7 @@ export function PrivacySettingsContainer() {
       // needs no follow-up. If it could not be shown, the only remaining
       // control lives in iOS Settings, so say where.
       if (!wasPresentable) {
-        Alert.alert(
+        showPopUp(
           t("account:privacy.noLongerAsks"),
           t("account:privacy.noLongerAsksBody"),
           [
@@ -275,7 +276,7 @@ export function PrivacySettingsContainer() {
       const revoked = await denyMetaAttributionConsent();
       setMetaAttributionEnabled(!revoked);
       if (!revoked) {
-        Alert.alert(
+        showPopUp(
           t("account:privacy.changeFailed"),
           t("account:privacy.saveFailed"),
         );

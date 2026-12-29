@@ -241,6 +241,7 @@ describe("PlansShoppingListContainer", () => {
       "Clear your shopping list?",
       "Every plan comes off the list and your ticks go. Your plans stay.",
       expect.any(Array),
+      expect.any(Object),
     );
     expect(mockShopping.clear).not.toHaveBeenCalled();
     const buttons = alert.mock.calls[0]![2] as {

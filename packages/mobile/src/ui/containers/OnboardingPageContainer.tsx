@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
-import { Alert, BackHandler } from "react-native";
+import { BackHandler } from "react-native";
 
 import { offersLanguageStep } from "@/application/onboardingOffers";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@/domain/models/onboarding";
 import { recommendOnboardingPlan } from "@/domain/services/onboardingRecommendation";
 import { getOnboardingBenefits } from "@/domain/services/onboardingBenefits";
+import { showPopUp } from "@/ui/components/foundation";
 import { EditProfileContainer } from "@/ui/containers/EditProfileContainer";
 import { HabitSetupContainer } from "@/ui/containers/HabitSetupContainer";
 import { OnboardingHealthContainer } from "@/ui/containers/onboarding/OnboardingHealthContainer";
@@ -214,11 +215,15 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
   );
 
   const confirmDismissJourney = () => {
-    Alert.alert(
+    showPopUp(
       t("account:onboarding.skipTitle"),
       t("account:onboarding.skipBody"),
       [
-        { text: t("account:onboarding.keepGoing"), style: "cancel" },
+        {
+          text: t("account:onboarding.keepGoing"),
+          style: "cancel",
+          look: "choice",
+        },
         {
           text: t("account:onboarding.skipSetup"),
           style: "destructive",

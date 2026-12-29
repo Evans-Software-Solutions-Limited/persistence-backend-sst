@@ -2,11 +2,12 @@ import { themedStyles, usePalette } from "@/ui/theme/ColourMode";
 import type { Colours } from "@/ui/theme/colours";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Alert, Linking, Text, TouchableOpacity, View } from "react-native";
+import { Linking, Text, TouchableOpacity, View } from "react-native";
 import { Image } from "expo-image";
 import { useT } from "@/ui/hooks/useT";
 import { referenceName } from "@/shared/utils";
 import { videoTextColor, videoPlateColor } from "./videoColours";
+import { showPopUp } from "@/ui/components/foundation";
 
 interface ExerciseDetailsModalProps {
   readonly exercise: any; // Using any to match the original
@@ -38,7 +39,7 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
   const styles = useStyles();
   const handlePlayVideo = (videoUrl: string) => {
     Linking.openURL(videoUrl).catch(() => {
-      Alert.alert(
+      showPopUp(
         t("train:workout.exercise.error"),
         t("train:workout.exercise.videoFailed"),
       );

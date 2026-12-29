@@ -5,12 +5,12 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native";
-import { Alert } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TamaguiProvider } from "@tamagui/core";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
 import config from "../../../../tamagui.config";
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -750,7 +750,9 @@ describe("ClientsContainer", () => {
     });
 
     it("402 (coach at cap) on accept surfaces the same no-seats alert copy", async () => {
-      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const alertSpy = jest
+        .spyOn(popUps, "showPopUp")
+        .mockImplementation(() => ({ dismiss: () => {} }));
       const { adapters, api } = makeAdapters(makeTrainerSub());
       api.trainerClients = rosterWithPendingCoachRequest();
       api.nextRespondToClientError = {
@@ -780,7 +782,9 @@ describe("ClientsContainer", () => {
     });
 
     it("any other accept failure shows a generic error", async () => {
-      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const alertSpy = jest
+        .spyOn(popUps, "showPopUp")
+        .mockImplementation(() => ({ dismiss: () => {} }));
       const { adapters, api } = makeAdapters(makeTrainerSub());
       api.trainerClients = rosterWithPendingCoachRequest();
       api.nextRespondToClientError = {

@@ -4,7 +4,7 @@ import {
 } from "@/ui/state/togetherEmptyRowsSeen";
 import type { WeightUnit } from "@/shared/utils";
 import { togetherInvitationLink } from "@/adapters/together/invitationLink";
-import { Alert, AppState, Share, Platform } from "react-native";
+import { AppState, Share, Platform } from "react-native";
 import { TogetherInvitationQr } from "@/ui/presenters/TogetherInvitationQr";
 import { TOGETHER_INVITE_QR } from "@/ui/presenters/TogetherInvitePresenter";
 import {
@@ -29,7 +29,7 @@ import {
 } from "react";
 import { View, Text } from "@tamagui/core";
 import * as Clipboard from "expo-clipboard";
-import { BottomSheet, Btn } from "@/ui/components/foundation";
+import { BottomSheet, Btn, showPopUp } from "@/ui/components/foundation";
 import type {
   TogetherCloudPort,
   TogetherCloudState,
@@ -593,11 +593,15 @@ export function TogetherCloudContainer(p: {
   );
   const confirmRemoval = (id: string) => {
     const dialogGeneration = generation.current;
-    Alert.alert(
+    showPopUp(
       t("together:removePerson.title"),
       t("together:removePerson.body"),
       [
-        { text: t("together:removePerson.keep"), style: "cancel" },
+        {
+          text: t("together:removePerson.keep"),
+          style: "cancel",
+          look: "choice",
+        },
         {
           text: t("together:remove"),
           style: "destructive",

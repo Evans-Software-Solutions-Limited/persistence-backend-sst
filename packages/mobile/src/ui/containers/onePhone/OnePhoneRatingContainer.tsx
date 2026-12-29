@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, BackHandler } from "react-native";
+import { BackHandler } from "react-native";
 import { router } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { getApiBaseUrl } from "@/adapters/api";
@@ -30,6 +30,7 @@ import { TOGETHER_PARTNER_TONES } from "@/ui/presenters/TogetherAthleteAvatar";
 import { WorkoutRatingPresenter } from "@/ui/presenters/WorkoutRatingPresenter";
 import { WorkoutRatingContainer } from "../WorkoutRatingContainer";
 import { useT } from "@/ui/hooks/useT";
+import { showPopUp } from "@/ui/components/foundation";
 
 /**
  * The rating route. A workout logged for partners on this phone gets the
@@ -164,7 +165,7 @@ function OnePhoneRating({
       }));
       submitting.current = false;
       setSaving(false);
-      Alert.alert(t("together:onePhone.keptTitle"), result.error.message);
+      showPopUp(t("together:onePhone.keptTitle"), result.error.message);
       return;
     }
     const saved = result.value.session;

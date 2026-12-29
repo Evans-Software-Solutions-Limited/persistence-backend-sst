@@ -1,7 +1,7 @@
 import { act, fireEvent } from "@testing-library/react-native";
 import React from "react";
-import { Alert } from "react-native";
 
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import * as createExerciseCommandModule from "@/application/commands/create-exercise.command";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -112,7 +112,9 @@ describe("CreateExerciseContainer", () => {
 
   it("blocks save when signed out and warns the user", async () => {
     const storage = new InMemoryStorageAdapter();
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alertSpy = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const { getByTestId } = renderWithTheme(
       withAdapters(makeAdapters(storage, null), <CreateExerciseContainer />),
     );
@@ -133,7 +135,9 @@ describe("CreateExerciseContainer", () => {
 
   it("surfaces a domain validation failure without persisting", async () => {
     const storage = new InMemoryStorageAdapter();
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alertSpy = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const { getByTestId } = renderWithTheme(
       withAdapters(makeAdapters(storage), <CreateExerciseContainer />),
     );
@@ -153,7 +157,9 @@ describe("CreateExerciseContainer", () => {
 
   it("falls back to a generic message when the error carries no fields", async () => {
     const storage = new InMemoryStorageAdapter();
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alertSpy = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     jest
       .spyOn(createExerciseCommandModule, "createExerciseCommand")
       .mockReturnValue({

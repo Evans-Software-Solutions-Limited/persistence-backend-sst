@@ -26,28 +26,33 @@ describe("SignOutConfirmDialog", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it("fires onCancel from the cancel CTA and the backdrop", () => {
+  it("fires onCancel from the cancel CTA and a tap outside, never onConfirm", () => {
     const onCancel = jest.fn();
+    const onConfirm = jest.fn();
     const { getByTestId } = renderWithTheme(
-      <SignOutConfirmDialog onCancel={onCancel} onConfirm={jest.fn()} />,
+      <SignOutConfirmDialog onCancel={onCancel} onConfirm={onConfirm} />,
     );
     fireEvent.press(getByTestId("sign-out-confirm-cancel"));
-    fireEvent.press(getByTestId("sign-out-confirm-backdrop"));
+    fireEvent.press(getByTestId("sign-out-confirm-outside"));
     expect(onCancel).toHaveBeenCalledTimes(2);
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("shows the processing label + disables CTAs while signing out", () => {
     const onConfirm = jest.fn();
+    const onCancel = jest.fn();
     const { getByText, getByTestId } = renderWithTheme(
       <SignOutConfirmDialog
-        onCancel={jest.fn()}
+        onCancel={onCancel}
         onConfirm={onConfirm}
         isProcessing
       />,
     );
     expect(getByText("Signing out…")).toBeTruthy();
-    // Disabled Btn does not fire onPress.
     fireEvent.press(getByTestId("sign-out-confirm-confirm"));
+    fireEvent.press(getByTestId("sign-out-confirm-cancel"));
+    fireEvent.press(getByTestId("sign-out-confirm-outside"));
     expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

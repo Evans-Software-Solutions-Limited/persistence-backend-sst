@@ -1,7 +1,7 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import React from "react";
-import { Alert } from "react-native";
 
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
@@ -283,7 +283,9 @@ describe("ExerciseEditorContainer", () => {
   });
 
   it("surfaces a validation error and enqueues nothing when the name is too short", async () => {
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alertSpy = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
     storage.cacheExercises([buildExercise()]);
@@ -352,7 +354,9 @@ describe("ExerciseEditorContainer", () => {
   });
 
   it("falls back to a generic message when the validation error carries no fields", async () => {
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alertSpy = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     jest
       .spyOn(updateExerciseCommandModule, "updateExerciseCommand")
       .mockReturnValue({

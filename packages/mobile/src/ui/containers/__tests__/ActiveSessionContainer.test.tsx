@@ -8,7 +8,7 @@
 
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import React from "react";
-import { Alert } from "react-native";
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
@@ -529,7 +529,9 @@ describe("ActiveSessionContainer", () => {
       ...newer,
       locationName: "Home gym",
     });
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     jest.spyOn(storage, "cacheActiveSession").mockImplementationOnce(() => {
       throw new Error("workout-version-conflict");
     });
@@ -741,7 +743,7 @@ describe("ActiveSessionContainer", () => {
     );
 
     // 05.4: discard lives on the header "End" pill → opens the styled
-    // <EndConfirmDialogPresenter> (no Alert.alert).
+    // <EndConfirmDialogPresenter> (no system alert).
     fireEvent.press(await findByTestId("session-end"));
     expect(await findByTestId("end-confirm-dialog")).toBeTruthy();
 
@@ -907,7 +909,9 @@ describe("ActiveSessionContainer", () => {
     // one exercise with sets before finishing the workout." V2 had
     // been blindly routing to /rate, allowing a 0-set workout to
     // reach the server flush. Bug Brad caught on device review.
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alertSpy = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
     storage.cacheActiveSession("user-1", {
@@ -1623,7 +1627,9 @@ describe("ActiveSessionContainer", () => {
     });
 
     it("Finish with nothing logged saves and queues nothing, so no result, PR or streak", async () => {
-      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const alertSpy = jest
+        .spyOn(popUps, "showPopUp")
+        .mockImplementation(() => ({ dismiss: () => {} }));
       const { storage, view } = await startAndAddExercise();
       fireEvent.press(await view.findByTestId("active-session-finish"));
 
@@ -1694,8 +1700,10 @@ describe("ActiveSessionContainer", () => {
     });
   });
 
-  it("Remove exercise button shows Alert.alert; confirming fires removeExerciseCommand", async () => {
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  it("Remove exercise button shows a confirm pop-up; confirming fires removeExerciseCommand", async () => {
+    const alertSpy = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
     storage.cacheActiveSession("user-1", {
@@ -2435,7 +2443,9 @@ describe("Together active workout integration", () => {
       await r.findByTestId("active-session-screen");
       const presenter = () => r.UNSAFE_getByType(ActiveSessionPresenter).props;
       expect(presenter().onSkipExercise).toBeUndefined();
-      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const alert = jest
+        .spyOn(popUps, "showPopUp")
+        .mockImplementation(() => ({ dismiss: () => {} }));
       const save = jest.spyOn(storage, "cacheActiveSession");
       save.mockImplementationOnce(() => {
         throw new Error("disk full");

@@ -1,6 +1,6 @@
-import { Alert } from "react-native";
 import { chooseImageSource, pickImage } from "./imagePicker";
 import { t } from "@persistence/i18n";
+import { showPopUp } from "@/ui/components/foundation/popUpQueue";
 
 /** A picked photo with the size the picker reported (0/undefined if none). */
 export type PickedPhoto = { uri: string; width?: number; height?: number };
@@ -15,7 +15,7 @@ export async function pickFormPhotoAsset(): Promise<PickedPhoto | null> {
   if (!source) return null;
   const picked = await pickImage(source);
   if (picked.status === "denied") {
-    Alert.alert(
+    showPopUp(
       t("photo.permissionRequired"),
       source === "camera"
         ? t("photo.cameraForPhoto")

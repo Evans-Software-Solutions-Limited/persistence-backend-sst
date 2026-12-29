@@ -1,8 +1,9 @@
 import { t } from "@persistence/i18n";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
 
+import { showPopUp } from "@/ui/components/foundation";
 import { ExerciseDetailPresenter } from "@/ui/presenters/ExerciseDetailPresenter";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useExercise } from "@/ui/hooks/useExercise";
@@ -83,7 +84,7 @@ export function ExerciseDetailContainer() {
   const onOpenVideo = useCallback(() => {
     if (!videoUrl) return;
     void Linking.openURL(videoUrl).catch(() => {
-      Alert.alert(
+      showPopUp(
         t("train:exercise.detail.videoError"),
         t("train:exercise.detail.videoErrorBody"),
       );

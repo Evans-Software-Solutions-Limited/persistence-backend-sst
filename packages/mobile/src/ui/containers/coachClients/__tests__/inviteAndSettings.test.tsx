@@ -464,6 +464,7 @@ describe("C11i invited client", () => {
       "Cancel Lena's invite?",
       expect.any(String),
       expect.any(Array),
+      expect.anything(),
     );
     const buttons = alert.mock.calls[0]![2] as {
       text: string;

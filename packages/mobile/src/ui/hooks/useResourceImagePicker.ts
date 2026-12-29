@@ -1,8 +1,8 @@
 import { t } from "@persistence/i18n";
 import { useCallback } from "react";
-import { Alert } from "react-native";
 import { compressImageForUpload } from "@/shared/utils/uploadImage";
 import { chooseImageSource, pickImage } from "./imagePicker";
+import { showPopUp } from "@/ui/components/foundation/popUpQueue";
 
 /** Library images: a JPEG with a long edge of at most 2048 px. */
 export const RESOURCE_IMAGE_MAX_EDGE = 2048;
@@ -33,7 +33,7 @@ export function useResourceImagePicker(): {
     if (!source) return null;
     const picked = await pickImage(source);
     if (picked.status === "denied") {
-      Alert.alert(
+      showPopUp(
         t("photo.permissionRequired"),
         source === "camera"
           ? t("coachTools:resources.cameraAccess")
@@ -58,10 +58,7 @@ export function useResourceImagePicker(): {
         "[useResourceImagePicker] photo failed:",
         err instanceof Error ? err.message : err,
       );
-      Alert.alert(
-        t("somethingWentWrong"),
-        t("coachTools:resources.photoFailed"),
-      );
+      showPopUp(t("somethingWentWrong"), t("coachTools:resources.photoFailed"));
       return null;
     }
     return {

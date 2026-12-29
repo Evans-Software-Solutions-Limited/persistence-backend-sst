@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { useT } from "@/ui/hooks/useT";
 import {
@@ -26,6 +25,7 @@ import { useProgressPhotoCapture } from "@/ui/hooks/useProgressPhotoCapture";
 import { useProgressPhotos } from "@/ui/hooks/useProgressPhotos";
 import { AddProgressPhotosPresenter } from "@/ui/presenters/progressPhotos/AddProgressPhotosPresenter";
 import { POSE_LABEL, weightLabel } from "./progressPhotoViews";
+import { showPopUp } from "@/ui/components/foundation";
 
 /**
  * Y3b Add photos — `/(app)/progress-photos-add` (PER-137). Each slot takes
@@ -83,7 +83,7 @@ export function AddProgressPhotosContainer() {
           "[AddProgressPhotos] capture failed:",
           err instanceof Error ? err.message : err,
         );
-        Alert.alert(t("somethingWentWrong"), t("train:photos.add.useFailed"));
+        showPopUp(t("somethingWentWrong"), t("train:photos.add.useFailed"));
       } finally {
         busyRef.current = false;
         setBusy(null);
@@ -109,7 +109,7 @@ export function AddProgressPhotosContainer() {
       const cache = storage.getCachedProgressPhotos(uid);
       const trainerIds = coachesToAskAboutSharing(cache);
       if (trainerIds.length === 0) return;
-      Alert.alert(
+      showPopUp(
         t("train:photos.add.sharingTitle"),
         // The app shows the wording the backend serves (`PHOTO_SHARING_COPY`,
         // approved by Brad on 26 Nov 2026); ours is only used if a cached
@@ -126,7 +126,7 @@ export function AddProgressPhotosContainer() {
             onPress: () => grantPhotoSharingCommand(storage, uid, trainerIds),
           },
         ],
-        { cancelable: false },
+        { dismissible: false },
       );
     },
     [storage, t],
@@ -143,7 +143,7 @@ export function AddProgressPhotosContainer() {
     } catch (err) {
       setSaving(false);
       console.warn("[AddProgressPhotos] save failed:", err);
-      Alert.alert(t("somethingWentWrong"), t("train:photos.add.saveFailed"));
+      showPopUp(t("somethingWentWrong"), t("train:photos.add.saveFailed"));
       return;
     }
     // The upload worker sees the new set and uploads it once online.

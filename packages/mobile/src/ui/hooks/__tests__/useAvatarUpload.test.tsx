@@ -459,6 +459,8 @@ describe("useAvatarUpload", () => {
       expect(alertSpy).toHaveBeenCalledWith(
         "Upload failed",
         "Couldn't upload your photo. Check your connection and try again.",
+        expect.any(Array),
+        expect.anything(),
       );
     });
     await waitFor(() => expect(result.current.isWorking).toBe(false));
@@ -471,6 +473,8 @@ describe("useAvatarUpload", () => {
       expect(alertSpy).toHaveBeenCalledWith(
         "Remove failed",
         "Couldn't remove your photo. Check your connection and try again.",
+        expect.any(Array),
+        expect.anything(),
       );
     });
   });
@@ -498,6 +502,8 @@ describe("useAvatarUpload", () => {
       expect(alertSpy).toHaveBeenCalledWith(
         "Something went wrong",
         "We couldn't update your profile picture. Please try again.",
+        expect.any(Array),
+        expect.anything(),
       );
     });
     expect(warnSpy).toHaveBeenCalledWith(

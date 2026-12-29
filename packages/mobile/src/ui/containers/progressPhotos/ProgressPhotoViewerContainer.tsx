@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { t as translate } from "@persistence/i18n";
 import { useT } from "@/ui/hooks/useT";
@@ -29,6 +28,7 @@ import {
   VIEWER_STAT,
 } from "@/ui/presenters/progressPhotos/ProgressPhotoViewerPresenter";
 import { POSE_LABEL, poseFromLabel, weightLabel } from "./progressPhotoViews";
+import { showPopUp } from "@/ui/components/foundation";
 
 /** "−0.5 kg" / "+0.3 kg" / "0.0 kg" in the athlete's unit. */
 export function signedWeight(deltaKg: number, unit: WeightUnit): string {
@@ -126,7 +126,7 @@ export function ProgressPhotoViewerContainer() {
     if (!set || !userId) return;
     // PER-184: Delete sits in the dropdown now; close it under the confirm.
     setOpen(false);
-    Alert.alert(
+    showPopUp(
       t("train:photos.viewer.deleteTitle"),
       t("train:photos.viewer.deleteBody", {
         date: photoDateLabel(set.takenOn),

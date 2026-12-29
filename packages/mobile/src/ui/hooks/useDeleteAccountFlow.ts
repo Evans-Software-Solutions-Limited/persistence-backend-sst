@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { Alert } from "react-native";
 
 import { useAuth } from "@/ui/hooks/useAuth";
 import { currentLanguage, localeOf, t } from "@persistence/i18n";
+import { showPopUp } from "@/ui/components/foundation/popUpQueue";
 
 /** Formats the backend's `purgeAfter` ISO timestamp for the post-delete
  *  confirmation alert. Mirrors the `formatEndDate` pattern used across the
@@ -45,13 +45,13 @@ export function useDeleteAccountFlow(): () => void {
   const { deleteAccount } = useAuth();
 
   return useCallback(() => {
-    Alert.alert(t("account:delete.title"), t("account:delete.body"), [
+    showPopUp(t("account:delete.title"), t("account:delete.body"), [
       { text: t("cancel"), style: "cancel" },
       {
         text: t("account:delete.confirm"),
         style: "destructive",
         onPress: () => {
-          Alert.alert(
+          showPopUp(
             t("account:delete.scheduleTitle"),
             t("account:delete.scheduleBody"),
             [
@@ -62,14 +62,14 @@ export function useDeleteAccountFlow(): () => void {
                 onPress: async () => {
                   try {
                     const { purgeAfter } = await deleteAccount();
-                    Alert.alert(
+                    showPopUp(
                       t("account:delete.scheduledTitle"),
                       t("account:delete.scheduledBody", {
                         date: formatPurgeAfter(purgeAfter),
                       }),
                     );
                   } catch {
-                    Alert.alert(
+                    showPopUp(
                       t("account:delete.failed"),
                       t("somethingWentWrongRetry"),
                     );

@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { Alert } from "react-native";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import { getApiBaseUrl } from "@/adapters/api";
 import type { SyncQueueEntry } from "@/domain/ports/storage.port";
+import { showPopUp } from "@/ui/components/foundation";
 import { SyncFailedPresenter } from "@/ui/presenters/SyncFailedPresenter";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useFailedSyncEntries } from "@/ui/hooks/useFailedSyncEntries";
@@ -52,7 +52,7 @@ export function SyncFailedContainer() {
   const onDiscard = useCallback(
     (entry: SyncQueueEntry) => {
       const isSession = entry.entityType === "session";
-      Alert.alert(
+      showPopUp(
         t("account:sync.failed.discardTitle"),
         isSession
           ? t("account:sync.failed.discardWorkout")

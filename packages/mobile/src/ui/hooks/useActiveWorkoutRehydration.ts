@@ -27,7 +27,6 @@
 import { t } from "@persistence/i18n";
 import { router } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Alert } from "react-native";
 import { cancelSessionCommand } from "@/application/commands/session";
 import { sessionDisplayName } from "@/domain/services/sessionService";
 import { displayLocale } from "@/shared/utils/locale";
@@ -181,7 +180,7 @@ export function useActiveWorkoutRehydration(
               !result.ok &&
               result.error.kind === "together_completion_pending"
             ) {
-              Alert.alert(
+              showPopUp(
                 t("train:session.resume.savedTitle"),
                 result.error.message,
               );

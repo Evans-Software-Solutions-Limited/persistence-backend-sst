@@ -888,6 +888,15 @@ describe("the client's own version (C14f)", () => {
     expect(say(view, "coach-quick-edit-row-0-detail")).toBe("Was Fly");
     await press(view, "coach-quick-edit-back-to-library");
     expect(api.removeClientWorkoutVersionCalls).toEqual([]);
+    // It removes their version: an outside tap is Cancel, never that.
+    expect(alert.mock.calls.at(-1)![2]).toContainEqual(
+      expect.objectContaining({
+        text: "Go back to the Library copy",
+        style: "destructive",
+      }),
+    );
+    await act(async () => alert.mock.calls.at(-1)![3].onDismiss());
+    expect(api.removeClientWorkoutVersionCalls).toEqual([]);
     libraryAgain(api);
     await answer(alert, "Go back to the Library copy");
     expect(api.removeClientWorkoutVersionCalls).toEqual([
@@ -1430,6 +1439,9 @@ describe("leaving and problems", () => {
       handled = androidBack();
     });
     expect(handled).toBe(true);
+    // An outside tap keeps editing.
+    await act(async () => alert.mock.calls.at(-1)![3].onDismiss());
+    expect(mockRouter.back).not.toHaveBeenCalled();
     await answer(alert, "Leave");
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });

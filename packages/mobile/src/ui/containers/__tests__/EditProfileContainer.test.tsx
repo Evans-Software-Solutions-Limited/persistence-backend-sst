@@ -14,6 +14,8 @@ import type { ProfilePageData } from "@/domain/models/profilePage";
 import type { Adapters } from "@/shared/types";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 import { EditProfilePresenter } from "@/ui/presenters/EditProfilePresenter";
+import { PopUpHost } from "@/ui/components/foundation/PopUpHost";
+import { resetPopUpsForTests } from "@/ui/components/foundation/popUpQueue";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import config from "../../../../tamagui.config";
 import { EditProfileContainer } from "../EditProfileContainer";
@@ -838,5 +840,43 @@ describe("EditProfileContainer", () => {
       discard?.onPress?.();
     });
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("keeps editing when the discard pop-up is tapped outside", async () => {
+    resetPopUpsForTests();
+    const { adapters, storage, auth } = await createTestAdapters();
+    const userId = (auth as InMemoryAuthAdapter).currentSession?.userId;
+    if (!userId) throw new Error("expected a signed-in session");
+    storage.cacheProfilePage(userId, makeProfilePagePayload());
+
+    const { getByTestId, queryByText } = render(
+      <TestWrapper adapters={adapters}>
+        <EditProfileContainer />
+        <PopUpHost />
+      </TestWrapper>,
+    );
+
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
+
+    await act(async () => {
+      fireEvent.changeText(getByTestId("stub-full-name"), "Dirty Name");
+    });
+    await act(async () => {
+      fireEvent.press(getByTestId("stub-back"));
+    });
+    expect(queryByText("Discard changes?")).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.press(getByTestId("pop-up-outside"));
+    });
+
+    expect(queryByText("Discard changes?")).toBeNull();
+    expect(mockBack).not.toHaveBeenCalled();
+    resetPopUpsForTests();
   });
 });

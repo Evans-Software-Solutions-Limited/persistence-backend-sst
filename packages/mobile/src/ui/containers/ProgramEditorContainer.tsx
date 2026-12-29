@@ -1,7 +1,7 @@
 import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { router } from "expo-router";
+import { showPopUp } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { useUserMode } from "@/state/user-mode";
@@ -221,13 +221,13 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
       return;
     }
     if (result.error.programCode === "PROGRAM_HAS_LIVE_ASSIGNMENTS") {
-      Alert.alert(
+      showPopUp(
         t("coachTools:programmeEditor.cantDelete"),
         t("coachTools:programmeEditor.unassignFirst"),
       );
       return;
     }
-    Alert.alert(
+    showPopUp(
       t("coachTools:common.error"),
       t("coachTools:programmeEditor.error.delete"),
     );

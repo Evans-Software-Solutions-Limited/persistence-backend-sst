@@ -1,3 +1,4 @@
+import { showPopUp } from "@/ui/components/foundation";
 import { useDiscardWorkout } from "@/ui/hooks/useDiscardWorkout";
 import { useTogetherEndNavigation } from "@/ui/hooks/useTogetherEndNavigation";
 import { discardTogetherSession } from "@/application/commands/session/discard-together-session.command";
@@ -39,7 +40,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Alert } from "react-native";
 import {
   addSupersetSetCommand,
   cancelSessionCommand,
@@ -334,7 +334,7 @@ export function ActiveSessionContainer() {
         storage.cacheActiveSession(userId, { ...fresh, ...patch });
         rereadCache();
       } catch {
-        Alert.alert(
+        showPopUp(
           t("train:session.alert.changeTitle"),
           t("train:session.alert.changeBody"),
         );
@@ -427,7 +427,7 @@ export function ActiveSessionContainer() {
           });
           rereadCache();
         } catch {
-          Alert.alert(
+          showPopUp(
             t("train:session.alert.restTitle"),
             t("train:session.alert.restBody"),
           );
@@ -619,7 +619,7 @@ export function ActiveSessionContainer() {
   const onRemoveExercise = useCallback(
     (sessionExerciseId: string) => {
       if (!userId) return;
-      Alert.alert(
+      showPopUp(
         t("train:session.alert.removeTitle"),
         t("train:session.alert.removeBody"),
         [
@@ -803,7 +803,7 @@ export function ActiveSessionContainer() {
           transport: session?.together?.transport ?? "nearby",
           togetherSessionId: session?.together?.sessionId,
         });
-        Alert.alert(
+        showPopUp(
           t("train:session.alert.changedTitle"),
           t("train:session.alert.changedBody"),
         );
@@ -843,7 +843,7 @@ export function ActiveSessionContainer() {
       );
     });
     if (!hasLoggedSet) {
-      Alert.alert(
+      showPopUp(
         t("train:session.alert.noSetTitle"),
         t("train:session.alert.noSetBody"),
         [{ text: t("train:session.alert.ok"), style: "default" }],
@@ -864,7 +864,7 @@ export function ActiveSessionContainer() {
   }, [session, templateByExercise, userId, canFinishForAll, t]);
 
   // 05.4: the header "End" pill opens the styled <EndConfirmDialogPresenter>
-  // (replacing the legacy Alert.alert). Confirming fires cancelSessionCommand
+  // (replacing the legacy system alert). Confirming fires cancelSessionCommand
   // (queues the bulk-record cancellation flush) and dismisses the modal stack.
   const [endConfirmVisible, setEndConfirmVisible] = useState(false);
 
@@ -899,7 +899,7 @@ export function ActiveSessionContainer() {
           );
       } catch (error) {
         captureTogetherFinishFailure(error, "end");
-        Alert.alert(
+        showPopUp(
           t("train:session.alert.closeTitle"),
           t("train:session.alert.closeBody"),
         );
@@ -970,7 +970,7 @@ export function ActiveSessionContainer() {
         storage.cacheActiveSession(userId, { ...fresh, restEndsAt: null });
         rereadCache();
       } catch {
-        Alert.alert(
+        showPopUp(
           t("train:session.alert.restTitle"),
           t("train:session.alert.restStopBody"),
         );

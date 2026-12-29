@@ -516,6 +516,8 @@ describe("ProgramEditorContainer — edit mode", () => {
       expect(Alert.alert).toHaveBeenCalledWith(
         "Can't delete yet",
         expect.stringMatching(/unassign all clients/i),
+        expect.any(Array),
+        expect.any(Object),
       ),
     );
     expect(mockBack).not.toHaveBeenCalled();
@@ -540,6 +542,8 @@ describe("ProgramEditorContainer — edit mode", () => {
       expect(Alert.alert).toHaveBeenCalledWith(
         "Error",
         expect.stringMatching(/couldn't delete/i),
+        expect.any(Array),
+        expect.any(Object),
       ),
     );
     expect(mockBack).not.toHaveBeenCalled();

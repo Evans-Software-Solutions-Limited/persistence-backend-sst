@@ -77,6 +77,8 @@ describe("ProgramEditorContainer in German", () => {
       expect(alert).toHaveBeenLastCalledWith(
         title,
         expect.stringMatching(body),
+        expect.any(Array),
+        expect.any(Object),
       );
     }
   });
