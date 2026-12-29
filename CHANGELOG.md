@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.30.1](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.30.0...persistence-v1.30.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **mobile:** a failed Together finish shows an alert and reports to Sentry ([#826](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/826)) ([3ee8323](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/3ee83231a241c1bb15f057aa865c58abbaf8df9c))
+* **mobile:** name the exact Facebook SDK version for Android builds ([#824](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/824)) ([fc84779](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/fc84779d534a4fedffb0d9c5c332c4556f512bae))
+* **mobile:** partner invites are a real link, and three screen faults ([#828](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/828)) ([aa7c17c](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/aa7c17c639ff7dbb8033ab24afe9599181166c78))
+
 ## [1.30.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.29.0...persistence-v1.30.0) (2026-12-27)
 
 
