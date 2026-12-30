@@ -22,15 +22,27 @@ export const COACH_SIGN_IN_PATH = "/coach/login";
  */
 export const COACH_JOIN_PATH = "/coach/join";
 
+/** Cancel a plan bought by card on the website. */
+export const COACH_CANCEL_PATH = "/coach/cancel";
+
+/** Sign in, then back to `COACH_CANCEL_PATH`. */
+export const COACH_CANCEL_SIGN_IN_PATH = `${COACH_SIGN_IN_PATH}?next=cancel`;
+
+/** The `?next=` values sign-in honours, and where each goes. */
+const NEXT_PATHS: Readonly<Record<string, string>> = {
+  join: COACH_JOIN_PATH,
+  cancel: COACH_CANCEL_PATH,
+};
+
 /**
  * Where coach sign-in goes next: back to the sign-up for `?next=join` (a new
- * coach signing in part-way through it), else Today. Only that one value is
+ * coach signing in part-way through it), to cancelling a plan for
+ * `?next=cancel`, else Today. Only those values are
  * honoured, so it can never redirect off-site.
  */
 export function afterSignIn(search: string): string {
-  return new URLSearchParams(search).get("next") === "join"
-    ? COACH_JOIN_PATH
-    : "/coach/today";
+  const next = new URLSearchParams(search).get("next") ?? "";
+  return Object.hasOwn(NEXT_PATHS, next) ? NEXT_PATHS[next] : "/coach/today";
 }
 
 /**
@@ -39,15 +51,36 @@ export function afterSignIn(search: string): string {
  * its allowed list, and the listed one has no query: with `?next=join` on the
  * end it fell back to the phone app's address, which a computer opens as a
  * blank tab (30 Dec 2026). So "this is a sign-up" is kept in this browser
- * instead, for as long as a link can reasonably still be opened.
+ * instead, for as long as a link can reasonably still be opened. Signing in to
+ * cancel a plan has the same problem, so its note is kept here too, as
+ * `cancel:<time>`; the sign-up's is the time alone.
  */
 const JOIN_RETURN_KEY = "persistence.coach.joinReturn";
+const CANCEL_NOTE = "cancel:";
 const JOIN_RETURN_MS = 24 * 60 * 60 * 1000;
 
 /** Call just before asking for an emailed link from the sign-up. */
 export function rememberJoinReturn(now: number = Date.now()): void {
+  keepNote(String(now));
+}
+
+/**
+ * Call once the sign-in page has sent a link: keeps where that page was asked
+ * to go next, or clears an earlier note when it was asked for nothing.
+ */
+export function rememberSignInReturn(
+  search: string,
+  now: number = Date.now(),
+): void {
+  const next = afterSignIn(search);
+  if (next === COACH_JOIN_PATH) rememberJoinReturn(now);
+  else if (next === COACH_CANCEL_PATH) keepNote(`${CANCEL_NOTE}${now}`);
+  else forgetJoinReturn();
+}
+
+function keepNote(note: string): void {
   try {
-    window.localStorage.setItem(JOIN_RETURN_KEY, String(now));
+    window.localStorage.setItem(JOIN_RETURN_KEY, note);
   } catch {
     // Storage is off: the link still signs them in, and opens Today.
   }
@@ -62,12 +95,16 @@ export function forgetJoinReturn(): void {
   }
 }
 
-function joinReturnRemembered(now: number): boolean {
+/** The page the note in this browser names, or null when none is in date. */
+function rememberedReturn(now: number): string | null {
   try {
-    const at = Number(window.localStorage.getItem(JOIN_RETURN_KEY));
-    return at > 0 && now >= at && now - at <= JOIN_RETURN_MS;
+    const note = window.localStorage.getItem(JOIN_RETURN_KEY) ?? "";
+    const cancelling = note.startsWith(CANCEL_NOTE);
+    const at = Number(cancelling ? note.slice(CANCEL_NOTE.length) : note);
+    if (!(at > 0 && now >= at && now - at <= JOIN_RETURN_MS)) return null;
+    return cancelling ? COACH_CANCEL_PATH : COACH_JOIN_PATH;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -83,5 +120,5 @@ export function afterCallback(
   search: string,
   now: number = Date.now(),
 ): string {
-  return joinReturnRemembered(now) ? COACH_JOIN_PATH : afterSignIn(search);
+  return rememberedReturn(now) ?? afterSignIn(search);
 }

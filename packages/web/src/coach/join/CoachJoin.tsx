@@ -501,7 +501,17 @@ export function JoinPlansView({
           ? t("webCoachTools:join.openingPayment")
           : `${t("webCoachTools:join.continue")}${selectedPrice ? ` · ${selectedPrice}` : ""}`}
       </button>
-      <p className="sub">{t("webCoachTools:join.terms")}</p>
+      <p className="sub">
+        {values.cadence === "annual"
+          ? t("webCoachTools:join.termsYearly")
+          : t("webCoachTools:join.termsMonthly")}
+      </p>
+      <p className="sub">
+        {t("webCoachTools:join.rights")}{" "}
+        <a className="lk" href="/terms" target="_blank" rel="noopener">
+          {t("webCoachTools:join.termsLink")}
+        </a>
+      </p>
       <button type="button" className="btn ghost sm" onClick={onBack}>
         {t("webCoachTools:join.back")}
       </button>

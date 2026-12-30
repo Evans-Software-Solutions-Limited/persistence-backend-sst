@@ -3,7 +3,17 @@ import {
   catalogTier,
 } from "@persistence/subscription-catalog";
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, isNull, sql, desc, ilike, or } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+  desc,
+  ilike,
+  or,
+} from "drizzle-orm";
 import { getDb } from "@persistence/db/client";
 import {
   businessVoucherBatches as batches,
@@ -26,6 +36,7 @@ import {
   eligible,
   generateCode,
   hashSecret,
+  mailboxKey,
   normalizeDomains,
   normalizeEmail,
   VoucherError,
@@ -36,22 +47,36 @@ type Batch = typeof batches.$inferSelect;
 type Voucher = typeof vouchers.$inferSelect;
 type Challenge = typeof challenges.$inferSelect;
 export type VerifiedAccount = { id: string; email: string };
+/**
+ * One code per person per batch. An email alias counts as the same person,
+ * except between two codes an admin assigned by name to different addresses:
+ * the business chose both, for example for two people behind a shared inbox.
+ */
 async function assertEmployeeUnused(
   db: ReturnType<typeof getDb> | Tx,
-  batchId: string,
+  voucher: Voucher,
   email: string,
 ) {
-  const [used] = await db
-    .select({ id: vouchers.id })
+  const redeemed = await db
+    .select({
+      email: vouchers.eligibilityEmail,
+      assignedTo: vouchers.employeeEmail,
+    })
     .from(vouchers)
     .where(
       and(
-        eq(vouchers.batchId, batchId),
-        eq(vouchers.eligibilityEmail, email),
-        sql`${vouchers.redeemedAt} IS NOT NULL`,
+        eq(vouchers.batchId, voucher.batchId),
+        isNotNull(vouchers.redeemedAt),
+        isNotNull(vouchers.eligibilityEmail),
       ),
-    )
-    .limit(1);
+    );
+  const mailbox = mailboxKey(email);
+  const used = redeemed.some(
+    (r) =>
+      r.email === email ||
+      (mailboxKey(r.email!) === mailbox &&
+        !(voucher.employeeEmail && r.assignedTo)),
+  );
   if (used)
     throw new VoucherError(
       "used_email",
@@ -527,7 +552,7 @@ export class VoucherRepository {
         "This code is invalid or no longer available.",
       );
     if (email !== undefined)
-      await assertEmployeeUnused(getDb(), row.batch.id, email);
+      await assertEmployeeUnused(getDb(), row.voucher, email);
     return {
       valid: true as const,
       requiresEligibilityEmail:
@@ -558,7 +583,7 @@ export class VoucherRepository {
         !eligible(email, b.allowedDomains, v.employeeEmail)
       )
         throw new VoucherError();
-      await assertEmployeeUnused(tx, b.id, email);
+      await assertEmployeeUnused(tx, v, email);
       const [c] = await tx
         .insert(challenges)
         .values({
@@ -649,7 +674,7 @@ export class VoucherRepository {
         .where(eq(vouchers.id, c.voucherId));
       if (!candidate) throw new VoucherError();
       await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`voucher-employee:${candidate.batchId}:${c.eligibilityEmail}`}, 0))`,
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`voucher-employee:${candidate.batchId}:${mailboxKey(c.eligibilityEmail)}`}, 0))`,
       );
       const [v] = await tx
         .select()
@@ -673,7 +698,7 @@ export class VoucherRepository {
         !eligible(c.eligibilityEmail, b.allowedDomains, v.employeeEmail)
       )
         throw new VoucherError();
-      await assertEmployeeUnused(tx, b.id, c.eligibilityEmail);
+      await assertEmployeeUnused(tx, v, c.eligibilityEmail);
       if (!isGrantableTier(b.tierName)) throw new VoucherError("invalid_tier");
       const trainerTier = catalogTier(b.tierName).audience !== "consumer";
       if (

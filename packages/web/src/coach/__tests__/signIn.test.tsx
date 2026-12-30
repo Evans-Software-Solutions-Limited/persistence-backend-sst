@@ -189,6 +189,24 @@ describe("Coach magic link (react-hook-form, PER-147)", () => {
     expect(afterCallback("")).toBe("/coach/join");
   });
 
+  it("signing in to cancel a plan, sends the plain return address and remembers the cancel page", async () => {
+    rememberJoinReturn();
+    sendMagicLink.mockResolvedValueOnce(undefined);
+    const f = open("/coach/login?next=cancel");
+    f.type(f.email, "ellie@example.com");
+    f.send();
+    expect(await screen.findByText(/Check your email/)).toBeTruthy();
+    expect(sendMagicLink).toHaveBeenCalledWith(
+      "ellie@example.com",
+      expect.stringMatching(/\/coach\/callback$/),
+    );
+    expect(afterCallback("")).toBe("/coach/cancel");
+    // It runs out after a day, as the sign-up's does.
+    expect(afterCallback("", Date.now() + 25 * 60 * 60 * 1000)).toBe(
+      "/coach/today",
+    );
+  });
+
   it("outside the sign-up, a link forgets an earlier sign-up", async () => {
     rememberJoinReturn();
     sendMagicLink.mockResolvedValueOnce(undefined);

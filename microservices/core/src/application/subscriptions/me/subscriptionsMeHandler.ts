@@ -23,8 +23,8 @@ import { FoundingGrantService } from "../../founding/foundingGrantService";
  *
  * **Trigger contract**: handler is read-only. NEVER writes to
  * `profiles.subscription_id`, `profiles.role`, `subscription_limits.*`.
- * NEVER writes to `profiles.has_used_*_trial` here — those are written
- * only by the create handler's trial-using paths.
+ * NEVER writes to `profiles.has_used_*_trial`; no code sets those now
+ * (there is no card trial, see subscriptionsCreateHandler.ts).
  *
  * Edge cases:
  *   - Auth failure → 401 (handled by `requireAuth` middleware).

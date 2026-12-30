@@ -59,6 +59,22 @@ export interface SubscriptionManagement {
   store: string | null;
 }
 
+/** A plan bought by card on this website: cancelled here, not in a store. */
+export interface WebPlan {
+  id: string;
+  /** The next renewal, or the last day once `cancelled`. */
+  periodEndsAt: string | null;
+  cancelled: boolean;
+  /** The last payment failed: the workspace is closed until it's paid. */
+  pastDue: boolean;
+}
+
+/** Where a plan is managed: a store's page, this website, or neither. */
+export interface PlanManagement {
+  link: SubscriptionManagement | null;
+  webPlan: WebPlan | null;
+}
+
 /** The parts of `GET /users/me/recap?period=week` the page shows. */
 export interface WeekRecap {
   totals: {

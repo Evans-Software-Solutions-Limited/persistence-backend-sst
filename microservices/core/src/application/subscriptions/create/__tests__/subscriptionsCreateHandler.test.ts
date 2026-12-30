@@ -184,8 +184,6 @@ const validBody = {
   use_trial: true,
 };
 
-// PER-103: only coach tiers still carry a Stripe trial, so tests exercising the
-// trial-flag flip (and its failure handling) use a coach tier.
 const trainerBody = { ...validBody, tier_name: "individual_trainer" };
 
 beforeEach(() => {
@@ -284,62 +282,6 @@ describe("subscriptionsCreateHandler — pure helpers", () => {
       } as unknown as Stripe.Invoice,
     });
     expect(__internals.derivePaymentStatus(failing)).toBe("pending");
-  });
-
-  // PER-103 (Brad, 10 Nov 2026): neither store offers a consumer trial, so the
-  // web rail must not either — even for a first-time user who opts in.
-  it("resolveTrial grants no trial on premium or premium_plus, even when eligible and opted in", async () => {
-    const { __internals } = await import("../subscriptionsCreateHandler");
-    const { resolveTrial } = __internals;
-    // Consumer tiers (premium / premium_plus) are non-trainer: eligible and
-    // opted in still means no trial.
-    expect(resolveTrial(false, true, false)).toEqual({
-      days: 0,
-      flag: null,
-    });
-  });
-
-  it("resolveTrial returns 14-day trainer trial for any trainer tier when eligible", async () => {
-    // Post tier-simplification (20260526120000_simplify_tier_model.sql):
-    // Standard trainer tiers gone; all surviving trainer tiers carry
-    // the former Pro entitlements. Trial eligibility is keyed on
-    // `is_trainer_tier` flag, not a `_pro` suffix sniff.
-    const { __internals } = await import("../subscriptionsCreateHandler");
-    const { resolveTrial } = __internals;
-    expect(resolveTrial(true, true, false)).toEqual({
-      days: 14,
-      flag: "trainer",
-    });
-    // already used → 0
-    expect(resolveTrial(true, true, true)).toEqual({
-      days: 0,
-      flag: null,
-    });
-    // any trainer tier — small_business + medium_enterprise — same rule
-    expect(resolveTrial(true, true, false)).toEqual({
-      days: 14,
-      flag: "trainer",
-    });
-    expect(resolveTrial(true, true, false)).toEqual({
-      days: 14,
-      flag: "trainer",
-    });
-    // is_trainer_tier flag false — guard rejects
-    expect(resolveTrial(false, true, false)).toEqual({
-      days: 0,
-      flag: null,
-    });
-  });
-
-  it("resolveTrial returns no trial for free + non-trainer tiers", async () => {
-    // Post tier-simplification: only `premium` (user) and trainer tiers
-    // are trial-eligible. `free` has no Stripe sub so no trial path.
-    const { __internals } = await import("../subscriptionsCreateHandler");
-    const { resolveTrial } = __internals;
-    expect(resolveTrial(false, true, false)).toEqual({
-      days: 0,
-      flag: null,
-    });
   });
 
   it("isReinstateable: same tier + cycle + reinstateable status (past_due / trialing only)", async () => {
@@ -522,7 +464,7 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
     expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
   });
 
-  it("does NOT request a trial when use_trial=false (no Stripe trial, no profile flag)", async () => {
+  it("accepts a request without use_trial, and requests no trial", async () => {
     mockPriceLookup({
       priceMonthly: "price_premium_monthly",
       priceYearly: null,
@@ -536,7 +478,9 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
         trial_end: null as unknown as number,
       }),
     );
-    await postCreate({ ...validBody, use_trial: false });
+    const { use_trial: _omitted, ...body } = validBody;
+    void _omitted;
+    expect((await postCreate(body)).status).toBe(200);
 
     const createCall = stripeMock.subscriptions.create.mock.calls[0][0];
     expect(createCall.trial_period_days).toBeUndefined();
@@ -692,9 +636,7 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
     expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
   });
 
-  // Anti-farming: the trial flag must flip BEFORE the 3DS early return, or a
-  // coach could abandon the challenge and claim the 14-day trial again.
-  it("flips the coach trial flag on the 3DS path before returning requires_action (new sub)", async () => {
+  it("gives a new coach no trial on the 3DS path, even when asked", async () => {
     mockPriceLookup({
       priceMonthly: "price_trainer_monthly",
       priceYearly: null,
@@ -722,10 +664,8 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
       client_secret: "pi_trainer_3ds_secret",
     });
     const createCall = stripeMock.subscriptions.create.mock.calls[0][0];
-    expect(createCall.trial_period_days).toBe(14);
-    expect(profileRepositoryMocks.update).toHaveBeenCalledWith("user-1", {
-      hasUsedTrainerTrial: true,
-    });
+    expect(createCall.trial_period_days).toBeUndefined();
+    expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
   });
 
   it("does not treat reinstateable status as reinstate when stripe_subscription_id is missing (falls through to new-sub)", async () => {
@@ -859,26 +799,7 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
     expect(stripeMock.customers.create).toHaveBeenCalled();
   });
 
-  it("does not flip trial flag when use_trial=true but the user has already used the trial", async () => {
-    mockPriceLookup({
-      priceMonthly: "price_premium_monthly",
-      priceYearly: null,
-      currency: "GBP",
-      isTrainerTier: false,
-    });
-    profileRepositoryMocks.getById.mockResolvedValueOnce(
-      fakeProfile({ hasUsedUserTrial: true }),
-    );
-    stripeMock.subscriptions.create.mockResolvedValueOnce(
-      buildStripeSubscription({ status: "active", trial_end: null as any }),
-    );
-    await postCreate(validBody);
-    const createCall = stripeMock.subscriptions.create.mock.calls[0][0];
-    expect(createCall.trial_period_days).toBeUndefined();
-    expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
-  });
-
-  it("flips hasUsedTrainerTrial on a trainer pro tier when eligible", async () => {
+  it("gives a new coach no trial, even when asked", async () => {
     mockPriceLookup({
       priceMonthly: "price_trainer_pro_monthly",
       priceYearly: null,
@@ -886,7 +807,7 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
       isTrainerTier: true,
     });
     stripeMock.subscriptions.create.mockResolvedValueOnce(
-      buildStripeSubscription({ id: "sub_trainer_trial", status: "trialing" }),
+      buildStripeSubscription({ id: "sub_trainer_trial", status: "active" }),
     );
     const res = await postCreate({
       ...validBody,
@@ -894,29 +815,8 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
     });
     expect(res.status).toBe(200);
     const createCall = stripeMock.subscriptions.create.mock.calls[0][0];
-    expect(createCall.trial_period_days).toBe(14);
-    expect(profileRepositoryMocks.update).toHaveBeenCalledWith("user-1", {
-      hasUsedTrainerTrial: true,
-    });
-  });
-
-  it("logs but does not error when trial flag update fails after a successful subscription", async () => {
-    mockPriceLookup({
-      priceMonthly: "price_premium_monthly",
-      priceYearly: null,
-      currency: "GBP",
-      isTrainerTier: true,
-    });
-    profileRepositoryMocks.update.mockRejectedValueOnce(
-      new Error("neon transient"),
-    );
-    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await postCreate(trainerBody);
-    expect(res.status).toBe(200);
-    expect(errSpy).toHaveBeenCalledWith(
-      expect.stringContaining("trial flag update failed"),
-    );
-    errSpy.mockRestore();
+    expect(createCall.trial_period_days).toBeUndefined();
+    expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
   });
 });
 
@@ -1525,32 +1425,6 @@ describe("subscriptionsCreateHandler — subscription-change path", () => {
     ).toBe("sub_old_active");
   });
 
-  it("does not grant a trial when user has already used user trial", async () => {
-    mockPriceLookup({
-      priceMonthly: "price_premium_monthly",
-      priceYearly: null,
-      currency: "GBP",
-      isTrainerTier: false,
-    });
-    profileRepositoryMocks.getById.mockResolvedValueOnce(
-      fakeProfile({ hasUsedUserTrial: true }),
-    );
-    subscriptionRepositoryMocks.findMostRecentForUser.mockResolvedValueOnce(
-      changePathRow(),
-    );
-    stripeMock.subscriptions.create.mockResolvedValueOnce(
-      buildStripeSubscription({
-        id: "sub_no_trial",
-        status: "active",
-        trial_end: null as unknown as number,
-      }),
-    );
-    await postCreate(validBody);
-    const createCall = stripeMock.subscriptions.create.mock.calls[0][0];
-    expect(createCall.trial_period_days).toBeUndefined();
-    expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
-  });
-
   it("returns requires_action with client_secret when the new sub needs 3DS", async () => {
     mockPriceLookup({
       priceMonthly: "price_premium_monthly",
@@ -1595,7 +1469,7 @@ describe("subscriptionsCreateHandler — subscription-change path", () => {
     expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
   });
 
-  it("flips the coach trial flag on the change-path 3DS branch before returning requires_action", async () => {
+  it("gives no trial on the change-path 3DS branch, even when asked", async () => {
     mockPriceLookup({
       priceMonthly: "price_trainer_monthly",
       priceYearly: null,
@@ -1626,10 +1500,8 @@ describe("subscriptionsCreateHandler — subscription-change path", () => {
       client_secret: "pi_change_trainer_3ds_secret",
     });
     const createCall = stripeMock.subscriptions.create.mock.calls[0][0];
-    expect(createCall.trial_period_days).toBe(14);
-    expect(profileRepositoryMocks.update).toHaveBeenCalledWith("user-1", {
-      hasUsedTrainerTrial: true,
-    });
+    expect(createCall.trial_period_days).toBeUndefined();
+    expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
   });
 
   it("rolls back the new Stripe sub when the DB update fails", async () => {
@@ -1777,7 +1649,7 @@ describe("subscriptionsCreateHandler — subscription-change path", () => {
     errSpy.mockRestore();
   });
 
-  it("flips hasUsedTrainerTrial on the change path for a trainer pro tier", async () => {
+  it("gives no trial when changing to a coach plan, even when asked", async () => {
     mockPriceLookup({
       priceMonthly: "price_trainer_pro_monthly",
       priceYearly: null,
@@ -1790,13 +1662,13 @@ describe("subscriptionsCreateHandler — subscription-change path", () => {
     stripeMock.subscriptions.create.mockResolvedValueOnce(
       buildStripeSubscription({
         id: "sub_change_to_trainer_pro",
-        status: "trialing",
+        status: "active",
       }),
     );
     await postCreate({ ...validBody, tier_name: "individual_trainer_pro" });
-    expect(profileRepositoryMocks.update).toHaveBeenCalledWith("user-1", {
-      hasUsedTrainerTrial: true,
-    });
+    const createCall = stripeMock.subscriptions.create.mock.calls[0][0];
+    expect(createCall.trial_period_days).toBeUndefined();
+    expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
   });
 
   it("tolerates null billingCycle on the existing row (reinstateable check uses 'monthly' default)", async () => {
@@ -1871,32 +1743,6 @@ describe("subscriptionsCreateHandler — subscription-change path", () => {
     const body = (await res.json()) as any;
     expect(body.requires_action).toBe(true);
     expect(body.client_secret).toBeUndefined();
-  });
-
-  it("logs but does not error when trial flag update fails on change path", async () => {
-    mockPriceLookup({
-      priceMonthly: "price_premium_monthly",
-      priceYearly: null,
-      currency: "GBP",
-      isTrainerTier: true,
-    });
-    subscriptionRepositoryMocks.findMostRecentForUser.mockResolvedValueOnce(
-      changePathRow(),
-    );
-    stripeMock.subscriptions.create.mockResolvedValueOnce(
-      buildStripeSubscription({
-        id: "sub_trial_flag_fail",
-        status: "trialing",
-      }),
-    );
-    profileRepositoryMocks.update.mockRejectedValueOnce(new Error("neon"));
-    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await postCreate(trainerBody);
-    expect(res.status).toBe(200);
-    expect(errSpy).toHaveBeenCalledWith(
-      expect.stringContaining("trial flag update failed"),
-    );
-    errSpy.mockRestore();
   });
 });
 
@@ -2036,7 +1882,7 @@ describe("subscriptionsCreateHandler — response discriminators (M10)", () => {
     });
   });
 
-  it("new-sub on 3DS path sets is_trial=false even though trial_period_days was requested", async () => {
+  it("new-sub on 3DS path sets is_trial=false", async () => {
     mockPriceLookup({
       priceMonthly: "price_premium_monthly",
       priceYearly: null,
@@ -2205,7 +2051,7 @@ describe("subscriptionsCreateHandler — response discriminators (M10)", () => {
     errSpy.mockRestore();
   });
 
-  it("change-path: handles non-Error rejection from attachPaymentMethod + null trial flags", async () => {
+  it("change-path: handles non-Error rejection from attachPaymentMethod", async () => {
     mockPriceLookup({
       priceMonthly: "price_premium_monthly",
       priceYearly: null,
@@ -2223,9 +2069,6 @@ describe("subscriptionsCreateHandler — response discriminators (M10)", () => {
     }));
     subscriptionRepositoryMocks.findMostRecentForUser.mockResolvedValueOnce(
       changePathRow(),
-    );
-    profileRepositoryMocks.getById.mockResolvedValueOnce(
-      fakeProfile({ hasUsedUserTrial: null, hasUsedTrainerTrial: null }),
     );
     stripeMock.paymentMethods.attach.mockRejectedValueOnce(
       "attach-string-reject-change" as unknown as Error,
@@ -2258,59 +2101,6 @@ describe("subscriptionsCreateHandler — response discriminators (M10)", () => {
       expect.stringContaining("attach-non-error-reject"),
     );
     warnSpy.mockRestore();
-  });
-
-  it("treats null profile.has_used_*_trial as false (legacy/null-defaulted rows)", async () => {
-    mockPriceLookup({
-      priceMonthly: "price_premium_monthly",
-      priceYearly: null,
-      currency: "GBP",
-      isTrainerTier: true,
-      priceMonthlyAmount: "14.99",
-      priceYearlyAmount: null,
-    });
-    profileRepositoryMocks.getById.mockResolvedValueOnce(
-      fakeProfile({
-        hasUsedUserTrial: null,
-        hasUsedTrainerTrial: null,
-      }),
-    );
-    stripeMock.subscriptions.create.mockResolvedValueOnce(
-      buildStripeSubscription({
-        id: "sub_null_trial_flags",
-        status: "trialing",
-      }),
-    );
-    await postCreate(trainerBody);
-    // null trial flag is treated as false → eligible for trial → flag flipped
-    expect(profileRepositoryMocks.update).toHaveBeenCalledWith("user-1", {
-      hasUsedTrainerTrial: true,
-    });
-  });
-
-  it("new-sub path handles non-Error rejection from profileRepo.update on trial-flag flip", async () => {
-    mockPriceLookup({
-      priceMonthly: "price_premium_monthly",
-      priceYearly: null,
-      currency: "GBP",
-      isTrainerTier: true,
-      priceMonthlyAmount: "14.99",
-      priceYearlyAmount: null,
-    });
-    stripeMock.subscriptions.create.mockResolvedValueOnce(
-      buildStripeSubscription({ id: "sub_trial_str_fail", status: "trialing" }),
-    );
-    profileRepositoryMocks.update.mockRejectedValueOnce(
-      "trial-flag-non-error-reject" as unknown as Error,
-    );
-    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await postCreate(trainerBody);
-    // Trial flag failure is non-fatal — request still succeeds
-    expect(res.status).toBe(200);
-    expect(errSpy).toHaveBeenCalledWith(
-      expect.stringContaining("trial-flag-non-error-reject"),
-    );
-    errSpy.mockRestore();
   });
 
   it("new-sub rollback handles a non-Error rejection from stripe.subscriptions.cancel (covers String() branch)", async () => {

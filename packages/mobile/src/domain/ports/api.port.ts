@@ -3182,9 +3182,8 @@ export type CreateGoalInput = {
 };
 
 /**
- * M7 / M10: request body for `POST /subscriptions`. `useTrial` is
- * required-explicit (no silent default) — caller decides whether to
- * opt into a trial. Backend rejects an attempt to subscribe to "free"
+ * M7 / M10: request body for `POST /subscriptions`. The backend
+ * ignores `useTrial`: there is no card trial on any tier. Backend rejects an attempt to subscribe to "free"
  * with 400.
  *
  * M10: `paymentMethodId` is OPTIONAL. When omitted the backend

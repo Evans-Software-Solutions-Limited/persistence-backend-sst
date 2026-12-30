@@ -30,7 +30,11 @@ import { TEAMS_MAILTO } from "@/marketing/config";
 import { useMedia, useReveal } from "@/marketing/hooks";
 import { PEOPLE } from "@/marketing/phone/data";
 import { useSeo } from "@/marketing/seo";
-import { COACH_JOIN_PATH, COACH_SIGN_IN_PATH } from "@/lib/coachPlans";
+import {
+  COACH_CANCEL_PATH,
+  COACH_JOIN_PATH,
+  COACH_SIGN_IN_PATH,
+} from "@/lib/coachPlans";
 import { fetchLiveTierPricing } from "@/lib/tierPricing";
 
 const audienceTabs = (
@@ -620,7 +624,10 @@ export function Pricing() {
                   <a href={COACH_SIGN_IN_PATH}>
                     {t("marketing:pricing.signInAgain")}
                   </a>
-                  .
+                  .{" "}
+                  <a href={COACH_CANCEL_PATH}>
+                    {t("marketing:pricing.cancelCard")}
+                  </a>
                 </span>
               </div>
             )}

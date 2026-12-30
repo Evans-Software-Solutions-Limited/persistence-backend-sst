@@ -51,6 +51,23 @@ describe("SubscriptionLegalFooter", () => {
     expect(copy).toContain("24 hours before the end of the current period");
   });
 
+  it("tells UK buyers their 14-day rights and to ask Apple", () => {
+    const { getByTestId } = renderWithTheme(<SubscriptionLegalFooter />);
+    const copy = getByTestId("subscription-legal-uk-rights").props
+      .children as string;
+    expect(copy).toContain("If you live in the UK");
+    expect(copy).toContain("within 14 days");
+    expect(copy).toContain("Ask Apple");
+    expect(copy).not.toContain("Google");
+  });
+
+  it("doesn't send a card-billed plan to a store for its refund", () => {
+    const { queryByTestId } = renderWithTheme(
+      <SubscriptionLegalFooter rail="card" />,
+    );
+    expect(queryByTestId("subscription-legal-uk-rights")).toBeNull();
+  });
+
   it("renders both legal links", () => {
     const { getByTestId, getByText } = renderWithTheme(
       <SubscriptionLegalFooter />,
@@ -94,6 +111,10 @@ describe("SubscriptionLegalFooter", () => {
       expect(
         getByTestId("subscription-legal-disclosure").props.children,
       ).toContain("Google Play account");
+      const rights = getByTestId("subscription-legal-uk-rights").props
+        .children as string;
+      expect(rights).toContain("Ask Google Play");
+      expect(rights).not.toContain("Apple");
       fireEvent.press(getByTestId("subscription-terms-link"));
       expect(spy).toHaveBeenCalledWith(SERVICE_TERMS_URL);
     } finally {

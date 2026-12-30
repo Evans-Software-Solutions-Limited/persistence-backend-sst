@@ -52,18 +52,20 @@ import { withErrorDetail } from "../../../shared/stage";
  *                                `client_secret` so mobile can complete the
  *                                challenge. The DB row is written first
  *                                (status=`pending`) so an abandoned 3DS flow
- *                                can't refarm trial flags.
+ *                                is still on record.
  *
  * Contract (consolidated — DIFFERS FROM LEGACY, see Brad sign-off above):
  *   - `subscription_id` always means our local `user_subscriptions.id` UUID,
  *     `stripe_subscription_id` always means the Stripe `sub_…` id. Legacy
  *     conflated these in the 3DS branch.
- *   - `use_trial` is required explicit on the request body — no silent
- *     default. Caller must opt in to trial usage.
+ *   - NO free trial, on any tier: coach plans are paid first, and PER-103
+ *     ended consumer trials. `use_trial` is still accepted from older clients
+ *     and ignored. The old coach trial was once per ACCOUNT, so a new account
+ *     on an email alias (name+2@…) could take it again. Before any trial comes
+ *     back it needs a limit an alias can't get round, such as one per payment
+ *     card (Stripe's card fingerprint).
  *   - `payment_method_id` is required — no fallback to stored default.
- *   - The handler writes only to `user_subscriptions` AND to two
- *     `profiles` columns (`has_used_user_trial` / `has_used_trainer_trial`)
- *     when a trial is granted. The DB trigger
+ *   - The handler writes only to `user_subscriptions`. The DB trigger
  *     `update_subscription_limits_trigger` maintains
  *     `profiles.subscription_id`, `profiles.role`, and
  *     `subscription_limits.*` automatically — DO NOT touch those here.
@@ -74,8 +76,6 @@ import { withErrorDetail } from "../../../shared/stage";
  * understand the `old_stripe_subscription_id` and `scheduled_downgrade`
  * markers we write here.
  */
-
-const TRAINER_TIER_TRIAL_DAYS = 14;
 
 // Local payment_statuses that mean "the Stripe subscription is still
 // alive and resumable via stripe.subscriptions.update(cancel_at_period_end:
@@ -100,7 +100,7 @@ type CreateSubscriptionBody = {
    * by the Subscription Management upgrade/downgrade flow (AC 3.3, 3.4).
    */
   payment_method_id?: string;
-  use_trial: boolean;
+  use_trial?: boolean;
   platform?: "ios" | "android";
   /**
    * Optional client-generated idempotency key (spec 17 / Phase A). Stable
@@ -414,35 +414,6 @@ export function deriveChangeType(input: {
 }
 
 /**
- * Trial-eligibility resolver. Returns the number of trial days to grant
- * (0 = no trial), and which trial flag to set on the profile after the
- * subscription writes succeed.
- *
- *   - `premium` / `premium_plus` — NO trial (PER-103, Brad 10 Nov 2026).
- *     Neither store offers a consumer trial any more (the Play
- *     `free-trial-7d` offers were deactivated), so the web rail must not
- *     either: same product, same terms on every rail. `has_used_user_trial`
- *     is therefore never set by this path.
- *   - Any trainer tier (`is_trainer_tier = true`) — 14 days, gated on
- *     `has_used_trainer_trial`.
- *   - Anything else — no trial.
- */
-function resolveTrial(
-  isTrainerTier: boolean,
-  useTrial: boolean,
-  hasUsedTrainerTrial: boolean,
-): { days: number; flag: "trainer" | null } {
-  if (!useTrial) return { days: 0, flag: null };
-
-  if (isTrainerTier) {
-    if (hasUsedTrainerTrial) return { days: 0, flag: null };
-    return { days: TRAINER_TIER_TRIAL_DAYS, flag: "trainer" };
-  }
-
-  return { days: 0, flag: null };
-}
-
-/**
  * Classify the existing row as reinstatement-eligible or
  * subscription-change. Mirrors legacy line 297-305.
  */
@@ -712,12 +683,7 @@ async function handleReinstate(args: {
  * it to `incomplete_expired` after 23 hours, which triggers the
  * rollback path on its own.
  *
- * Trial flags + scheduled_downgrade marker:
- *   - Trial eligibility is computed the same way as new-sub
- *     (`resolveTrial`) — the user gets a trial only if they haven't
- *     used one for that tier family yet. Flags are flipped immediately
- *     on trial-using paths (including 3DS), same anti-farming behaviour
- *     as new-sub.
+ * scheduled_downgrade marker:
  *   - If the existing row carries a `scheduled_downgrade` metadata
  *     marker (user previously requested a downgrade-at-period-end),
  *     this fresh change supersedes that intent — clear the marker
@@ -726,7 +692,6 @@ async function handleReinstate(args: {
 async function handleSubscriptionChange(args: {
   stripe: Stripe;
   subRepo: SubscriptionRepository;
-  profileRepo: ProfileRepository;
   ctx: StatusSettable;
   userId: string;
   existing: UserSubscription;
@@ -743,7 +708,6 @@ async function handleSubscriptionChange(args: {
   billingCycle: "monthly" | "yearly";
   paymentMethodId: string;
   platform: "ios" | "android" | null;
-  trial: { days: number; flag: "trainer" | null };
   /**
    * Pre-computed discriminator (upgrade / downgrade / cycle_change) for
    * the response shape. Caller derives this from tier prices BEFORE
@@ -758,7 +722,6 @@ async function handleSubscriptionChange(args: {
   const {
     stripe,
     subRepo,
-    profileRepo,
     ctx,
     userId,
     existing,
@@ -769,7 +732,6 @@ async function handleSubscriptionChange(args: {
     billingCycle,
     paymentMethodId,
     platform,
-    trial,
     changeType,
     isDowngrade,
     baseKey,
@@ -802,9 +764,6 @@ async function handleSubscriptionChange(args: {
       old_stripe_subscription_id: existingStripeSubId,
     },
   };
-  if (trial.days > 0) {
-    createParams.trial_period_days = trial.days;
-  }
 
   let subscription: Stripe.Subscription;
   try {
@@ -938,18 +897,6 @@ async function handleSubscriptionChange(args: {
       code: "subscription_record_failed",
       error: `Subscription change failed — existing record could not be located. Please contact support with subscription ID: ${subscription.id}`,
     };
-  }
-
-  // Trial flag flip (same anti-farming behaviour as new-sub).
-  if (trial.flag !== null) {
-    try {
-      await profileRepo.update(userId, { hasUsedTrainerTrial: true });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error(
-        `[subscriptions:create:change] trial flag update failed for user=${userId}: ${message} — partial-unique-index will still block duplicate active sub`,
-      );
-    }
   }
 
   // Discriminator-driven scheduling. The with-PM path uses
@@ -1560,12 +1507,6 @@ export const subscriptionsCreateHandler = new Elysia()
           };
         }
 
-        const trialForChange = resolveTrial(
-          priceInfo.isTrainerTier,
-          body.use_trial,
-          profile.hasUsedTrainerTrial ?? false,
-        );
-
         // Derive the change_type discriminator for the response, same
         // semantics as the no-PM path. Looks up the existing tier's
         // prices for the comparison.
@@ -1592,7 +1533,6 @@ export const subscriptionsCreateHandler = new Elysia()
         return handleSubscriptionChange({
           stripe,
           subRepo,
-          profileRepo,
           ctx,
           userId,
           existing: existing!,
@@ -1603,7 +1543,6 @@ export const subscriptionsCreateHandler = new Elysia()
           billingCycle: body.billing_cycle,
           paymentMethodId,
           platform: body.platform ?? null,
-          trial: trialForChange,
           changeType,
           isDowngrade,
           baseKey: idempotencyBaseKey,
@@ -1611,12 +1550,6 @@ export const subscriptionsCreateHandler = new Elysia()
       }
 
       // --- New subscription path -----------------------------------------
-      const trial = resolveTrial(
-        priceInfo.isTrainerTier,
-        body.use_trial,
-        profile.hasUsedTrainerTrial ?? false,
-      );
-
       const stripe = getStripe();
       const customerId = await resolveCustomerId(
         stripe,
@@ -1663,9 +1596,6 @@ export const subscriptionsCreateHandler = new Elysia()
           billing_cycle: body.billing_cycle,
         },
       };
-      if (trial.days > 0) {
-        createParams.trial_period_days = trial.days;
-      }
 
       let subscription: Stripe.Subscription;
       try {
@@ -1695,7 +1625,7 @@ export const subscriptionsCreateHandler = new Elysia()
 
       const requiresActionIntent = readRequiresActionIntent(subscription);
 
-      // Persist locally BEFORE flipping trial flags. If the DB insert
+      // Persist locally. If the DB insert
       // fails, we cancel the Stripe sub (rollback) so we never leave
       // Stripe + DB in inconsistent states (legacy line 880-890).
       let inserted: UserSubscription;
@@ -1823,26 +1753,6 @@ export const subscriptionsCreateHandler = new Elysia()
         };
       }
 
-      // Flip trial flags immediately on a trial-using path — even on the
-      // 3DS branch, so an abandoned challenge can't refarm trials (legacy
-      // line 740-765). This is the ONE path where the handler touches
-      // `profiles.*`; the DB trigger handles every other derived column.
-      if (trial.flag !== null) {
-        try {
-          await profileRepo.update(userId, { hasUsedTrainerTrial: true });
-        } catch (err) {
-          const message = err instanceof Error ? err.message : String(err);
-          // Non-fatal: the subscription is created and recorded. A failed
-          // trial-flag flip means the user could theoretically retry and
-          // get another trial, but the partial-unique-index on
-          // user_subscriptions(active OR pending) will block a duplicate
-          // active sub. Log loudly so ops can backfill.
-          console.error(
-            `[subscriptions:create] trial flag update failed for user=${userId}: ${message} — partial-unique-index will still block duplicate active sub`,
-          );
-        }
-      }
-
       if (requiresActionIntent) {
         return {
           success: true,
@@ -1884,9 +1794,8 @@ export const subscriptionsCreateHandler = new Elysia()
         // Management upgrade/downgrade flow. Required for new-sub and
         // reinstate paths; dispatch enforces.
         payment_method_id: t.Optional(t.String({ minLength: 1 })),
-        // Required explicit — no silent default. Caller must opt in to
-        // trial usage (Brad Q3 sign-off).
-        use_trial: t.Boolean(),
+        // Ignored: there is no trial. Kept because older clients send it.
+        use_trial: t.Optional(t.Boolean()),
         platform: t.Optional(t.Union([t.Literal("ios"), t.Literal("android")])),
         // Optional client-generated idempotency key (spec 17 / Phase A).
         // Backward-compatible: older clients omit it and the backend derives
@@ -1896,12 +1805,10 @@ export const subscriptionsCreateHandler = new Elysia()
     },
   );
 
-// Export pure internals for direct unit tests (resolveTrial,
-// derivePaymentStatus, isReinstateable are easier to exercise
-// against a matrix of inputs without spinning up the Elysia harness).
+// Export pure internals for direct unit tests (easier to exercise against a
+// matrix of inputs without spinning up the Elysia harness).
 export const __internals = {
   derivePaymentStatus,
-  resolveTrial,
   isReinstateable,
   readCurrentPeriodEnd,
   deriveChangeType,

@@ -139,8 +139,7 @@ export function shouldShowTrialBanner(
   if (!eligibility) return false;
   // `premium_plus` (M19-P0) shares the SAME user-trial eligibility flag as
   // `premium` — one trial per user across the consumer track, not one per
-  // tier (mirrors the backend's `resolveTrial` in
-  // subscriptionsCreateHandler.ts).
+  // tier. The backend grants no card trial on any tier.
   if (tierName === "premium" || tierName === "premium_plus")
     return eligibility.isEligibleForUserTrial;
   if (TRAINER_TIER_NAMES.has(tierName))

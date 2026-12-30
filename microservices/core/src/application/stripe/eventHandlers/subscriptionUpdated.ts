@@ -6,9 +6,9 @@ import {
 import { SubscriptionStatusTransitionsRepository } from "../../repositories/subscriptionStatusTransitionsRepository";
 import { getStripe } from "../stripeClient";
 import { emitStripeAlert } from "../alerts";
+import { isUniqueViolation } from "../pgErrors";
 import { reconcilePaymentStatus } from "../subscriptionState";
 import {
-  mapStripeStatusToPaymentStatus,
   mapStripeStatusToPaymentStatusForUpdate,
   readCurrentPeriodEnd,
   readUserIdFromMetadata,
@@ -392,7 +392,7 @@ export async function handleSubscriptionUpdated(
       const original = (await getStripe().subscriptions.retrieve(
         oldStripeSubId,
       )) as Stripe.Subscription;
-      const originalStatus = mapStripeStatusToPaymentStatus(original.status);
+      const originalStatus = mapStripeStatusToPaymentStatusForUpdate(original);
       const priceId = original.items?.data?.[0]?.price?.id;
       const tierLookup = priceId ? await resolveTierForPrice(priceId) : null;
 
@@ -411,10 +411,11 @@ export async function handleSubscriptionUpdated(
         // exactly the confused state PR #67's defensive client-side
         // collapse was trying to clean up (Inspector Brad PR #69
         // sweep #3 low-severity find).
-        cancelledAt: null,
+        // Null unless the original was itself cancelled, or set to end.
+        cancelledAt: unixSecondsToDate(original.canceled_at),
         trialEndsAt: unixSecondsToDate(original.trial_end),
-        expiresAt: unixSecondsToDate(readCurrentPeriodEnd(original)),
-        nextBillingDate: unixSecondsToDate(readCurrentPeriodEnd(original)),
+        expiresAt: resolveExpiresAt(original),
+        nextBillingDate: resolveExpiresAt(original),
         metadata: {
           ...rest,
           stripe_subscription_id: original.id,
@@ -424,41 +425,40 @@ export async function handleSubscriptionUpdated(
         `[stripe:subscription.updated] restored user=${userId} to original sub ${original.id} (status=${originalStatus})`,
       );
     } catch (err) {
-      // Couldn't reach Stripe — fall back to the legacy's last-ditch
-      // "at least restore the external id" path. Without this, the
-      // user's local row would still point at the failed sub id, and
-      // future webhook events for the original sub would land in the
-      // "no local row" branch.
       const message = errorMessage(err);
+      // Stripe or the database didn't answer. The basic update above has
+      // already ended this row, so a half-restored one would lock out someone
+      // whose original plan is still billing. Throw: the webhook answers 500
+      // and Stripe sends the event again. The row still has the marker, so the
+      // retry restores it in full.
+      if (!isAlreadyCanceledError(err) && !isUniqueViolation(err)) {
+        console.error(
+          `[stripe:subscription.updated] could not restore ${oldStripeSubId}, leaving it to Stripe's retry: ${message}`,
+        );
+        throw err;
+      }
+      // No retry can help: the original no longer exists on Stripe, or the
+      // user has another live plan (say, from a store) and only one row can be
+      // live. Point the row back at the original, so its events and account
+      // deletion still find it, and clear the marker, which would otherwise
+      // refuse every later purchase as a change still in progress. The status
+      // isn't written, so this can't break the one-live-row index.
       console.error(
         `[stripe:subscription.updated] fallback restoration for ${oldStripeSubId}: ${message}`,
       );
       const { old_stripe_subscription_id: _drop, ...rest } = refreshedMeta;
       void _drop;
-      await repo
-        .updateById(refreshed.id, {
-          externalSubscriptionId: oldStripeSubId,
-          // Same reasoning as the happy-path restoration: clear the
-          // failed-sub's cancelledAt so the row doesn't carry conflicting
-          // active-vs-cancelled signals. We don't know the original sub's
-          // status here (couldn't reach Stripe), but pointing the row at
-          // the old id without clearing cancelledAt would leave the UI
-          // showing a cancelled-at date for what's now the active sub.
-          cancelledAt: null,
-          metadata: {
-            ...rest,
-            stripe_subscription_id: oldStripeSubId,
-          },
-        })
-        .catch((fallbackErr) => {
-          const fmessage =
-            fallbackErr instanceof Error
-              ? fallbackErr.message
-              : String(fallbackErr);
-          console.error(
-            `[stripe:subscription.updated] fallback restoration ALSO failed: ${fmessage}`,
-          );
-        });
+      await repo.updateById(refreshed.id, {
+        externalSubscriptionId: oldStripeSubId,
+        // Same reasoning as the happy-path restoration: clear the
+        // failed-sub's cancelledAt so the row doesn't carry conflicting
+        // active-vs-cancelled signals.
+        cancelledAt: null,
+        metadata: {
+          ...rest,
+          stripe_subscription_id: oldStripeSubId,
+        },
+      });
     }
   }
 }

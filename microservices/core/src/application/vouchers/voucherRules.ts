@@ -22,6 +22,23 @@ export function normalizeEmail(value: string): string {
     throw new VoucherError("invalid_email");
   return email;
 }
+/**
+ * The inbox a normalized address delivers to, for telling when two addresses
+ * are one person: `sam+2@acme.test` is `sam@acme.test`, and Gmail also ignores
+ * dots and treats googlemail.com as gmail.com. Only ever compare with it. Mail
+ * and eligibility use the address as it was typed. Aliases an email provider
+ * keeps to itself (a second name for one inbox) can't be seen from here.
+ */
+export function mailboxKey(email: string): string {
+  const at = email.lastIndexOf("@");
+  const domain = email.slice(at + 1);
+  const gmail = domain === "gmail.com" || domain === "googlemail.com";
+  // A leading "+" is the name itself, not a tag.
+  const untagged = email.slice(0, at).replace(/(?<=.)\+.*$/, "");
+  return gmail
+    ? `${untagged.replaceAll(".", "")}@gmail.com`
+    : `${untagged}@${domain}`;
+}
 export function normalizeDomains(values: string[]): string[] {
   if (values.length > 50) throw new VoucherError("invalid_domains");
   return [

@@ -34,6 +34,7 @@ import { ProgrammeDetailContainer } from "./library/ProgrammeDetailContainer";
 import { ProgrammesLibraryContainer } from "./library/ProgrammesLibraryContainer";
 import { WorkoutBuilderContainer } from "./library/WorkoutBuilderContainer";
 import { WorkoutsLibraryContainer } from "./library/WorkoutsLibraryContainer";
+import { CancelPlanPage } from "./you/CancelPlanPage";
 import { YouContainer } from "./you/YouContainer";
 import { SetupChecklistContainer } from "./you/SetupChecklistContainer";
 
@@ -59,6 +60,8 @@ export default function CoachApp() {
       {/* Web coach sign-up and checkout (Brad, 9 Dec 2026). */}
       <Route path="join" element={<CoachJoin />} />
       <Route path="join/done" element={<CoachJoinDone />} />
+      {/* Outside the layout: a coach whose card failed can't open You. */}
+      <Route path="cancel" element={<CancelPlanPage />} />
       {/* PER-162: forgot password, as on the app. */}
       <Route path="forgot-password" element={<CoachForgotPassword />} />
       <Route path="reset-password" element={<CoachSetPassword />} />

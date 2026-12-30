@@ -44,12 +44,38 @@ describe("handleSubscriptionDeleted", () => {
     updateByIdMock.mockResolvedValue({ id: "us_test" });
   });
 
-  it("updates payment_status, cancelled_at, expires_at on the matching row", async () => {
+  it("updates the matching row, using the period end when Stripe sends no ended_at", async () => {
     await handleSubscriptionDeleted(buildEvent());
     expect(updateByIdMock).toHaveBeenCalledWith(
       "us_test",
       expect.objectContaining({
         paymentStatus: "cancelled",
+        cancelledAt: new Date(1700000000 * 1000),
+        expiresAt: new Date(1701000000 * 1000),
+      }),
+    );
+  });
+
+  it("ends access when Stripe ended the plan early, not at the period end", async () => {
+    await handleSubscriptionDeleted(
+      buildEvent({ canceled_at: 1700000000, ended_at: 1700000000 }),
+    );
+    expect(updateByIdMock).toHaveBeenCalledWith(
+      "us_test",
+      expect.objectContaining({
+        paymentStatus: "cancelled",
+        expiresAt: new Date(1700000000 * 1000),
+      }),
+    );
+  });
+
+  it("keeps access to the period end when the plan was cancelled for then", async () => {
+    await handleSubscriptionDeleted(
+      buildEvent({ canceled_at: 1700000000, ended_at: 1701000000 }),
+    );
+    expect(updateByIdMock).toHaveBeenCalledWith(
+      "us_test",
+      expect.objectContaining({
         cancelledAt: new Date(1700000000 * 1000),
         expiresAt: new Date(1701000000 * 1000),
       }),

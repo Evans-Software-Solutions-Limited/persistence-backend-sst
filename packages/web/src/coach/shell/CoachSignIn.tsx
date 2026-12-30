@@ -9,7 +9,7 @@ import {
   afterCallback,
   afterSignIn,
   forgetJoinReturn,
-  rememberJoinReturn,
+  rememberSignInReturn,
 } from "@/lib/coachPlans";
 import { useT } from "@/lib/useT";
 import "../coach.css";
@@ -200,7 +200,6 @@ export function CoachSignIn() {
   const navigate = useNavigate();
   const location = useLocation();
   const next = afterSignIn(location.search);
-  const joining = next === COACH_JOIN_PATH;
   // Which button submitted: the form checks the password only for Sign in.
   const mode = useRef<"password" | "link">("password");
   const resolver = useMemo<Resolver<SignInValues>>(
@@ -255,15 +254,14 @@ export function CoachSignIn() {
     setError(null);
     try {
       discardUnclaimedEmailChoice("coach_sign_up");
-      // The return address has no query: see `rememberJoinReturn`.
+      // The return address has no query: see `JOIN_RETURN_KEY`.
       await sendMagicLink(
         values.email.trim(),
         `${window.location.origin}/coach/callback`,
       );
       // Only once a link is really on its way: a refused request must not
       // change where a link sent earlier goes.
-      if (joining) rememberJoinReturn();
-      else forgetJoinReturn();
+      rememberSignInReturn(location.search);
       setState("sent");
     } catch (e) {
       refused(e, t("webCoach:auth.linkSignInFailed"));

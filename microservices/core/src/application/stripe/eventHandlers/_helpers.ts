@@ -43,6 +43,7 @@ export function mapStripeStatusToPaymentStatus(
  *      passes. The legacy `computeIsFreeTier` defensive collapse only
  *      triggers AFTER expires_at passes, so this preserves the UI's
  *      "active until X" badge correctly.
+ *      Not when `ended_at` is set: that plan is over, period or not.
  *   2. `unpaid` collapses to "expired" — a paywall-shaped status that
  *      mobile renders as a cancelled tier with no grace.
  *
@@ -57,6 +58,9 @@ export function mapStripeStatusToPaymentStatusForUpdate(
   if (status === "past_due") return "past_due";
 
   if (status === "canceled" || status === "incomplete_expired") {
+    // Stripe has ended it, whatever is left of the period (a refund, or the
+    // card kept failing): there is no paid access to preserve.
+    if (subscription.ended_at) return "cancelled";
     // Scheduled cancellation: user explicitly cancelled but paid period
     // hasn't ended. Stripe leaves the subscription's status at "active"
     // until the period lapses naturally — but on cancellation events
@@ -148,7 +152,8 @@ export function readInvoiceSubscriptionId(
 /**
  * Resolve the effective `expires_at` for a subscription update.
  *
- * Precedence mirrors legacy stripe-webhook lines 235-246:
+ * `ended_at` wins: a plan Stripe has ended gives no access after that moment.
+ * Then the precedence mirrors legacy stripe-webhook lines 235-246:
  *   1. `cancel_at` — explicit scheduled-cancellation effective date
  *      (Stripe sets this when the user clicks Cancel in a portal).
  *   2. `current_period_end` — normal billing-cycle end.
@@ -160,6 +165,9 @@ export function readInvoiceSubscriptionId(
 export function resolveExpiresAt(
   subscription: Stripe.Subscription,
 ): Date | null {
+  if (subscription.ended_at) {
+    return unixSecondsToDate(subscription.ended_at);
+  }
   if (subscription.cancel_at) {
     return unixSecondsToDate(subscription.cancel_at);
   }

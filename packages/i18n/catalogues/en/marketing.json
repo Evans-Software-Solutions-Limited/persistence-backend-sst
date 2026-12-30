@@ -282,7 +282,9 @@
       "apple": "Apple's subscription settings",
       "android": ". On Android, use",
       "google": "Google Play subscription settings",
-      "after": ". Cancelling stops future renewals; access continues to the end of the paid period."
+      "after": ". Cancelling stops future renewals; access continues to the end of the paid period.",
+      "web": "If you bought a coach plan on our website, sign in to your coach workspace, open You and choose Cancel plan.",
+      "webLink": "Go to Cancel plan"
     },
     "delete": {
       "title": "How do I delete my account?",
@@ -582,7 +584,8 @@
       "suite": "Loadout and Mealprint",
       "suiteBody": "Workouts and meals built around you",
       "allPremium": "Everything in Premium, with Train Together"
-    }
+    },
+    "cancelCard": "Cancel a plan you pay for by card"
   },
   "plans": {
     "free": {

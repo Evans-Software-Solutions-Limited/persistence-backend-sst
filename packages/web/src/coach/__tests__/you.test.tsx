@@ -24,6 +24,7 @@ import {
   setupLine,
   storeLabel,
   subscriptionLine,
+  webPlanLine,
   weekCells,
 } from "../you/lib";
 import type {
@@ -354,7 +355,7 @@ function fakeYou(over: Partial<Record<keyof YouApi, unknown>> = {}) {
     practice: vi.fn().mockResolvedValue(practice()),
     week: vi.fn().mockResolvedValue(WEEK),
     programme: vi.fn().mockResolvedValue(PROGRAMME),
-    management: vi.fn().mockResolvedValue(null),
+    management: vi.fn().mockResolvedValue({ link: null, webPlan: null }),
     updateProfile: vi.fn(async (input: { fullName: string }) => ({
       id: "coach-1",
       fullName: input.fullName,
@@ -531,8 +532,11 @@ describe("YouContainer", () => {
     renderYou({
       you: fakeYou({
         management: vi.fn().mockResolvedValue({
-          managementUrl: "https://apps.apple.com/account/subscriptions",
-          store: "app_store",
+          link: {
+            managementUrl: "https://apps.apple.com/account/subscriptions",
+            store: "app_store",
+          },
+          webPlan: null,
         }),
       }),
     });
@@ -578,6 +582,131 @@ describe("YouContainer", () => {
     expect(row.getAttribute("href")).toBe("/coach/you/setup");
     await waitFor(() => expect(row.textContent).toContain("5 of 6 done"));
     expect(screen.queryByText(/Branding/)).toBeNull();
+  });
+});
+
+// ─── Cancel plan (a plan bought by card on the website) ──────────────────────
+
+describe("Cancel plan", () => {
+  const WEB_PLAN = {
+    id: "row-1",
+    periodEndsAt: "2027-03-03T12:00:00.000Z",
+    cancelled: false,
+    pastDue: false,
+  };
+
+  async function openCancel(
+    cancelPlan: ReturnType<typeof vi.fn>,
+    management = vi.fn().mockResolvedValue({ link: null, webPlan: WEB_PLAN }),
+  ) {
+    const you = fakeYou({ management, cancelPlan });
+    renderYou({ you });
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel plan" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Cancel your plan?",
+    });
+    const press = () =>
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Cancel plan" }),
+      );
+    return { you, dialog, press };
+  }
+
+  it("says when the plan renews or ends", () => {
+    expect(webPlanLine(WEB_PLAN)).toBe("Renews 3 Mar 2027");
+    expect(webPlanLine({ ...WEB_PLAN, cancelled: true })).toBe(
+      "Cancelled · ends 3 Mar 2027",
+    );
+    const noDate = { ...WEB_PLAN, periodEndsAt: null };
+    expect(webPlanLine(noDate)).toBe("Managed on the web");
+    expect(webPlanLine({ ...noDate, cancelled: true })).toBe("Cancelled");
+    // A failed payment has already closed the workspace: no date to give.
+    const pastDue = { ...WEB_PLAN, pastDue: true };
+    expect(webPlanLine(pastDue)).toBe("Payment failed");
+    expect(webPlanLine({ ...pastDue, cancelled: true })).toBe("Cancelled");
+  });
+
+  it("asks first, then cancels and shows when the plan ends", async () => {
+    const cancelPlan = vi
+      .fn()
+      .mockResolvedValue({ subscription_ends_at: "2027-03-04T12:00:00.000Z" });
+    const { dialog, press } = await openCancel(cancelPlan);
+    expect(dialog.textContent).toContain("until 3 Mar 2027");
+    expect(within(dialog).getByRole("link").getAttribute("href")).toMatch(
+      /^mailto:/,
+    );
+    expect(cancelPlan).not.toHaveBeenCalled();
+
+    press();
+    // The server's date, not the one shown before.
+    expect(await screen.findByText("Cancelled · ends 4 Mar 2027")).toBeTruthy();
+    expect(cancelPlan).toHaveBeenCalledTimes(1);
+    expect(cancelPlan).toHaveBeenCalledWith("row-1", expect.any(String));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel plan" })).toBeNull();
+  });
+
+  it("Keep plan changes nothing", async () => {
+    const cancelPlan = vi.fn();
+    const { dialog } = await openCancel(cancelPlan);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep plan" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(cancelPlan).not.toHaveBeenCalled();
+    expect(screen.getByText("Renews 3 Mar 2027")).toBeTruthy();
+  });
+
+  it("a failure keeps the dialog, and can be tried again", async () => {
+    const cancelPlan = vi
+      .fn()
+      .mockRejectedValueOnce(new CoachApiError(0, null, true))
+      .mockRejectedValueOnce(
+        new CoachApiError(409, {
+          code: "subscription_change_pending",
+          error: "A previous subscription change is still being processed.",
+        }),
+      )
+      .mockRejectedValueOnce(
+        new CoachApiError(502, { code: "subscription_cancel_failed" }),
+      )
+      .mockResolvedValue({ subscription_ends_at: WEB_PLAN.periodEndsAt });
+    const { dialog, press } = await openCancel(cancelPlan);
+    press();
+    expect(await within(dialog).findByText(/You're offline/)).toBeTruthy();
+    press();
+    expect(await within(dialog).findByText(/still going through/)).toBeTruthy();
+    press();
+    expect(
+      await within(dialog).findByText(/couldn't confirm your cancellation/),
+    ).toBeTruthy();
+    expect(screen.getByText("Renews 3 Mar 2027")).toBeTruthy();
+    press();
+    expect(await screen.findByText(/^Cancelled/)).toBeTruthy();
+    // The same cancel until Stripe refuses it; Stripe would repeat that
+    // refusal for a used key, so the next press is a new one.
+    const keys = cancelPlan.mock.calls.map((c) => c[1]);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).toBe(keys[0]);
+    expect(keys[3]).not.toBe(keys[0]);
+  });
+
+  it("already cancelled somewhere else: shows that, not a failure", async () => {
+    const { press } = await openCancel(
+      vi
+        .fn()
+        .mockRejectedValue(
+          new CoachApiError(400, { code: "subscription_already_cancelled" }),
+        ),
+      vi
+        .fn()
+        .mockResolvedValueOnce({ link: null, webPlan: WEB_PLAN })
+        .mockResolvedValue({
+          link: null,
+          webPlan: { ...WEB_PLAN, cancelled: true },
+        }),
+    );
+    press();
+    expect(await screen.findByText("Cancelled · ends 3 Mar 2027")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
