@@ -5,6 +5,8 @@ import { trackingRequestPossibleThisSession } from "@/application/analytics/meta
 import {
   answerFor,
   holdEmailAnswer,
+  sendPendingAnswer,
+  setSignedInEmail,
 } from "@/application/emailUpdates/emailUpdates";
 import { provideWorkoutInProgress } from "@/state/workout-in-progress";
 import { PopUpHost } from "@/ui/components/foundation/PopUpHost";
@@ -187,6 +189,22 @@ describe("EmailUpdatesPromptMount", () => {
     render(<EmailUpdatesPromptMount />);
     await settle();
     expect(currentPopUp()?.options.testID).toBe("email-updates-prompt");
+  });
+
+  it("doesn't stop an answer on its way while Home is still reading the session", async () => {
+    // Signed in, with a yes from the sign-up form waiting to be sent.
+    setSignedInEmail("sam@example.com");
+    await holdEmailAnswer("sam@example.com", answerFor(true, "app_sign_up"));
+    jest
+      .mocked(useAuth)
+      .mockReturnValue({ session: null, isLoading: true } as never);
+
+    await open();
+    await sendPendingAnswer(api, "sam@example.com");
+
+    expect(api.emailAnswers).toEqual([
+      { wants: true, surface: "app_sign_up", wording: "box-1" },
+    ]);
   });
 
   it("does nothing on a tap outside", async () => {

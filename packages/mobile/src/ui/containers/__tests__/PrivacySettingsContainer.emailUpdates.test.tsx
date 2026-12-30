@@ -130,18 +130,72 @@ describe("PrivacySettingsContainer — Email updates", () => {
     expect(mockProbe.props!.emailUpdatesOn).toBe(false);
   });
 
-  it("shows what was really saved when only the reply was lost", async () => {
+  it("counts a change as saved when only the reply was lost", async () => {
+    // An older yes is still held on the phone.
+    api.emailUpdates = { status: "on", basis: "consent", answeredAt: null };
     await open();
+    store.set(
+      "persistence.email-updates.pending.v1:" + EMAIL,
+      JSON.stringify({ wants: true, surface: "app_sign_up", wording: "box-1" }),
+    );
     const put = api.setEmailUpdates.bind(api);
     jest.spyOn(api, "setEmailUpdates").mockImplementationOnce(async (input) => {
       await put(input);
       return offline;
     });
 
-    await set(true);
+    await set(false);
 
-    // The server has the yes, so the switch must not say off.
+    // The server has the no: no error, and the held yes can't undo it later.
+    expect(mockProbe.props!.emailUpdatesOn).toBe(false);
+    expect(mockProbe.props!.emailUpdatesFailed).toBe(false);
+    expect(announce).not.toHaveBeenCalled();
+    expect(store.has("persistence.email-updates.pending.v1:" + EMAIL)).toBe(
+      false,
+    );
+  });
+
+  it("shows the real position when the save did not happen", async () => {
+    api.emailUpdates = { status: "on", basis: "consent", answeredAt: null };
+    await open();
+    jest.spyOn(api, "setEmailUpdates").mockResolvedValueOnce(offline);
+
+    await set(false);
+
     expect(mockProbe.props!.emailUpdatesOn).toBe(true);
+    expect(mockProbe.props!.emailUpdatesFailed).toBe(true);
+  });
+
+  it("stays locked until it knows where a failed save left the switch", async () => {
+    await open();
+    const put = jest
+      .spyOn(api, "setEmailUpdates")
+      .mockResolvedValueOnce(offline);
+    let answer: () => void = () => undefined;
+    const get = api.getEmailUpdates.bind(api);
+    jest.spyOn(api, "getEmailUpdates").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve(get());
+        }),
+    );
+
+    let first: Promise<void> = Promise.resolve();
+    await act(async () => {
+      first = Promise.resolve(mockProbe.props!.onSetEmailUpdates(true));
+    });
+    await settle();
+    // A second move while the first is still being checked is ignored.
+    await set(false);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(mockProbe.props!.emailUpdatesOn).toBe(true);
+
+    await act(async () => {
+      answer();
+      await first;
+    });
+    await settle();
+    expect(mockProbe.props!.emailUpdatesOn).toBe(false);
     expect(mockProbe.props!.emailUpdatesFailed).toBe(true);
   });
 

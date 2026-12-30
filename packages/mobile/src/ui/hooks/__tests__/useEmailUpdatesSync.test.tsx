@@ -56,6 +56,20 @@ it("says who is signed in before anything can send, and when they leave", () => 
   expect(order.at(-1)).toBe("signed in: null");
 });
 
+it("doesn't say nobody is signed in while it is still finding out", () => {
+  jest
+    .mocked(useAuth)
+    .mockReturnValue({ session: null, isLoading: true } as never);
+  const { rerender } = renderHook(() => useEmailUpdatesSync());
+  expect(setSignedInEmail).not.toHaveBeenCalled();
+
+  jest
+    .mocked(useAuth)
+    .mockReturnValue({ session: null, isLoading: false } as never);
+  rerender({});
+  expect(setSignedInEmail).toHaveBeenCalledWith(null);
+});
+
 it("waits for a connection", () => {
   jest.mocked(useOnlineStatus).mockReturnValue(false);
   jest

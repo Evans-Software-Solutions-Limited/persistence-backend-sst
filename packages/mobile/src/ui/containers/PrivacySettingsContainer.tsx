@@ -45,7 +45,7 @@ import { t } from "@persistence/i18n";
 export function PrivacySettingsContainer() {
   const router = useRouter();
   const { api, storage } = useAdapters();
-  const { session } = useAuth();
+  const { session, isLoading } = useAuth();
   const profilePage = useProfilePage();
 
   const cachedIsPublic = profilePage.payload?.profile.isProfilePublic ?? null;
@@ -61,8 +61,10 @@ export function PrivacySettingsContainer() {
   const emailSavingRef = useRef(false);
   const userId = session?.userId ?? null;
   const email = session?.email || null;
-  // A held answer only goes out while its own address is signed in.
-  setSignedInEmail(email);
+  // A held answer only goes out while its own address is signed in. Not while
+  // this is still reading the session: "don't know yet" is not "signed out",
+  // and saying so would stop an answer that is on its way.
+  if (!isLoading) setSignedInEmail(email);
 
   useEffect(() => {
     if (!userId) return;
@@ -92,11 +94,12 @@ export function PrivacySettingsContainer() {
       setEmailUpdatesFailed(false);
       setEmailUpdatesOn(wants);
       const saved = await api.setEmailUpdates(answerFor(wants, "app_settings"));
+      // A reply that was lost may still have been saved, so ask. The switch
+      // stays locked meanwhile: a late answer must not undo a newer choice.
+      const real = saved.ok ? saved : await api.getEmailUpdates();
       emailSavingRef.current = false;
-      if (!saved.ok) {
-        // Back to its real position. A reply that was lost may still have
-        // been saved, so ask; only if that fails too, assume nothing changed.
-        const real = await api.getEmailUpdates();
+      if (!real.ok || (!saved.ok && (real.value.status === "on") !== wants)) {
+        // Back to its real position; if that can't be read, as it was.
         setEmailUpdatesOn(real.ok ? real.value.status === "on" : !wants);
         setEmailUpdatesFailed(true);
         AccessibilityInfo.announceForAccessibility(
@@ -104,7 +107,7 @@ export function PrivacySettingsContainer() {
         );
         return;
       }
-      const on = saved.value.status === "on";
+      const on = real.value.status === "on";
       setEmailUpdatesOn(on);
       // This is the newest answer: nothing older may overwrite it.
       if (email) await dropPendingAnswer(email);

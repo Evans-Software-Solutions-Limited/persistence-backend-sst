@@ -35,14 +35,16 @@ import { shouldAutoShowOnboarding } from "@/ui/state/onboardingEligibility";
 export function EmailUpdatesPromptMount() {
   const router = useRouter();
   const { api, storage } = useAdapters();
-  const { session } = useAuth();
+  const { session, isLoading } = useAuth();
   const onboarding = useOptionalOnboarding();
   const profile = useProfilePage().payload?.profile;
 
   const userId = session?.userId ?? null;
   const email = session?.email || null;
-  // A held answer only goes out while its own address is signed in.
-  setSignedInEmail(email);
+  // A held answer only goes out while its own address is signed in. Not while
+  // this is still reading the session: "don't know yet" is not "signed out",
+  // and saying so would stop an answer that is on its way.
+  if (!isLoading) setSignedInEmail(email);
   // Just after an account switch the page can still be the last person's.
   const createdAt = profile?.id === userId ? profile?.createdAt : undefined;
   const onboarded =

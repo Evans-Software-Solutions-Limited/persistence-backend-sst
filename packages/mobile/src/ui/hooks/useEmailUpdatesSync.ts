@@ -14,12 +14,13 @@ import { useOnlineStatus } from "./useOnlineStatus";
  */
 export function useEmailUpdatesSync(): void {
   const { api } = useAdapters();
-  const { session } = useAuth();
+  const { session, isLoading } = useAuth();
   const online = useOnlineStatus();
   const email = session?.email ?? null;
   // Before any effect below or in a child can send: a held answer only goes
-  // out while its own address is the one signed in.
-  setSignedInEmail(email);
+  // out while its own address is the one signed in. Not while the session is
+  // still being read: "don't know yet" is not "signed out".
+  if (!isLoading) setSignedInEmail(email);
 
   useEffect(() => {
     if (email && online) void sendPendingAnswer(api, email);
