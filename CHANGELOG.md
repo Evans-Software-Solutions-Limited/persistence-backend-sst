@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.31.0...persistence-v1.32.0) (2026-12-30)
+
+
+### Features
+
+* email opt-in in the app and on paid web forms, one pop-up design, quick actions that show what you logged (PER-266) ([#832](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/832)) ([64340f7](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/64340f755dc1e0968502090fb428dbe0337b0634))
+
 ## [1.31.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.30.1...persistence-v1.31.0) (2026-12-29)
 
 
