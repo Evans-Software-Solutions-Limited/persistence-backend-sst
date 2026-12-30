@@ -52,6 +52,9 @@
 
   --m-success: #2fae7c;
   --m-success-t: #157f58;
+  /* Success text on the --m-success-dim tint: 5.5:1 or better on every
+     light surface, where --m-success-t only reaches 3.7:1. */
+  --m-success-on-dim: #0e6243;
 
   /* solid "paper" button (dark ink on light) */
   --m-fill-bg: #17161a;
@@ -127,6 +130,7 @@
 
   --m-success: #5fd9a6;
   --m-success-t: #5fd9a6;
+  --m-success-on-dim: #5fd9a6;
 
   --m-fill-bg: #f4f1ea;
   --m-fill-fg: #0a0a0b;
@@ -825,8 +829,9 @@
   margin: 0 auto;
   padding: 16px 18px;
   border-radius: 12px;
-  background: var(--m-success-t);
-  color: var(--m-paper);
+  border: 1px solid var(--m-success);
+  background: var(--m-success-dim);
+  color: var(--m-success-on-dim);
   font-weight: 600;
   text-align: center;
 }
@@ -2915,7 +2920,6 @@
 .mkt .upd-main .lead-row .btn {
   min-height: 50px;
 }
-.mkt .upd-page,
 .mkt .unsub-page {
   min-height: 100vh;
   min-height: 100dvh;
@@ -2926,46 +2930,24 @@
   color: var(--m-text);
   font-family: var(--m-font);
 }
-.mkt .upd-page {
-  max-width: 520px;
-  margin: 0 auto;
-  padding: 28px 24px 32px;
-}
-.mkt .upd-brand {
+.mkt .unsub-brand {
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.5px;
   color: var(--m-text);
-  text-decoration: none;
+}
+.mkt .upd-hero {
+  padding-bottom: 96px;
 }
 .mkt .upd-main {
-  margin: 72px 0 auto;
-}
-.mkt .upd-title {
-  margin: 0;
-  font-size: 44px;
-  line-height: 46px;
-  font-weight: 800;
-  letter-spacing: -1.6px;
-}
-.mkt .upd-sub {
-  margin: 16px 0 28px;
-  font-size: 18px;
-  line-height: 28px;
-  color: var(--m-text-2);
+  max-width: 520px;
+  margin: 34px auto 0;
+  text-align: left;
 }
 /* On this page the button takes its own line (canvas 8d). */
 .mkt .upd-main .lead-row .btn {
   flex: 1 1 100%;
 }
-.mkt .upd-foot {
-  margin-top: 40px;
-  border-top: 1px solid var(--m-line-2);
-  padding-top: 20px;
-  font-size: 15px;
-  line-height: 44px;
-}
-.mkt .upd-foot a,
 .mkt .unsub-action a,
 .mkt .unsub-action button {
   color: var(--m-accent-t);
@@ -3008,7 +2990,6 @@
   line-height: 44px;
   cursor: pointer;
 }
-.mkt .upd-foot a:focus-visible,
 .mkt .unsub-action a:focus-visible,
 .mkt .unsub-action button:focus-visible {
   outline: 3px solid var(--m-accent-t);
