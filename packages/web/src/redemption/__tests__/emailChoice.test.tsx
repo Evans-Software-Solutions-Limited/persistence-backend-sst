@@ -176,6 +176,44 @@ it("keeps a tick over the form's own Apple round trip", async () => {
   });
 });
 
+it("starts unticked for the next person after an abandoned Apple sign-in", async () => {
+  await toAccountForm();
+  fireEvent.click(box());
+  await press(/Apple/);
+  await waitFor(() => expect(auth.appleOAuthUrl).toHaveBeenCalled());
+  cleanup();
+
+  // Back, signed out; someone else takes the code to the account form.
+  await toAccountForm();
+  expect(box().checked).toBe(false);
+  fireEvent.change(screen.getByLabelText("Membership account email"), {
+    target: { value: account.email },
+  });
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "password-1" },
+  });
+  fireEvent.submit(screen.getByLabelText("Password").closest("form")!);
+  await press("Continue");
+  await press("Activate membership");
+  await waitFor(() => expect(voucherApi.redeem).toHaveBeenCalled());
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it("keeps a tick made on the form through a failed password", async () => {
+  vi.mocked(auth.signIn).mockRejectedValueOnce(new Error("Wrong password"));
+  await toAccountForm();
+  fireEvent.click(box());
+  fireEvent.change(screen.getByLabelText("Membership account email"), {
+    target: { value: account.email },
+  });
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "password-1" },
+  });
+  fireEvent.submit(screen.getByLabelText("Password").closest("form")!);
+  await screen.findByText("Wrong password");
+  expect(box().checked).toBe(true);
+});
+
 it("asks someone already signed in on the confirm step", async () => {
   vi.mocked(auth.currentAccount).mockResolvedValue(account);
   render(<RedeemPage />);

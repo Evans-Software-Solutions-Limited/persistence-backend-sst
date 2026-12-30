@@ -133,7 +133,12 @@ export function useRedemption() {
       setChallenge(null);
       if (account?.email.toLowerCase() === next.accountEmail)
         await prepare(next);
-      else setStage("account");
+      else {
+        // The opt-in starts unticked every time the account form opens: an
+        // earlier tick may be someone else's, and ticked means subscribe.
+        emailChoice.reset();
+        setStage("account");
+      }
     });
 
   async function recheckBeforeAuth(apple = false) {

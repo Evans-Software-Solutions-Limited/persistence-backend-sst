@@ -96,7 +96,7 @@ export function useEmailChoice(
   surface: EmailSurface,
   step: EmailStep | null,
   accountId: string | undefined,
-): EmailChoiceControl & { reset: () => void } {
+): EmailChoiceControl & { reset: () => void; dropUnclaimed: () => void } {
   const [ticked, setTicked] = useState(() => restoredTick(surface));
   const { show, change } = useKeepEmailChoice(
     surface,
@@ -111,6 +111,12 @@ export function useEmailChoice(
     setTicked: change,
     /** Another person may be next: forget this one's answer. */
     reset: () => {
+      clearEmailChoice(surface);
+      setTicked(false);
+    },
+    /** The same, but an answer already stamped with its account stays. */
+    dropUnclaimed: () => {
+      if (readEmailChoice(surface)?.account) return;
       clearEmailChoice(surface);
       setTicked(false);
     },

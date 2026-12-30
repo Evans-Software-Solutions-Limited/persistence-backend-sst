@@ -250,3 +250,99 @@ it("keeps a tick over the founding form's own Google round trip", async () => {
     }),
   );
 });
+
+/** A started a sign-in from the form; the check after it is waiting to retry. */
+async function aPendingRetry(surface: string) {
+  who = "user-a";
+  await signIn("user-a@example.test", "password-1");
+  sessionStorage.setItem(
+    CHOICE(surface),
+    JSON.stringify({ ticked: true, step: "account", submitted: true }),
+  );
+  const answer = fetcher.getMockImplementation()!;
+  let blips = 1;
+  fetcher.mockImplementation(async (url, init) =>
+    String(url).endsWith("/auth/v1/user") && blips-- > 0
+      ? new Response("{}", { status: 503 })
+      : answer(url, init),
+  );
+}
+
+const PAGES = [
+  {
+    surface: "founding_checkout" as const,
+    show: () => founding(),
+    submit: () => {
+      fireEvent.change(screen.getByLabelText("Account email"), {
+        target: { value: "user-b@example.test" },
+      });
+      fireEvent.change(screen.getByLabelText("Password"), {
+        target: { value: "password-1" },
+      });
+      fireEvent.submit(screen.getByLabelText("Password").closest("form")!);
+    },
+  },
+  {
+    surface: "blc_checkout" as const,
+    show: () => {
+      window.history.replaceState(null, "", "/blue-light-card?tduid=1");
+      sessionStorage.setItem("persistence.blc.code", "CODE");
+      sessionStorage.setItem("persistence.blc.plan", "premium:annual");
+      blueLightCard();
+    },
+    submit: () => {
+      fireEvent.click(screen.getByRole("button", { name: /password/i }));
+      fireEvent.change(screen.getByLabelText("Email"), {
+        target: { value: "user-b@example.test" },
+      });
+      fireEvent.change(screen.getByLabelText("Password"), {
+        target: { value: "password-1" },
+      });
+      fireEvent.submit(screen.getByLabelText("Password").closest("form")!);
+    },
+  },
+];
+
+it.each(PAGES)(
+  "asks B, who signs in from the form over A's pending retry ($surface)",
+  async ({ surface, show, submit }) => {
+    await aPendingRetry(surface);
+    show();
+    const retry = await screen.findByRole("button", { name: "Retry sign-in" });
+    await waitFor(() => expect(retry).toHaveProperty("disabled", false));
+    who = "user-b";
+    submit();
+    await screen.findByRole("button", { name: "Continue to secure payment" });
+    const asked = await screen.findByRole<HTMLInputElement>("checkbox", {
+      name: BOX,
+    });
+    expect(asked.checked).toBe(false);
+    await waitFor(() =>
+      expect(readEmailChoice(surface)).toEqual({
+        ticked: false,
+        step: "pay",
+        account: "user-b",
+      }),
+    );
+  },
+);
+
+it.each(PAGES)(
+  "keeps A's answer through Retry sign-in ($surface)",
+  async ({ surface, show }) => {
+    await aPendingRetry(surface);
+    show();
+    const retry = await screen.findByRole("button", { name: "Retry sign-in" });
+    await waitFor(() => expect(retry).toHaveProperty("disabled", false));
+    fireEvent.click(retry);
+    await screen.findByRole("button", { name: "Continue to secure payment" });
+    expect(screen.queryByRole("checkbox", { name: BOX })).toBeNull();
+    await waitFor(() =>
+      expect(readEmailChoice(surface)).toEqual({
+        ticked: true,
+        step: "account",
+        account: "user-a",
+      }),
+    );
+  },
+);

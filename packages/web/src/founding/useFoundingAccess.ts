@@ -242,8 +242,16 @@ export function useFoundingAccess() {
     });
   }
 
-  const fromForm = <T>(signIn: () => Promise<T>) =>
-    signInFromForm("founding_checkout", signIn, auth.isRetryableAuthError);
+  const fromForm = <T>(signIn: () => Promise<T>) => {
+    // With a retry still pending, this is a new sign-in and maybe a new
+    // person: the unclaimed answer isn't theirs. "Retry sign-in" skips this.
+    if (retryableSignIn) emailChoice.dropUnclaimed();
+    return signInFromForm(
+      "founding_checkout",
+      signIn,
+      auth.isRetryableAuthError,
+    );
+  };
   const socialSignIn = (provider: "apple" | "google") =>
     run(async () =>
       window.location.assign(await fromForm(() => auth.oauthUrl(provider))),
