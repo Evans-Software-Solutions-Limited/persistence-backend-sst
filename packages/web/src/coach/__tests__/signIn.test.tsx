@@ -223,4 +223,23 @@ describe("Coach magic link (react-hook-form, PER-147)", () => {
     f.send();
     expect(await screen.findByText("Sign-in failed")).toBeTruthy();
   });
+
+  it("a refused link leaves an earlier sign-up link going to the sign-up", async () => {
+    rememberJoinReturn();
+    sendMagicLink.mockRejectedValueOnce(new Error("Rate limited"));
+    const f = open();
+    f.type(f.email, "ellie@example.com");
+    f.send();
+    expect(await screen.findByText("Rate limited")).toBeTruthy();
+    expect(afterCallback("")).toBe("/coach/join");
+  });
+
+  it("a refused link from the sign-up remembers nothing", async () => {
+    sendMagicLink.mockRejectedValueOnce(new Error("Rate limited"));
+    const f = open("/coach/login?next=join");
+    f.type(f.email, "ellie@example.com");
+    f.send();
+    expect(await screen.findByText("Rate limited")).toBeTruthy();
+    expect(afterCallback("")).toBe("/coach/today");
+  });
 });

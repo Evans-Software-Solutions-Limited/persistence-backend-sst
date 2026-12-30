@@ -46,23 +46,30 @@ export function parseCallbackHash(hash: string): {
   error: string | null;
   /** True for a password reset link (PER-162): set a new password next. */
   recovery: boolean;
+  /**
+   * True for a confirm-your-email link. The only sign-up that returns to the
+   * coach callback is the coach sign-up, so this says where to go next on
+   * any device, with nothing kept in the browser.
+   */
+  signup: boolean;
 } {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
-  const recovery = params.get("type") === "recovery";
+  const type = params.get("type");
+  const kind = { recovery: type === "recovery", signup: type === "signup" };
   const error = params.get("error_description") ?? params.get("error");
-  if (error) return { session: null, error, recovery };
+  if (error) return { session: null, error, ...kind };
   const access = params.get("access_token");
   if (!access) {
     return {
       session: null,
       error: t("webCoach:auth.linkMissingToken"),
-      recovery,
+      ...kind,
     };
   }
   const session = sessionFromTokens(access, params.get("refresh_token"));
   return session
-    ? { session, error: null, recovery }
-    : { session: null, error: t("webCoach:auth.linkUnreadable"), recovery };
+    ? { session, error: null, ...kind }
+    : { session: null, error: t("webCoach:auth.linkUnreadable"), ...kind };
 }
 
 function storage(): Storage | null {

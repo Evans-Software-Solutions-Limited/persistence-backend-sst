@@ -609,7 +609,6 @@ export function CoachJoin() {
     setBusy(true);
     setError(null);
     try {
-      rememberJoinReturn();
       const result = await signInFromForm("coach_sign_up", () =>
         signUpWithPassword(
           values.email.trim(),
@@ -621,6 +620,9 @@ export function CoachJoin() {
         saveSession(result.session);
         setStage({ kind: "questions" });
       } else {
+        // A confirmation link is on its way. It says it is a sign-up by
+        // itself (`type=signup`); this covers one that arrives without it.
+        if (!result.mayAlreadyExist) rememberJoinReturn();
         setStage({
           kind: "checkEmail",
           email: values.email.trim(),

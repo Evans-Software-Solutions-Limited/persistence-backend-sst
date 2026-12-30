@@ -256,12 +256,14 @@ export function CoachSignIn() {
     try {
       discardUnclaimedEmailChoice("coach_sign_up");
       // The return address has no query: see `rememberJoinReturn`.
-      if (joining) rememberJoinReturn();
-      else forgetJoinReturn();
       await sendMagicLink(
         values.email.trim(),
         `${window.location.origin}/coach/callback`,
       );
+      // Only once a link is really on its way: a refused request must not
+      // change where a link sent earlier goes.
+      if (joining) rememberJoinReturn();
+      else forgetJoinReturn();
       setState("sent");
     } catch (e) {
       refused(e, t("webCoach:auth.linkSignInFailed"));
@@ -311,7 +313,9 @@ export function CoachCallback() {
     void navigate(
       parsed.recovery
         ? "/coach/reset-password"
-        : afterCallback(location.search),
+        : parsed.signup
+          ? COACH_JOIN_PATH
+          : afterCallback(location.search),
       { replace: true },
     );
   }, [parsed, navigate, location.search]);

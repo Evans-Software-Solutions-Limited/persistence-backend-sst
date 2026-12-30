@@ -134,13 +134,29 @@ describe("account step", () => {
       "secret1",
       "https://site.test/coach/callback",
     );
-    // The return address has no query, so the browser remembers the sign-up.
-    expect(afterCallback("")).toBe("/coach/join");
+    // No link was sent to an address that already has an account, so a
+    // link that coach asked for earlier still opens Today.
+    expect(afterCallback("")).toBe("/coach/today");
     expect(
       screen
         .getByRole("link", { name: "Sign in instead" })
         .getAttribute("href"),
     ).toBe("/coach/login?next=join");
+  });
+
+  it("remembers the sign-up once a confirmation link is on its way", async () => {
+    auth.signUpWithPassword.mockResolvedValue({
+      kind: "confirm",
+      mayAlreadyExist: false,
+    });
+    open();
+    await screen.findByRole("heading", { name: "Get a coach plan" });
+    type("Email", "coach@example.com");
+    type("Password", "secret1");
+    type("Confirm password", "secret1");
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await screen.findByRole("heading", { name: "Check your email" });
+    expect(afterCallback("")).toBe("/coach/join");
   });
 
   it("goes straight to the questions when no confirmation is needed", async () => {
@@ -179,6 +195,8 @@ describe("account step", () => {
     type("Confirm password", "secret1");
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByText("User already registered")).toBeTruthy();
+    // A refused sign-up sent no link, so nothing is remembered.
+    expect(afterCallback("")).toBe("/coach/today");
     expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBe(
       "true",
     );
@@ -454,6 +472,16 @@ describe("afterSignIn and the callback", () => {
   it("still brings back a new coach whose link was sent with ?next=join", async () => {
     await land(
       `/coach/callback?next=join#access_token=${token}&refresh_token=rt`,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "How do you coach?" }),
+    ).toBeTruthy();
+  });
+
+  it("brings a new coach back from a confirm link opened in another browser", async () => {
+    // Nothing remembered here: the link's own `type=signup` is enough.
+    await land(
+      `/coach/callback#access_token=${token}&refresh_token=rt&type=signup`,
     );
     expect(
       await screen.findByRole("heading", { name: "How do you coach?" }),

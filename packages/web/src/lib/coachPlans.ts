@@ -72,7 +72,8 @@ function joinReturnRemembered(now: number): boolean {
 }
 
 /**
- * Where an emailed link goes once it has signed someone in. A link sent
+ * Where a magic link goes once it has signed someone in (a confirm-email
+ * link says it is a sign-up in its own hash and never gets here). A link sent
  * before this change still carries `?next=join`, so that is honoured too.
  * Opened in another browser, the note is not there and they land on Today.
  * Only reads the note, so asking twice gives the same answer; it runs out by
