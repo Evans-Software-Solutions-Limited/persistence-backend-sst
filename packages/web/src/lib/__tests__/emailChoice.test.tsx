@@ -428,6 +428,33 @@ describe("useEmailChoice", () => {
     expect(hook.result.current.ticked).toBe(false);
   });
 
+  it("never shows a tick whose stored answer was cleared elsewhere", () => {
+    // Ticked on the account form and signed in from it, so the pay step
+    // hides the box.
+    saveEmailChoice("voucher_redeem", {
+      ticked: true,
+      step: "account",
+      account: "user-a",
+    });
+    account = "user-a";
+    const hook = renderHook(
+      (at: EmailStep | null) => useEmailChoice("voucher_redeem", at, account),
+      { initialProps: "pay" as EmailStep | null },
+    );
+    expect(hook.result.current).toMatchObject({ show: false, ticked: true });
+
+    // The session ends there: signing out forgets the answer.
+    clearEmailChoice("voucher_redeem");
+    act(() => hook.rerender("pay"));
+
+    expect(hook.result.current).toMatchObject({ show: true, ticked: false });
+    expect(readEmailChoice("voucher_redeem")).toEqual({
+      ticked: false,
+      step: "pay",
+      account: "user-a",
+    });
+  });
+
   it("unticks and asks again when another account is on the pay step", () => {
     account = "user-a";
     const hook = open("pay");

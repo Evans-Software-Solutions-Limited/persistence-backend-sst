@@ -58,6 +58,10 @@ export function useKeepEmailChoice(
       value = false;
       setTicked(false);
     };
+    // The stored answer was cleared from outside (a session that ended, a
+    // sign-out): the tick goes with it, so no box is ever shown ticked by
+    // anything but the person ticking it.
+    if (value && !readEmailChoice(surface)) untick();
     if (
       owner.current &&
       owner.current !== accountId &&
