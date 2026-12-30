@@ -2930,6 +2930,12 @@
   color: var(--m-text);
   font-family: var(--m-font);
 }
+.mkt .unsub-brand {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--m-text);
+}
 .mkt .upd-hero {
   padding-bottom: 96px;
 }
