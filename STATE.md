@@ -1,5 +1,14 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-30 — Website: readable sign-up success message; `/updates` in the site layout ([PER-266](https://linear.app/evans-software-solutions/issue/PER-266))
+
+**Branch `fix/lead-success-contrast`.** Website only.
+
+- **Success message.** `.mkt .lead-success` was `--m-paper` text on `--m-success-t`: 1.6:1 in dark mode. It is now `--m-success-dim` behind a 1px `--m-success` border with text in a new token, `--m-success-on-dim` (`#0e6243` light, `#5fd9a6` dark): 5.8:1 light and 9.3:1 dark on the page background all three forms sit on. `--m-success-t` on the tint only reaches 3.9:1 in light, hence the token. Words unchanged.
+- **`/updates`.** Now inside `MarketingLayout` (site header, footer, cookie and app banners) with the shared `.ph` hero, at Brad's request on 30 Dec 2026; canvas frame 8d drew it bare. The page's own wordmark and "Get the app" link went, since the header has both.
+- **Not double opt-in.** A website sign-up is subscribed as soon as the box is ticked and the form sent (`recordWebsiteSignUp`); no confirmation email exists. Brad has not asked for one.
+- **Checks.** Web page and marketing tests (1,161), lint, prettier, `i18n:check-english`, `colours:check` pass. Seen in a browser in light and dark, phone and desktop, with the success state injected into the page (not by a real submit).
+
 ### 2026-12-30 — App: email opt-in, one pop-up design, quick actions that show what you logged; paid web forms ([PER-266](https://linear.app/evans-software-solutions/issue/PER-266), everything left on the ticket in one PR)
 
 **PR [#832](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/832), branch `feat/per-266-shared-pop-up`.** Mobile, plus the paid web forms (website and one core endpoint), added after Brad confirmed the opt-out wording on 30 Dec. Brad asked for the ticket's remaining PRs to land as one. Nothing here was run on a phone or simulator (no Xcode on this Mac): the device check is a staging OTA.

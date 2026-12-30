@@ -4,7 +4,7 @@ import { renderPage } from "@/test-utils";
 import App from "@/App";
 import Updates from "../Updates";
 
-/** PER-266, canvas frame 8d: the page posts and bios link to. */
+/** PER-266: the page posts and bios link to. */
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -30,7 +30,7 @@ async function signUp() {
 }
 
 describe("Updates", () => {
-  it("shows the canvas's page: wordmark, heading, form and a way to the app", () => {
+  it("shows the heading and form inside the site's own header and footer", () => {
     renderPage(<Updates />, { route: "/updates" });
     expect(
       screen.getByRole("heading", {
@@ -44,14 +44,12 @@ describe("Updates", () => {
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(
       false,
     );
+    // The same shell as every other marketing page.
+    expect(screen.getAllByRole("navigation").length).toBeGreaterThan(0);
+    expect(screen.getByRole("contentinfo")).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "Get the app" }).getAttribute("href"),
-    ).toBe("/#download");
-    expect(
-      screen.getByRole("link", { name: "Persistence" }).getAttribute("href"),
-    ).toBe("/");
-    // One job: no site navigation competes with the form.
-    expect(screen.queryByRole("navigation")).toBeNull();
+      screen.getAllByRole("link", { name: "Pricing" })[0].getAttribute("href"),
+    ).toBe("/pricing");
     expect(document.title).toBe("Get Persistence updates");
   });
 
