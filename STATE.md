@@ -1,5 +1,15 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-30 — Coach website: the confirm-email link opened a blank tab (found testing [PER-266](https://linear.app/evans-software-solutions/issue/PER-266); no ticket of its own)
+
+**Branch `fix/coach-confirm-return`.** Website only.
+
+- **What happened.** Brad made a coach account on production at 18:19 UTC. The join form asked Supabase to return to `https://persistence.evans-software-solutions.com/coach/callback?next=join`; the emailed link carried `redirect_to=persistencemobile://auth/callback` (production Supabase logs). Supabase uses its Site URL when the address asked for is not on its allowed list, and the listed `/coach/callback` has no query. The account was confirmed, but a computer shows a blank tab and the new coach is neither signed in nor taken on to pay.
+- **Fix.** The join form and the sign-in page's magic link now ask for plain `/coach/callback`. "This is a sign-up" is kept in `localStorage` (`persistence.coach.joinReturn`, a time, good for 24 hours; `rememberJoinReturn` / `forgetJoinReturn` / `afterCallback` in `packages/web/src/lib/coachPlans.ts`). `localStorage`, not `sessionStorage`, because the link opens in a new tab. A link asked for outside the sign-up, or a password sign-in, clears it. A link already sent with `?next=join` is still honoured.
+- **Limits.** A link opened in a different browser or device signs in and opens Today, not the sign-up. Brad says he has also changed the production Supabase settings himself on 30 Dec 2026; I have not seen them (dashboard not signed in here), and staging's project is not visible to me.
+- **Also found, not changed.** (1) Production's "Confirm signup" email is an old plain template, not `supabase/templates/confirmation.html`; templates are pasted by hand. (2) Outlook's link scanner opened the same single-use link 14 seconds after Brad; had it been first, he would have seen "expired".
+- **Checks.** Seven coach test files (112 tests), lint, prettier and the web typecheck pass. Not tried against a real sign-up: that needs a new address after release.
+
 ### 2026-12-30 — Website: readable sign-up success message; `/updates` in the site layout ([PER-266](https://linear.app/evans-software-solutions/issue/PER-266))
 
 **Branch `fix/lead-success-contrast`.** Website only.

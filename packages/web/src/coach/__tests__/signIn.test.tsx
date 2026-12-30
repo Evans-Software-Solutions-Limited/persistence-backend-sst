@@ -12,18 +12,20 @@ vi.mock("../api/coachAuth", async (importOriginal) => ({
 
 const { CoachSignIn } = await import("../shell/CoachSignIn");
 const { CoachAuthError, loadSession } = await import("../api/coachAuth");
+const { afterCallback, rememberJoinReturn } = await import("@/lib/coachPlans");
 
 afterEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
 });
 
-function open() {
+function open(entry = "/coach/login") {
   render(
-    <MemoryRouter initialEntries={["/coach/login"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/coach/login" element={<CoachSignIn />} />
         <Route path="/coach/today" element={<h1>Today</h1>} />
+        <Route path="/coach/join" element={<h1>Join page</h1>} />
         <Route
           path="/coach/forgot-password"
           element={<h1>Forgot password page</h1>}
@@ -171,6 +173,43 @@ describe("Coach magic link (react-hook-form, PER-147)", () => {
       expect.stringMatching(/\/coach\/callback$/),
     );
     expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("from the sign-up, sends the plain return address and remembers the sign-up", async () => {
+    sendMagicLink.mockResolvedValueOnce(undefined);
+    const f = open("/coach/login?next=join");
+    f.type(f.email, "ellie@example.com");
+    f.send();
+    expect(await screen.findByText(/Check your email/)).toBeTruthy();
+    // No query on it: Supabase refuses a return address it does not list.
+    expect(sendMagicLink).toHaveBeenCalledWith(
+      "ellie@example.com",
+      expect.stringMatching(/\/coach\/callback$/),
+    );
+    expect(afterCallback("")).toBe("/coach/join");
+  });
+
+  it("outside the sign-up, a link forgets an earlier sign-up", async () => {
+    rememberJoinReturn();
+    sendMagicLink.mockResolvedValueOnce(undefined);
+    const f = open();
+    f.type(f.email, "ellie@example.com");
+    f.send();
+    expect(await screen.findByText(/Check your email/)).toBeTruthy();
+    expect(afterCallback("")).toBe("/coach/today");
+  });
+
+  it("signing in with a password forgets an earlier sign-up link", async () => {
+    rememberJoinReturn();
+    signInWithPassword.mockResolvedValueOnce(session);
+    const f = open("/coach/login?next=join");
+    f.type(f.email, "ellie@example.com");
+    f.type(f.password, "secret1");
+    f.signIn();
+    expect(
+      await screen.findByRole("heading", { name: "Join page" }),
+    ).toBeTruthy();
+    expect(afterCallback("")).toBe("/coach/today");
   });
 
   it("shows a failed send and lets them try again", async () => {

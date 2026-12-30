@@ -56,6 +56,7 @@ import {
   type JoinPlanValues,
   type JoinQuestionValues,
 } from "./joinLib";
+import { rememberJoinReturn } from "@/lib/coachPlans";
 
 /**
  * Web coach sign-up and checkout (Brad, 9 Dec 2026). No design board exists;
@@ -608,6 +609,7 @@ export function CoachJoin() {
     setBusy(true);
     setError(null);
     try {
+      rememberJoinReturn();
       const result = await signInFromForm("coach_sign_up", () =>
         signUpWithPassword(
           values.email.trim(),
