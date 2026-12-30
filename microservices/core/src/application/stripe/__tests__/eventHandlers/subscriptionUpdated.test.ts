@@ -426,6 +426,37 @@ describe("handleSubscriptionUpdated", () => {
       });
     });
 
+    it("keeps the original's own scheduled cancellation when restoring it", async () => {
+      findByExternalIdMock.mockResolvedValue({
+        ...fakeRow,
+        metadata: { old_stripe_subscription_id: "sub_old" },
+      });
+      const now = Math.floor(Date.now() / 1000);
+      subscriptionsRetrieveMock.mockResolvedValueOnce({
+        id: "sub_old",
+        status: "active",
+        cancel_at_period_end: true,
+        canceled_at: now - 3600,
+        ended_at: null,
+        items: { data: [{ current_period_end: now + 86400 }] },
+      });
+
+      await handleSubscriptionUpdated(
+        buildEvent({
+          status: "incomplete_expired",
+        } as Partial<Stripe.Subscription>),
+      );
+
+      const restore = updateByIdMock.mock.calls.find(
+        (c) => c[1].externalSubscriptionId === "sub_old",
+      );
+      expect(restore![1]).toMatchObject({
+        paymentStatus: "active",
+        cancelledAt: new Date((now - 3600) * 1000),
+        expiresAt: new Date((now + 86400) * 1000),
+      });
+    });
+
     it("throws, so Stripe retries, when the original can't be read", async () => {
       findByExternalIdMock.mockResolvedValue({
         ...fakeRow,

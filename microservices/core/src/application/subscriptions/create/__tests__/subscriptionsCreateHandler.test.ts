@@ -464,7 +464,7 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
     expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
   });
 
-  it("does NOT request a trial when use_trial=false (no Stripe trial, no profile flag)", async () => {
+  it("accepts a request without use_trial, and requests no trial", async () => {
     mockPriceLookup({
       priceMonthly: "price_premium_monthly",
       priceYearly: null,
@@ -478,7 +478,9 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
         trial_end: null as unknown as number,
       }),
     );
-    await postCreate({ ...validBody, use_trial: false });
+    const { use_trial: _omitted, ...body } = validBody;
+    void _omitted;
+    expect((await postCreate(body)).status).toBe(200);
 
     const createCall = stripeMock.subscriptions.create.mock.calls[0][0];
     expect(createCall.trial_period_days).toBeUndefined();
@@ -795,25 +797,6 @@ describe("subscriptionsCreateHandler — POST /subscriptions (new sub path)", ()
     const res = await postCreate(validBody);
     expect(res.status).toBe(200);
     expect(stripeMock.customers.create).toHaveBeenCalled();
-  });
-
-  it("does not flip trial flag when use_trial=true but the user has already used the trial", async () => {
-    mockPriceLookup({
-      priceMonthly: "price_premium_monthly",
-      priceYearly: null,
-      currency: "GBP",
-      isTrainerTier: false,
-    });
-    profileRepositoryMocks.getById.mockResolvedValueOnce(
-      fakeProfile({ hasUsedUserTrial: true }),
-    );
-    stripeMock.subscriptions.create.mockResolvedValueOnce(
-      buildStripeSubscription({ status: "active", trial_end: null as any }),
-    );
-    await postCreate(validBody);
-    const createCall = stripeMock.subscriptions.create.mock.calls[0][0];
-    expect(createCall.trial_period_days).toBeUndefined();
-    expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
   });
 
   it("gives a new coach no trial, even when asked", async () => {
@@ -1442,32 +1425,6 @@ describe("subscriptionsCreateHandler — subscription-change path", () => {
     ).toBe("sub_old_active");
   });
 
-  it("does not grant a trial when user has already used user trial", async () => {
-    mockPriceLookup({
-      priceMonthly: "price_premium_monthly",
-      priceYearly: null,
-      currency: "GBP",
-      isTrainerTier: false,
-    });
-    profileRepositoryMocks.getById.mockResolvedValueOnce(
-      fakeProfile({ hasUsedUserTrial: true }),
-    );
-    subscriptionRepositoryMocks.findMostRecentForUser.mockResolvedValueOnce(
-      changePathRow(),
-    );
-    stripeMock.subscriptions.create.mockResolvedValueOnce(
-      buildStripeSubscription({
-        id: "sub_no_trial",
-        status: "active",
-        trial_end: null as unknown as number,
-      }),
-    );
-    await postCreate(validBody);
-    const createCall = stripeMock.subscriptions.create.mock.calls[0][0];
-    expect(createCall.trial_period_days).toBeUndefined();
-    expect(profileRepositoryMocks.update).not.toHaveBeenCalled();
-  });
-
   it("returns requires_action with client_secret when the new sub needs 3DS", async () => {
     mockPriceLookup({
       priceMonthly: "price_premium_monthly",
@@ -1925,7 +1882,7 @@ describe("subscriptionsCreateHandler — response discriminators (M10)", () => {
     });
   });
 
-  it("new-sub on 3DS path sets is_trial=false even though trial_period_days was requested", async () => {
+  it("new-sub on 3DS path sets is_trial=false", async () => {
     mockPriceLookup({
       priceMonthly: "price_premium_monthly",
       priceYearly: null,
@@ -2094,7 +2051,7 @@ describe("subscriptionsCreateHandler — response discriminators (M10)", () => {
     errSpy.mockRestore();
   });
 
-  it("change-path: handles non-Error rejection from attachPaymentMethod + null trial flags", async () => {
+  it("change-path: handles non-Error rejection from attachPaymentMethod", async () => {
     mockPriceLookup({
       priceMonthly: "price_premium_monthly",
       priceYearly: null,
@@ -2112,9 +2069,6 @@ describe("subscriptionsCreateHandler — response discriminators (M10)", () => {
     }));
     subscriptionRepositoryMocks.findMostRecentForUser.mockResolvedValueOnce(
       changePathRow(),
-    );
-    profileRepositoryMocks.getById.mockResolvedValueOnce(
-      fakeProfile({ hasUsedUserTrial: null, hasUsedTrainerTrial: null }),
     );
     stripeMock.paymentMethods.attach.mockRejectedValueOnce(
       "attach-string-reject-change" as unknown as Error,

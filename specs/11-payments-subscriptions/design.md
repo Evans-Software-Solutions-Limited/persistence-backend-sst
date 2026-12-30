@@ -369,6 +369,8 @@ export function useCancelSubscription() {
 
 ### Trial-eligibility derivation
 
+> **Superseded, 30 December 2026:** there is no card trial on any tier. `POST /subscriptions` ignores `use_trial` and nothing sets `has_used_*_trial`. Before a trial returns it needs a limit an email alias can't get round, such as one per payment card.
+
 Trial eligibility lives on the `MySubscription` shape returned by `GET /subscriptions/me` — no separate endpoint. The selection screen reads `isEligibleForUserTrial` / `isEligibleForTrainerTrial` and displays the trial banner accordingly.
 
 ## UI structure
@@ -528,7 +530,7 @@ Any follow-up flow on a row carrying `metadata.old_stripe_subscription_id` is re
 - `subscription_tiers` — see [`packages/db/src/schema.ts:241`](../../packages/db/src/schema.ts). Catalog table — single source of truth for tier metadata + Stripe price IDs.
 - `user_subscriptions` — see [`packages/db/src/schema.ts:273`](../../packages/db/src/schema.ts). User's subscription rows; unique index ensures one `active`/`pending` row per user.
 - `subscription_limits` — maintained by the `update_subscription_limits_trigger`; handlers MUST NOT write.
-- `profiles` — `has_used_user_trial` / `has_used_trainer_trial` written explicitly by the create handler on trial-using paths; `subscription_id` / `role` maintained by the trigger.
+- `profiles` — `has_used_user_trial` / `has_used_trainer_trial` no longer written (no card trial); `subscription_id` / `role` maintained by the trigger.
 - `stripe_webhook_events` — idempotency log; INSERT-with-ON-CONFLICT-DO-NOTHING dedup.
 
 ### Trigger contract reminder
@@ -539,7 +541,7 @@ Any follow-up flow on a row carrying `metadata.old_stripe_subscription_id` is re
 - `profiles.role` (auto-set to `personal_trainer` for `is_trainer_tier` subs)
 - `subscription_limits.{limit_type, limit_value, current_count, reset_date}`
 
-Handler code MUST NOT write to those columns. The `profiles.has_used_*_trial` flags are the ONLY exception — written explicitly on trial-using create paths.
+Handler code MUST NOT write to those columns. (The `profiles.has_used_*_trial` flags were an exception; nothing writes them now.)
 
 ## Reconciliation
 

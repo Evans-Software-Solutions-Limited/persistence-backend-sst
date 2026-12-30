@@ -155,6 +155,8 @@ Tier names + display names + features + Stripe price IDs are stored in the `subs
 
 ### STORY-007: As a user, I want trials applied automatically when eligible
 
+> **Superseded, 30 December 2026:** there is no card trial on any tier, so AC 6.4 and this story no longer apply to card payments. `POST /subscriptions` ignores `use_trial` and nothing sets `has_used_*_trial`. Before a trial returns it needs a limit an email alias can't get round, such as one per payment card.
+
 **Acceptance Criteria:**
 
 - [ ] AC 7.1 — Trial eligibility derived from `profiles.has_used_user_trial` (Premium 7-day) and `profiles.has_used_trainer_trial` (Trainer Pro 14-day) — flipped to true the first time a trial is used; never resets
