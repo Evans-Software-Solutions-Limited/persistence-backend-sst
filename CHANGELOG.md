@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.1](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.32.0...persistence-v1.32.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **web:** readable sign-up success message; /updates in the site layout (PER-266) ([#834](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/834)) ([7e8c31d](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/7e8c31db52e9b5bca03a5c4f299d3a8ab1c7c089))
+
 ## [1.32.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.31.0...persistence-v1.32.0) (2026-12-30)
 
 
