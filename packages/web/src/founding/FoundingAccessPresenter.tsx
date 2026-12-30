@@ -1,3 +1,4 @@
+import { EmailChoiceBox } from "@/components/EmailChoiceBox";
 import { Button } from "@/components/ui/button";
 import { IconBrandApple, IconBrandGoogle } from "@tabler/icons-react";
 import type { useFoundingAccess } from "./useFoundingAccess";
@@ -29,6 +30,7 @@ export function FoundingAccessPresenter({
   turnstileRef,
   checkout,
   destination,
+  emailChoice,
   setEmail,
   setPassword,
   setSignup,
@@ -46,6 +48,16 @@ export function FoundingAccessPresenter({
   authenticate,
   emailLink,
 }: ReturnType<typeof useFoundingAccess>) {
+  const emailBox = emailChoice.show && (
+    <EmailChoiceBox
+      variant="offer"
+      line={FOUNDING_COPY.emailLine}
+      label={FOUNDING_COPY.noEmails}
+      checked={emailChoice.ticked}
+      disabled={busy}
+      onChange={emailChoice.setTicked}
+    />
+  );
   return (
     <main
       className={`redemption-page founding-access${account ? " founding-account" : ""}`}
@@ -215,6 +227,7 @@ export function FoundingAccessPresenter({
                     </span>
                   </label>
                 )}
+                {emailBox}
                 <Button
                   className="founding-primary"
                   disabled={busy}
@@ -407,6 +420,7 @@ export function FoundingAccessPresenter({
                         </a>
                       </p>
                     )}
+                    {emailBox}
                     <Button
                       className="founding-primary"
                       type="submit"

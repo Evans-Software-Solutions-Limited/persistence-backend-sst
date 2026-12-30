@@ -142,6 +142,10 @@ export function formatPrice(minor: number): string {
  * § 5. Section numbers are noted so a revision can be traced back.
  */
 export const FOUNDING_COPY = {
+  /** The soft opt-in box (PER-266, canvas "Email updates" 5a/5b). */
+  emailLine:
+    "We’ll email you product updates, tips and offers. You can unsubscribe at any time.",
+  noEmails: "Don’t email me these",
   // § 5.2 — hero
   kicker: "Founding offer · until 30 September",
   // The same label with the deadline clause dropped, for the two places a

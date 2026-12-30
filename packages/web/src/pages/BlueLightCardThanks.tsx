@@ -11,6 +11,9 @@ import {
   trackTradedoublerSale,
 } from "@/lib/tradedoubler";
 import { appDestination } from "@/lib/appDestination";
+import { sendEmailChoice } from "@/lib/emailChoice";
+import { activeSession } from "@/founding/auth";
+import { BLC_CAMPAIGN } from "@/marketing/blc/useBlcOffer";
 import {
   BLC_COPY,
   BLC_PATH,
@@ -140,6 +143,17 @@ export function BlueLightCardThanks() {
       });
     }
   }, [data, sessionId]);
+
+  // Paid and live: now the marketing-email answer counts (PER-266).
+  const confirmed = data?.status === "completed" && data.accessReady;
+  useEffect(() => {
+    if (!confirmed) return;
+    void sendEmailChoice(
+      "blc_checkout",
+      async () => (await activeSession()).accessToken,
+      BLC_CAMPAIGN,
+    );
+  }, [confirmed]);
 
   // Paid, not live, and the page has given up waiting: say so, and say "do
   // not pay again". A timer rather than a render-time clock read, so the

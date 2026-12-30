@@ -453,9 +453,9 @@ describe("GET and PUT /me/email-updates", () => {
   });
 
   it("refuses surfaces the app doesn't own, and an account with no email", async () => {
-    expect(
-      (await answer(ada, true, { surface: "founding_checkout" })).status,
-    ).toBe(422);
+    expect((await answer(ada, true, { surface: "website_form" })).status).toBe(
+      422,
+    );
     expect(
       (await answer(ada, true, { surface: "resend_webhook" })).status,
     ).toBe(422);
@@ -656,6 +656,114 @@ describe("paid sign-ups (soft opt-in)", () => {
     expect(await rowOf(WREN)).toMatchObject({
       status: "subscribed",
       surface: "resubscribe_link",
+    });
+  });
+});
+
+describe("paid sign-ups and vouchers, answered by the signed-in buyer", () => {
+  it("an unticked Don't email me these subscribes a buyer with no answer", async () => {
+    const res = await answer(ada, true, {
+      surface: "coach_sign_up",
+      campaign: "new-year",
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ status: "on", basis: "soft_opt_in" });
+    expect(await rowOf(ada.email)).toMatchObject({
+      userId: ada.id,
+      status: "subscribed",
+      basis: "soft_opt_in",
+      surface: "coach_sign_up",
+      campaign: "new-year",
+      wordingVersion: "soft-opt-in-1",
+    });
+    expect(holder.resend).toEqual([[ada.email, true]]);
+  });
+
+  it("ticking it is recorded, and withdraws a yes given earlier", async () => {
+    expect(
+      (await answer(ada, false, { surface: "blc_checkout" })).body.data.status,
+    ).toBe("off");
+    expect((await rowOf(ada.email))?.status).toBe("declined");
+
+    await answer(ben, true);
+    expect(
+      (await answer(ben, false, { surface: "founding_checkout" })).body.data
+        .status,
+    ).toBe("off");
+    expect((await rowOf(ben.email))?.status).toBe("unsubscribed");
+    expect(holder.resend.at(-1)).toEqual([ben.email, false]);
+  });
+
+  it("never overturns a no, an unsubscribe, or a yes already given", async () => {
+    // Said no in the app.
+    await answer(ada, false);
+    const afterNo = await answer(ada, true, { surface: "founding_checkout" });
+    expect(afterNo.status).toBe(200);
+    expect(afterNo.body.data.status).toBe("off");
+    expect((await rowOf(ada.email))?.status).toBe("declined");
+
+    // Unsubscribed.
+    await answer(ben, true);
+    await answer(ben, false);
+    expect(
+      (await answer(ben, true, { surface: "coach_sign_up" })).body.data.status,
+    ).toBe("off");
+    expect((await rowOf(ben.email))?.status).toBe("unsubscribed");
+
+    // No history row for an answer that changed nothing.
+    expect((await history(ada.email)).map((e) => e.action)).toEqual([
+      "decline",
+    ]);
+    expect((await history(ben.email)).map((e) => e.action)).toEqual([
+      "grant",
+      "withdraw",
+    ]);
+  });
+
+  it("leaves an explicit yes resting on consent", async () => {
+    await answer(ada, true, { surface: "app_sign_up" });
+    const res = await answer(ada, true, { surface: "blc_checkout" });
+    expect(res.body.data).toMatchObject({ status: "on", basis: "consent" });
+    expect(await rowOf(ada.email)).toMatchObject({
+      basis: "consent",
+      surface: "app_sign_up",
+    });
+    expect(await history(ada.email)).toHaveLength(1);
+  });
+
+  it("needs the wording shown and a confirmed address, like any yes", async () => {
+    const stale = await answer(ada, true, {
+      surface: "coach_sign_up",
+      wording: "soft-opt-in-0",
+    });
+    expect(stale.status).toBe(409);
+    expect(stale.body.code).toBe("consent_wording_changed");
+
+    confirmed.delete(ada.id);
+    const unproved = await answer(ada, true, { surface: "coach_sign_up" });
+    expect(unproved.status).toBe(409);
+    expect(unproved.body.code).toBe("email_not_confirmed");
+    expect(await rowOf(ada.email)).toBeUndefined();
+  });
+
+  it("never takes over an address another account answered for", async () => {
+    await answer(ada, true);
+    const res = await answer({ id: ben.id, email: ada.email }, true, {
+      surface: "founding_checkout",
+    });
+    expect(res.status).toBe(409);
+    expect(await rowOf(ada.email)).toMatchObject({
+      userId: ada.id,
+      basis: "consent",
+    });
+  });
+
+  it("a ticked voucher box is an ordinary yes", async () => {
+    const res = await answer(ada, true, { surface: "voucher_redeem" });
+    expect(res.body.data).toMatchObject({ status: "on", basis: "consent" });
+    expect(await rowOf(ada.email)).toMatchObject({
+      surface: "voucher_redeem",
+      wordingVersion: "box-1",
     });
   });
 });

@@ -182,6 +182,10 @@ export const BLC_COPY = {
     "Use it in the iOS and Android app with the same account.",
   ],
 
+  /** The soft opt-in box (PER-266, canvas "Email updates" 5a/5b). */
+  emailLine:
+    "We’ll email you product updates, tips and offers. You can unsubscribe at any time.",
+  noEmails: "Don’t email me these",
   accountHeading: "Sign in to the account you'll use in the app",
   accountWarning:
     "The subscription attaches to this account and cannot be moved to another one later.",

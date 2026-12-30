@@ -181,7 +181,7 @@ it("offers signup with consent and a separate email sign-in route for existing a
   });
   fireEvent.submit(screen.getByLabelText("Create a password").closest("form")!);
   expect(auth.signUp).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("checkbox", { name: /I agree to the/ }));
   fireEvent.submit(screen.getByLabelText("Create a password").closest("form")!);
   await screen.findByText(/Check your membership email/);
   expect(auth.signUp).toHaveBeenCalledWith(account.email, "my-new-password");
@@ -202,7 +202,7 @@ it("handles already-verified signup and preserves voucher details across email c
   fireEvent.change(screen.getByLabelText("Create a password"), {
     target: { value: "new-password" },
   });
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("checkbox", { name: /I agree to the/ }));
   fireEvent.submit(screen.getByLabelText("Create a password").closest("form")!);
   await screen.findByRole("heading", { name: "Redeem your membership" });
   expect(sessionStorage.getItem("persistence.redemption.draft")).toContain(
@@ -424,7 +424,9 @@ it.each(["signin", "signup", "email"])(
     } else {
       if (mode === "signup") {
         fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(
+          screen.getByRole("checkbox", { name: /I agree to the/ }),
+        );
       }
       const password = screen.getByLabelText(
         mode === "signup" ? "Create a password" : "Password",
@@ -486,7 +488,7 @@ it("offers signup for an unrestricted code using only a personal membership emai
   fireEvent.change(screen.getByLabelText("Create a password"), {
     target: { value: "long-new-password" },
   });
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("checkbox", { name: /I agree to the/ }));
   fireEvent.submit(screen.getByLabelText("Create a password").closest("form")!);
   await screen.findByText(/Check your membership email/);
   expect(auth.signUp).toHaveBeenCalledWith(account.email, "long-new-password");

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { sendEmailChoice } from "@/lib/emailChoice";
 import { useT } from "@/lib/useT";
 import { SUPPORT_MAILTO } from "@/marketing/config";
 import "../coach.css";
+import { getAccessToken } from "../api/coachAuth";
 import { isCoachApiError } from "../api/coachApi";
 import { coachCheckoutStatus } from "../api/coachCheckout";
 import { Loading, Notice } from "../ui/parts";
@@ -96,6 +98,8 @@ export function CoachJoinDone() {
     try {
       const status = await coachCheckoutStatus(sessionId);
       if (status.accessReady) {
+        // Paid: now the marketing-email answer counts. Never awaited.
+        void sendEmailChoice("coach_sign_up", () => getAccessToken());
         void navigate("/coach/you/setup", { replace: true });
         return false;
       }

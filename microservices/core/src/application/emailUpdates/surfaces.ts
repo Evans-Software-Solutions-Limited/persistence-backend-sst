@@ -105,6 +105,23 @@ export const APP_SURFACES = [
 ] as const satisfies readonly EmailSurface[];
 export type AppSurface = (typeof APP_SURFACES)[number];
 
+/**
+ * The website surfaces a signed-in account answers for itself: the paid
+ * sign-ups, once the purchase has gone through, and voucher redemption.
+ */
+export const ACCOUNT_WEB_SURFACES = [
+  "coach_sign_up",
+  "founding_checkout",
+  "blc_checkout",
+  "voucher_redeem",
+] as const satisfies readonly EmailSurface[];
+
+/** Every surface `PUT /me/email-updates` takes. */
+export const ACCOUNT_SURFACES = [
+  ...APP_SURFACES,
+  ...ACCOUNT_WEB_SURFACES,
+] as const satisfies readonly EmailSurface[];
+
 export const wordingFor = (surface: EmailSurface): string =>
   EMAIL_SURFACES[surface].wording;
 
@@ -117,9 +134,12 @@ export const basisFor = (surface: EmailSurface): EmailMarketingBasis =>
  * is theirs: signed in to the app with a confirmed address, or holding the
  * address's own unsubscribe link. Only such a yes may turn email back on for
  * an address that is unsubscribed at Resend. A form anyone can type any
- * address into never may, and nor may a checkout until it proves the address.
+ * address into never may. Nor may a checkout or voucher page: leaving "Don't
+ * email me these" unticked is not asking for the emails back.
  */
 export const provesOwnership = (surface: string): boolean =>
   surface === "resubscribe_link" ||
+  // A box ticked by a signed-in account with a confirmed address.
+  surface === "voucher_redeem" ||
   (Object.hasOwn(EMAIL_SURFACES, surface) &&
     EMAIL_SURFACES[surface as EmailSurface].from === "app");

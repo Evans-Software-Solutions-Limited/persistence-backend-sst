@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useLocation } from "react-router";
 import * as auth from "@/founding/auth";
+import { useEmailChoice } from "@/lib/useEmailChoice";
 import { subscribe } from "@/lib/consent";
 import { marketingApiBase } from "@/lib/marketingApiBase";
 import {
@@ -168,6 +169,8 @@ export function useBlcOffer() {
   const [account, setAccount] = useState<auth.MembershipAccount | null>(null);
   const [retryableSignIn, setRetryableSignIn] = useState(false);
   const [busy, setBusy] = useState(true);
+  // The first sign-in check is over: what shows now is really the step.
+  const [started, setStarted] = useState(false);
   const running = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -261,7 +264,10 @@ export function useBlcOffer() {
         );
       })
       .finally(() => {
-        if (alive) setBusy(false);
+        if (alive) {
+          setBusy(false);
+          setStarted(true);
+        }
       });
     return () => {
       alive = false;
@@ -324,6 +330,7 @@ export function useBlcOffer() {
 
   function changeAccount() {
     auth.signOut();
+    emailChoice.reset();
     setAccount(null);
     setRetryableSignIn(false);
     setError("");
@@ -422,6 +429,15 @@ export function useBlcOffer() {
           ? "account"
           : "checkout";
 
+  const emailChoice = useEmailChoice(
+    "blc_checkout",
+    step === "checkout"
+      ? "pay"
+      : step === "account" && started
+        ? "account"
+        : null,
+  );
+
   const codeMessage =
     codeStatus === "invalid"
       ? BLC_INVALID_CODE_MESSAGE
@@ -454,6 +470,7 @@ export function useBlcOffer() {
     turnstile,
     turnstileRef,
     checkout,
+    emailChoice,
     setCode,
     setCadence,
     setEmail,

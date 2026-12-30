@@ -11,7 +11,14 @@ import {
   type TierPricing,
 } from "@persistence/subscription-catalog";
 import { t as translate } from "@persistence/i18n";
+import { EmailChoiceBox } from "@/components/EmailChoiceBox";
+import {
+  clearEmailChoice,
+  readEmailChoice,
+  showOnPayStep,
+} from "@/lib/emailChoice";
 import { messageAt } from "@/lib/form";
+import { useKeepEmailChoice } from "@/lib/useEmailChoice";
 import { planText } from "@/lib/planText";
 import { useT } from "@/lib/useT";
 import { fetchLiveTierPricing } from "@/lib/tierPricing";
@@ -63,7 +70,10 @@ const BAND_LABEL = {
 
 export interface JoinAccountViewProps {
   values: JoinAccountValues;
-  onChange: (field: keyof JoinAccountValues, value: string) => void;
+  onChange: <K extends keyof JoinAccountValues>(
+    field: K,
+    value: JoinAccountValues[K],
+  ) => void;
   onSubmit: () => void;
   busy: boolean;
   errors: Partial<Record<keyof JoinAccountValues, string>>;
@@ -80,7 +90,7 @@ export function JoinAccountView({
 }: JoinAccountViewProps) {
   const t = useT();
   const field = (
-    name: keyof JoinAccountValues,
+    name: Exclude<keyof JoinAccountValues, "noEmails">,
     label: string,
     type: string,
     autoComplete: string,
@@ -127,6 +137,13 @@ export function JoinAccountView({
         "password",
         "new-password",
       )}
+      <EmailChoiceBox
+        variant="coach"
+        line={t("webCoachTools:join.emailLine")}
+        label={t("webCoachTools:join.noEmails")}
+        checked={values.noEmails}
+        onChange={(checked) => onChange("noEmails", checked)}
+      />
       {error && <Notice tone="error">{error}</Notice>}
       <button className="btn v sm" type="submit" disabled={busy}>
         {busy
@@ -329,6 +346,8 @@ export interface JoinPlansViewProps {
   alreadyCoach: boolean;
   email: string | null;
   onSignOut: () => void;
+  /** Only for someone the account form didn't ask about marketing email. */
+  showEmailChoice: boolean;
 }
 
 export function JoinPlansView({
@@ -344,6 +363,7 @@ export function JoinPlansView({
   alreadyCoach,
   email,
   onSignOut,
+  showEmailChoice,
 }: JoinPlansViewProps) {
   const t = useT();
   const order = [
@@ -459,6 +479,15 @@ export function JoinPlansView({
           )}
         </Notice>
       )}
+      {showEmailChoice && (
+        <EmailChoiceBox
+          variant="coach"
+          line={t("webCoachTools:join.emailLine")}
+          label={t("webCoachTools:join.noEmails")}
+          checked={values.noEmails}
+          onChange={(checked) => onChange("noEmails", checked)}
+        />
+      )}
       <button className="btn v sm" type="submit" disabled={busy}>
         {busy
           ? t("webCoachTools:join.openingPayment")
@@ -500,16 +529,29 @@ export function CoachJoin() {
     };
   }, []);
 
+  // Kept over the sign-in redirect and a reload (PER-266).
+  const [noEmails] = useState(
+    () => readEmailChoice("coach_sign_up")?.ticked ?? false,
+  );
   const account = useForm<JoinAccountValues>({
     resolver: accountResolver,
-    defaultValues: { email: "", password: "", confirmPassword: "" },
+    defaultValues: {
+      email: "",
+      password: "",
+      confirmPassword: "",
+      noEmails,
+    },
   });
   const questions = useForm<JoinQuestionValues>({
     resolver: questionsResolver,
     defaultValues: { band: "", trainsSelf: "" },
   });
   const plans = useForm<JoinPlanValues>({
-    defaultValues: { tier: "start_up_coach_plus", cadence: "annual" },
+    defaultValues: {
+      tier: "start_up_coach_plus",
+      cadence: "annual",
+      noEmails,
+    },
   });
   // One per Pay press, so a double click makes one Stripe Session.
   const attempt = useRef<string | null>(null);
@@ -525,6 +567,20 @@ export function CoachJoin() {
     window.addEventListener("pageshow", restored);
     return () => window.removeEventListener("pageshow", restored);
   }, []);
+
+  const emailStep =
+    stage.kind === "account"
+      ? "account"
+      : stage.kind === "plans" && showOnPayStep("coach_sign_up")
+        ? "pay"
+        : null;
+  const showEmailChoice = useKeepEmailChoice(
+    "coach_sign_up",
+    emailStep,
+    emailStep === "account"
+      ? account.watch("noEmails")
+      : plans.watch("noEmails"),
+  );
 
   const pricingQuery = useQuery({
     queryKey: ["public-subscription-tier-pricing"],
@@ -600,6 +656,10 @@ export function CoachJoin() {
 
   const leave = async () => {
     await signOut();
+    // Someone else may be next: ask them afresh.
+    clearEmailChoice("coach_sign_up");
+    account.setValue("noEmails", false);
+    plans.setValue("noEmails", false);
     setError(null);
     setStage({ kind: "account" });
   };
@@ -628,7 +688,8 @@ export function CoachJoin() {
         <JoinAccountView
           values={v}
           onChange={(field, value) =>
-            account.setValue(field, value, { shouldDirty: true })
+            // Typed by the view props; RHF's path generics cannot follow `K`.
+            account.setValue(field, value as never, { shouldDirty: true })
           }
           onSubmit={() => void createAccount()}
           busy={busy}
@@ -675,10 +736,12 @@ export function CoachJoin() {
           values={plans.watch()}
           onChange={(field, value) => {
             plans.setValue(field, value as never, { shouldDirty: true });
-            attempt.current = null;
+            // The box is not part of the checkout: same attempt.
+            if (field !== "noEmails") attempt.current = null;
           }}
           pricing={pricingQuery.data}
           pricingFailed={pricingQuery.isError}
+          showEmailChoice={showEmailChoice}
           onBack={() => setStage({ kind: "questions" })}
           onSubmit={() => void pay()}
           busy={busy}

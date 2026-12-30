@@ -29,6 +29,8 @@ export interface JoinAccountValues {
   email: string;
   password: string;
   confirmPassword: string;
+  /** "Don't email me these" (PER-266). Never needed to create an account. */
+  noEmails: boolean;
 }
 
 /** The app's sign-up rules (`SignUpContainer`), as one schema. */
@@ -79,6 +81,7 @@ export const questionsResolver = schemaResolver<JoinQuestionValues>(
 export interface JoinPlanValues {
   tier: CoachTierId;
   cadence: CoachCadence;
+  noEmails: boolean;
 }
 
 export function priceLabel(

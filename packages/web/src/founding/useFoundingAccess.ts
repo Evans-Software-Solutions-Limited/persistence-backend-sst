@@ -7,6 +7,7 @@ import { useFoundingCheckout } from "@/marketing/useFoundingCheckout";
 import { type TurnstileHandle } from "@/marketing/LeadForms";
 import { turnstileConfigured } from "@/lib/turnstile";
 import { appDestination } from "@/lib/appDestination";
+import { useEmailChoice } from "@/lib/useEmailChoice";
 
 const PLAN_KEY = "persistence.founding.selected-plan";
 function initialPlan(): FoundingPlan | null {
@@ -48,6 +49,8 @@ export function useFoundingAccess() {
   const [accessAttempt, setAccessAttempt] = useState(0);
   const [retryableSignIn, setRetryableSignIn] = useState(false);
   const [busy, setBusy] = useState(true);
+  // The first sign-in check is over: what shows now is really the step.
+  const [started, setStarted] = useState(false);
   const running = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -65,6 +68,17 @@ export function useFoundingAccess() {
   const turnstileRef = useRef<TurnstileHandle>(null);
   const checkout = useFoundingCheckout();
   const destination = appDestination();
+  // Only a purchase (`plan`) asks; activating an earlier one sells nothing.
+  const emailChoice = useEmailChoice(
+    "founding_checkout",
+    !plan || !started || result
+      ? null
+      : !account
+        ? "account"
+        : access.status === "none"
+          ? "pay"
+          : null,
+  );
 
   useEffect(() => {
     document.title = "Your founding access · Persistence";
@@ -110,7 +124,10 @@ export function useFoundingAccess() {
         }
       })
       .finally(() => {
-        if (alive) setBusy(false);
+        if (alive) {
+          setBusy(false);
+          setStarted(true);
+        }
       });
     return () => {
       alive = false;
@@ -166,6 +183,7 @@ export function useFoundingAccess() {
   }
   function changeAccount() {
     auth.signOut();
+    emailChoice.reset();
     setAccount(null);
     setAccess({ status: "loading" });
     setRetryableSignIn(false);
@@ -290,6 +308,7 @@ export function useFoundingAccess() {
     turnstileRef,
     checkout,
     destination,
+    emailChoice,
     setEmail,
     setPassword,
     setSignup,

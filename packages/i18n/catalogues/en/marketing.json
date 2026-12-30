@@ -474,7 +474,8 @@
       "checkEmail": "Check your membership email for the confirmation link. After confirming, return here. If you already have an account, sign in instead.",
       "signedIn": "Signed in as {{email}}. Continue to verify your voucher.",
       "linkOnWay": "If an account exists for this email, a sign-in link is on its way. Open it to continue. New to Persistence? Choose Create account."
-    }
+    },
+    "emailUpdatesBox": "Email me product updates, tips and offers. You can unsubscribe at any time."
   },
   "pricing": {
     "tab": {

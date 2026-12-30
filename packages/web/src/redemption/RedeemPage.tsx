@@ -3,6 +3,7 @@ import { useT } from "@/lib/useT";
 import { membershipTierLabel, isCoachMembership } from "@/lib/membershipTier";
 import { useOpenApp } from "@/lib/useOpenApp";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { EmailChoiceBox } from "@/components/EmailChoiceBox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +14,7 @@ import {
   IconShieldCheck,
   IconTicket,
 } from "@tabler/icons-react";
+import type { EmailChoiceControl } from "@/lib/useEmailChoice";
 import { useRedemption } from "./useRedemption";
 import "./redemption.css";
 
@@ -40,6 +42,7 @@ function AccountForm({
   emailLink,
   apple,
   setEmail,
+  emailChoice,
 }: {
   email: string;
   busy: boolean;
@@ -47,6 +50,7 @@ function AccountForm({
   emailLink: () => Promise<void>;
   apple: () => Promise<void>;
   setEmail: (email: string) => void;
+  emailChoice: EmailChoiceControl;
 }) {
   const t = useT();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -166,6 +170,15 @@ function AccountForm({
               {t("marketing:redeem.privacyAfter")}
             </span>
           </label>
+        )}
+        {emailChoice.show && (
+          <EmailChoiceBox
+            variant="offer"
+            label={t("marketing:redeem.emailUpdatesBox")}
+            checked={emailChoice.ticked}
+            disabled={busy}
+            onChange={emailChoice.setTicked}
+          />
         )}
         <Button type="submit" disabled={busy}>
           {busy
@@ -351,6 +364,7 @@ export default function RedeemPage() {
               authenticate={flow.authenticate}
               emailLink={flow.emailLink}
               apple={flow.apple}
+              emailChoice={flow.emailChoice}
               setEmail={(accountEmail) =>
                 flow.setDraft({ ...flow.draft, accountEmail })
               }

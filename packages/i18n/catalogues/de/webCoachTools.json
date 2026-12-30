@@ -1032,6 +1032,8 @@
     "confirmPassword": "Passwort bestätigen",
     "creating": "Konto wird erstellt …",
     "createAccount": "Konto erstellen",
+    "emailLine": "Wir schicken dir per E-Mail Produktneuigkeiten, Tipps und Angebote. Du kannst dich jederzeit abmelden.",
+    "noEmails": "Schickt mir diese E-Mails nicht",
     "haveAccount": "Du hast schon ein Persistence-Konto?",
     "signIn": "Anmelden",
     "checkEmailTitle": "Schau in deine E-Mails",

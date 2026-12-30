@@ -2,6 +2,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { renderPage } from "@/test-utils";
 import BlueLightCardThanks from "../BlueLightCardThanks";
 import * as metaPixel from "@/lib/metaPixel";
+import * as auth from "@/founding/auth";
 import * as tradedoubler from "@/lib/tradedoubler";
 import { setConsent } from "@/lib/consent";
 
@@ -259,5 +260,64 @@ describe("BlueLightCardThanks", () => {
         .querySelector('meta[name="robots"]')
         ?.getAttribute("content"),
     ).toBe("noindex, nofollow");
+  });
+
+  describe("marketing email (PER-266)", () => {
+    const KEY = "persistence.email-choice.blc_checkout";
+    let fetcher: ReturnType<typeof vi.fn>;
+    const sends = () =>
+      fetcher.mock.calls.filter(([url]) =>
+        String(url).endsWith("/me/email-updates"),
+      );
+
+    function stub(data: Record<string, unknown>, ticked = false) {
+      sessionStorage.setItem(KEY, JSON.stringify({ ticked, step: "pay" }));
+      fetcher = vi.fn(
+        async () => new Response(JSON.stringify({ data }), { status: 200 }),
+      );
+      vi.stubGlobal("fetch", fetcher);
+    }
+
+    beforeEach(() => {
+      sessionStorage.clear();
+      vi.stubEnv("VITE_CORE_API_URL", "https://api.example.test");
+      vi.spyOn(auth, "activeSession").mockResolvedValue({
+        accessToken: "at",
+        refreshToken: "r",
+        expiresAt: 9999999999,
+      });
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("sends the answer once access is live, and only once", async () => {
+      stub(COMPLETED, true);
+      const first = render();
+      await waitFor(() => expect(sends()).toHaveLength(1));
+      expect(
+        JSON.parse((sends()[0]![1] as RequestInit).body as string),
+      ).toEqual({
+        wants: false,
+        surface: "blc_checkout",
+        wording: "soft-opt-in-1",
+        campaign: "blc",
+      });
+      await waitFor(() => expect(sessionStorage.getItem(KEY)).toBeNull());
+      first.unmount();
+      render();
+      await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
+      expect(sends()).toHaveLength(1);
+    });
+
+    it.each([
+      ["not live yet", { ...COMPLETED, accessReady: false }],
+      ["expired", { ...COMPLETED, status: "expired", accessReady: false }],
+    ])("sends nothing while the checkout is %s", async (_, data) => {
+      stub(data);
+      render();
+      await waitFor(() => expect(fetcher).toHaveBeenCalled());
+      await act(async () => {});
+      expect(sends()).toHaveLength(0);
+      expect(sessionStorage.getItem(KEY)).not.toBeNull();
+    });
   });
 });

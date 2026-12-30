@@ -1,0 +1,81 @@
+/* PER-266 canvas "Email updates": 5a/5b (offer), 4a/4b (coach). The extra
+   class on the input outranks the forms' own `input` rules. */
+.email-choice .email-choice-line {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 21px;
+  color: #c2c2ce;
+}
+.email-choice .email-choice-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 21px;
+  color: #c2c2ce;
+  cursor: pointer;
+}
+.email-choice input.email-choice-box {
+  appearance: none;
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid #8a8a98;
+  border-radius: 3px;
+  background: transparent center / 10px no-repeat;
+  cursor: pointer;
+}
+.email-choice input.email-choice-box:checked {
+  border-color: #22d3ee;
+  background-color: #22d3ee;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A0B12' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+.email-choice input.email-choice-box:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Blue Light Card follows the marketing theme, light or dark. */
+.email-choice.email-choice-blc .email-choice-line,
+.email-choice.email-choice-blc .email-choice-row {
+  color: var(--m-text-2);
+}
+.email-choice.email-choice-blc input.email-choice-box {
+  border-color: var(--m-text-3);
+}
+.email-choice.email-choice-blc input.email-choice-box:checked {
+  border-color: var(--m-accent);
+  background-color: var(--m-accent);
+}
+
+/* Coach: a 44px row and a 20px violet box. */
+.email-choice.email-choice-coach .email-choice-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+.email-choice.email-choice-coach .email-choice-row {
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink);
+}
+.email-choice.email-choice-coach input.email-choice-box {
+  width: 20px;
+  height: 20px;
+  border-color: #5c5c68;
+  border-radius: 6px;
+  background-size: 12px;
+}
+.email-choice.email-choice-coach input.email-choice-box:checked {
+  border-color: var(--violet);
+  background-color: var(--violet);
+}

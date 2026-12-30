@@ -1,5 +1,7 @@
 import { t } from "@persistence/i18n";
 import { useEffect, useRef, useState } from "react";
+import { sendEmailChoice } from "@/lib/emailChoice";
+import { useEmailChoice } from "@/lib/useEmailChoice";
 import * as auth from "./auth";
 import { voucherApi, type Challenge, type Redemption } from "./api";
 import {
@@ -23,6 +25,11 @@ export function useRedemption() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [retryableSignIn, setRetryableSignIn] = useState(false);
+  // The opt-in box sits on the account form (PER-266).
+  const emailChoice = useEmailChoice(
+    "voucher_redeem",
+    stage === "account" ? "account" : null,
+  );
   const startup = useRef<Promise<auth.MembershipAccount | null> | null>(null);
   const [callback] = useState(() =>
     window.location.pathname.replace(/\/+$/, "") === "/redeem/callback"
@@ -212,6 +219,11 @@ export function useRedemption() {
       clearDraft();
       setResult(completed);
       setStage("complete");
+      // Redeemed: a ticked box counts now. Never awaited.
+      void sendEmailChoice(
+        "voucher_redeem",
+        async () => (await auth.activeSession()).accessToken,
+      );
     });
   const restart = () => {
     setChallenge(null);
@@ -221,6 +233,7 @@ export function useRedemption() {
   };
   const changeAccount = () => {
     auth.signOut();
+    emailChoice.reset();
     setRetryableSignIn(false);
     setAccount(null);
     setDraft((current) => ({ ...current, accountEmail: "" }));
@@ -229,6 +242,7 @@ export function useRedemption() {
   return {
     draft,
     setDraft,
+    emailChoice,
     requiresEligibilityEmail,
     account,
     stage,
