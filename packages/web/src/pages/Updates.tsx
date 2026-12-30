@@ -1,15 +1,15 @@
 import { useT } from "@/lib/useT";
 import { CAMPAIGNS } from "@/marketing/config";
-import "@/marketing/fonts";
-import "@/marketing/marketing.css";
 import { WaitlistForm } from "@/marketing/LeadForms";
+import { MarketingLayout } from "@/marketing/MarketingLayout";
 import { useSeo } from "@/marketing/seo";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 
 /**
- * `/updates` (PER-266, canvas frame 8d): the page that posts and bios link
- * to. One job: sign up for Persistence updates by email. No site navigation,
- * so nothing competes with the form on a phone.
+ * `/updates` (PER-266): the page that posts and bios link to. One job: sign
+ * up for Persistence updates by email. It sits in the site's own header,
+ * footer and page style, like every other marketing page (Brad, 30 Dec 2026;
+ * canvas frame 8d drew it bare).
  *
  * `/updates?c=ig` saves the sign-up against that campaign, when `c` is one of
  * the site's campaign slugs.
@@ -27,20 +27,16 @@ export default function Updates() {
   });
 
   return (
-    <div className="mkt">
-      <div className="upd-page">
-        <Link to="/" className="upd-brand">
-          {t("common:brand")}
-        </Link>
-        <main className="upd-main">
-          <h1 className="upd-title">{t("marketing:updates.title")}</h1>
-          <p className="upd-sub">{t("marketing:updates.body")}</p>
-          <WaitlistForm source="updates" campaign={campaign} />
-        </main>
-        <div className="upd-foot">
-          <Link to="/#download">{t("marketing:store.getApp")}</Link>
+    <MarketingLayout>
+      <section className="ph upd-hero">
+        <div className="c">
+          <h1 className="disp">{t("marketing:updates.title")}</h1>
+          <p className="ph-sub">{t("marketing:updates.body")}</p>
+          <div className="upd-main">
+            <WaitlistForm source="updates" campaign={campaign} />
+          </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </MarketingLayout>
   );
 }

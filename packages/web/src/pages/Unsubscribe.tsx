@@ -103,7 +103,7 @@ export default function Unsubscribe() {
   return (
     <div className="mkt">
       <div className="unsub-page">
-        <div className="upd-brand">{t("common:brand")}</div>
+        <div className="unsub-brand">{t("common:brand")}</div>
         <main className="unsub-main" aria-busy={state === "working"}>
           {state === "working" && (
             <p className="unsub-body" role="status">
