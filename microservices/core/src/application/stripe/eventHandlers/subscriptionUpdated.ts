@@ -6,6 +6,7 @@ import {
 import { SubscriptionStatusTransitionsRepository } from "../../repositories/subscriptionStatusTransitionsRepository";
 import { getStripe } from "../stripeClient";
 import { emitStripeAlert } from "../alerts";
+import { isUniqueViolation } from "../pgErrors";
 import { reconcilePaymentStatus } from "../subscriptionState";
 import {
   mapStripeStatusToPaymentStatusForUpdate,
@@ -430,15 +431,18 @@ export async function handleSubscriptionUpdated(
       // whose original plan is still billing. Throw: the webhook answers 500
       // and Stripe sends the event again. The row still has the marker, so the
       // retry restores it in full.
-      if (!isAlreadyCanceledError(err)) {
+      if (!isAlreadyCanceledError(err) && !isUniqueViolation(err)) {
         console.error(
           `[stripe:subscription.updated] could not restore ${oldStripeSubId}, leaving it to Stripe's retry: ${message}`,
         );
         throw err;
       }
-      // The original no longer exists on Stripe, so no retry can help: point
-      // the row back at it and clear the marker, which would otherwise refuse
-      // every later purchase as a change still in progress.
+      // No retry can help: the original no longer exists on Stripe, or the
+      // user has another live plan (say, from a store) and only one row can be
+      // live. Point the row back at the original, so its events and account
+      // deletion still find it, and clear the marker, which would otherwise
+      // refuse every later purchase as a change still in progress. The status
+      // isn't written, so this can't break the one-live-row index.
       console.error(
         `[stripe:subscription.updated] fallback restoration for ${oldStripeSubId}: ${message}`,
       );

@@ -486,6 +486,45 @@ describe("handleSubscriptionUpdated", () => {
       errorSpy.mockRestore();
     });
 
+    it("points back at the original without reviving it when another plan is live", async () => {
+      findByExternalIdMock.mockResolvedValue({
+        ...fakeRow,
+        metadata: { old_stripe_subscription_id: "sub_old" },
+      });
+      subscriptionsRetrieveMock.mockResolvedValueOnce({
+        id: "sub_old",
+        status: "active",
+        canceled_at: null,
+        ended_at: null,
+        items: { data: [{ current_period_end: 1900000000 }] },
+      });
+      // As the one-live-row index: refuse only a write that makes the row live.
+      updateByIdMock.mockImplementation(
+        async (id: string, patch: { paymentStatus?: string }) => {
+          if (patch.paymentStatus === "active") {
+            throw Object.assign(new Error("duplicate key"), { code: "23505" });
+          }
+          return { id };
+        },
+      );
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      await handleSubscriptionUpdated(
+        buildEvent({
+          status: "incomplete_expired",
+        } as Partial<Stripe.Subscription>),
+      );
+
+      const last = updateByIdMock.mock.calls.at(-1)![1];
+      expect(last).toMatchObject({
+        externalSubscriptionId: "sub_old",
+        metadata: { stripe_subscription_id: "sub_old" },
+      });
+      expect(last).not.toHaveProperty("paymentStatus");
+      expect(last.metadata).not.toHaveProperty("old_stripe_subscription_id");
+      errorSpy.mockRestore();
+    });
+
     it("restores only the external_subscription_id when the original is gone from Stripe", async () => {
       findByExternalIdMock.mockResolvedValue({
         ...fakeRow,
