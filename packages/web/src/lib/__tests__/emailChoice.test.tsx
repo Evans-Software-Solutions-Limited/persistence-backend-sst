@@ -15,11 +15,13 @@ import {
   claimEmailChoice,
   clearAllEmailChoices,
   clearEmailChoice,
+  discardUnclaimedEmailChoice,
   foundingCampaign,
   readEmailChoice,
   saveEmailChoice,
   sendEmailChoice,
   showOnPayStep,
+  signInFromForm,
   type EmailStep,
   type EmailSurface,
 } from "../emailChoice";
@@ -247,6 +249,29 @@ describe("sendEmailChoice", () => {
     expect(readEmailChoice("founding_checkout")).toBeNull();
   });
 
+  it("never sends the next person's answer from a retry begun signed out", async () => {
+    let current: string | null = null;
+    save("voucher_redeem", { ticked: true, step: "account" });
+    vi.useFakeTimers();
+    const retrying = sendEmailChoice("voucher_redeem", async () => {
+      if (!current) throw new Error("refresh failed");
+      return current;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    // A logs out; B signs in and ticks, but has redeemed nothing.
+    clearAllEmailChoices();
+    current = tokenFor("user-b");
+    saveEmailChoice("voucher_redeem", {
+      ticked: true,
+      step: "pay",
+      account: "user-b",
+    });
+    await vi.advanceTimersByTimeAsync(20_000);
+    await retrying;
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(readEmailChoice("voucher_redeem")?.account).toBe("user-b");
+  });
+
   it("sends nothing that no signed-in account has claimed", async () => {
     saveEmailChoice("founding_checkout", { ticked: true, step: "account" });
     await sendThrough("founding_checkout", token);
@@ -294,7 +319,11 @@ describe("whose answer it is", () => {
   });
 
   it("is claimed by the first account and forgotten for another", () => {
-    saveEmailChoice("blc_checkout", { ticked: true, step: "account" });
+    saveEmailChoice("blc_checkout", {
+      ticked: true,
+      step: "account",
+      submitted: true,
+    });
     claimEmailChoice("blc_checkout", "user-a");
     expect(readEmailChoice("blc_checkout")?.account).toBe("user-a");
     expect(readEmailChoice("blc_checkout", "user-b")).toBeNull();
@@ -302,6 +331,38 @@ describe("whose answer it is", () => {
     expect(showOnPayStep("blc_checkout", "user-a")).toBe(false);
     claimEmailChoice("blc_checkout", "user-b");
     expect(readEmailChoice("blc_checkout")).toBeNull();
+  });
+
+  it("is nobody's until its own form's sign-in marks it", () => {
+    saveEmailChoice("blc_checkout", { ticked: true, step: "account" });
+    expect(readEmailChoice("blc_checkout", "user-a")).toBeNull();
+    expect(showOnPayStep("blc_checkout", "user-a")).toBe(true);
+    expect(claimEmailChoice("blc_checkout", "user-a")).toBe(true);
+    expect(readEmailChoice("blc_checkout")).toBeNull();
+  });
+
+  it("keeps the mark only while that sign-in can still finish", async () => {
+    const stored = () => readEmailChoice("blc_checkout");
+    saveEmailChoice("blc_checkout", { ticked: true, step: "account" });
+    // Another surface's unclaimed answer is not what was signed in from.
+    saveEmailChoice("founding_checkout", { ticked: true, step: "account" });
+    await signInFromForm("blc_checkout", async () => {});
+    expect(stored()?.submitted).toBe(true);
+    expect(readEmailChoice("founding_checkout")).toBeNull();
+
+    const failed = () => Promise.reject(new Error("no"));
+    await expect(
+      signInFromForm("blc_checkout", failed, () => true),
+    ).rejects.toThrow("no");
+    expect(stored()?.submitted).toBe(true);
+    await expect(signInFromForm("blc_checkout", failed)).rejects.toThrow("no");
+    expect(stored()).toEqual({ ticked: true, step: "account" });
+  });
+
+  it("is left alone by an unclaimed discard once stamped", () => {
+    save("blc_checkout", { ticked: true, step: "account" });
+    discardUnclaimedEmailChoice("blc_checkout");
+    expect(readEmailChoice("blc_checkout")?.account).toBe("user-a");
   });
 
   it("reads the founding campaign", () => {
@@ -345,6 +406,7 @@ describe("useEmailChoice", () => {
   });
 
   it("keeps asking on the pay step it was first shown on, reload included", () => {
+    account = "user-a";
     const first = open("pay");
     act(() => first.result.current.setTicked(true));
     expect(first.result.current.show).toBe(true);
@@ -380,9 +442,10 @@ describe("useEmailChoice", () => {
     });
   });
 
-  it("gives an account-form answer to whoever signs in", () => {
+  it("gives an account-form answer to whoever signs in from it", async () => {
     const hook = open("account");
     act(() => hook.result.current.setTicked(true));
+    await signInFromForm("blc_checkout", async () => {});
     account = "user-a";
     hook.rerender(null);
     expect(readEmailChoice("blc_checkout")).toEqual({
@@ -392,13 +455,27 @@ describe("useEmailChoice", () => {
     });
   });
 
-  it("does not restore a tick for someone who is not signed in", () => {
+  it("never shows the account form a stamped tick, nor overwrites it", () => {
     save("blc_checkout", { ticked: true, step: "account" });
     const hook = open("account");
     expect(hook.result.current.ticked).toBe(false);
+    expect(readEmailChoice("blc_checkout")?.ticked).toBe(true);
+    // Using the box is what replaces it.
+    act(() => hook.result.current.setTicked(false));
     expect(readEmailChoice("blc_checkout")).toEqual({
       ticked: false,
       step: "account",
     });
+  });
+
+  it("restores an unstamped tick only once a sign-in was started", async () => {
+    saveEmailChoice("blc_checkout", { ticked: true, step: "account" });
+    const next = open("account");
+    expect(next.result.current.ticked).toBe(false);
+    act(() => next.result.current.setTicked(true));
+    await signInFromForm("blc_checkout", async () => {});
+    next.unmount();
+    expect(open("account").result.current.ticked).toBe(true);
+    expect(readEmailChoice("blc_checkout")?.submitted).toBe(true);
   });
 });

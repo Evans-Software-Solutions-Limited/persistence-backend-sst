@@ -9,7 +9,8 @@
  *
  * An answer belongs to one person. Once an account is known it is stamped
  * with that account's id, and to any other account it is no answer at all.
- * Signing out forgets every one.
+ * Before that, it is only theirs if they signed in from the form that holds
+ * it; any other sign-in discards it. Signing out forgets every one.
  */
 
 import { decodeJwtPayload } from "@/admin/adminAuth";
@@ -39,6 +40,8 @@ export interface EmailChoice {
   step: EmailStep;
   /** Whose answer it is; absent until someone has signed in. */
   account?: string;
+  /** A sign-in was started from the form holding this unstamped answer. */
+  submitted?: boolean;
 }
 
 const key = (surface: EmailSurface) => `persistence.email-choice.${surface}`;
@@ -49,7 +52,10 @@ export function accountIdOf(token: string | undefined): string | undefined {
   return typeof sub === "string" && sub ? sub : undefined;
 }
 
-/** The stored answer. With `accountId`, another account's is not one. */
+/**
+ * The stored answer. With `accountId`, only one that is, or may become, that
+ * account's.
+ */
 export function readEmailChoice(
   surface: EmailSurface,
   accountId?: string,
@@ -64,11 +70,14 @@ export function readEmailChoice(
       return null;
     const account =
       typeof value.account === "string" ? value.account : undefined;
-    if (accountId && account && account !== accountId) return null;
+    const submitted = !account && value.submitted === true;
+    if (accountId && (account ? account !== accountId : !submitted))
+      return null;
     return {
       ticked: value.ticked,
       step: value.step,
       ...(account ? { account } : {}),
+      ...(submitted ? { submitted } : {}),
     };
   } catch {
     return null;
@@ -100,19 +109,60 @@ export function clearAllEmailChoices(): void {
     clearEmailChoice(surface);
 }
 
+/** Forget an answer no account has claimed. */
+export function discardUnclaimedEmailChoice(surface: EmailSurface): void {
+  const choice = readEmailChoice(surface);
+  if (choice && !choice.account) clearEmailChoice(surface);
+}
+
 /**
- * `accountId` has signed in: an answer nobody owned yet is now theirs, and
- * someone else's is forgotten.
+ * Run a sign-in that was started from `surface`'s account form, marking its
+ * unstamped answer as the one to adopt. A failure takes the mark off again,
+ * unless `stillPending` says the same sign-in can be retried.
+ */
+export async function signInFromForm<T>(
+  surface: EmailSurface,
+  signIn: () => Promise<T>,
+  stillPending?: (error: unknown) => boolean,
+): Promise<T> {
+  // This sign-in was not started from any other surface's form.
+  for (const other of Object.keys(EMAIL_WORDING) as EmailSurface[])
+    if (other !== surface) discardUnclaimedEmailChoice(other);
+  const mark = (submitted: boolean) => {
+    const choice = readEmailChoice(surface);
+    if (choice && !choice.account)
+      saveEmailChoice(surface, { ...choice, submitted });
+  };
+  mark(true);
+  try {
+    return await signIn();
+  } catch (e) {
+    if (!stillPending?.(e)) mark(false);
+    throw e;
+  }
+}
+
+/**
+ * `accountId` has signed in: a marked, unstamped answer is now theirs. Any
+ * other answer that isn't theirs is forgotten; `true` says one was.
  */
 export function claimEmailChoice(
   surface: EmailSurface,
   accountId: string,
-): void {
+): boolean {
   const choice = readEmailChoice(surface);
-  if (!choice) return;
+  if (!choice) return false;
+  if (!readEmailChoice(surface, accountId)) {
+    clearEmailChoice(surface);
+    return true;
+  }
   if (!choice.account)
-    saveEmailChoice(surface, { ...choice, account: accountId });
-  else if (choice.account !== accountId) clearEmailChoice(surface);
+    saveEmailChoice(surface, {
+      ticked: choice.ticked,
+      step: choice.step,
+      account: accountId,
+    });
+  return false;
 }
 
 /** The pay step shows the box unless the account form already did. */
@@ -150,25 +200,24 @@ export async function sendEmailChoice(
   accessToken: () => Promise<string | null>,
   campaign?: string,
 ): Promise<void> {
-  const stored = readEmailChoice(surface);
-  const flight = `${surface}:${stored?.account}`;
-  if (!stored || sending.has(flight)) return;
+  // Bound to the answer's owner from the start; unstamped is never sent.
+  const sender = readEmailChoice(surface)?.account;
+  const flight = `${surface}:${sender}`;
+  if (!sender || sending.has(flight)) return;
   sending.add(flight);
-  let sender: string | undefined;
   /** True when there is nothing left to try. */
   const attempt = async (): Promise<boolean> => {
     const base = import.meta.env.VITE_CORE_API_URL?.replace(/\/$/, "");
-    if (!base || !readEmailChoice(surface)) return true;
+    const stillOwned = () => readEmailChoice(surface)?.account === sender;
+    if (!base || !stillOwned()) return true;
     const token = await accessToken();
     const accountId = accountIdOf(token ?? undefined);
-    // Signed out, or someone else has signed in since the first attempt.
-    if (!accountId || (sender && sender !== accountId)) return true;
-    sender = accountId;
     const choice = readEmailChoice(surface);
-    if (!choice?.account) return true;
+    // Signed out, or the answer is no longer this sender's.
+    if (!accountId || choice?.account !== sender) return true;
     const optOut = surface !== "voucher_redeem";
-    // Someone else's answer, or an unticked opt-in box (no answer at all).
-    if (choice.account !== accountId || (!optOut && !choice.ticked)) {
+    // Someone else has signed in, or an unticked opt-in box (no answer).
+    if (accountId !== sender || (!optOut && !choice.ticked)) {
       clearEmailChoice(surface);
       return true;
     }
@@ -189,8 +238,7 @@ export async function sendEmailChoice(
     });
     if (response.status === 429 || response.status >= 500) return false;
     // Unless the next person has been asked while this was on its way.
-    if (readEmailChoice(surface)?.account === accountId)
-      clearEmailChoice(surface);
+    if (stillOwned()) clearEmailChoice(surface);
     return true;
   };
   try {

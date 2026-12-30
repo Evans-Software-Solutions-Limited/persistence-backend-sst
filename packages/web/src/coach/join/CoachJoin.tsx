@@ -22,10 +22,10 @@ import { EmailChoiceBox } from "@/components/EmailChoiceBox";
 import {
   accountIdOf,
   clearEmailChoice,
-  readEmailChoice,
+  signInFromForm,
 } from "@/lib/emailChoice";
 import { messageAt } from "@/lib/form";
-import { useKeepEmailChoice } from "@/lib/useEmailChoice";
+import { restoredTick, useKeepEmailChoice } from "@/lib/useEmailChoice";
 import { planText } from "@/lib/planText";
 import { useT } from "@/lib/useT";
 import { fetchLiveTierPricing } from "@/lib/tierPricing";
@@ -537,9 +537,7 @@ export function CoachJoin() {
   }, []);
 
   // Kept over the sign-in redirect and a reload (PER-266).
-  const [noEmails] = useState(
-    () => readEmailChoice("coach_sign_up")?.ticked ?? false,
-  );
+  const [noEmails] = useState(() => restoredTick("coach_sign_up"));
   const account = useForm<JoinAccountValues>({
     resolver: accountResolver,
     defaultValues: {
@@ -585,7 +583,7 @@ export function CoachJoin() {
     },
     [setAccountValue, setPlanValue],
   );
-  const showEmailChoice = useKeepEmailChoice(
+  const emailChoice = useKeepEmailChoice(
     "coach_sign_up",
     stage.kind === "account"
       ? "account"
@@ -610,10 +608,12 @@ export function CoachJoin() {
     setBusy(true);
     setError(null);
     try {
-      const result = await signUpWithPassword(
-        values.email.trim(),
-        values.password,
-        joinCallbackUrl(window.location.origin),
+      const result = await signInFromForm("coach_sign_up", () =>
+        signUpWithPassword(
+          values.email.trim(),
+          values.password,
+          joinCallbackUrl(window.location.origin),
+        ),
       );
       if (result.kind === "signedIn") {
         saveSession(result.session);
@@ -703,10 +703,11 @@ export function CoachJoin() {
       return (
         <JoinAccountView
           values={v}
-          onChange={(field, value) =>
+          onChange={(field, value) => {
+            if (field === "noEmails") emailChoice.change(value as boolean);
             // Typed by the view props; RHF's path generics cannot follow `K`.
-            account.setValue(field, value as never, { shouldDirty: true })
-          }
+            else account.setValue(field, value as never, { shouldDirty: true });
+          }}
           onSubmit={() => void createAccount()}
           busy={busy}
           errors={{
@@ -751,13 +752,17 @@ export function CoachJoin() {
           recommended={stage.recommended}
           values={plans.watch()}
           onChange={(field, value) => {
-            plans.setValue(field, value as never, { shouldDirty: true });
             // The box is not part of the checkout: same attempt.
-            if (field !== "noEmails") attempt.current = null;
+            if (field === "noEmails") {
+              emailChoice.change(value as boolean);
+              return;
+            }
+            plans.setValue(field, value as never, { shouldDirty: true });
+            attempt.current = null;
           }}
           pricing={pricingQuery.data}
           pricingFailed={pricingQuery.isError}
-          showEmailChoice={showEmailChoice}
+          showEmailChoice={emailChoice.show}
           onBack={() => setStage({ kind: "questions" })}
           onSubmit={() => void pay()}
           busy={busy}

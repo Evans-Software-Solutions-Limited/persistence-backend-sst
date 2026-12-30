@@ -16,6 +16,7 @@ import {
 } from "../api/coachAuth";
 import { Notice } from "../ui/parts";
 import { AuthBrand, AuthPage, Divider, FieldError } from "./authParts";
+import { discardUnclaimedEmailChoice } from "@/lib/emailChoice";
 
 /**
  * Coach sign-in (PER-124, password added in PER-162). No canvas board exists
@@ -232,6 +233,8 @@ export function CoachSignIn() {
         values.email.trim(),
         values.password,
       );
+      // Not started from the join form: its unclaimed answer is nobody's.
+      discardUnclaimedEmailChoice("coach_sign_up");
       saveSession(session);
       void navigate(next, { replace: true });
     } catch (e) {
@@ -243,6 +246,7 @@ export function CoachSignIn() {
     setState("sending");
     setError(null);
     try {
+      discardUnclaimedEmailChoice("coach_sign_up");
       await sendMagicLink(
         values.email.trim(),
         `${window.location.origin}/coach/callback${joining ? "?next=join" : ""}`,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   claimEmailChoice,
   clearEmailChoice,
@@ -9,13 +9,36 @@ import {
   type EmailSurface,
 } from "./emailChoice";
 
+/** What a box starts with: never an unstamped tick nobody signed in from. */
+export function restoredTick(surface: EmailSurface): boolean {
+  const stored = readEmailChoice(surface);
+  return Boolean((stored?.account || stored?.submitted) && stored.ticked);
+}
+
+/** Keep the answer, with the mark its form's sign-in left. */
+function keep(
+  surface: EmailSurface,
+  step: EmailStep,
+  accountId: string | undefined,
+  ticked: boolean,
+) {
+  const submitted = !accountId && readEmailChoice(surface)?.submitted;
+  saveEmailChoice(surface, {
+    ticked,
+    step,
+    ...(accountId ? { account: accountId } : {}),
+    ...(submitted ? { submitted } : {}),
+  });
+}
+
 /**
  * Whether the box shows on the step on screen (`null`: a step without it),
  * storing the answer from the moment it is first shown.
  *
  * `accountId` is whoever is signed in, once known. `step` "account" means the
- * form for someone who is not. Either way, another account's tick is undone
- * through `setTicked`.
+ * form for someone who is not; showing it never replaces a stamped answer,
+ * only `change` (the person using the box) does. A tick that isn't this
+ * person's is undone through `setTicked`.
  */
 export function useKeepEmailChoice(
   surface: EmailSurface,
@@ -23,7 +46,7 @@ export function useKeepEmailChoice(
   accountId: string | undefined,
   ticked: boolean,
   setTicked: (ticked: boolean) => void,
-): boolean {
+): { show: boolean; change: (ticked: boolean) => void } {
   const [storedOwner] = useState(() => readEmailChoice(surface)?.account);
   /** Whose tick the box is holding. */
   const owner = useRef(storedOwner);
@@ -31,27 +54,35 @@ export function useKeepEmailChoice(
     step === "account" || (step === "pay" && showOnPayStep(surface, accountId));
   useEffect(() => {
     let value = ticked;
+    const untick = () => {
+      value = false;
+      setTicked(false);
+    };
     if (
       owner.current &&
       owner.current !== accountId &&
       (accountId || step === "account")
     ) {
       owner.current = undefined;
-      value = false;
-      setTicked(false);
+      untick();
     }
     if (accountId) {
       owner.current = accountId;
-      claimEmailChoice(surface, accountId);
+      if (claimEmailChoice(surface, accountId)) untick();
     }
-    if (show && step)
-      saveEmailChoice(surface, {
-        ticked: value,
-        step,
-        ...(accountId ? { account: accountId } : {}),
-      });
+    if (!show || !step) return;
+    if (step === "account" && readEmailChoice(surface)?.account) return;
+    keep(surface, step, accountId, value);
   }, [surface, show, step, accountId, ticked, setTicked]);
-  return show;
+  const change = useCallback(
+    (next: boolean) => {
+      owner.current = accountId;
+      setTicked(next);
+      if (step) keep(surface, step, accountId, next);
+    },
+    [surface, step, accountId, setTicked],
+  );
+  return { show, change };
 }
 
 export interface EmailChoiceControl {
@@ -66,14 +97,18 @@ export function useEmailChoice(
   step: EmailStep | null,
   accountId: string | undefined,
 ): EmailChoiceControl & { reset: () => void } {
-  const [ticked, setTicked] = useState(
-    () => readEmailChoice(surface)?.ticked ?? false,
+  const [ticked, setTicked] = useState(() => restoredTick(surface));
+  const { show, change } = useKeepEmailChoice(
+    surface,
+    step,
+    accountId,
+    ticked,
+    setTicked,
   );
-  const show = useKeepEmailChoice(surface, step, accountId, ticked, setTicked);
   return {
     show,
     ticked,
-    setTicked,
+    setTicked: change,
     /** Another person may be next: forget this one's answer. */
     reset: () => {
       clearEmailChoice(surface);

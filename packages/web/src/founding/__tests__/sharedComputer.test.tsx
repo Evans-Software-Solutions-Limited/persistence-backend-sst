@@ -77,6 +77,16 @@ const founding = () => {
   render(<FoundingAccess />);
 };
 
+function blueLightCard() {
+  render(
+    <MemoryRouter initialEntries={["/blue-light-card"]}>
+      <ThemeProvider>
+        <BlueLightCard />
+      </ThemeProvider>
+    </MemoryRouter>,
+  );
+}
+
 async function signInOnFounding() {
   fireEvent.change(screen.getByLabelText("Account email"), {
     target: { value: `${who}@example.test` },
@@ -130,13 +140,7 @@ it("forgets every answer when A logs out on the Blue Light Card page", async () 
   window.history.replaceState(null, "", "/blue-light-card?tduid=1");
   sessionStorage.setItem("persistence.blc.code", "CODE");
   sessionStorage.setItem("persistence.blc.plan", "premium:annual");
-  render(
-    <MemoryRouter initialEntries={["/blue-light-card"]}>
-      <ThemeProvider>
-        <BlueLightCard />
-      </ThemeProvider>
-    </MemoryRouter>,
-  );
+  blueLightCard();
   fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
   expect(readEmailChoice("founding_checkout")).toBeNull();
   expect(readEmailChoice("voucher_redeem")).toBeNull();
@@ -160,4 +164,89 @@ it("does not use A's answer even if nothing cleared it", async () => {
   cleanup();
   sessionStorage.setItem("persistence.email-choice.founding_checkout", kept);
   await bReachesThePayStep();
+});
+
+const STAMPED = JSON.stringify({
+  ticked: true,
+  step: "account",
+  account: "user-a",
+});
+const CHOICE = (surface: string) => `persistence.email-choice.${surface}`;
+
+/** A is signed in, then the next sign-in check fails in a retryable way. */
+async function aSignedInWithABlipAhead(surface: string) {
+  who = "user-a";
+  await signIn("user-a@example.test", "password-1");
+  sessionStorage.setItem(CHOICE(surface), STAMPED);
+  const answer = fetcher.getMockImplementation()!;
+  let blips = 1;
+  fetcher.mockImplementation(async (url, init) =>
+    String(url).endsWith("/auth/v1/user") && blips-- > 0
+      ? new Response("{}", { status: 503 })
+      : answer(url, init),
+  );
+}
+
+async function retryThenPaid(
+  surface: "founding_checkout" | "blc_checkout",
+  pay: RegExp,
+) {
+  const retry = await screen.findByRole("button", { name: "Retry sign-in" });
+  expect(sessionStorage.getItem(CHOICE(surface))).toBe(STAMPED);
+  await waitFor(() => expect(retry).toHaveProperty("disabled", false));
+  fireEvent.click(retry);
+  await screen.findByRole("button", { name: pay });
+  expect(screen.queryByRole("checkbox", { name: BOX })).toBeNull();
+  expect(sessionStorage.getItem(CHOICE(surface))).toBe(STAMPED);
+  await sendEmailChoice(
+    surface,
+    async () => (await activeSession()).accessToken,
+  );
+  expect(sends().map(([, init]) => JSON.parse(init.body))).toEqual([
+    expect.objectContaining({ wants: false }),
+  ]);
+}
+
+it("keeps the payer's opt-out through a founding sign-in blip", async () => {
+  await aSignedInWithABlipAhead("founding_checkout");
+  founding();
+  await retryThenPaid("founding_checkout", /Continue to secure payment/);
+});
+
+it("keeps the payer's opt-out through a Blue Light Card sign-in blip", async () => {
+  await aSignedInWithABlipAhead("blc_checkout");
+  window.history.replaceState(null, "", "/blue-light-card?tduid=1");
+  sessionStorage.setItem("persistence.blc.code", "CODE");
+  sessionStorage.setItem("persistence.blc.plan", "premium:annual");
+  blueLightCard();
+  await retryThenPaid("blc_checkout", /Continue to secure payment/);
+});
+
+it("keeps a tick over the founding form's own Google round trip", async () => {
+  who = "user-a";
+  founding();
+  fireEvent.click(await screen.findByRole("checkbox", { name: BOX }));
+  const google = screen.getByRole("button", { name: "Continue with Google" });
+  await waitFor(() => expect(google).toHaveProperty("disabled", false));
+  fireEvent.click(google);
+  await waitFor(() =>
+    expect(readEmailChoice("founding_checkout")?.submitted).toBe(true),
+  );
+  const flow = sessionStorage.getItem("persistence.founding.auth-flow")!;
+  cleanup();
+
+  window.history.replaceState(
+    null,
+    "",
+    `/founding/access/callback?flow=${flow}&code=c`,
+  );
+  render(<FoundingAccess />);
+  await screen.findByRole("button", { name: "Continue to secure payment" });
+  await waitFor(() =>
+    expect(readEmailChoice("founding_checkout")).toEqual({
+      ticked: true,
+      step: "account",
+      account: "user-a",
+    }),
+  );
 });

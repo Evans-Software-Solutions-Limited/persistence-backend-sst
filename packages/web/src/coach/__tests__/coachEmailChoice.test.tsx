@@ -15,12 +15,16 @@ const auth = vi.hoisted(() => ({
   getAccessToken: vi.fn<() => Promise<string | null>>(),
   signUpWithPassword: vi.fn(),
   signOut: vi.fn(async () => {}),
+  signInWithPassword: vi.fn(),
+  sendMagicLink: vi.fn(async () => {}),
 }));
 vi.mock("../api/coachAuth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/coachAuth")>()),
   getAccessToken: () => auth.getAccessToken(),
   signUpWithPassword: (...a: unknown[]) => auth.signUpWithPassword(...a),
   signOut: () => auth.signOut(),
+  signInWithPassword: () => auth.signInWithPassword(),
+  sendMagicLink: () => auth.sendMagicLink(),
 }));
 const checkout = vi.hoisted(() => ({ start: vi.fn(), status: vi.fn() }));
 vi.mock("../api/coachCheckout", async (importOriginal) => ({
@@ -35,6 +39,7 @@ vi.mock("@/lib/tierPricing", () => ({
 const { CoachJoin } = await import("../join/CoachJoin");
 const { endSession, saveSession, signOut } =
   await vi.importActual<typeof import("../api/coachAuth")>("../api/coachAuth");
+const { CoachSignIn } = await import("../shell/CoachSignIn");
 const { CoachJoinDone, POLL_MS } = await import("../join/CoachJoinDone");
 
 const AT = tokenFor("user-a");
@@ -95,6 +100,7 @@ function open(route = "/coach/join") {
       <MemoryRouter initialEntries={[route]}>
         <Routes>
           <Route path="/coach/join" element={<CoachJoin />} />
+          <Route path="/coach/login" element={<CoachSignIn />} />
           <Route path="/coach/join/done" element={<CoachJoinDone />} />
           <Route path="/coach/you/setup" element={<h1>Setup checklist</h1>} />
         </Routes>
@@ -292,6 +298,74 @@ it.each([
   await screen.findByRole("heading", { name: "Setup checklist" });
   await vi.waitFor(() => expect(stored()).toBeNull());
   expect(sent()).toEqual([expect.objectContaining({ wants: true })]);
+});
+
+async function bJoinsWithoutAnUnseenAnswer() {
+  await toPlans();
+  expect(box().checked).toBe(false);
+  await pay();
+  cleanup();
+  checkout.status.mockResolvedValue({
+    status: "completed",
+    accessReady: true,
+  });
+  open("/coach/join/done?session_id=cs_1");
+  await screen.findByRole("heading", { name: "Setup checklist" });
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  expect(sent()[0]).toMatchObject({ wants: true });
+}
+
+it("does not give a tick left on the join form to whoever signs in", async () => {
+  open();
+  await screen.findByRole("heading", { name: "Get a coach plan" });
+  fireEvent.click(box());
+  cleanup();
+  // B signs in with no box in sight.
+  signIn("user-b");
+  open();
+  await bJoinsWithoutAnUnseenAnswer();
+});
+
+it.each([
+  ["a password", "Sign in"],
+  ["an email link", /sign-in link/],
+])("discards a submitted join answer on a login with %s", async (_, name) => {
+  auth.signUpWithPassword.mockResolvedValue({
+    kind: "confirmEmail",
+    mayAlreadyExist: true,
+  });
+  auth.signInWithPassword.mockResolvedValue(session("user-b"));
+  open();
+  await screen.findByRole("heading", { name: "Get a coach plan" });
+  fireEvent.click(box());
+  for (const [label, value] of [
+    ["Email", "a@x.co"],
+    ["Password", "secret1"],
+    ["Confirm password", "secret1"],
+  ] as const) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+  await vi.waitFor(() => expect(stored()).toContain('"submitted":true'));
+  cleanup();
+
+  open("/coach/login?next=join");
+  fireEvent.change(screen.getByLabelText("Email"), {
+    target: { value: "b@x.co" },
+  });
+  if (name === "Sign in") {
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "secret1" },
+    });
+  }
+  auth.getAccessToken.mockResolvedValue(tokenFor("user-b"));
+  fireEvent.click(screen.getByRole("button", { name }));
+  await vi.waitFor(() => expect(stored()).toBeNull());
+  cleanup();
+
+  signIn("user-b");
+  open();
+  await bJoinsWithoutAnUnseenAnswer();
 });
 
 it("asks in German", async () => {

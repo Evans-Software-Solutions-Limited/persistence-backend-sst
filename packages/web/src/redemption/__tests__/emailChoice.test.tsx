@@ -18,6 +18,7 @@ vi.mock("../auth", () => ({
   signUp: vi.fn(),
   signOut: vi.fn(),
   activeSession: vi.fn(),
+  appleOAuthUrl: vi.fn(async () => "https://appleid.example.test"),
 }));
 vi.mock("../api", () => ({
   voucherApi: { check: vi.fn(), prepare: vi.fn(), redeem: vi.fn() },
@@ -137,6 +138,42 @@ it("sends nothing when redemption fails, and a failed send breaks nothing", asyn
 it("does not ask twice: not again on the confirm step", async () => {
   await toConfirm(false);
   expect(screen.queryByRole("checkbox", { name: BOX })).toBeNull();
+});
+
+async function toAccountForm() {
+  render(<RedeemPage />);
+  fireEvent.change(screen.getByLabelText("Membership code"), {
+    target: { value: "CODE" },
+  });
+  await press("Continue");
+  await screen.findByRole("checkbox", { name: BOX });
+}
+
+it("does not leave a tick in the box for the next person", async () => {
+  await toAccountForm();
+  fireEvent.click(box());
+  cleanup();
+  await toAccountForm();
+  expect(box().checked).toBe(false);
+});
+
+it("keeps a tick over the form's own Apple round trip", async () => {
+  await toAccountForm();
+  fireEvent.click(box());
+  await press(/Apple/);
+  await waitFor(() => expect(auth.appleOAuthUrl).toHaveBeenCalled());
+  cleanup();
+
+  vi.mocked(auth.currentAccount).mockResolvedValue(account);
+  render(<RedeemPage />);
+  await press("Continue");
+  await screen.findByRole("button", { name: "Activate membership" });
+  expect(screen.queryByRole("checkbox", { name: BOX })).toBeNull();
+  await press("Activate membership");
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(fetcher.mock.calls[0]![1].body)).toMatchObject({
+    wants: true,
+  });
 });
 
 it("asks someone already signed in on the confirm step", async () => {
