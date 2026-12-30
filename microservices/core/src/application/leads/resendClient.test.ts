@@ -241,6 +241,28 @@ describe("sendEmail", () => {
     });
   });
 
+  it("maps an optional send time to Resend's wire field", async () => {
+    const fetchMock = vi.fn(
+      () => new Response(JSON.stringify({ id: "e1" }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await sendEmail({
+      to: "buyer@example.com",
+      subject: "Hello",
+      text: "body",
+      scheduledAt: "2026-12-31T16:00:00.000Z",
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      scheduled_at: "2026-12-31T16:00:00.000Z",
+    });
+  });
+
   it("passes an abort signal to fetch, and never sends it in the body (PER-201)", async () => {
     const fetchMock = vi.fn(
       () => new Response(JSON.stringify({ id: "e1" }), { status: 200 }),

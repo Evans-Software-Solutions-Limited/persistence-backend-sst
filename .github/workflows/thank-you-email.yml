@@ -1,0 +1,52 @@
+name: Thank-you email (one-off)
+
+# Brad's one-off thank-you email, 31 December 2026. Started by hand only.
+# "send" needs the approved count and the words "send it", and refuses for good
+# once the send time has passed. Delete with scripts/thank-you-email afterwards.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run and results only print counts"
+        type: choice
+        options: [dry-run, test, send, results]
+        default: dry-run
+      test_address:
+        description: "test: the one address to send to"
+        required: false
+      expected_count:
+        description: "send: the number of recipients Brad approved"
+        required: false
+      confirm:
+        description: 'send: type "send it"'
+        required: false
+
+concurrency:
+  group: thank-you-email
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: Thank-you email
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      # Inputs are not passed here on purpose: a step's env is printed in the
+      # log. The script reads them from the event file.
+      - name: Run
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: bun scripts/thank-you-email/send.ts
