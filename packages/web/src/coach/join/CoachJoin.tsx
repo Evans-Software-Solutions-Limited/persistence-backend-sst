@@ -56,6 +56,7 @@ import {
   type JoinPlanValues,
   type JoinQuestionValues,
 } from "./joinLib";
+import { rememberJoinReturn } from "@/lib/coachPlans";
 
 /**
  * Web coach sign-up and checkout (Brad, 9 Dec 2026). No design board exists;
@@ -629,6 +630,9 @@ export function CoachJoin() {
         saveSession(result.session);
         setStage({ kind: "questions" });
       } else {
+        // A confirmation link is on its way. It says it is a sign-up by
+        // itself (`type=signup`); this covers one that arrives without it.
+        if (!result.mayAlreadyExist) rememberJoinReturn();
         setStage({
           kind: "checkEmail",
           email: values.email.trim(),

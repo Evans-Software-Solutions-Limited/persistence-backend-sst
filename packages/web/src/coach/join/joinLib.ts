@@ -20,9 +20,12 @@ export const COACH_TIER_ORDER: readonly CoachTierId[] = [
   "coach_pro",
 ];
 
-/** Where an email confirmation or a magic link brings a new coach back. */
+/**
+ * Where an email confirmation or a magic link brings a new coach back. No
+ * query on it: see `rememberJoinReturn` for why and for what replaces it.
+ */
 export function joinCallbackUrl(origin: string): string {
-  return `${origin}/coach/callback?next=join`;
+  return `${origin}/coach/callback`;
 }
 
 export interface JoinAccountValues {

@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 describe("signUpWithPassword", () => {
-  const redirect = "https://site.test/coach/callback?next=join";
+  const redirect = "https://site.test/coach/callback";
 
   it("asks GoTrue to confirm by email, returning to the coach sign-up", async () => {
     const fetchMock = vi

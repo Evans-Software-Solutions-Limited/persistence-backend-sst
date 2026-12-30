@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
-import { afterSignIn, nextQuery } from "@/lib/coachPlans";
+import {
+  afterCallback,
+  afterSignIn,
+  rememberSignInReturn,
+} from "@/lib/coachPlans";
 import { CoachApiError } from "../api/coachApi";
 import { endSession } from "../api/coachAuth";
 import { YouApiContext, youKeys, type YouApi } from "../you/api";
@@ -68,7 +72,6 @@ describe("/coach/cancel", () => {
       expect(currentPath()).toBe("/coach/login?next=cancel"),
     );
     expect(afterSignIn("?next=cancel")).toBe("/coach/cancel");
-    expect(nextQuery("?next=cancel")).toBe("?next=cancel");
   });
 
   it("forgets the plan when the session ends while cancelling", async () => {
@@ -97,7 +100,8 @@ describe("/coach/cancel", () => {
     for (const next of ["https://evil.test", "toString", "", "//evil.test"]) {
       const search = `?next=${encodeURIComponent(next)}`;
       expect(afterSignIn(search)).toBe("/coach/today");
-      expect(nextQuery(search)).toBe("");
+      rememberSignInReturn(search);
+      expect(afterCallback("")).toBe("/coach/today");
     }
   });
 
