@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.31.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.30.1...persistence-v1.31.0) (2026-12-29)
+
+
+### Features
+
+* **core:** marketing email consent record, API and Resend list (PER-266, PR 1 of 8) ([#829](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/829)) ([37bfb0b](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/37bfb0b8117cde194442e69870a7f4369ba7777a))
+* **web,core:** website updates form, /updates page and unsubscribe (PER-266, PR 2 of 8) ([#831](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/831)) ([592225d](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/592225d9a6b7ead6b7ec9225b67c2efebb0175e4))
+
 ## [1.30.1](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.30.0...persistence-v1.30.1) (2026-12-29)
 
 
