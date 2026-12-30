@@ -49,6 +49,20 @@ describe("_helpers", () => {
       ).toBe("active");
     });
 
+    it("returns 'cancelled' for a plan Stripe ended before its period end", () => {
+      const now = Math.floor(Date.now() / 1000);
+      expect(
+        mapStripeStatusToPaymentStatusForUpdate(
+          sub({
+            status: "canceled",
+            canceled_at: now - 60,
+            ended_at: now - 60,
+            items: { data: [{ current_period_end: now + 86400 }] },
+          }),
+        ),
+      ).toBe("cancelled");
+    });
+
     it("returns 'cancelled' when canceled_at + period has elapsed", () => {
       const past = Math.floor(Date.now() / 1000) - 60;
       expect(
@@ -185,6 +199,17 @@ describe("_helpers", () => {
   });
 
   describe("resolveExpiresAt", () => {
+    it("uses ended_at over every other date once Stripe has ended the plan", () => {
+      const subscription = {
+        ended_at: 1700000000,
+        cancel_at: 1800000000,
+        items: { data: [{ current_period_end: 9999999999 }] },
+      } as unknown as Stripe.Subscription;
+      expect(resolveExpiresAt(subscription)).toEqual(
+        new Date(1700000000 * 1000),
+      );
+    });
+
     it("prefers cancel_at when set (scheduled cancellation effective date)", () => {
       const subscription = {
         cancel_at: 1700000000,

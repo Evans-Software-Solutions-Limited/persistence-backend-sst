@@ -8,6 +8,7 @@ import { initials } from "../lib/people";
 import { useNotificationSettings, useToday } from "../notifications/queries";
 import { useCoachLayout } from "../shell/layoutContext";
 import { usePractice, useYouApi, youKeys } from "./api";
+import { CancelPlanContainer } from "./CancelPlanContainer";
 import { EditProfileContainer } from "./EditProfileContainer";
 import {
   coachLine,
@@ -19,6 +20,7 @@ import {
   setupLine,
   storeLabel,
   subscriptionLine,
+  webPlanLine,
   weekCells,
 } from "./lib";
 import { YouView } from "./YouView";
@@ -61,12 +63,15 @@ export function YouContainer() {
   const today = useToday();
   const settings = useNotificationSettings();
   const [appHint, setAppHint] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [params, setParams] = useSearchParams();
   const editing = params.get("edit") === "profile";
 
   const ownName = profile.data?.fullName ?? practice.data?.trainer.name ?? null;
   const name = ownName || t("webCoachTools:you.coach");
   const p = practice.data;
+  const link = management.data?.link ?? null;
+  const webPlan = management.data?.webPlan ?? null;
 
   return (
     <>
@@ -103,10 +108,15 @@ export function YouContainer() {
         setupLine={setupLine(p)}
         plansHref={COACH_PLANS_PATH}
         manage={
-          management.data
+          link
+            ? { href: link.managementUrl, label: storeLabel(link.store) }
+            : null
+        }
+        webPlan={
+          webPlan
             ? {
-                href: management.data.managementUrl,
-                label: storeLabel(management.data.store),
+                line: webPlanLine(webPlan),
+                onCancel: webPlan.cancelled ? null : () => setCancelling(true),
               }
             : null
         }
@@ -115,6 +125,12 @@ export function YouContainer() {
         onEditProfile={() => setParams({ edit: "profile" })}
         onSignOut={layout?.onSignOut}
       />
+      {cancelling && webPlan && !webPlan.cancelled && (
+        <CancelPlanContainer
+          plan={webPlan}
+          onClose={() => setCancelling(false)}
+        />
+      )}
       {editing && (profile.data || p) && (
         <EditProfileContainer
           name={ownName ?? ""}

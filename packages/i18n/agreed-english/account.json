@@ -223,5 +223,7 @@
   "No thanks": "New text from the PER-266 design canvas \"Email updates\".",
   "Change this in": "New text from the PER-266 design canvas \"Email updates\".",
   "Email updates · Data · Account": "PER-266: the menu row now says that Privacy holds the email switch.",
-  "Your data is stored securely and used to provide the service. Contact support to request a copy of your data.": "PER-266: \"only\" removed, as the ticket asks, now that there are email updates."
+  "Your data is stored securely and used to provide the service. Contact support to request a copy of your data.": "PER-266: \"only\" removed, as the ticket asks, now that there are email updates.",
+  "If you live in the UK: for subscriptions started from 1 January 2027, you can cancel for a refund within 14 days of buying or of a yearly renewal. Ask Google Play for the refund. Your access ends when it is refunded.": "UK subscription rules from 1 January 2027: Brad asked for this wording and Cancel plan on 30 Dec 2026. Draft for legal sign-off.",
+  "If you live in the UK: for subscriptions started from 1 January 2027, you can cancel for a refund within 14 days of buying or of a yearly renewal. After a renewal, the refund may be reduced for the days you've used. Ask Apple through Purchase History in your Apple Account settings.": "UK subscription rules from 1 January 2027: Brad asked for this wording and Cancel plan on 30 Dec 2026. Draft for legal sign-off."
 }

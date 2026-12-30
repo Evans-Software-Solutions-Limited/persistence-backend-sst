@@ -52,6 +52,11 @@ export interface YouViewProps {
    * and who bills it ("Managed in the App Store"). Null keeps the plans link.
    */
   manage: { href: string; label: string } | null;
+  /**
+   * A plan bought by card on this website: when it renews or ends, and Cancel
+   * plan (null once cancelled).
+   */
+  webPlan: { line: string; onCancel: (() => void) | null } | null;
   appHint: boolean;
   onAppOnly: () => void;
   onEditProfile: () => void;
@@ -293,6 +298,30 @@ export function YouView(p: YouViewProps) {
                     </span>
                   </span>
                 </a>
+              </li>
+            ) : p.webPlan ? (
+              <li>
+                <div className="yo-row" style={{ cursor: "default" }}>
+                  <span className="yo-row-ic">
+                    <IconCard />
+                  </span>
+                  <span className="yo-row-tx">
+                    <span className="yo-row-n">
+                      {t("webCoachTools:you.subscription")}
+                    </span>
+                    <span className="yo-row-s">{p.subscriptionLine}</span>
+                    <span className="yo-row-s">{p.webPlan.line}</span>
+                  </span>
+                  {p.webPlan.onCancel && (
+                    <button
+                      type="button"
+                      className="btn ghost sm"
+                      onClick={p.webPlan.onCancel}
+                    >
+                      {t("webCoachTools:you.cancelPlan.open")}
+                    </button>
+                  )}
+                </div>
               </li>
             ) : (
               <SettingRow

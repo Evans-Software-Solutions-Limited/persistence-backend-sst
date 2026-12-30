@@ -6,8 +6,10 @@ import { COACH_NETWORK_MODE } from "../hooks/coachQueries";
 import type { CoachProfile } from "../api/types";
 import type {
   OwnProgramme,
+  PlanManagement,
   PracticeSummary,
   SubscriptionManagement,
+  WebPlan,
   WeekRecap,
 } from "./types";
 
@@ -37,13 +39,29 @@ export const youApi = {
         withLang("/users/me/home"),
       )
     ).data.activeProgramme,
-  /** Manage subscription: the coach's own RevenueCat management link. */
-  management: async (): Promise<SubscriptionManagement | null> =>
-    (
-      await coachFetch<{ data: SubscriptionManagement | null }>(
-        "/subscriptions/me/management",
-      )
-    ).data,
+  /** Manage subscription: the coach's own store link or website plan. */
+  management: async (): Promise<PlanManagement> => {
+    const res = await coachFetch<{
+      data: SubscriptionManagement | null;
+      // Missing from a server that predates it.
+      webPlan?: WebPlan | null;
+    }>("/subscriptions/me/management");
+    return { link: res.data, webPlan: res.webPlan ?? null };
+  },
+  /**
+   * Turns off renewal of a website plan; access lasts to the end of the paid
+   * period. The key is one per press of Cancel plan: the server's own fallback
+   * key is the same every time, so Stripe would answer a second cancel (after
+   * turning renewal back on) from its cache and change nothing.
+   */
+  cancelPlan: async (
+    planId: string,
+    idempotencyKey: string,
+  ): Promise<{ subscription_ends_at: string }> =>
+    coachFetch(`/subscriptions/${encodeURIComponent(planId)}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ idempotency_key: idempotencyKey }),
+    }),
   /**
    * Edit profile: the same `PATCH /profile` the app's Edit Profile screen
    * uses. The server edits only the signed-in user's own row.

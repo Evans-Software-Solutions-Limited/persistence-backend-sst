@@ -70,8 +70,12 @@ describe("SubscriptionRepository", () => {
   describe("findLivePlanSource", () => {
     it("returns the latest live plan row and where it came from", async () => {
       const row = {
+        id: "row-1",
         tierName: "coach_pro",
         externalSubscriptionId: "rc_user-1",
+        paymentStatus: "active",
+        expiresAt: null,
+        cancelledAt: null,
       };
       const limit = vi.fn().mockResolvedValue([row]);
       const orderBy = vi.fn().mockReturnValue({ limit });
@@ -87,8 +91,12 @@ describe("SubscriptionRepository", () => {
         await new SubscriptionRepository().findLivePlanSource("user-1"),
       ).toEqual(row);
       expect(Object.keys(select.mock.calls[0][0])).toEqual([
+        "id",
         "tierName",
         "externalSubscriptionId",
+        "paymentStatus",
+        "expiresAt",
+        "cancelledAt",
       ]);
       expect(limit).toHaveBeenCalledWith(1);
 

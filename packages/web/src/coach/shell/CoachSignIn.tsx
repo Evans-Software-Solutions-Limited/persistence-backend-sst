@@ -4,7 +4,7 @@ import { Type } from "@sinclair/typebox";
 import { useForm, type Resolver } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
 import { messageAt, schemaResolver, trimmed } from "@/lib/form";
-import { COACH_JOIN_PATH, afterSignIn } from "@/lib/coachPlans";
+import { COACH_JOIN_PATH, afterSignIn, nextQuery } from "@/lib/coachPlans";
 import { useT } from "@/lib/useT";
 import "../coach.css";
 import {
@@ -194,7 +194,6 @@ export function CoachSignIn() {
   const navigate = useNavigate();
   const location = useLocation();
   const next = afterSignIn(location.search);
-  const joining = next === COACH_JOIN_PATH;
   // Which button submitted: the form checks the password only for Sign in.
   const mode = useRef<"password" | "link">("password");
   const resolver = useMemo<Resolver<SignInValues>>(
@@ -249,7 +248,7 @@ export function CoachSignIn() {
       discardUnclaimedEmailChoice("coach_sign_up");
       await sendMagicLink(
         values.email.trim(),
-        `${window.location.origin}/coach/callback${joining ? "?next=join" : ""}`,
+        `${window.location.origin}/coach/callback${nextQuery(location.search)}`,
       );
       setState("sent");
     } catch (e) {

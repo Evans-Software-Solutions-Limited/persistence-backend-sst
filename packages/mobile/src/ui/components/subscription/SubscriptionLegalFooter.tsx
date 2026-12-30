@@ -58,6 +58,18 @@ function disclosureFor(rail: "store" | "card") {
     : "account:plan.legal.apple";
 }
 
+/**
+ * The UK's 14-day cancellation rights (Consumer Subscription Contracts
+ * Regulations 2026, from 1 January 2027). Everyone sees it, because the app
+ * can't tell where someone lives, so it starts by saying who it is for. The
+ * stores make the refunds, and each does it its own way.
+ */
+function ukRightsForStore() {
+  return Platform.OS === "android"
+    ? "account:plan.legal.ukGoogle"
+    : "account:plan.legal.ukApple";
+}
+
 export function SubscriptionLegalFooter({
   rail = "store",
 }: SubscriptionLegalFooterProps = {}) {
@@ -72,6 +84,11 @@ export function SubscriptionLegalFooter({
       <Text style={styles.disclosure} testID="subscription-legal-disclosure">
         {t(disclosureFor(rail))}
       </Text>
+      {rail === "store" && (
+        <Text style={styles.disclosure} testID="subscription-legal-uk-rights">
+          {t(ukRightsForStore())}
+        </Text>
+      )}
 
       <View style={styles.linkRow}>
         <TouchableOpacity

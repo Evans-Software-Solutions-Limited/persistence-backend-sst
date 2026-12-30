@@ -25,7 +25,8 @@ export function AccountMenuContainer({
   const api = useYouApi();
   const language = useLanguage();
   const [open, setOpen] = useState(false);
-  // As on the You place: no link (or a failed read) keeps the plans page.
+  // As on the You place: no link (or a failed read) keeps the plans page. A
+  // website plan is cancelled on the You place itself.
   const management = useQuery({
     queryKey: youKeys.management,
     queryFn: () => api.management(),
@@ -41,7 +42,10 @@ export function AccountMenuContainer({
       initials={initials(name)}
       open={open}
       onOpenChange={setOpen}
-      billingHref={management.data?.managementUrl ?? COACH_PLANS_PATH}
+      billingHref={
+        management.data?.link?.managementUrl ??
+        (management.data?.webPlan ? "/coach/you" : COACH_PLANS_PATH)
+      }
       languages={languagesOffered()}
       selected={language}
       onChoose={onChoose}

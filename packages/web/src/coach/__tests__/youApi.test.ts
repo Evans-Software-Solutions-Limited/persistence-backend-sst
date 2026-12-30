@@ -31,9 +31,24 @@ describe("youApi", () => {
   });
 
   it("reads the coach's own subscription management link", async () => {
-    coachFetch.mockResolvedValueOnce({ data: null as never });
-    expect(await youApi.management()).toBeNull();
+    const link = { managementUrl: "https://x.test", store: "app_store" };
+    // A server from before website plans sends no `webPlan`.
+    coachFetch.mockResolvedValueOnce({ data: link as never });
+    expect(await youApi.management()).toEqual({ link, webPlan: null });
+
+    const webPlan = { id: "row-1", periodEndsAt: null, cancelled: false };
+    coachFetch.mockResolvedValueOnce({ data: null, webPlan } as never);
+    expect(await youApi.management()).toEqual({ link: null, webPlan });
     expect(coachFetch).toHaveBeenLastCalledWith("/subscriptions/me/management");
+  });
+
+  it("cancels a website plan at the end of its paid period", async () => {
+    await youApi.cancelPlan("row-1", "key-1");
+    // No `cancel_immediately`: the server's default keeps access until then.
+    expect(coachFetch).toHaveBeenLastCalledWith("/subscriptions/row-1/cancel", {
+      method: "POST",
+      body: JSON.stringify({ idempotency_key: "key-1" }),
+    });
   });
 
   it("edits the profile with PATCH /profile, the app's endpoint", async () => {

@@ -173,8 +173,11 @@ describe("the account menu (canvas W2)", () => {
   it("holds settings, billing, both languages and sign out", async () => {
     open({
       management: vi.fn().mockResolvedValue({
-        managementUrl: "https://apps.apple.com/account/subscriptions",
-        store: "app_store",
+        link: {
+          managementUrl: "https://apps.apple.com/account/subscriptions",
+          store: "app_store",
+        },
+        webPlan: null,
       }),
     });
     await openMenu();
@@ -197,6 +200,25 @@ describe("the account menu (canvas W2)", () => {
     ).toBe("true");
     fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
     await waitFor(() => expect(currentPath()).toBe("/coach/login"));
+  });
+
+  it("sends Billing to the You place for a plan bought on the website", async () => {
+    open({
+      management: vi.fn().mockResolvedValue({
+        link: null,
+        webPlan: {
+          id: "row-1",
+          periodEndsAt: null,
+          cancelled: false,
+          pastDue: false,
+        },
+      }),
+    });
+    await openMenu();
+    const billing = screen.getByRole("menuitem", { name: "Billing" });
+    await waitFor(() =>
+      expect(billing.getAttribute("href")).toBe("/coach/you"),
+    );
   });
 
   it("switches and saves", async () => {

@@ -22,13 +22,31 @@ export const COACH_SIGN_IN_PATH = "/coach/login";
  */
 export const COACH_JOIN_PATH = "/coach/join";
 
+/** Cancel a plan bought by card on the website. */
+export const COACH_CANCEL_PATH = "/coach/cancel";
+
+/** Sign in, then back to `COACH_CANCEL_PATH`. */
+export const COACH_CANCEL_SIGN_IN_PATH = `${COACH_SIGN_IN_PATH}?next=cancel`;
+
+/** The `?next=` values sign-in honours, and where each goes. */
+const NEXT_PATHS: Readonly<Record<string, string>> = {
+  join: COACH_JOIN_PATH,
+  cancel: COACH_CANCEL_PATH,
+};
+
+/** `?next=…` to carry through a sign-in link's email, or "". */
+export function nextQuery(search: string): string {
+  const next = new URLSearchParams(search).get("next") ?? "";
+  return Object.hasOwn(NEXT_PATHS, next) ? `?next=${next}` : "";
+}
+
 /**
  * Where coach sign-in goes next: back to the sign-up for `?next=join` (a new
- * coach signing in, or confirming their email, part-way through it), else
- * Today. Only that one value is honoured, so it can never redirect off-site.
+ * coach signing in, or confirming their email, part-way through it), to
+ * cancelling a plan for `?next=cancel`, else Today. Only those values are
+ * honoured, so it can never redirect off-site.
  */
 export function afterSignIn(search: string): string {
-  return new URLSearchParams(search).get("next") === "join"
-    ? COACH_JOIN_PATH
-    : "/coach/today";
+  const next = new URLSearchParams(search).get("next") ?? "";
+  return Object.hasOwn(NEXT_PATHS, next) ? NEXT_PATHS[next] : "/coach/today";
 }

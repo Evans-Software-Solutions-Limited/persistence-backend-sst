@@ -202,6 +202,21 @@ describe("questions and plans", () => {
     expect(screen.getByText("Choose yes or no.")).toBeTruthy();
   });
 
+  it("says before paying how the plan renews, how to stop it and UK rights", async () => {
+    open();
+    await answer("6–15 clients", "No");
+    expect(screen.getByText(/Renews automatically every year/)).toBeTruthy();
+    expect(screen.getByText(/full refund within 14 days/)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Terms of Service" })
+        .getAttribute("href"),
+    ).toBe("/terms");
+    fireEvent.click(screen.getByRole("radio", { name: "Monthly" }));
+    expect(screen.getByText(/Renews automatically every month/)).toBeTruthy();
+    expect(screen.queryByText(/every year at this price/)).toBeNull();
+  });
+
   it.each([
     ["16–30 clients", "Yes", "coach_pro"],
     ["6–15 clients", "No", "coach"],

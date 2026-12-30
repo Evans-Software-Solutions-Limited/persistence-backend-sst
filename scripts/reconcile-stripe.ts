@@ -159,6 +159,9 @@ function mapStripeStatusToPaymentStatusForUpdate(
   if (status === "past_due") return "past_due";
 
   if (status === "canceled" || status === "incomplete_expired") {
+    // Stripe has ended it, whatever is left of the period (a refund, or the
+    // card kept failing): there is no paid access to preserve.
+    if (subscription.ended_at) return "cancelled";
     const periodEnd = readCurrentPeriodEnd(subscription);
     if (subscription.canceled_at && periodEnd !== null) {
       const nowSeconds = Math.floor(Date.now() / 1000);
@@ -463,7 +466,10 @@ function buildOp(
   // period actually ends (Inspector Brad PR #70 sweep #4
   // medium-severity find).
   const paymentStatus = mapStripeStatusToPaymentStatusForUpdate(subscription);
-  const periodEnd = unixSecondsToDate(readCurrentPeriodEnd(subscription));
+  // As the webhooks: a plan Stripe has ended gives no access after `ended_at`.
+  const accessEnd =
+    unixSecondsToDate(subscription.ended_at) ??
+    unixSecondsToDate(readCurrentPeriodEnd(subscription));
   const trialEnd = unixSecondsToDate(subscription.trial_end);
   const startsAt = unixSecondsToDate(subscription.created) ?? new Date();
   const cancelledAt = unixSecondsToDate(subscription.canceled_at);
@@ -505,9 +511,9 @@ function buildOp(
         // Inspector Brad PR #70 sweep #3).
         createdAt: startsAt,
         startsAt,
-        expiresAt: periodEnd,
+        expiresAt: accessEnd,
         trialEndsAt: trialEnd,
-        nextBillingDate: periodEnd,
+        nextBillingDate: accessEnd,
         cancelledAt,
         externalSubscriptionId: subscription.id,
         ...(currency !== null ? { currency } : {}),
@@ -532,9 +538,9 @@ function buildOp(
       tierName: resolvedTierName,
       billingCycle: resolvedBillingCycle,
       paymentStatus,
-      expiresAt: periodEnd,
+      expiresAt: accessEnd,
       trialEndsAt: trialEnd,
-      nextBillingDate: periodEnd,
+      nextBillingDate: accessEnd,
       cancelledAt,
       externalSubscriptionId: subscription.id,
       ...(currency !== null ? { currency } : {}),

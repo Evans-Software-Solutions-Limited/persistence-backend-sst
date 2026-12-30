@@ -14,7 +14,9 @@ import { useT } from "@/ui/hooks/useT";
 
 /**
  * Terms of Service — pure presenter. Layout + copy ported verbatim from
- * `persistence-mobile/app/terms-of-service.tsx`. Static legal content.
+ * `persistence-mobile/app/terms-of-service.tsx`, except section 4, which
+ * matches the website's `/terms` (`packages/web/src/pages/Terms.tsx`): change
+ * the two together. Static legal content.
  */
 
 export type TermsOfServicePresenterProps = {
@@ -35,7 +37,7 @@ export function TermsOfServicePresenter({
       backTestID="terms-of-service-back"
     >
       <ScrollView style={styles.content} testID="terms-of-service-scroll">
-        <Text style={styles.lastUpdated}>Last Updated: January 2025</Text>
+        <Text style={styles.lastUpdated}>Last Updated: 30 December 2026</Text>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>1. Acceptance of Terms</Text>
@@ -78,8 +80,42 @@ export function TermsOfServicePresenter({
         </View>
 
         <View style={styles.section}>
+          <Text style={styles.sectionTitle}>4. Subscriptions and Refunds</Text>
+          <Text style={styles.bodyText}>
+            Subscriptions bought in the App are billed through your app store
+            account and renew automatically unless cancelled. You can manage or
+            cancel them in your app store account settings. Coach plans bought
+            on our website are cancelled there: sign in to your coach workspace,
+            open You and choose Cancel plan. When you turn off renewal, you keep
+            access until the end of the period you have paid for.
+          </Text>
+          <Text style={styles.bodyText}>
+            If you are a consumer in the UK and your subscription started on or
+            after 1 January 2027, you can also cancel and ask for a refund,
+            without giving a reason, within 14 days of:
+          </Text>
+          <Text style={styles.listItem}>• Buying the subscription</Text>
+          <Text style={styles.listItem}>
+            • A free trial or introductory offer ending and the full price
+            starting
+          </Text>
+          <Text style={styles.listItem}>• A renewal for 12 months or more</Text>
+          <Text style={styles.bodyText}>
+            After a trial, an offer or a renewal, the refund may be reduced for
+            the days between that date and the day you cancel. Your access ends
+            when you cancel this way. Ask the store that charged you: Apple,
+            through Purchase History in your Apple Account settings, or Google
+            Play. If you bought on our website, or the store can&apos;t help,
+            email us at the address below.
+          </Text>
+          <Text style={styles.bodyText}>
+            Nothing in these terms takes away your rights under consumer law.
+          </Text>
+        </View>
+
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>
-            4. Health and Fitness Disclaimer
+            5. Health and Fitness Disclaimer
           </Text>
           <Text style={styles.bodyText}>
             The App provides fitness tracking and workout information for
@@ -92,7 +128,7 @@ export function TermsOfServicePresenter({
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>5. Limitation of Liability</Text>
+          <Text style={styles.sectionTitle}>6. Limitation of Liability</Text>
           <Text style={styles.bodyText}>
             In no event shall Persistence or its suppliers be liable for any
             damages (including, without limitation, damages for loss of data or
@@ -104,7 +140,7 @@ export function TermsOfServicePresenter({
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>6. Revisions</Text>
+          <Text style={styles.sectionTitle}>7. Revisions</Text>
           <Text style={styles.bodyText}>
             Persistence may revise these terms of service at any time without
             notice. By using this App you are agreeing to be bound by the then
@@ -113,7 +149,7 @@ export function TermsOfServicePresenter({
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>7. Contact Information</Text>
+          <Text style={styles.sectionTitle}>8. Contact Information</Text>
           <Text style={styles.bodyText}>
             If you have any questions about these Terms of Service, please
             contact us at admin@evans-software-solutions.com

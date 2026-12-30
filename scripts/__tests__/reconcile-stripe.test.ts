@@ -573,6 +573,36 @@ describe("reconcile-stripe — buildOp", () => {
     expect(op.patch.cancelledAt).not.toBeNull();
   });
 
+  it("doesn't give access back to a plan Stripe ended before its period end", () => {
+    const endedAt = Math.floor(Date.now() / 1000) - 60 * 60;
+    const op = buildOp(
+      fakeSubscription({
+        status: "canceled",
+        canceled_at: endedAt,
+        ended_at: endedAt,
+        items: {
+          data: [
+            {
+              current_period_end: endedAt + 300 * 24 * 60 * 60,
+              price: { id: "price_premium_monthly" },
+            },
+          ],
+        } as unknown as Stripe.Subscription["items"],
+      }),
+      {
+        id: "us_refunded",
+        userId: "user-1",
+        externalSubscriptionId: "sub_test_123",
+        metadata: {},
+      } as any,
+      tierPremiumMonthly,
+    );
+    expect(op.op).toBe("update");
+    if (op.op !== "update") return;
+    expect(op.patch.paymentStatus).toBe("cancelled");
+    expect(op.patch.expiresAt).toEqual(new Date(endedAt * 1000));
+  });
+
   it("INSERT payload includes Stripe price currency (uppercase) instead of falling back to the schema's GBP default (Inspector Brad PR #70 sweep #6)", () => {
     const op = buildOp(
       fakeSubscription({

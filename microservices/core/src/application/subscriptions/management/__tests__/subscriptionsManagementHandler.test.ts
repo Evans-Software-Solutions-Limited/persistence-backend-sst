@@ -7,13 +7,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * The live plan row (what the page's Subscription row shows) is stubbed.
  */
 
-type PlanSource = { tierName: string; externalSubscriptionId: string | null };
+type PlanSource = {
+  id: string;
+  tierName: string;
+  externalSubscriptionId: string | null;
+  paymentStatus: string | null;
+  expiresAt: Date | null;
+  cancelledAt: Date | null;
+};
 const planSource = vi.hoisted(() => ({
   // Default: a RevenueCat-mirrored Coach Pro plan for whoever asks.
   find: vi.fn(
     async (userId: string): Promise<PlanSource | null> => ({
+      id: "row-1",
       tierName: "coach_pro",
       externalSubscriptionId: `rc_${userId}`,
+      paymentStatus: "active",
+      expiresAt: null,
+      cancelledAt: null,
     }),
   ),
 }));
@@ -113,6 +124,7 @@ describe("GET /subscriptions/me/management", () => {
           managementUrl: "https://apps.apple.com/account/subscriptions",
           store: "app_store",
         },
+        webPlan: null,
       },
     });
     const [url, init] = fetchMock.mock.calls[0];
@@ -156,8 +168,12 @@ describe("GET /subscriptions/me/management", () => {
       null,
     ]) {
       planSource.find.mockResolvedValueOnce({
+        id: "row-1",
         tierName: "coach_pro",
         externalSubscriptionId,
+        paymentStatus: "active",
+        expiresAt: null,
+        cancelledAt: null,
       });
       const fetchMock = stubRevenueCat({
         items: [
@@ -167,7 +183,7 @@ describe("GET /subscriptions/me/management", () => {
           }),
         ],
       });
-      expect((await get()).body).toEqual({ data: null });
+      expect((await get()).body).toEqual({ data: null, webPlan: null });
       // Not a RevenueCat plan: RevenueCat isn't even asked.
       expect(fetchMock).not.toHaveBeenCalled();
     }
@@ -177,7 +193,7 @@ describe("GET /subscriptions/me/management", () => {
     stubRevenueCat({
       items: [item({ entitlements: { items: [{ lookup_key: "premium" }] } })],
     });
-    expect((await get()).body).toEqual({ data: null });
+    expect((await get()).body).toEqual({ data: null, webPlan: null });
   });
 
   it("with both subscriptions, the coach plan's one is picked", async () => {
@@ -203,18 +219,62 @@ describe("GET /subscriptions/me/management", () => {
 
   it("another user's rc_ mirror never counts as the caller's", async () => {
     planSource.find.mockResolvedValueOnce({
+      id: "row-1",
       tierName: "coach_pro",
       externalSubscriptionId: "rc_coach-2",
+      paymentStatus: "active",
+      expiresAt: null,
+      cancelledAt: null,
     });
     const fetchMock = stubRevenueCat({ items: [item()] });
-    expect((await get("coach-1")).body).toEqual({ data: null });
+    expect((await get("coach-1")).body).toEqual({ data: null, webPlan: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("a plan bought by card on the website is described, not linked", async () => {
+    const fetchMock = stubRevenueCat({ items: [item()] });
+    const plan = {
+      id: "row-1",
+      tierName: "coach_pro",
+      externalSubscriptionId: "sub_123",
+      paymentStatus: "active",
+      expiresAt: new Date("2027-03-03T12:00:00Z"),
+      cancelledAt: null,
+    };
+    planSource.find.mockResolvedValueOnce(plan);
+    expect((await get()).body).toEqual({
+      data: null,
+      webPlan: {
+        id: "row-1",
+        periodEndsAt: "2027-03-03T12:00:00.000Z",
+        cancelled: false,
+        pastDue: false,
+      },
+    });
+
+    planSource.find.mockResolvedValueOnce({
+      ...plan,
+      paymentStatus: "past_due",
+      expiresAt: null,
+      cancelledAt: new Date("2027-02-01T12:00:00Z"),
+    });
+    expect((await get()).body).toEqual({
+      data: null,
+      webPlan: {
+        id: "row-1",
+        periodEndsAt: null,
+        cancelled: true,
+        pastDue: true,
+      },
+    });
+    expect(planSource.find).toHaveBeenCalledWith("coach-1");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("no live plan is null", async () => {
     planSource.find.mockResolvedValueOnce(null);
     const fetchMock = stubRevenueCat({ items: [item()] });
-    expect((await get()).body).toEqual({ data: null });
+    expect((await get()).body).toEqual({ data: null, webPlan: null });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -245,7 +305,7 @@ describe("GET /subscriptions/me/management", () => {
 
   it("is null with no active subscription, or no usable link", async () => {
     stubRevenueCat({ items: [] });
-    expect((await get()).body).toEqual({ data: null });
+    expect((await get()).body).toEqual({ data: null, webPlan: null });
 
     stubRevenueCat({
       items: [
@@ -256,21 +316,27 @@ describe("GET /subscriptions/me/management", () => {
         item({ entitlements: { items: [{ lookup_key: "unknown" }] } }),
       ],
     });
-    expect((await get()).body).toEqual({ data: null });
+    expect((await get()).body).toEqual({ data: null, webPlan: null });
 
     stubRevenueCat({ nothing: true });
-    expect((await get()).body).toEqual({ data: null });
+    expect((await get()).body).toEqual({ data: null, webPlan: null });
   });
 
-  it("a failed plan read returns null, not an error", async () => {
+  it('a failed plan read is an error, never "no plan"', async () => {
     planSource.find.mockRejectedValueOnce(new Error("db down"));
-    expect(await get()).toEqual({ status: 200, body: { data: null } });
+    const { status, body } = await get();
+    expect(status).toBe(500);
+    expect(body).not.toHaveProperty("webPlan");
+    expect(JSON.stringify(body)).not.toContain("db down");
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("db down"));
   });
 
   it("a RevenueCat failure returns null, not an error", async () => {
     stubRevenueCat({ message: "down" }, 503);
-    expect(await get()).toEqual({ status: 200, body: { data: null } });
+    expect(await get()).toEqual({
+      status: 200,
+      body: { data: null, webPlan: null },
+    });
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("503"));
 
     vi.stubGlobal(
@@ -279,7 +345,10 @@ describe("GET /subscriptions/me/management", () => {
         throw new DOMException("The operation timed out.", "TimeoutError");
       }),
     );
-    expect(await get()).toEqual({ status: 200, body: { data: null } });
+    expect(await get()).toEqual({
+      status: 200,
+      body: { data: null, webPlan: null },
+    });
     expect(warn).toHaveBeenLastCalledWith(expect.stringContaining("timed out"));
   });
 });

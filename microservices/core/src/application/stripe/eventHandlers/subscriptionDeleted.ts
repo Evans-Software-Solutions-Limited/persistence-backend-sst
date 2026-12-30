@@ -16,10 +16,13 @@ import {
  *   - cancelled_at  = subscription.canceled_at, falling back to now()
  *                     (Stripe sometimes omits canceled_at on programmatic
  *                     cancel — the legacy did the same fallback).
- *   - expires_at    = subscription.current_period_end (NOT cancelled_at —
- *                     cancelled_at is when the request was made; expires_at
- *                     is when access actually ends, which is the period
- *                     boundary).
+ *   - expires_at    = subscription.ended_at, when Stripe actually ended the
+ *                     plan. For a plan cancelled at its period end that is the
+ *                     period boundary. For one ended early (cancelled for a
+ *                     refund, or after the card kept failing) it is that
+ *                     moment, not the end of a period that was refunded or
+ *                     never paid. NOT cancelled_at, which is when the request
+ *                     was made.
  *
  * What we do NOT write: profiles.subscription_id, profiles.role,
  * subscription_limits — the `update_subscription_limits_trigger` Postgres
@@ -49,11 +52,12 @@ export async function handleSubscriptionDeleted(
   }
 
   const cancelledAt = unixSecondsToDate(subscription.canceled_at) ?? new Date();
-  // expires_at: prefer current_period_end (when access actually ends).
-  // Falls back to cancelled_at when Stripe didn't return a period end
-  // (rare; happens for immediate-cancel of a never-billed sub).
+  // Stripe sets ended_at on every ended subscription; the period end and
+  // cancelled_at only cover a payload without it.
   const expiresAt =
-    unixSecondsToDate(readCurrentPeriodEnd(subscription)) ?? cancelledAt;
+    unixSecondsToDate(subscription.ended_at) ??
+    unixSecondsToDate(readCurrentPeriodEnd(subscription)) ??
+    cancelledAt;
 
   await repo.updateById(userSubscription.id, {
     paymentStatus: "cancelled",

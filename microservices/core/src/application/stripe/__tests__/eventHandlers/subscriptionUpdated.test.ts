@@ -396,7 +396,66 @@ describe("handleSubscriptionUpdated", () => {
       });
     });
 
-    it("falls back to restoring only the external_subscription_id when Stripe.retrieve fails", async () => {
+    it("restores an original that has itself ended as ended, not live", async () => {
+      findByExternalIdMock.mockResolvedValue({
+        ...fakeRow,
+        metadata: { old_stripe_subscription_id: "sub_old" },
+      });
+      const endedAt = Math.floor(Date.now() / 1000) - 3600;
+      subscriptionsRetrieveMock.mockResolvedValueOnce({
+        id: "sub_old",
+        status: "canceled",
+        canceled_at: endedAt,
+        ended_at: endedAt,
+        items: { data: [{ current_period_end: endedAt + 86400 * 300 }] },
+      });
+
+      await handleSubscriptionUpdated(
+        buildEvent({
+          status: "incomplete_expired",
+        } as Partial<Stripe.Subscription>),
+      );
+
+      const restore = updateByIdMock.mock.calls.find(
+        (c) => c[1].externalSubscriptionId === "sub_old",
+      );
+      expect(restore![1]).toMatchObject({
+        paymentStatus: "cancelled",
+        cancelledAt: new Date(endedAt * 1000),
+        expiresAt: new Date(endedAt * 1000),
+      });
+    });
+
+    it("throws, so Stripe retries, when the original can't be read", async () => {
+      findByExternalIdMock.mockResolvedValue({
+        ...fakeRow,
+        metadata: { old_stripe_subscription_id: "sub_old" },
+      });
+      subscriptionsRetrieveMock.mockRejectedValueOnce(
+        new Error("Stripe unreachable"),
+      );
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const now = Math.floor(Date.now() / 1000);
+
+      await expect(
+        handleSubscriptionUpdated(
+          buildEvent({
+            status: "incomplete_expired",
+            canceled_at: now,
+            ended_at: now,
+          } as Partial<Stripe.Subscription>),
+        ),
+      ).rejects.toThrow("Stripe unreachable");
+
+      // The marker and the failed plan's id stay, so the retry finds both.
+      for (const [, patch] of updateByIdMock.mock.calls) {
+        expect(patch).not.toHaveProperty("externalSubscriptionId");
+        expect(patch).not.toHaveProperty("metadata");
+      }
+      errorSpy.mockRestore();
+    });
+
+    it("restores only the external_subscription_id when the original is gone from Stripe", async () => {
       findByExternalIdMock.mockResolvedValue({
         ...fakeRow,
         metadata: {
@@ -404,7 +463,9 @@ describe("handleSubscriptionUpdated", () => {
         },
       });
       subscriptionsRetrieveMock.mockRejectedValueOnce(
-        new Error("Stripe unreachable"),
+        Object.assign(new Error("No such subscription"), {
+          code: "resource_missing",
+        }),
       );
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
@@ -420,12 +481,14 @@ describe("handleSubscriptionUpdated", () => {
           c[1].externalSubscriptionId === "sub_old" && !("tierName" in c[1]),
       );
       expect(fallbackCall).toBeDefined();
-      // Same cancelledAt-cleanup as the happy-path restoration — even
-      // when we can't reach Stripe, we shouldn't leave the row
-      // advertising a cancelled date for what's now the active sub.
+      // Same cancelledAt-cleanup as the happy-path restoration.
       expect(fallbackCall![1]).toMatchObject({
         cancelledAt: null,
+        metadata: { stripe_subscription_id: "sub_old" },
       });
+      expect(fallbackCall![1].metadata).not.toHaveProperty(
+        "old_stripe_subscription_id",
+      );
 
       errorSpy.mockRestore();
     });

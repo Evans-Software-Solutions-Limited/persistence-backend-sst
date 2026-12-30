@@ -1,6 +1,6 @@
 import { useT } from "@/lib/useT";
 import { Link } from "react-router";
-import { COACH_SIGN_IN_PATH } from "@/lib/coachPlans";
+import { COACH_CANCEL_PATH, COACH_SIGN_IN_PATH } from "@/lib/coachPlans";
 import type { CSSProperties } from "react";
 import { MarketingLayout } from "@/marketing/MarketingLayout";
 import { useReveal } from "@/marketing/hooks";
@@ -151,6 +151,13 @@ export function Support() {
                     {t("marketing:support.cancel.google")}
                   </a>
                   {t("marketing:support.cancel.after")}
+                </p>
+                <p>
+                  {t("marketing:support.cancel.web")}{" "}
+                  <a href={COACH_CANCEL_PATH}>
+                    {t("marketing:support.cancel.webLink")}
+                  </a>
+                  .
                 </p>
               </div>
               <div className="faq-item">

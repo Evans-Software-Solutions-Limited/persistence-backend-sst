@@ -282,7 +282,9 @@
       "apple": "Abo-Einstellungen von Apple",
       "android": ". Auf Android nutzt du die",
       "google": "Abo-Einstellungen von Google Play",
-      "after": ". Nach der Kündigung verlängert sich das Abo nicht mehr. Dein Zugang bleibt bis zum Ende des bezahlten Zeitraums bestehen."
+      "after": ". Nach der Kündigung verlängert sich das Abo nicht mehr. Dein Zugang bleibt bis zum Ende des bezahlten Zeitraums bestehen.",
+      "web": "Wenn du ein Coach-Abo auf unserer Website gekauft hast, melde dich in deinem Coach-Bereich an, öffne „Du“ und wähle „Abo kündigen“.",
+      "webLink": "Zu „Abo kündigen“"
     },
     "delete": {
       "title": "Wie lösche ich mein Konto?",
@@ -582,7 +584,8 @@
       "suite": "Loadout und Mealprint",
       "suiteBody": "Workouts und Mahlzeiten, die zu dir passen",
       "allPremium": "Alles aus Premium, mit Train Together"
-    }
+    },
+    "cancelCard": "Ein per Karte bezahltes Abo kündigen"
   },
   "plans": {
     "free": {

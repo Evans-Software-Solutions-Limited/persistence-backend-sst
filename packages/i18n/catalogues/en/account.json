@@ -711,7 +711,9 @@
       "privacy": "Privacy Policy",
       "card": "Payment is charged to your payment method at confirmation of purchase. Subscriptions renew automatically for the same period and price unless auto-renew is turned off at least 24 hours before the end of the current period. Manage or cancel your subscription from this screen at any time.",
       "google": "Payment is charged to your Google Play account at confirmation of purchase. Subscriptions renew automatically for the same period and price unless auto-renew is turned off at least 24 hours before the end of the current period. Manage or cancel your subscription in your Google Play subscription settings.",
-      "apple": "Payment is charged to your Apple account at confirmation of purchase. Subscriptions renew automatically for the same period and price unless auto-renew is turned off at least 24 hours before the end of the current period. Manage or cancel your subscription in your Apple Account settings."
+      "apple": "Payment is charged to your Apple account at confirmation of purchase. Subscriptions renew automatically for the same period and price unless auto-renew is turned off at least 24 hours before the end of the current period. Manage or cancel your subscription in your Apple Account settings.",
+      "ukGoogle": "If you live in the UK: for subscriptions started from 1 January 2027, you can cancel for a refund within 14 days of buying or of a yearly renewal. Ask Google Play for the refund. Your access ends when it is refunded.",
+      "ukApple": "If you live in the UK: for subscriptions started from 1 January 2027, you can cancel for a refund within 14 days of buying or of a yearly renewal. After a renewal, the refund may be reduced for the days you've used. Ask Apple through Purchase History in your Apple Account settings."
     },
     "badge": {
       "trial": "Trial",

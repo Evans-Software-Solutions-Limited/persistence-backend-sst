@@ -304,16 +304,25 @@ export class SubscriptionRepository {
    * the coach You page's Subscription row shows it) and where it came from:
    * `externalSubscriptionId` is `rc_<user>` for a RevenueCat mirror, and a
    * voucher, founding grant or Stripe id otherwise. PER-217's Manage link
-   * only offers RevenueCat's page for a RevenueCat plan.
+   * only offers RevenueCat's page for a RevenueCat plan; a Stripe plan is
+   * cancelled on the web itself, which needs its row id and dates.
    */
   async findLivePlanSource(userId: string): Promise<{
+    id: string;
     tierName: string;
     externalSubscriptionId: string | null;
+    paymentStatus: string | null;
+    expiresAt: Date | null;
+    cancelledAt: Date | null;
   } | null> {
     const rows = await getDb()
       .select({
+        id: userSubscriptions.id,
         tierName: userSubscriptions.tierName,
         externalSubscriptionId: userSubscriptions.externalSubscriptionId,
+        paymentStatus: userSubscriptions.paymentStatus,
+        expiresAt: userSubscriptions.expiresAt,
+        cancelledAt: userSubscriptions.cancelledAt,
       })
       .from(userSubscriptions)
       .where(

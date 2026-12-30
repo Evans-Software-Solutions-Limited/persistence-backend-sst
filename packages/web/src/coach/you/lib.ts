@@ -1,6 +1,7 @@
 import { t } from "@persistence/i18n";
 import { displayLocale, fixedNumber, plainNumber } from "@/lib/locale";
 import { clock } from "../calendar/lib";
+import { sinceDate } from "../lib/settings";
 import { SETTINGS_ROWS } from "../notifications/lib";
 import type {
   NotificationSettings,
@@ -12,6 +13,7 @@ import type {
   OwnProgramme,
   PracticeSummary,
   SetupStepKey,
+  WebPlan,
   WeekRecap,
 } from "./types";
 
@@ -362,6 +364,21 @@ export function storeLabel(store: string | null): string {
     default:
       return t("webCoachTools:you.store.online");
   }
+}
+
+/** "Renews 3 Mar 2027", "Payment failed" or "Cancelled · ends 3 Mar 2027". */
+export function webPlanLine(plan: WebPlan): string {
+  const date = sinceDate(plan.periodEndsAt);
+  if (plan.cancelled) {
+    if (plan.pastDue) return t("webCoachTools:you.cancelPlan.cancelled");
+    return date
+      ? t("webCoachTools:you.cancelPlan.ends", { date })
+      : t("webCoachTools:you.cancelPlan.cancelled");
+  }
+  if (plan.pastDue) return t("webCoachTools:you.cancelPlan.pastDue");
+  return date
+    ? t("webCoachTools:you.cancelPlan.renews", { date })
+    : t("webCoachTools:you.store.web");
 }
 
 /** "Done · 6 of 6", or "4 of 6 done" while steps remain. */

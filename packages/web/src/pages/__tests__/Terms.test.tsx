@@ -18,4 +18,14 @@ describe("Terms", () => {
       screen.getByText(/crowdfunding contribution is separate/),
     ).toBeDefined();
   });
+
+  it("says how a website coach plan is cancelled, and UK consumers' rights", () => {
+    renderPage(<Terms />, { route: "/terms" });
+
+    expect(screen.getByText(/choose Cancel plan/)).toBeDefined();
+    expect(
+      screen.getByRole("heading", { name: /refunds for UK consumers/ }),
+    ).toBeDefined();
+    expect(screen.getByText("a renewal for 12 months or more.")).toBeDefined();
+  });
 });
