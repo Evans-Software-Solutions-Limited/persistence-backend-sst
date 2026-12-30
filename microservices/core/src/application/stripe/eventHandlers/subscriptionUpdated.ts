@@ -410,8 +410,8 @@ export async function handleSubscriptionUpdated(
         // exactly the confused state PR #67's defensive client-side
         // collapse was trying to clean up (Inspector Brad PR #69
         // sweep #3 low-severity find).
-        // Null unless the original has itself ended meanwhile.
-        cancelledAt: unixSecondsToDate(original.ended_at),
+        // Null unless the original was itself cancelled, or set to end.
+        cancelledAt: unixSecondsToDate(original.canceled_at),
         trialEndsAt: unixSecondsToDate(original.trial_end),
         expiresAt: resolveExpiresAt(original),
         nextBillingDate: resolveExpiresAt(original),
