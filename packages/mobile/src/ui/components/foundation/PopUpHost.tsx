@@ -49,6 +49,12 @@ function QueuedPopUp({
   const answered = useRef(false);
   const mounted = useRef(true);
   const returnFocusTo = entry.options.returnFocusTo;
+  const onShown = entry.options.onShown;
+  useEffect(() => {
+    onShown?.();
+    // Once: this component is one pop-up, keyed by its id.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     mounted.current = true;
     return () => {

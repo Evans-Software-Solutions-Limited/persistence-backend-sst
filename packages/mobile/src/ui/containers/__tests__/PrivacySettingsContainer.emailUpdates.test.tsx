@@ -130,6 +130,33 @@ describe("PrivacySettingsContainer — Email updates", () => {
     expect(mockProbe.props!.emailUpdatesOn).toBe(false);
   });
 
+  it("shows what was really saved when only the reply was lost", async () => {
+    await open();
+    const put = api.setEmailUpdates.bind(api);
+    jest.spyOn(api, "setEmailUpdates").mockImplementationOnce(async (input) => {
+      await put(input);
+      return offline;
+    });
+
+    await set(true);
+
+    // The server has the yes, so the switch must not say off.
+    expect(mockProbe.props!.emailUpdatesOn).toBe(true);
+    expect(mockProbe.props!.emailUpdatesFailed).toBe(true);
+  });
+
+  it("assumes nothing changed when the record can't be read either", async () => {
+    api.emailUpdates = { status: "on", basis: "consent", answeredAt: null };
+    await open();
+    jest.spyOn(api, "setEmailUpdates").mockResolvedValueOnce(offline);
+    jest.spyOn(api, "getEmailUpdates").mockResolvedValueOnce(offline);
+
+    await set(false);
+
+    expect(mockProbe.props!.emailUpdatesOn).toBe(true);
+    expect(mockProbe.props!.emailUpdatesFailed).toBe(true);
+  });
+
   it("shows the last known position, unmovable only when there is none", async () => {
     jest.spyOn(api, "getEmailUpdates").mockResolvedValue(offline);
     await open();

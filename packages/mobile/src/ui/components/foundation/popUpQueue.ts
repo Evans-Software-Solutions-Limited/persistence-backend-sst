@@ -69,6 +69,8 @@ export type PopUpOptions = {
   returnFocusTo?: RefObject<unknown>;
   /** A line with a link under the buttons. Pressing the link closes the pop-up. */
   footer?: PopUpFooter;
+  /** Runs when it is drawn, which is later than asked if others are queued. */
+  onShown?: () => void;
   /** `page`: the plain page colour, for a pop-up with no screen behind it. */
   backdrop?: "dim" | "page";
   testID?: string;
@@ -176,6 +178,7 @@ export function showPopUp(
   // renders one screen on its own): the system alert, so it is never lost.
   if (hosts === 0) {
     const safe = safeAnswer(shown, options);
+    options.onShown?.();
     Alert.alert(
       title,
       body,

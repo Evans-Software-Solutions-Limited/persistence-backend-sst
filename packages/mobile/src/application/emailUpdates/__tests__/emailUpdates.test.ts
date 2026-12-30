@@ -16,6 +16,7 @@ import {
   promptSurface,
   rememberEmailOn,
   sendPendingAnswer,
+  setSignedInEmail,
   wasAsked,
 } from "../emailUpdates";
 
@@ -29,6 +30,7 @@ const EMAIL = "sam@example.com";
 
 beforeEach(() => {
   store.clear();
+  setSignedInEmail(EMAIL);
   jest
     .mocked(AsyncStorage.getItem)
     .mockReset()
@@ -83,6 +85,88 @@ describe("sendPendingAnswer", () => {
     expect(api.emailAnswers).toEqual([
       { wants: true, surface: "app_sign_up", wording: "box-1" },
     ]);
+    expect(await hasPendingAnswer(EMAIL)).toBe(false);
+  });
+
+  it("never sends one account's answer once another has signed in", async () => {
+    const api = new InMemoryApiAdapter();
+    await holdEmailAnswer(EMAIL, answerFor(true, "app_sign_up"));
+    setSignedInEmail("alex@example.com");
+
+    await sendPendingAnswer(api, EMAIL);
+
+    expect(api.emailAnswers).toEqual([]);
+    // Still there for when its own account is back.
+    expect(await hasPendingAnswer(EMAIL)).toBe(true);
+    setSignedInEmail(EMAIL);
+    await sendPendingAnswer(api, EMAIL);
+    expect(api.emailAnswers).toHaveLength(1);
+  });
+
+  it("holds a queued send when the account changes while the first is out", async () => {
+    const api = new InMemoryApiAdapter();
+    await holdEmailAnswer(EMAIL, answerFor(true, "app_sign_up"));
+    let lose: () => void = () => undefined;
+    const put = jest.spyOn(api, "setEmailUpdates").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          lose = () => resolve(offline);
+        }),
+    );
+
+    const first = sendPendingAnswer(api, EMAIL);
+    const second = sendPendingAnswer(api, EMAIL);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // Sam signs out and Alex signs in before the first request times out.
+    setSignedInEmail("alex@example.com");
+    lose();
+    await Promise.all([first, second]);
+
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(await hasPendingAnswer(EMAIL)).toBe(true);
+  });
+
+  it("doesn't send a no when the account changed while it checked the record", async () => {
+    const api = new InMemoryApiAdapter();
+    await holdEmailAnswer(EMAIL, answerFor(false, "app_sign_up"));
+    const get = api.getEmailUpdates.bind(api);
+    jest.spyOn(api, "getEmailUpdates").mockImplementationOnce(async () => {
+      setSignedInEmail("alex@example.com");
+      return get();
+    });
+
+    await sendPendingAnswer(api, EMAIL);
+
+    expect(api.emailAnswers).toEqual([]);
+    expect(await hasPendingAnswer(EMAIL)).toBe(true);
+  });
+
+  it("keeps the answer if the account changed while it was being saved", async () => {
+    const api = new InMemoryApiAdapter();
+    await holdEmailAnswer(EMAIL, answerFor(true, "app_sign_up"));
+    const put = api.setEmailUpdates.bind(api);
+    jest.spyOn(api, "setEmailUpdates").mockImplementationOnce(async (input) => {
+      setSignedInEmail("alex@example.com");
+      return put(input);
+    });
+
+    await sendPendingAnswer(api, EMAIL);
+
+    expect(await hasPendingAnswer(EMAIL)).toBe(true);
+  });
+
+  it("drops an answer given under wording the app no longer shows", async () => {
+    const api = new InMemoryApiAdapter();
+    await holdEmailAnswer(EMAIL, {
+      wants: true,
+      surface: "app_sign_up",
+      wording: "box-0",
+    });
+
+    await sendPendingAnswer(api, EMAIL);
+
+    // Never sent, and no longer in the way of being asked again.
+    expect(api.emailAnswers).toEqual([]);
     expect(await hasPendingAnswer(EMAIL)).toBe(false);
   });
 

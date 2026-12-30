@@ -9,6 +9,7 @@ import {
   markAsked,
   promptSurface,
   sendPendingAnswer,
+  setSignedInEmail,
   wasAsked,
 } from "@/application/emailUpdates/emailUpdates";
 import { workoutInProgress } from "@/state/workout-in-progress";
@@ -40,6 +41,8 @@ export function EmailUpdatesPromptMount() {
 
   const userId = session?.userId ?? null;
   const email = session?.email || null;
+  // A held answer only goes out while its own address is signed in.
+  setSignedInEmail(email);
   // Just after an account switch the page can still be the last person's.
   const createdAt = profile?.id === userId ? profile?.createdAt : undefined;
   const onboarded =
@@ -107,9 +110,11 @@ export function EmailUpdatesPromptMount() {
               routerRef.current.push("/(app)/profile/privacy-settings" as Href),
           },
           testID: "email-updates-prompt",
+          // Asked once it is on screen, not when it joined the queue: one
+          // taken away while waiting behind another pop-up was never seen.
+          onShown: () => void markAsked(userId),
         },
       );
-      await markAsked(userId);
     })();
 
     return () => {

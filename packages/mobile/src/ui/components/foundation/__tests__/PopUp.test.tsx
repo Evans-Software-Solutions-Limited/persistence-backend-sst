@@ -564,6 +564,32 @@ describe("showPopUp with a host", () => {
     expect(screen.queryByText("Resume workout?")).toBeNull();
   });
 
+  it("tells the caller when it is drawn, not when it joins the queue", () => {
+    render(<PopUpHost />);
+    const firstShown = jest.fn();
+    const secondShown = jest.fn();
+    act(() => {
+      showPopUp("First", undefined, undefined, { onShown: firstShown });
+      showPopUp("Second", undefined, undefined, { onShown: secondShown });
+    });
+    expect(firstShown).toHaveBeenCalledTimes(1);
+    expect(secondShown).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText("OK"));
+    expect(secondShown).toHaveBeenCalledTimes(1);
+    expect(firstShown).toHaveBeenCalledTimes(1);
+  });
+
+  it("never tells the caller about one taken away while waiting", () => {
+    render(<PopUpHost />);
+    const shown = jest.fn();
+    act(() => {
+      showPopUp("First");
+      showPopUp("Second", undefined, undefined, { onShown: shown }).dismiss();
+    });
+    fireEvent.press(screen.getByText("OK"));
+    expect(shown).not.toHaveBeenCalled();
+  });
+
   it("shows one at a time, in the order asked", () => {
     render(<PopUpHost />);
     act(() => {
@@ -960,6 +986,13 @@ describe("showPopUp without a host", () => {
     alert.mock.calls[0][3]?.onDismiss?.();
     expect(onResume).not.toHaveBeenCalled();
     expect(onDiscard).not.toHaveBeenCalled();
+  });
+
+  it("counts the system alert as shown", () => {
+    jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const onShown = jest.fn();
+    showPopUp("Saved", undefined, undefined, { onShown });
+    expect(onShown).toHaveBeenCalledTimes(1);
   });
 
   it("goes back to the system alert once the host has gone", () => {

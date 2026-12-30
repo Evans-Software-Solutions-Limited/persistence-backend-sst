@@ -23,6 +23,7 @@ import {
   lastKnownEmailOn,
   rememberEmailOn,
   sendPendingAnswer,
+  setSignedInEmail,
 } from "@/application/emailUpdates/emailUpdates";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
 import { t } from "@persistence/i18n";
@@ -60,6 +61,8 @@ export function PrivacySettingsContainer() {
   const emailSavingRef = useRef(false);
   const userId = session?.userId ?? null;
   const email = session?.email || null;
+  // A held answer only goes out while its own address is signed in.
+  setSignedInEmail(email);
 
   useEffect(() => {
     if (!userId) return;
@@ -91,7 +94,10 @@ export function PrivacySettingsContainer() {
       const saved = await api.setEmailUpdates(answerFor(wants, "app_settings"));
       emailSavingRef.current = false;
       if (!saved.ok) {
-        setEmailUpdatesOn(!wants);
+        // Back to its real position. A reply that was lost may still have
+        // been saved, so ask; only if that fails too, assume nothing changed.
+        const real = await api.getEmailUpdates();
+        setEmailUpdatesOn(real.ok ? real.value.status === "on" : !wants);
         setEmailUpdatesFailed(true);
         AccessibilityInfo.announceForAccessibility(
           t("account:emailUpdates.saveFailed"),

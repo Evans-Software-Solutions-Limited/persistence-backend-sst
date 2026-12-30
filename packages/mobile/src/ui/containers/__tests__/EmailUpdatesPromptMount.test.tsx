@@ -11,6 +11,7 @@ import { PopUpHost } from "@/ui/components/foundation/PopUpHost";
 import {
   currentPopUp,
   resetPopUpsForTests,
+  showPopUp,
 } from "@/ui/components/foundation/popUpQueue";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
@@ -163,6 +164,29 @@ describe("EmailUpdatesPromptMount", () => {
     signedIn("2026-03-01T00:00:00Z", "u2");
     await open();
     expect(currentPopUp()).not.toBeNull();
+  });
+
+  it("isn't counted as asked when it never reached the screen", async () => {
+    // Another pop-up is up, so the question waits behind it.
+    render(<PopUpHost />);
+    let saved = { dismiss: () => {} };
+    act(() => {
+      saved = showPopUp("Saved");
+    });
+    const home = render(<EmailUpdatesPromptMount />);
+    await settle();
+    expect(currentPopUp()?.title).toBe("Saved");
+
+    // They leave Home before it gets its turn, then close the other one.
+    home.unmount();
+    act(() => saved.dismiss());
+    await settle();
+    expect(currentPopUp()).toBeNull();
+
+    // Back on Home: still to be asked.
+    render(<EmailUpdatesPromptMount />);
+    await settle();
+    expect(currentPopUp()?.options.testID).toBe("email-updates-prompt");
   });
 
   it("does nothing on a tap outside", async () => {

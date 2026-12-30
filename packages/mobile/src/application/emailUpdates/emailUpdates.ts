@@ -91,24 +91,53 @@ function parseAnswer(raw: string): EmailAnswerInput | null {
   }
 }
 
+/**
+ * The address signed in right now, as the root keeps it (`useEmailUpdatesSync`).
+ * A request goes out with whichever account is signed in when it is sent, so
+ * an answer is only ever sent while its own address is that account.
+ */
+let signedInEmail: string | null = null;
+
+export function setSignedInEmail(email: string | null): void {
+  signedInEmail = email ? email.trim().toLowerCase() : null;
+}
+
+const stillSignedIn = (email: string) =>
+  signedInEmail === email.trim().toLowerCase();
+
+/** An answer given under wording the app no longer shows can't be sent. */
+const wordingIsCurrent = (answer: EmailAnswerInput) =>
+  EMAIL_WORDING[answer.surface as AppEmailSurface] === answer.wording;
+
 async function send(api: EmailApi, email: string): Promise<void> {
+  // Someone else may have signed in while this waited its turn. Their token
+  // would carry this answer, so it stays on the phone for its own account.
+  if (!stillSignedIn(email)) return;
   const key = pendingKey(email);
   const raw = await read(key);
   if (!raw) return;
   const answer = parseAnswer(raw);
+  if (answer && !wordingIsCurrent(answer)) {
+    // The server refuses it for good. Dropped, so they are asked again in
+    // today's words instead of never.
+    if ((await read(key)) === raw) await write(key, null);
+    return;
+  }
   if (answer) {
     if (!answer.wants) {
       // A no must never undo a yes given somewhere else (an unticked box is
       // not an unsubscribe), so it is only sent when there is no answer yet.
       const current = await api.getEmailUpdates();
-      if (!current.ok) return;
+      if (!current.ok || !stillSignedIn(email)) return;
       if (current.value.status !== "not_asked") {
         await write(key, null);
         return;
       }
     }
+    if (!stillSignedIn(email)) return;
     const saved = await api.setEmailUpdates(answer);
-    if (!saved.ok) return;
+    // Sent or not, the answer is only cleared for the account it belongs to.
+    if (!saved.ok || !stillSignedIn(email)) return;
   }
   // Unless a newer answer was given while this one was on its way.
   if ((await read(key)) === raw) await write(key, null);
