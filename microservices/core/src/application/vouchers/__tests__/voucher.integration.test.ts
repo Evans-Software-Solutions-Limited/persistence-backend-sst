@@ -18,7 +18,7 @@ vi.mock("@persistence/db/client", () => ({ getDb: vi.fn() }));
 import { getDb } from "@persistence/db/client";
 import { VoucherRepository } from "../../repositories/voucherRepository";
 import { VoucherService } from "../voucherService";
-import { hashSecret, type BatchInput } from "../voucherRules";
+import { hashSecret, mailboxKey, type BatchInput } from "../voucherRules";
 vi.mock("../../revenuecat/revenueCatClient", () => ({
   fetchCustomerSubscriptions: vi.fn(async () => []),
 }));
@@ -1340,6 +1340,78 @@ it("blocks another code for the same employee in a batch, including challenges p
   ).toHaveLength(1);
 });
 
+/** Verifies `email` for the account by its emailed code, ready to redeem. */
+async function proven(account: string, code: string, email: string) {
+  const challenge = await service.prepare(account, code, email);
+  const otp = mailer.mock.calls
+    .at(-1)![0]
+    .text.match(/code is (\d{6})/)![1] as string;
+  await service.verify(account, challenge.challengeId, otp);
+  return challenge.challengeId;
+}
+describe("email aliases", () => {
+  it.each([
+    ["sam+2@acme.test", "sam@acme.test"],
+    ["sam+a+b@acme.test", "sam@acme.test"],
+    ["s.am@acme.test", "s.am@acme.test"],
+    ["s.a.m+x@googlemail.com", "sam@gmail.com"],
+    ["+sam@acme.test", "+sam@acme.test"],
+  ])("reads %s as the inbox %s", (email, inbox) => {
+    expect(mailboxKey(email)).toBe(inbox);
+  });
+  it("refuses a second code from the batch to an alias, at every step", async () => {
+    const issued = await issue({ quantity: 3 });
+    const [first, second, third] = issued.codes;
+    const early = await proven(OTHER, second.code, "sam+2@acme.test");
+    await service.redeem(USER, await proven(USER, first.code, "sam@acme.test"));
+    const used = { code: "used_email" };
+    await expect(
+      service.check(third.code, "SAM+3@acme.test"),
+    ).rejects.toMatchObject(used);
+    await expect(
+      service.prepare(OTHER, third.code, "sam+3@acme.test"),
+    ).rejects.toMatchObject(used);
+    // Proven before the first code was redeemed: still refused.
+    await expect(service.redeem(OTHER, early)).rejects.toMatchObject(used);
+    // A colleague, and the same person in another batch, are unaffected.
+    await expect(
+      service.check(third.code, "samira@acme.test"),
+    ).resolves.toMatchObject({ valid: true });
+    const other = await issue();
+    await expect(
+      service.check(other.codes[0].code, "sam+2@acme.test"),
+    ).resolves.toMatchObject({ valid: true });
+  });
+  it("refuses a named employee who already took an unassigned code by alias", async () => {
+    const issued = await issue({
+      quantity: 2,
+      employeeEmails: ["sam@acme.test", ""],
+    });
+    await service.redeem(
+      USER,
+      await proven(USER, issued.codes[1].code, "sam+2@acme.test"),
+    );
+    await expect(
+      service.prepare(OTHER, issued.codes[0].code, "sam@acme.test"),
+    ).rejects.toMatchObject({ code: "used_email" });
+  });
+  it("honours two aliases an admin assigned by name", async () => {
+    const issued = await issue({
+      quantity: 2,
+      employeeEmails: ["desk+ann@acme.test", "desk+bob@acme.test"],
+    });
+    await service.redeem(
+      USER,
+      await proven(USER, issued.codes[0].code, "desk+ann@acme.test"),
+    );
+    await expect(
+      service.redeem(
+        OTHER,
+        await proven(OTHER, issued.codes[1].code, "desk+bob@acme.test"),
+      ),
+    ).resolves.toMatchObject({ eligibilityEmail: "desk+bob@acme.test" });
+  });
+});
 it("does not let invalid-code probes exhaust another IP's employee email quota", async () => {
   const issued = await issue();
   for (let attempt = 0; attempt < 20; attempt++) {
