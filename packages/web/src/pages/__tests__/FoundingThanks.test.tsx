@@ -1,5 +1,5 @@
 import { act, screen, waitFor } from "@testing-library/react";
-import { renderPage } from "@/test-utils";
+import { renderPage, tokenFor } from "@/test-utils";
 import FoundingThanks from "../FoundingThanks";
 import * as metaPixel from "@/lib/metaPixel";
 import * as auth from "@/founding/auth";
@@ -190,7 +190,10 @@ describe("FoundingThanks", () => {
       );
 
     function stub(data: Record<string, unknown>, ticked = false) {
-      sessionStorage.setItem(KEY, JSON.stringify({ ticked, step: "pay" }));
+      sessionStorage.setItem(
+        KEY,
+        JSON.stringify({ ticked, step: "pay", account: "user-a" }),
+      );
       sessionStorage.setItem("persistence.founding.campaign", "rugby");
       fetcher = vi.fn(
         async () => new Response(JSON.stringify({ data }), { status: 200 }),
@@ -202,14 +205,14 @@ describe("FoundingThanks", () => {
       sessionStorage.clear();
       vi.stubEnv("VITE_CORE_API_URL", "https://api.example.test");
       vi.spyOn(auth, "activeSession").mockResolvedValue({
-        accessToken: "at",
+        accessToken: tokenFor("user-a"),
         refreshToken: "r",
         expiresAt: 9999999999,
       });
     });
     afterEach(() => vi.unstubAllEnvs());
 
-    it("sends the answer once access is live, and only once", async () => {
+    it("sends the answer once, when access is live", async () => {
       stub(COMPLETED, true);
       const first = render();
       await waitFor(() => expect(sends()).toHaveLength(1));
@@ -228,8 +231,14 @@ describe("FoundingThanks", () => {
       expect(sends()).toHaveLength(1);
     });
 
+    it("sends as soon as it is paid, before access is live", async () => {
+      stub({ ...COMPLETED, accessReady: false });
+      render();
+      await waitFor(() => expect(sends()).toHaveLength(1));
+    });
+
     it.each([
-      ["not live yet", { ...COMPLETED, accessReady: false }],
+      ["open", { ...COMPLETED, status: "open", accessReady: false }],
       ["expired", { ...COMPLETED, status: "expired", accessReady: false }],
     ])("sends nothing while the checkout is %s", async (_, data) => {
       stub(data);
@@ -238,6 +247,21 @@ describe("FoundingThanks", () => {
       await act(async () => {});
       expect(sends()).toHaveLength(0);
       expect(sessionStorage.getItem(KEY)).not.toBeNull();
+    });
+
+    it("still shows the page when the campaign can't be read", async () => {
+      stub(COMPLETED);
+      const read = Storage.prototype.getItem;
+      vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (
+        this: Storage,
+        name,
+      ) {
+        if (name === "persistence.founding.campaign") throw new Error("denied");
+        return read.call(this, name);
+      });
+      render();
+      await waitFor(() => expect(sends()).toHaveLength(1));
+      expect(await screen.findByText(/payment received/i)).toBeDefined();
     });
   });
 });

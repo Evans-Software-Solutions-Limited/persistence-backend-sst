@@ -134,12 +134,12 @@ export const basisFor = (surface: EmailSurface): EmailMarketingBasis =>
  * is theirs: signed in to the app with a confirmed address, or holding the
  * address's own unsubscribe link. Only such a yes may turn email back on for
  * an address that is unsubscribed at Resend. A form anyone can type any
- * address into never may. Nor may a checkout or voucher page: leaving "Don't
- * email me these" unticked is not asking for the emails back.
+ * address into never may. Nor may a paid sign-up: leaving "Don't email me
+ * these" unticked is not asking for the emails back. The voucher page's box
+ * may: it is a yes ticked by a signed-in account with a confirmed address.
  */
 export const provesOwnership = (surface: string): boolean =>
   surface === "resubscribe_link" ||
-  // A box ticked by a signed-in account with a confirmed address.
   surface === "voucher_redeem" ||
   (Object.hasOwn(EMAIL_SURFACES, surface) &&
     EMAIL_SURFACES[surface as EmailSurface].from === "app");

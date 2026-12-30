@@ -430,6 +430,15 @@ export default function RedeemPage() {
                   {t("marketing:redeem.coachActivates")}
                 </p>
               ) : null}
+              {flow.emailChoice.show && (
+                <EmailChoiceBox
+                  variant="offer"
+                  label={t("marketing:redeem.emailUpdatesBox")}
+                  checked={flow.emailChoice.ticked}
+                  disabled={flow.busy}
+                  onChange={flow.emailChoice.setTicked}
+                />
+              )}
               <Button
                 type="button"
                 disabled={flow.busy}

@@ -1,0 +1,163 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import BlueLightCard from "@/pages/BlueLightCard";
+import {
+  readEmailChoice,
+  saveEmailChoice,
+  sendEmailChoice,
+} from "@/lib/emailChoice";
+import { ThemeProvider } from "@/components/theme-provider";
+import { tokenFor } from "@/test-utils";
+import FoundingAccess from "../FoundingAccess";
+import { activeSession, signIn, signOut } from "../auth";
+import { foundingApi } from "../api";
+
+/** Two people, one tab: founding and Blue Light Card share one session. */
+
+vi.mock("../api", () => ({
+  foundingApi: { access: vi.fn(), request: vi.fn(), verify: vi.fn() },
+}));
+
+const BOX = "Don’t email me these";
+const fetcher = vi.fn();
+const box = () => screen.getByRole<HTMLInputElement>("checkbox", { name: BOX });
+const sends = () =>
+  fetcher.mock.calls.filter(([url]) => String(url).endsWith("email-updates"));
+let who = "user-a";
+
+beforeEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+  window.history.replaceState(null, "", "/founding/access");
+  vi.stubEnv("VITE_SUPABASE_URL", "https://auth.example.test");
+  vi.stubEnv("VITE_SUPABASE_ANON_KEY", "anon");
+  vi.stubEnv("VITE_CORE_API_URL", "https://api.example.test");
+  vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "");
+  fetcher.mockReset().mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          access_token: tokenFor(who),
+          refresh_token: "r",
+          expires_in: 3600,
+          id: who,
+          email: `${who}@example.test`,
+          email_confirmed_at: "2026-01-01",
+        }),
+      ),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  vi.mocked(foundingApi.access).mockResolvedValue({
+    tierName: "free",
+    paymentStatus: "active",
+    expiresAt: null,
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  window.history.replaceState(null, "", "/");
+});
+
+const founding = () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/founding/access?tier=premium&months=6",
+  );
+  render(<FoundingAccess />);
+};
+
+async function signInOnFounding() {
+  fireEvent.change(screen.getByLabelText("Account email"), {
+    target: { value: `${who}@example.test` },
+  });
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "password-1" },
+  });
+  fireEvent.submit(screen.getByLabelText("Password").closest("form")!);
+  await screen.findByRole("button", { name: "Continue to secure payment" });
+}
+
+async function aTicksOnFounding() {
+  who = "user-a";
+  founding();
+  fireEvent.click(await screen.findByRole("checkbox", { name: BOX }));
+  await signInOnFounding();
+  await waitFor(() =>
+    expect(readEmailChoice("founding_checkout")).toEqual({
+      ticked: true,
+      step: "account",
+      account: "user-a",
+    }),
+  );
+  cleanup();
+}
+
+/** B signs in elsewhere in the tab, so the pay step is where B is asked. */
+async function bReachesThePayStep() {
+  who = "user-b";
+  await signIn("user-b@example.test", "password-1");
+  founding();
+  await screen.findByRole("button", { name: "Continue to secure payment" });
+  const asked = await screen.findByRole<HTMLInputElement>("checkbox", {
+    name: BOX,
+  });
+  await waitFor(() => expect(asked.checked).toBe(false));
+  await sendEmailChoice(
+    "founding_checkout",
+    async () => (await activeSession()).accessToken,
+  );
+  expect(sends().map(([, init]) => JSON.parse(init.body))).toEqual([
+    expect.objectContaining({ wants: true }),
+  ]);
+}
+
+it("forgets every answer when A logs out on the Blue Light Card page", async () => {
+  await aTicksOnFounding();
+  saveEmailChoice("voucher_redeem", { ticked: true, step: "account" });
+
+  // A is still signed in: the Blue Light Card page shows "Log out".
+  window.history.replaceState(null, "", "/blue-light-card?tduid=1");
+  sessionStorage.setItem("persistence.blc.code", "CODE");
+  sessionStorage.setItem("persistence.blc.plan", "premium:annual");
+  render(
+    <MemoryRouter initialEntries={["/blue-light-card"]}>
+      <ThemeProvider>
+        <BlueLightCard />
+      </ThemeProvider>
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
+  expect(readEmailChoice("founding_checkout")).toBeNull();
+  expect(readEmailChoice("voucher_redeem")).toBeNull();
+  cleanup();
+
+  await bReachesThePayStep();
+});
+
+it("does not use A's answer even if nothing cleared it", async () => {
+  await aTicksOnFounding();
+  const kept = sessionStorage.getItem(
+    "persistence.email-choice.founding_checkout",
+  )!;
+  signOut();
+  sessionStorage.setItem("persistence.email-choice.founding_checkout", kept);
+
+  who = "user-b";
+  founding();
+  // Signed out: A's tick is not shown to whoever this is.
+  await waitFor(() => expect(box().checked).toBe(false));
+  cleanup();
+  sessionStorage.setItem("persistence.email-choice.founding_checkout", kept);
+  await bReachesThePayStep();
+});

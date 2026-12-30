@@ -1,3 +1,4 @@
+import { clearAllEmailChoices } from "@/lib/emailChoice";
 /** Customer authentication is deliberately separate from the admin session. */
 export interface FoundingSession {
   accessToken: string;
@@ -427,6 +428,7 @@ export function callbackPlan(search: string): string | null {
 export function signOut() {
   beginAuthentication();
   discardCurrentProof();
+  clearAllEmailChoices();
 }
 
 /**

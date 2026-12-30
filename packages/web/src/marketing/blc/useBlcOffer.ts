@@ -436,6 +436,7 @@ export function useBlcOffer() {
       : step === "account" && started
         ? "account"
         : null,
+    account?.id,
   );
 
   const codeMessage =

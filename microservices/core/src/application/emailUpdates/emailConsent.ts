@@ -57,6 +57,13 @@ export interface EmailAnswer {
   wants: boolean;
   surface: EmailSurface;
   campaign?: string | null;
+  /**
+   * Take the answer only when the address has none at all, and otherwise
+   * return the row as it is with nothing written. For the soft opt-in, which
+   * must never overturn a no or an unsubscribe. Decided under the row's lock,
+   * so an answer landing at the same moment can't slip past it.
+   */
+  onlyIfUnanswered?: boolean;
 }
 
 /**
@@ -105,6 +112,7 @@ export async function recordEmailAnswer(
         .from(emailMarketingSubscriptions)
         .where(eq(emailMarketingSubscriptions.email, email))
         .for("update");
+  if (current && answer.onlyIfUnanswered) return current;
 
   const action: EmailMarketingAction = answer.wants
     ? "grant"

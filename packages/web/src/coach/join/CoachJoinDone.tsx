@@ -92,14 +92,19 @@ export function CoachJoinDone() {
     sessionId ? "waiting" : "missing",
   );
   const started = useRef<number | null>(null);
+  const answerSent = useRef(false);
 
   const check = useCallback(async (): Promise<boolean> => {
     if (!sessionId) return false;
     try {
       const status = await coachCheckoutStatus(sessionId);
-      if (status.accessReady) {
-        // Paid: now the marketing-email answer counts. Never awaited.
+      // Paid (the plan may still be on its way): now the marketing-email
+      // answer counts. Never awaited.
+      if (status.status === "completed" && !answerSent.current) {
+        answerSent.current = true;
         void sendEmailChoice("coach_sign_up", () => getAccessToken());
+      }
+      if (status.accessReady) {
         void navigate("/coach/you/setup", { replace: true });
         return false;
       }

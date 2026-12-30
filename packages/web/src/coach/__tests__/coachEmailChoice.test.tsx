@@ -9,6 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { loadLanguage, setCurrentLanguage } from "@persistence/i18n";
+import { tokenFor } from "@/test-utils";
 
 const auth = vi.hoisted(() => ({
   getAccessToken: vi.fn<() => Promise<string | null>>(),
@@ -32,8 +33,21 @@ vi.mock("@/lib/tierPricing", () => ({
 }));
 
 const { CoachJoin } = await import("../join/CoachJoin");
+const { endSession, saveSession, signOut } =
+  await vi.importActual<typeof import("../api/coachAuth")>("../api/coachAuth");
 const { CoachJoinDone, POLL_MS } = await import("../join/CoachJoinDone");
 
+const AT = tokenFor("user-a");
+const session = (sub: string) => ({
+  accessToken: tokenFor(sub),
+  refreshToken: "rt",
+  expiresAt: 9e9,
+  email: "c@x.co",
+});
+const signIn = (sub = "user-a") => {
+  auth.getAccessToken.mockResolvedValue(tokenFor(sub));
+  saveSession(session(sub));
+};
 const LINE =
   "We’ll email you product updates, tips and offers. You can unsubscribe at any time.";
 const BOX = "Don’t email me these";
@@ -59,12 +73,7 @@ beforeEach(() => {
   auth.getAccessToken.mockResolvedValue(null);
   auth.signUpWithPassword.mockResolvedValue({
     kind: "signedIn",
-    session: {
-      accessToken: "at",
-      refreshToken: "rt",
-      expiresAt: 9e9,
-      email: "c@x.co",
-    },
+    session: session("user-a"),
   });
   checkout.start.mockResolvedValue("https://checkout.stripe.test/cs_1");
   checkout.status.mockResolvedValue({ status: "open", accessReady: false });
@@ -151,9 +160,9 @@ it.each([
 
     // Back from Stripe: a fresh page, the answer still in the session.
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    auth.getAccessToken.mockResolvedValue("at");
+    auth.getAccessToken.mockResolvedValue(AT);
     checkout.status
-      .mockResolvedValueOnce({ status: "completed", accessReady: false })
+      .mockResolvedValueOnce({ status: "open", accessReady: false })
       .mockResolvedValue({ status: "completed", accessReady: true });
     open("/coach/join/done?session_id=cs_1");
     await screen.findByText(/Setting up your coach workspace/);
@@ -174,12 +183,32 @@ it.each([
   },
 );
 
+it("sends once it is paid, without waiting for the plan", async () => {
+  sessionStorage.setItem(
+    "persistence.email-choice.coach_sign_up",
+    JSON.stringify({ ticked: true, step: "account", account: "user-a" }),
+  );
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  auth.getAccessToken.mockResolvedValue(AT);
+  checkout.status.mockResolvedValue({
+    status: "completed",
+    accessReady: false,
+  });
+  open("/coach/join/done?session_id=cs_1");
+  await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(POLL_MS * 3);
+  });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(sent()[0]).toMatchObject({ wants: false });
+});
+
 it("sends nothing for a payment that expired, and a failed send breaks nothing", async () => {
   sessionStorage.setItem(
     "persistence.email-choice.coach_sign_up",
-    JSON.stringify({ ticked: false, step: "account" }),
+    JSON.stringify({ ticked: false, step: "account", account: "user-a" }),
   );
-  auth.getAccessToken.mockResolvedValue("at");
+  auth.getAccessToken.mockResolvedValue(AT);
   checkout.status.mockResolvedValue({ status: "expired", accessReady: false });
   open("/coach/join/done?session_id=cs_1");
   await screen.findByText(/expired before it was paid/);
@@ -187,17 +216,23 @@ it("sends nothing for a payment that expired, and a failed send breaks nothing",
   cleanup();
 
   fetcher.mockRejectedValue(new TypeError("offline"));
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   checkout.status.mockResolvedValue({
     status: "completed",
     accessReady: true,
   });
   open("/coach/join/done?session_id=cs_1");
   await screen.findByRole("heading", { name: "Setup checklist" });
+  // Every retry, inside this test.
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(20_000);
+  });
+  expect(fetcher).toHaveBeenCalledTimes(4);
   expect(stored()).not.toBeNull();
 });
 
 it("asks someone already signed in above the pay button, and keeps it over a reload", async () => {
-  auth.getAccessToken.mockResolvedValue("at");
+  signIn();
   open("/coach/join?cancelled=1");
   await toPlans();
   expect(box().checked).toBe(false);
@@ -216,11 +251,7 @@ it("asks someone already signed in above the pay button, and keeps it over a rel
 });
 
 it("asks the next person afresh after Not you?", async () => {
-  auth.getAccessToken.mockResolvedValue("at");
-  localStorage.setItem(
-    "persistence.coach.session",
-    JSON.stringify({ accessToken: "at", email: "c@x.co", expiresAt: 9e9 }),
-  );
+  signIn();
   open();
   await toPlans();
   fireEvent.click(box());
@@ -230,6 +261,37 @@ it("asks the next person afresh after Not you?", async () => {
   await vi.waitFor(() =>
     expect(stored()).toBe(JSON.stringify({ ticked: false, step: "account" })),
   );
+});
+
+it.each([
+  ["the workspace's Sign out", () => signOut(vi.fn())],
+  ["a session ended by the server", async () => endSession()],
+  // Signed in as someone else without either: the stamp still holds.
+  ["another sign-in", async () => {}],
+])("never gives one coach's answer to the next, after %s", async (_, leave) => {
+  open();
+  await screen.findByRole("heading", { name: "Get a coach plan" });
+  fireEvent.click(box());
+  await createAccount();
+  await vi.waitFor(() => expect(stored()).toContain('"account":"user-a"'));
+  cleanup();
+  await leave();
+
+  signIn("user-b");
+  open();
+  await toPlans();
+  expect(box().checked).toBe(false);
+  await pay();
+  cleanup();
+
+  checkout.status.mockResolvedValue({
+    status: "completed",
+    accessReady: true,
+  });
+  open("/coach/join/done?session_id=cs_1");
+  await screen.findByRole("heading", { name: "Setup checklist" });
+  await vi.waitFor(() => expect(stored()).toBeNull());
+  expect(sent()).toEqual([expect.objectContaining({ wants: true })]);
 });
 
 it("asks in German", async () => {

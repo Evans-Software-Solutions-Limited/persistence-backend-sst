@@ -4,9 +4,7 @@ import {
   getUser,
   requireAuth,
 } from "@persistence/api-utils/auth/supabaseAuth";
-import { emailMarketingSubscriptions } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
-import { eq } from "drizzle-orm";
 import { getAuthUserIdentity } from "../account/supabaseAdminClient";
 import { rateLimitExceeded } from "../leads/rateLimit";
 import {
@@ -171,17 +169,6 @@ export const emailUpdatesRoutesWith = (
           const softYes = wants && basisFor(surface) === "soft_opt_in";
           return db
             .transaction(async (tx) => {
-              if (softYes) {
-                const [answered] = await tx
-                  .select()
-                  .from(emailMarketingSubscriptions)
-                  .where(eq(emailMarketingSubscriptions.email, email))
-                  .for("update");
-                if (answered) {
-                  if (answered.userId !== userId) throw new NotThisAccounts();
-                  return answered;
-                }
-              }
               const row = await recordEmailAnswer(tx, {
                 email,
                 userId,
@@ -189,6 +176,7 @@ export const emailUpdatesRoutesWith = (
                 wants,
                 surface,
                 campaign,
+                onlyIfUnanswered: softYes,
               });
               // The address already had an answer that isn't this account's
               // (an unconfirmed address, or one another account answered

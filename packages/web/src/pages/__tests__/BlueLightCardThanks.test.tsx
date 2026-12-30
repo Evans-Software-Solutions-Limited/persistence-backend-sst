@@ -1,5 +1,5 @@
 import { act, screen, waitFor } from "@testing-library/react";
-import { renderPage } from "@/test-utils";
+import { renderPage, tokenFor } from "@/test-utils";
 import BlueLightCardThanks from "../BlueLightCardThanks";
 import * as metaPixel from "@/lib/metaPixel";
 import * as auth from "@/founding/auth";
@@ -271,7 +271,10 @@ describe("BlueLightCardThanks", () => {
       );
 
     function stub(data: Record<string, unknown>, ticked = false) {
-      sessionStorage.setItem(KEY, JSON.stringify({ ticked, step: "pay" }));
+      sessionStorage.setItem(
+        KEY,
+        JSON.stringify({ ticked, step: "pay", account: "user-a" }),
+      );
       fetcher = vi.fn(
         async () => new Response(JSON.stringify({ data }), { status: 200 }),
       );
@@ -282,14 +285,14 @@ describe("BlueLightCardThanks", () => {
       sessionStorage.clear();
       vi.stubEnv("VITE_CORE_API_URL", "https://api.example.test");
       vi.spyOn(auth, "activeSession").mockResolvedValue({
-        accessToken: "at",
+        accessToken: tokenFor("user-a"),
         refreshToken: "r",
         expiresAt: 9999999999,
       });
     });
     afterEach(() => vi.unstubAllEnvs());
 
-    it("sends the answer once access is live, and only once", async () => {
+    it("sends the answer once, when access is live", async () => {
       stub(COMPLETED, true);
       const first = render();
       await waitFor(() => expect(sends()).toHaveLength(1));
@@ -308,8 +311,14 @@ describe("BlueLightCardThanks", () => {
       expect(sends()).toHaveLength(1);
     });
 
+    it("sends as soon as it is paid, before access is live", async () => {
+      stub({ ...COMPLETED, accessReady: false });
+      render();
+      await waitFor(() => expect(sends()).toHaveLength(1));
+    });
+
     it.each([
-      ["not live yet", { ...COMPLETED, accessReady: false }],
+      ["open", { ...COMPLETED, status: "open", accessReady: false }],
       ["expired", { ...COMPLETED, status: "expired", accessReady: false }],
     ])("sends nothing while the checkout is %s", async (_, data) => {
       stub(data);

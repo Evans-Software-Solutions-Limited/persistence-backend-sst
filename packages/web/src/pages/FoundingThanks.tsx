@@ -5,7 +5,7 @@ import { MarketingLayout } from "@/marketing/MarketingLayout";
 import { useSeo } from "@/marketing/seo";
 import { marketingApiBase } from "@/lib/marketingApiBase";
 import { trackPurchase } from "@/lib/metaPixel";
-import { sendEmailChoice } from "@/lib/emailChoice";
+import { foundingCampaign, sendEmailChoice } from "@/lib/emailChoice";
 import { activeSession } from "@/founding/auth";
 import {
   FOUNDING_COPY,
@@ -129,14 +129,14 @@ export function FoundingThanks() {
     );
   }, [data]);
 
-  // Paid and live: now the marketing-email answer counts (PER-266).
-  const confirmed = data?.status === "completed" && data.accessReady === true;
+  // Paid (access may follow): the marketing-email answer counts (PER-266).
+  const confirmed = data?.status === "completed";
   useEffect(() => {
     if (!confirmed) return;
     void sendEmailChoice(
       "founding_checkout",
       async () => (await activeSession()).accessToken,
-      sessionStorage.getItem("persistence.founding.campaign") ?? undefined,
+      foundingCampaign(),
     );
   }, [confirmed]);
 

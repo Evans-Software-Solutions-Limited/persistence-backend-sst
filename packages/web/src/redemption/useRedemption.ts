@@ -25,10 +25,13 @@ export function useRedemption() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [retryableSignIn, setRetryableSignIn] = useState(false);
-  // The opt-in box sits on the account form (PER-266).
+  // The opt-in box sits on the account form, and on the confirm step for
+  // anyone who never saw that (PER-266).
   const emailChoice = useEmailChoice(
     "voucher_redeem",
-    stage === "account" ? "account" : null,
+    stage === "account" ? "account" : stage === "confirm" ? "pay" : null,
+    // The account form is for whoever signs in next, not who is signed in.
+    stage === "account" ? undefined : account?.id,
   );
   const startup = useRef<Promise<auth.MembershipAccount | null> | null>(null);
   const [callback] = useState(() =>

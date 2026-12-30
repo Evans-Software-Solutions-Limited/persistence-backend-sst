@@ -78,6 +78,7 @@ export function useFoundingAccess() {
         : access.status === "none"
           ? "pay"
           : null,
+    account?.id,
   );
 
   useEffect(() => {

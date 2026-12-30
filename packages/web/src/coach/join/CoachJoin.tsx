@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -13,9 +20,9 @@ import {
 import { t as translate } from "@persistence/i18n";
 import { EmailChoiceBox } from "@/components/EmailChoiceBox";
 import {
+  accountIdOf,
   clearEmailChoice,
   readEmailChoice,
-  showOnPayStep,
 } from "@/lib/emailChoice";
 import { messageAt } from "@/lib/form";
 import { useKeepEmailChoice } from "@/lib/useEmailChoice";
@@ -568,18 +575,28 @@ export function CoachJoin() {
     return () => window.removeEventListener("pageshow", restored);
   }, []);
 
-  const emailStep =
-    stage.kind === "account"
-      ? "account"
-      : stage.kind === "plans" && showOnPayStep("coach_sign_up")
-        ? "pay"
-        : null;
+  const signedIn = stage.kind === "questions" || stage.kind === "plans";
+  const { setValue: setAccountValue } = account;
+  const { setValue: setPlanValue } = plans;
+  const setNoEmails = useCallback(
+    (ticked: boolean) => {
+      setAccountValue("noEmails", ticked);
+      setPlanValue("noEmails", ticked);
+    },
+    [setAccountValue, setPlanValue],
+  );
   const showEmailChoice = useKeepEmailChoice(
     "coach_sign_up",
-    emailStep,
-    emailStep === "account"
+    stage.kind === "account"
+      ? "account"
+      : stage.kind === "plans"
+        ? "pay"
+        : null,
+    signedIn ? accountIdOf(loadSession()?.accessToken) : undefined,
+    stage.kind === "account"
       ? account.watch("noEmails")
       : plans.watch("noEmails"),
+    setNoEmails,
   );
 
   const pricingQuery = useQuery({
@@ -658,8 +675,7 @@ export function CoachJoin() {
     await signOut();
     // Someone else may be next: ask them afresh.
     clearEmailChoice("coach_sign_up");
-    account.setValue("noEmails", false);
-    plans.setValue("noEmails", false);
+    setNoEmails(false);
     setError(null);
     setStage({ kind: "account" });
   };

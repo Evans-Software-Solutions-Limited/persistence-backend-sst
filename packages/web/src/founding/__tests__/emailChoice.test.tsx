@@ -100,7 +100,11 @@ it("asks in both modes of the account card, and not again on the pay step", asyn
   fireEvent.click(screen.getByRole("button", { name: "Create account" }));
   await payStep();
   expect(screen.queryByRole("checkbox", { name: BOX })).toBeNull();
-  expect(JSON.parse(stored()!)).toEqual({ ticked: true, step: "account" });
+  expect(JSON.parse(stored()!)).toEqual({
+    ticked: true,
+    step: "account",
+    account: "user-1",
+  });
 });
 
 it("asks an already signed-in buyer on the pay step, and pays without sending", async () => {

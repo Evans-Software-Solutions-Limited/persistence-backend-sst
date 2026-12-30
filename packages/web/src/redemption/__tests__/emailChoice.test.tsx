@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import RedeemPage from "../RedeemPage";
 import * as auth from "../auth";
+import { tokenFor } from "@/test-utils";
 import { voucherApi } from "../api";
 
 vi.mock("../auth", () => ({
@@ -16,7 +17,7 @@ vi.mock("../auth", () => ({
   signIn: vi.fn(),
   signUp: vi.fn(),
   signOut: vi.fn(),
-  activeSession: vi.fn(async () => ({ accessToken: "at" })),
+  activeSession: vi.fn(),
 }));
 vi.mock("../api", () => ({
   voucherApi: { check: vi.fn(), prepare: vi.fn(), redeem: vi.fn() },
@@ -47,6 +48,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetcher);
   vi.mocked(auth.currentAccount).mockResolvedValue(null);
   vi.mocked(auth.signIn).mockResolvedValue(account);
+  vi.mocked(auth.activeSession).mockResolvedValue({
+    accessToken: tokenFor(account.id),
+    refreshToken: "r",
+    expiresAt: 9e9,
+  });
   vi.mocked(voucherApi.check).mockResolvedValue({
     valid: true,
     requiresEligibilityEmail: false,
@@ -118,7 +124,7 @@ it("sends nothing for an unticked box", async () => {
 
 it("sends nothing when redemption fails, and a failed send breaks nothing", async () => {
   vi.mocked(voucherApi.redeem).mockRejectedValueOnce(new Error("Used up"));
-  fetcher.mockRejectedValue(new TypeError("offline"));
+  fetcher.mockResolvedValue(new Response("{}", { status: 422 }));
   await toConfirm(true);
   await press("Activate membership");
   await screen.findByText("Used up");
@@ -128,9 +134,34 @@ it("sends nothing when redemption fails, and a failed send breaks nothing", asyn
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
+it("does not ask twice: not again on the confirm step", async () => {
+  await toConfirm(false);
+  expect(screen.queryByRole("checkbox", { name: BOX })).toBeNull();
+});
+
+it("asks someone already signed in on the confirm step", async () => {
+  vi.mocked(auth.currentAccount).mockResolvedValue(account);
+  render(<RedeemPage />);
+  fireEvent.change(screen.getByLabelText("Membership code"), {
+    target: { value: "CODE" },
+  });
+  await press("Continue");
+  await screen.findByRole("button", { name: "Activate membership" });
+  expect(box().checked).toBe(false);
+  fireEvent.click(box());
+  expect(fetcher).not.toHaveBeenCalled();
+  await press("Activate membership");
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(fetcher.mock.calls[0]![1].body)).toMatchObject({
+    wants: true,
+    surface: "voucher_redeem",
+  });
+});
+
 it("asks again after changing account", async () => {
   await toConfirm(true);
   await press("Change account");
+  vi.mocked(auth.currentAccount).mockResolvedValue(null);
   await press("Continue");
   await screen.findByRole("checkbox", { name: BOX });
   expect(box().checked).toBe(false);

@@ -144,8 +144,8 @@ export function BlueLightCardThanks() {
     }
   }, [data, sessionId]);
 
-  // Paid and live: now the marketing-email answer counts (PER-266).
-  const confirmed = data?.status === "completed" && data.accessReady;
+  // Paid (access may follow): the marketing-email answer counts (PER-266).
+  const confirmed = data?.status === "completed";
   useEffect(() => {
     if (!confirmed) return;
     void sendEmailChoice(

@@ -98,6 +98,7 @@ import {
   basisFor,
   EMAIL_SURFACES,
   type EmailSurface,
+  provesOwnership,
   wordingFor,
 } from "../surfaces";
 
@@ -718,6 +719,32 @@ describe("paid sign-ups and vouchers, answered by the signed-in buyer", () => {
       "grant",
       "withdraw",
     ]);
+  });
+
+  it("a no landing at the same moment is not overturned", async () => {
+    // The soft opt-in decides under the row's lock: once any answer is on
+    // record it takes nothing, whatever it read before.
+    await record(ada.email, false, "app_settings", { userId: ada.id });
+    const row = await core.transaction((tx) =>
+      recordEmailAnswer(tx, {
+        email: ada.email,
+        userId: ada.id,
+        wants: true,
+        surface: "coach_sign_up",
+        onlyIfUnanswered: true,
+      }),
+    );
+    expect(row.status).toBe("declined");
+    expect((await history(ada.email)).map((e) => e.action)).toEqual([
+      "decline",
+    ]);
+  });
+
+  it("the voucher box can turn email back on at Resend; a paid sign-up can't", () => {
+    expect(provesOwnership("voucher_redeem")).toBe(true);
+    expect(provesOwnership("coach_sign_up")).toBe(false);
+    expect(provesOwnership("founding_checkout")).toBe(false);
+    expect(provesOwnership("blc_checkout")).toBe(false);
   });
 
   it("leaves an explicit yes resting on consent", async () => {
