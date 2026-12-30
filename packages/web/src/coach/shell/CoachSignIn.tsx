@@ -4,7 +4,13 @@ import { Type } from "@sinclair/typebox";
 import { useForm, type Resolver } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
 import { messageAt, schemaResolver, trimmed } from "@/lib/form";
-import { COACH_JOIN_PATH, afterSignIn } from "@/lib/coachPlans";
+import {
+  COACH_JOIN_PATH,
+  afterCallback,
+  afterSignIn,
+  forgetJoinReturn,
+  rememberJoinReturn,
+} from "@/lib/coachPlans";
 import { useT } from "@/lib/useT";
 import "../coach.css";
 import {
@@ -236,6 +242,8 @@ export function CoachSignIn() {
       // Not started from the join form: its unclaimed answer is nobody's.
       discardUnclaimedEmailChoice("coach_sign_up");
       saveSession(session);
+      // Signed in by password: a link asked for earlier no longer decides.
+      forgetJoinReturn();
       void navigate(next, { replace: true });
     } catch (e) {
       refused(e, t("webCoach:auth.signInFailed"));
@@ -247,10 +255,15 @@ export function CoachSignIn() {
     setError(null);
     try {
       discardUnclaimedEmailChoice("coach_sign_up");
+      // The return address has no query: see `rememberJoinReturn`.
       await sendMagicLink(
         values.email.trim(),
-        `${window.location.origin}/coach/callback${joining ? "?next=join" : ""}`,
+        `${window.location.origin}/coach/callback`,
       );
+      // Only once a link is really on its way: a refused request must not
+      // change where a link sent earlier goes.
+      if (joining) rememberJoinReturn();
+      else forgetJoinReturn();
       setState("sent");
     } catch (e) {
       refused(e, t("webCoach:auth.linkSignInFailed"));
@@ -298,7 +311,11 @@ export function CoachCallback() {
     if (!parsed.session) return;
     saveSession(parsed.session);
     void navigate(
-      parsed.recovery ? "/coach/reset-password" : afterSignIn(location.search),
+      parsed.recovery
+        ? "/coach/reset-password"
+        : parsed.signup
+          ? COACH_JOIN_PATH
+          : afterCallback(location.search),
       { replace: true },
     );
   }, [parsed, navigate, location.search]);

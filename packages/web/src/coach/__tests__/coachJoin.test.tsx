@@ -37,6 +37,8 @@ const { CoachJoinDone, POLL_MS, SLOW_AFTER_MS } =
 const { CoachSignIn } = await import("../shell/CoachSignIn");
 const { CoachApiError } = await import("../api/coachApi");
 const { loadSession, saveSession } = await import("../api/coachAuth");
+const { afterCallback, afterSignIn, forgetJoinReturn, rememberJoinReturn } =
+  await import("@/lib/coachPlans");
 
 const assign = vi.fn();
 
@@ -130,13 +132,31 @@ describe("account step", () => {
     expect(auth.signUpWithPassword).toHaveBeenCalledWith(
       "coach@example.com",
       "secret1",
-      "https://site.test/coach/callback?next=join",
+      "https://site.test/coach/callback",
     );
+    // No link was sent to an address that already has an account, so a
+    // link that coach asked for earlier still opens Today.
+    expect(afterCallback("")).toBe("/coach/today");
     expect(
       screen
         .getByRole("link", { name: "Sign in instead" })
         .getAttribute("href"),
     ).toBe("/coach/login?next=join");
+  });
+
+  it("remembers the sign-up once a confirmation link is on its way", async () => {
+    auth.signUpWithPassword.mockResolvedValue({
+      kind: "confirm",
+      mayAlreadyExist: false,
+    });
+    open();
+    await screen.findByRole("heading", { name: "Get a coach plan" });
+    type("Email", "coach@example.com");
+    type("Password", "secret1");
+    type("Confirm password", "secret1");
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await screen.findByRole("heading", { name: "Check your email" });
+    expect(afterCallback("")).toBe("/coach/join");
   });
 
   it("goes straight to the questions when no confirmation is needed", async () => {
@@ -175,6 +195,8 @@ describe("account step", () => {
     type("Confirm password", "secret1");
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByText("User already registered")).toBeTruthy();
+    // A refused sign-up sent no link, so nothing is remembered.
+    expect(afterCallback("")).toBe("/coach/today");
     expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBe(
       "true",
     );
@@ -370,36 +392,107 @@ describe("questions and plans", () => {
 });
 
 describe("afterSignIn and the callback", () => {
-  it("sends ?next=join back to the sign-up, anything else to Today", async () => {
-    const { afterSignIn } = await import("@/lib/coachPlans");
+  const b64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, "");
+  const token = `${b64({ alg: "HS256" })}.${b64({ exp: 9e9, email: "c@x.co" })}.s`;
+  const land = async (entry: string) => {
+    const { CoachCallback } = await import("../shell/CoachSignIn");
+    auth.getAccessToken.mockResolvedValue(token);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[entry]}>
+          <Routes>
+            <Route path="/coach/callback" element={<CoachCallback />} />
+            <Route path="/coach/join" element={<CoachJoin />} />
+            <Route path="/coach/today" element={<h1>Today page</h1>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  };
+
+  it("sends ?next=join back to the sign-up, anything else to Today", () => {
     expect(afterSignIn("?next=join")).toBe("/coach/join");
     expect(afterSignIn("?next=https://evil.test")).toBe("/coach/today");
     expect(afterSignIn("")).toBe("/coach/today");
   });
 
-  it("brings a confirmed new coach back to the sign-up", async () => {
-    const { CoachCallback } = await import("../shell/CoachSignIn");
-    const b64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, "");
-    const token = `${b64({ alg: "HS256" })}.${b64({ exp: 9e9, email: "c@x.co" })}.s`;
-    auth.getAccessToken.mockResolvedValue(token);
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter
-          initialEntries={[
-            `/coach/callback?next=join#access_token=${token}&refresh_token=rt`,
-          ]}
-        >
-          <Routes>
-            <Route path="/coach/callback" element={<CoachCallback />} />
-            <Route path="/coach/join" element={<CoachJoin />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+  it("remembers a sign-up for a day, and only until told to forget", () => {
+    const start = 1_800_000_000_000;
+    const day = 24 * 60 * 60 * 1000;
+    expect(afterCallback("", start)).toBe("/coach/today");
+    rememberJoinReturn(start);
+    expect(afterCallback("", start)).toBe("/coach/join");
+    // Reading it does not use it up.
+    expect(afterCallback("", start + day)).toBe("/coach/join");
+    expect(afterCallback("", start + day + 1)).toBe("/coach/today");
+    // A clock set back, or a value that is not a time, is not a sign-up.
+    expect(afterCallback("", start - 1)).toBe("/coach/today");
+    localStorage.setItem("persistence.coach.joinReturn", "soon");
+    expect(afterCallback("", start)).toBe("/coach/today");
+    rememberJoinReturn(start);
+    forgetJoinReturn();
+    expect(afterCallback("", start)).toBe("/coach/today");
+    // A link sent before the change still carries the query.
+    expect(afterCallback("?next=join", start)).toBe("/coach/join");
+  });
+
+  it("opens Today when the browser will not keep the note", () => {
+    const refuse = () => {
+      throw new Error("storage is off");
+    };
+    const set = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(refuse);
+    const get = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(refuse);
+    const remove = vi
+      .spyOn(Storage.prototype, "removeItem")
+      .mockImplementation(refuse);
+    try {
+      expect(() => rememberJoinReturn()).not.toThrow();
+      expect(() => forgetJoinReturn()).not.toThrow();
+      expect(afterCallback("")).toBe("/coach/today");
+    } finally {
+      set.mockRestore();
+      get.mockRestore();
+      remove.mockRestore();
+    }
+  });
+
+  it("brings a confirmed new coach back to the sign-up from the plain return address", async () => {
+    rememberJoinReturn();
+    await land(`/coach/callback#access_token=${token}&refresh_token=rt`);
     expect(
       await screen.findByRole("heading", { name: "How do you coach?" }),
     ).toBeTruthy();
     expect(loadSession()?.accessToken).toBe(token);
+  });
+
+  it("still brings back a new coach whose link was sent with ?next=join", async () => {
+    await land(
+      `/coach/callback?next=join#access_token=${token}&refresh_token=rt`,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "How do you coach?" }),
+    ).toBeTruthy();
+  });
+
+  it("brings a new coach back from a confirm link opened in another browser", async () => {
+    // Nothing remembered here: the link's own `type=signup` is enough.
+    await land(
+      `/coach/callback#access_token=${token}&refresh_token=rt&type=signup`,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "How do you coach?" }),
+    ).toBeTruthy();
+  });
+
+  it("opens Today for a link that was not asked for from the sign-up", async () => {
+    await land(`/coach/callback#access_token=${token}&refresh_token=rt`);
+    expect(
+      await screen.findByRole("heading", { name: "Today page" }),
+    ).toBeTruthy();
   });
 });
 

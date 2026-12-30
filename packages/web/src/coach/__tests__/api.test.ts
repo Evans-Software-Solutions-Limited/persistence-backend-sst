@@ -80,6 +80,18 @@ describe("coach session", () => {
       `#access_token=${jwt({ exp: 5 })}&refresh_token=r`,
     );
     expect(ok.session?.refreshToken).toBe("r");
+    expect(ok).toMatchObject({ recovery: false, signup: false });
+    // The link's type says what it was for, with or without a session.
+    expect(
+      parseCallbackHash(`#access_token=${jwt({ exp: 5 })}&type=signup`),
+    ).toMatchObject({ recovery: false, signup: true });
+    expect(
+      parseCallbackHash(`#access_token=${jwt({ exp: 5 })}&type=recovery`),
+    ).toMatchObject({ recovery: true, signup: false });
+    expect(parseCallbackHash("#error=x&type=signup")).toMatchObject({
+      session: null,
+      signup: true,
+    });
   });
 
   it("keeps the session in localStorage", () => {

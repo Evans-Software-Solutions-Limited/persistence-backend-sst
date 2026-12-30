@@ -265,6 +265,6 @@ it("tells a password reset link from a magic link", () => {
     parseCallbackHash(`#access_token=${token}&type=magiclink`).recovery,
   ).toBe(false);
   expect(parseCallbackHash("#error_description=Expired&type=recovery")).toEqual(
-    { session: null, error: "Expired", recovery: true },
+    { session: null, error: "Expired", recovery: true, signup: false },
   );
 });
