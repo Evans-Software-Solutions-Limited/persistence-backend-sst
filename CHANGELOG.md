@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.33.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.32.1...persistence-v1.33.0) (2026-12-30)
+
+
+### Features
+
+* **web,core:** cancel a card plan online, draft UK subscription wording, access ends with the plan ([#836](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/836)) ([07bbaab](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/07bbaab6af35c5642019bdaf0f46fe734d76e87a))
+
+
+### Bug Fixes
+
+* **web:** coach confirm-email link returns to the website, not a blank tab ([#837](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/837)) ([a311e0d](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/a311e0deaca9366957f8b8d7f6a827f147e65d50))
+
 ## [1.32.1](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.32.0...persistence-v1.32.1) (2026-12-30)
 
 
