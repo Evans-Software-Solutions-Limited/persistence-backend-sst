@@ -11,11 +11,13 @@ export interface Profile {
 }
 export interface Subscription {
   email: string;
+  user_id: string | null;
   status: string;
 }
 export interface Recipient {
-  id: string;
   email: string;
+  /** The inbox behind the address: tags and Gmail dots removed. */
+  mailbox: string;
 }
 
 const COMPANY_DOMAIN = /@(.+\.)?evans-software-solutions\.com$/;
@@ -31,15 +33,14 @@ export function pickRecipients(
   users: AuthUser[],
   profiles: Profile[],
   subscriptions: Subscription[],
+  options: { leaveOutApple: boolean } = { leaveOutApple: false },
 ): { recipients: Recipient[]; counts: Record<string, number> } {
   const active = new Set(
     profiles.filter((p) => p.deleted_at === null).map((p) => p.id),
   );
-  const saidNo = new Set(
-    subscriptions
-      .filter((s) => s.status !== "subscribed")
-      .map((s) => mailboxKey(clean(s.email))),
-  );
+  const noes = subscriptions.filter((s) => s.status !== "subscribed");
+  const saidNo = new Set(noes.map((s) => mailboxKey(clean(s.email))));
+  const saidNoIds = new Set(noes.map((s) => s.user_id));
   const counts = {
     accounts: users.length,
     unconfirmed: 0,
@@ -66,20 +67,22 @@ export function pickRecipients(
       continue;
     }
     const key = mailboxKey(email);
-    if (saidNo.has(key)) {
+    if (saidNo.has(key) || saidNoIds.has(user.id)) {
       counts.saidNoToEmail++;
       continue;
     }
     const held = byMailbox.get(key);
     if (held) counts.duplicateMailboxes++;
     if (!held || (held.email.includes("+") && !email.includes("+"))) {
-      byMailbox.set(key, { id: user.id, email });
+      byMailbox.set(key, { email, mailbox: key });
     }
   }
-  const recipients = [...byMailbox.values()];
-  counts.applePrivateAddresses = recipients.filter((r) =>
-    r.email.endsWith("@privaterelay.appleid.com"),
-  ).length;
+  const everyone = [...byMailbox.values()];
+  const notApple = everyone.filter(
+    (r) => !r.email.endsWith("@privaterelay.appleid.com"),
+  );
+  counts.applePrivateAddresses = everyone.length - notApple.length;
+  const recipients = options.leaveOutApple ? notApple : everyone;
   counts.recipients = recipients.length;
   return { recipients, counts };
 }

@@ -17,6 +17,10 @@ on:
       expected_count:
         description: "send: the number of recipients Brad approved"
         required: false
+      leave_out_apple:
+        description: "dry-run, send: skip Apple private addresses"
+        type: boolean
+        default: false
       confirm:
         description: 'send: type "send it"'
         required: false

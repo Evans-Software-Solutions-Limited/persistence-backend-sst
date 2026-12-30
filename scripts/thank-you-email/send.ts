@@ -2,16 +2,18 @@
  * One-off thank-you email from Brad, 31 December 2026. Run only through the
  * "Thank-you email (one-off)" workflow, which holds the production keys.
  *
- * It can't go out twice: every person has their own idempotency key, which
- * Resend remembers for 24 hours, and scheduling is refused from five minutes
- * before the send time onwards, for good.
+ * It can't go out twice: every inbox has its own idempotency key, which Resend
+ * remembers for 24 hours, and scheduling only works in the 24 hours before the
+ * send time. It is refused from five minutes before then onwards, for good.
  *
  * The repo's workflow logs can be public, so this prints counts only: never an
  * address, a key or a response body.
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   isRetryableEmailError,
+  ResendSendError,
   sendEmail,
   type SendEmailInput,
 } from "../../microservices/core/src/application/leads/resendClient";
@@ -25,6 +27,7 @@ import {
 
 /** 16:00 in the UK, which is on GMT in December. */
 export const SEND_AT = "2026-12-31T16:00:00.000Z";
+const OPENS_AT = Date.parse(SEND_AT) - 24 * 3_600_000;
 const CLOSES_AT = Date.parse(SEND_AT) - 5 * 60_000;
 export const SUBJECT = "Thank you";
 export const FROM =
@@ -77,6 +80,9 @@ export async function scheduleAll(
   if (options.now >= CLOSES_AT) {
     throw new Error("Not sent: the send time has passed. This was a one-off.");
   }
+  if (options.now < OPENS_AT) {
+    throw new Error("Not sent: only possible in the last 24 hours.");
+  }
   if (recipients.length === 0 || recipients.length !== options.expected) {
     throw new Error(
       `Not sent: ${options.expected} approved, but there are now ${recipients.length} recipients.`,
@@ -84,20 +90,24 @@ export async function scheduleAll(
   }
   let scheduled = 0;
   const failures: string[] = [];
-  for (const { id, email } of recipients) {
+  for (const { email, mailbox } of recipients) {
+    const key = createHash("sha256").update(mailbox).digest("hex");
     try {
       await sendWithRetry(
         {
           ...buildEmail(email),
           scheduledAt: SEND_AT,
-          idempotencyKey: `thank-you-2026/${id}`,
+          idempotencyKey: `thank-you-2026/${key}`,
         },
         send,
         pause,
       );
       scheduled++;
     } catch (err) {
-      failures.push(err instanceof Error ? err.name : "unknown");
+      // The status only: a message could hold an address.
+      failures.push(
+        err instanceof ResendSendError ? `Resend ${err.status}` : "no answer",
+      );
     }
     await pause(250);
   }
@@ -121,7 +131,10 @@ function env(name: string): string {
   return value;
 }
 
-export async function loadRecipients(fetchImpl: typeof fetch = fetch) {
+export async function loadRecipients(
+  options: { leaveOutApple: boolean },
+  fetchImpl: typeof fetch = fetch,
+) {
   const base = `https://${env("SUPABASE_PROJECT_REF")}.supabase.co`;
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
   const get = async <T>(path: string): Promise<T> => {
@@ -143,13 +156,13 @@ export async function loadRecipients(fetchImpl: typeof fetch = fetch) {
     "/rest/v1/profiles?select=id,deleted_at&limit=1000",
   );
   const subscriptions = await get<Subscription[]>(
-    "/rest/v1/email_marketing_subscriptions?select=email,status&limit=1000",
+    "/rest/v1/email_marketing_subscriptions?select=email,user_id,status&limit=1000",
   );
   // The API stops at 1,000 rows: a cut-off list could miss someone's "no".
   if (profiles.length >= 1000 || subscriptions.length >= 1000) {
     throw new Error("Too many rows to read in one go.");
   }
-  return pickRecipients(users, profiles, subscriptions);
+  return pickRecipients(users, profiles, subscriptions, options);
 }
 
 interface ListedEmail {
@@ -157,12 +170,17 @@ interface ListedEmail {
   from: string;
   subject: string;
   created_at: string;
-  scheduled_at: string | null;
   last_event: string;
 }
 
-/** Counts of this email at Resend: "scheduled: delivered" → 80, and so on. */
-export async function readResults(fetchImpl: typeof fetch = fetch) {
+/**
+ * Counts of this email at Resend by its latest event ("delivered", "bounced"),
+ * tests included. Newest first, so it stops at the first older email.
+ */
+export async function readResults(
+  fetchImpl: typeof fetch = fetch,
+  pause: Wait = wait,
+) {
   const counts: Record<string, number> = {};
   let after = "";
   for (let page = 0; page < 20; page++) {
@@ -176,15 +194,15 @@ export async function readResults(fetchImpl: typeof fetch = fetch) {
       has_more: boolean;
     };
     for (const email of body.data) {
+      if (Date.parse(email.created_at) < OPENS_AT) return counts;
       if (email.subject !== SUBJECT) continue;
       if (!email.from.includes("brad@noreply.")) continue;
-      const kind = email.scheduled_at ? "scheduled" : "sent at once (test)";
-      const label = `${kind}: ${email.last_event}`;
-      counts[label] = (counts[label] ?? 0) + 1;
+      counts[email.last_event] = (counts[email.last_event] ?? 0) + 1;
     }
     const last = body.data.at(-1);
     if (!body.has_more || !last) return counts;
     after = `&after=${encodeURIComponent(last.id)}`;
+    await pause(250);
   }
   throw new Error("Too many emails at Resend to count.");
 }
@@ -194,9 +212,10 @@ async function main() {
   const { inputs } = JSON.parse(
     readFileSync(env("GITHUB_EVENT_PATH"), "utf8"),
   ) as { inputs: Record<string, string | undefined> };
+  const leaveOutApple = String(inputs.leave_out_apple) === "true";
   switch (inputs.mode) {
     case "dry-run":
-      console.log((await loadRecipients()).counts);
+      console.log((await loadRecipients({ leaveOutApple })).counts);
       return;
     case "test": {
       const to = (inputs.test_address ?? "").trim();
@@ -213,7 +232,7 @@ async function main() {
     }
     case "send": {
       await checkImages();
-      const { recipients, counts } = await loadRecipients();
+      const { recipients, counts } = await loadRecipients({ leaveOutApple });
       console.log(counts);
       const { scheduled, failures } = await scheduleAll(recipients, {
         expected: Number(inputs.expected_count),

@@ -37,21 +37,25 @@ describe("pickRecipients", () => {
         user("orphan", "orphan@example.com"),
         user("us", "someone+qa@evans-software-solutions.com"),
         user("no", "no@example.com"),
-        user("stopped", "stopped@example.com"),
+        user("stopped", "new-address@example.com"),
       ],
       [
         ...active("ok", "yes", "new", "us", "no", "stopped"),
         { id: "gone", deleted_at: confirmed },
       ],
       [
-        { email: "yes@example.com", status: "subscribed" },
-        { email: "NO@example.com", status: "declined" },
-        { email: "stopped@example.com", status: "unsubscribed" },
+        { email: "yes@example.com", user_id: "yes", status: "subscribed" },
+        { email: "NO@example.com", user_id: null, status: "declined" },
+        {
+          email: "old-address@example.com",
+          user_id: "stopped",
+          status: "unsubscribed",
+        },
       ],
     );
     expect(recipients).toEqual([
-      { id: "ok", email: "ann@example.com" },
-      { id: "yes", email: "yes@example.com" },
+      { email: "ann@example.com", mailbox: "ann@example.com" },
+      { email: "yes@example.com", mailbox: "yes@example.com" },
     ]);
     expect(counts).toMatchObject({
       accounts: 8,
@@ -75,9 +79,28 @@ describe("pickRecipients", () => {
         active("t", "p"),
         [],
       );
-      expect(recipients).toEqual([{ id: "p", email: "annb@gmail.com" }]);
+      expect(recipients).toEqual([
+        { email: "annb@gmail.com", mailbox: "annb@gmail.com" },
+      ]);
       expect(counts.duplicateMailboxes).toBe(1);
     }
+  });
+
+  it("leaves out Apple private addresses only when asked", () => {
+    const users = [
+      user("a", "x1@privaterelay.appleid.com"),
+      user("b", "ann@example.com"),
+    ];
+    const count = (leaveOutApple: boolean) =>
+      pickRecipients(users, active("a", "b"), [], { leaveOutApple }).counts;
+    expect(count(false)).toMatchObject({
+      applePrivateAddresses: 1,
+      recipients: 2,
+    });
+    expect(count(true)).toMatchObject({
+      applePrivateAddresses: 1,
+      recipients: 1,
+    });
   });
 });
 
@@ -104,8 +127,8 @@ describe("the email", () => {
 
 describe("scheduleAll", () => {
   const people = [
-    { id: "1", email: "a@example.com" },
-    { id: "2", email: "b@example.com" },
+    { email: "a@example.com", mailbox: "a@example.com" },
+    { email: "b@example.com", mailbox: "b@example.com" },
   ];
   const approved = { expected: 2, confirm: "send it", now: before };
 
@@ -120,16 +143,39 @@ describe("scheduleAll", () => {
         from: "Brad at Persistence <brad@noreply.evans-software-solutions.com>",
         replyTo: "admin@evans-software-solutions.com",
         scheduledAt: "2026-12-31T16:00:00.000Z",
-        idempotencyKey: "thank-you-2026/1",
       },
-      { to: "b@example.com", idempotencyKey: "thank-you-2026/2" },
+      { to: "b@example.com" },
     ]);
+    const keys = send.mock.calls.map(([e]) => e.idempotencyKey);
+    expect(new Set(keys).size).toBe(2);
+    expect(keys.join()).not.toContain("example");
+  });
+
+  it("keeps one key per inbox, whichever of its addresses is picked", async () => {
+    const send = vi.fn<Send>(async () => {});
+    const one = { ...approved, expected: 1 };
+    const mailbox = "annb@gmail.com";
+    await scheduleAll(
+      [{ email: "ann.b@gmail.com", mailbox }],
+      one,
+      send,
+      noWait,
+    );
+    await scheduleAll(
+      [{ email: "annb@gmail.com", mailbox }],
+      one,
+      send,
+      noWait,
+    );
+    const [first, second] = send.mock.calls.map(([e]) => e.idempotencyKey);
+    expect(first).toBe(second);
   });
 
   it.each([
     ["without the words", { ...approved, confirm: "yes" }],
     ["when the count changed", { ...approved, expected: 3 }],
     ["when no count was given", { ...approved, expected: Number(undefined) }],
+    ["over a day ahead", { ...approved, now: before - 86_400_000 }],
     ["at the send time", { ...approved, now: Date.parse(SEND_AT) }],
     ["just before it", { ...approved, now: Date.parse(SEND_AT) - 60_000 }],
   ])("sends nothing %s", async (_, options) => {
@@ -146,12 +192,14 @@ describe("scheduleAll", () => {
       .mockRejectedValueOnce(new ResendSendError(422, "bad"))
       .mockRejectedValueOnce(new ResendSendError(429, "slow down"));
     const result = await scheduleAll(people, approved, send, noWait);
-    expect(result).toEqual({ scheduled: 1, failures: ["ResendSendError"] });
-    expect(send.mock.calls.map(([e]) => e.idempotencyKey)).toEqual([
-      "thank-you-2026/1",
-      "thank-you-2026/2",
-      "thank-you-2026/2",
+    expect(result).toEqual({ scheduled: 1, failures: ["Resend 422"] });
+    const keys = send.mock.calls.map(([e]) => e.idempotencyKey);
+    expect(send.mock.calls.map(([e]) => e.to)).toEqual([
+      "a@example.com",
+      "b@example.com",
+      "b@example.com",
     ]);
+    expect(keys[1]).toBe(keys[2]);
   });
 });
 
@@ -182,20 +230,23 @@ describe("reading from Supabase and Resend", () => {
       if (url.includes("/admin/users"))
         return json({ users: [user("last", "last@example.com")] });
       if (url.includes("/profiles")) return json(active("u0", "last"));
-      return json([{ email: "u0@example.com", status: "declined" }]);
+      return json([
+        { email: "u0@example.com", user_id: "u0", status: "declined" },
+      ]);
     });
     const { recipients } = await loadRecipients(
+      { leaveOutApple: false },
       fetchMock as unknown as typeof fetch,
     );
-    expect(recipients).toEqual([{ id: "last", email: "last@example.com" }]);
+    expect(recipients.map((r) => r.email)).toEqual(["last@example.com"]);
   });
 
-  it("counts only this email's results, across pages", async () => {
+  it("counts only this email's results, across pages, and stops at older ones", async () => {
     vi.stubEnv("RESEND_API_KEY", "key");
     const mine = {
       from: "Brad at Persistence <brad@noreply.evans-software-solutions.com>",
       subject: "Thank you",
-      scheduled_at: SEND_AT,
+      created_at: "2026-12-31T10:00:00.000Z",
     };
     const fetchMock = vi
       .fn()
@@ -210,18 +261,23 @@ describe("reading from Supabase and Resend", () => {
       )
       .mockResolvedValueOnce(
         json({
-          has_more: false,
+          has_more: true,
           data: [
             { ...mine, id: "3", last_event: "bounced" },
-            { ...mine, id: "4", last_event: "delivered", scheduled_at: null },
+            { ...mine, id: "4", last_event: "delivered" },
+            {
+              ...mine,
+              id: "5",
+              last_event: "delivered",
+              created_at: "2026-12-29T10:00:00.000Z",
+            },
           ],
         }),
       );
-    expect(await readResults(fetchMock as unknown as typeof fetch)).toEqual({
-      "scheduled: delivered": 1,
-      "scheduled: bounced": 1,
-      "sent at once (test): delivered": 1,
-    });
+    expect(
+      await readResults(fetchMock as unknown as typeof fetch, noWait),
+    ).toEqual({ delivered: 2, bounced: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[1]?.[0]).toContain("after=2");
   });
 });
