@@ -48,6 +48,8 @@ const signUp: ComponentProps<typeof SignUpPresenter> = {
   email: "sam@example.com",
   password: "",
   confirmPassword: "",
+  emailUpdates: false,
+  onEmailUpdatesChange: noop,
   onEmailChange: noop,
   onPasswordChange: noop,
   onConfirmPasswordChange: noop,

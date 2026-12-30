@@ -53,7 +53,8 @@
       "dependsOn": ["transit"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/packages/seed/data/workouts.de.json"
+        "$TURBO_ROOT$/packages/seed/data/workouts.de.json",
+        "$TURBO_ROOT$/microservices/core/src/application/emailUpdates/surfaces.ts"
       ],
       "env": ["CI", "NODE_OPTIONS", "TZ", "UNIT_TEST_RUNTIME"],
       "outputs": ["coverage/coverage-final.json"]

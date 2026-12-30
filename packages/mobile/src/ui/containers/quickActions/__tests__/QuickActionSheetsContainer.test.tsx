@@ -1,6 +1,12 @@
 const mockPush = jest.fn();
+let mockPathname = "/";
 jest.mock("expo-router", () => ({
   router: { push: (...a: unknown[]) => mockPush(...a) },
+  usePathname: () => mockPathname,
+}));
+const mockShowScheduled = jest.fn();
+jest.mock("@/ui/navigation/showLogged", () => ({
+  showScheduledSession: (...a: unknown[]) => mockShowScheduled(...a),
 }));
 const mockRefreshChat = jest.fn();
 jest.mock("@/ui/hooks/useChat", () => ({
@@ -54,6 +60,7 @@ const open = (sheet: QuickActionSheet) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockPathname = "/";
   useUserMode.setState({ mode: "coach", isTrainerEligible: true });
   useQuickActions.setState({ sheet: null });
 });
@@ -96,7 +103,23 @@ it("Log a client's weight opens the weight form for the chosen client", async ()
   fireEvent.press(v.getByTestId("plan-pick-c-tom"));
   expect(mockPush).toHaveBeenCalledWith({
     pathname: "/(app)/clients/[id]/log-weight",
-    params: { id: "c-tom", name: "Tom Hayward" },
+    params: { id: "c-tom", name: "Tom Hayward", from: "quickActions" },
+  });
+});
+
+it("says when the weight is logged from that client's own page (PER-266)", async () => {
+  mockPathname = "/clients/c-tom";
+  const v = setup();
+  await open("weight");
+  await waitFor(() => expect(v.getByTestId("plan-pick-c-tom")).toBeTruthy());
+  fireEvent.press(v.getByTestId("plan-pick-c-tom"));
+  expect(mockPush).toHaveBeenCalledWith({
+    pathname: "/(app)/clients/[id]/log-weight",
+    params: {
+      id: "c-tom",
+      name: "Tom Hayward",
+      from: "quickActionsOnClient",
+    },
   });
 });
 
@@ -132,7 +155,7 @@ it("Message a client refreshes the threads and opens the chosen one", async () =
   expect(v.queryByTestId("chat-new-message")).toBeNull();
 });
 
-it("Schedule books with the active clients, and says it saved", async () => {
+it("Schedule books with the active clients, then shows the calendar on that day", async () => {
   const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   const [tom, marcus] = makeTrainerClients();
   setup([tom!, { ...marcus!, status: "pending" }]);
@@ -144,10 +167,18 @@ it("Schedule books with the active clients, and says it saved", async () => {
       clients: [{ id: "c-tom", name: "Tom Hayward" }],
     }),
   );
-  // A late save only says so: by then this may be another sheet.
-  await act(async () => last().onSaved("Session booked."));
-  expect(alert).toHaveBeenCalledWith("Session booked.");
-  expect(useQuickActions.getState().sheet).toBe("schedule");
+  // Closed before the save landed: nobody is moved.
+  const startsAt = "2027-01-04T09:00:00.000Z";
+  await act(async () =>
+    last().onSaved("Session scheduled", { startsAt, open: false }),
+  );
+  expect(mockShowScheduled).not.toHaveBeenCalled();
+  await act(async () =>
+    last().onSaved("Session scheduled", { startsAt, open: true }),
+  );
+  expect(mockShowScheduled).toHaveBeenCalledWith(startsAt, "Session scheduled");
+  // No pop-up that only says it saved.
+  expect(alert).not.toHaveBeenCalled();
   // The sheet closes itself.
   await act(async () => last().onClose());
   expect(useQuickActions.getState().sheet).toBeNull();

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
-import { Alert } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import type { BillingCycle } from "@/domain/models/subscription";
+import { showPopUp } from "@/ui/components/foundation";
 import {
   SyncBlockedPresenter,
   type SyncBlockedGroup,
@@ -92,7 +92,7 @@ export function SyncBlockedContainer() {
 
   const onDiscardGroup = useCallback(
     (group: SyncBlockedGroup) => {
-      Alert.alert(
+      showPopUp(
         t("account:sync.blocked.discardTitle"),
         t("account:sync.blocked.discardBody", { count: group.entries.length }),
         [
@@ -112,7 +112,7 @@ export function SyncBlockedContainer() {
   );
 
   const onContactSupport = useCallback(() => {
-    Alert.alert(
+    showPopUp(
       t("account:sync.blocked.support"),
       t("account:sync.blocked.supportBody"),
     );

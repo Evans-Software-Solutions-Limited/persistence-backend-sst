@@ -7,6 +7,8 @@ import { useFoundingCheckout } from "@/marketing/useFoundingCheckout";
 import { type TurnstileHandle } from "@/marketing/LeadForms";
 import { turnstileConfigured } from "@/lib/turnstile";
 import { appDestination } from "@/lib/appDestination";
+import { signInFromForm } from "@/lib/emailChoice";
+import { useEmailChoice } from "@/lib/useEmailChoice";
 
 const PLAN_KEY = "persistence.founding.selected-plan";
 function initialPlan(): FoundingPlan | null {
@@ -48,6 +50,8 @@ export function useFoundingAccess() {
   const [accessAttempt, setAccessAttempt] = useState(0);
   const [retryableSignIn, setRetryableSignIn] = useState(false);
   const [busy, setBusy] = useState(true);
+  // The first sign-in check is over: what shows now is really the step.
+  const [started, setStarted] = useState(false);
   const running = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -65,6 +69,21 @@ export function useFoundingAccess() {
   const turnstileRef = useRef<TurnstileHandle>(null);
   const checkout = useFoundingCheckout();
   const destination = appDestination();
+  // Only a purchase (`plan`) asks; activating an earlier one sells nothing.
+  const emailChoice = useEmailChoice(
+    "founding_checkout",
+    !plan || !started || result
+      ? null
+      : !account
+        ? // A sign-in waiting to be retried is not "signed out".
+          retryableSignIn
+          ? null
+          : "account"
+        : access.status === "none"
+          ? "pay"
+          : null,
+    account?.id,
+  );
 
   useEffect(() => {
     document.title = "Your founding access · Persistence";
@@ -110,7 +129,10 @@ export function useFoundingAccess() {
         }
       })
       .finally(() => {
-        if (alive) setBusy(false);
+        if (alive) {
+          setBusy(false);
+          setStarted(true);
+        }
       });
     return () => {
       alive = false;
@@ -166,6 +188,7 @@ export function useFoundingAccess() {
   }
   function changeAccount() {
     auth.signOut();
+    emailChoice.reset();
     setAccount(null);
     setAccess({ status: "loading" });
     setRetryableSignIn(false);
@@ -219,16 +242,30 @@ export function useFoundingAccess() {
     });
   }
 
+  const fromForm = <T>(signIn: () => Promise<T>) => {
+    // With a retry still pending, this is a new sign-in and maybe a new
+    // person: the unclaimed answer isn't theirs. "Retry sign-in" skips this.
+    if (retryableSignIn) emailChoice.dropUnclaimed();
+    return signInFromForm(
+      "founding_checkout",
+      signIn,
+      auth.isRetryableAuthError,
+    );
+  };
   const socialSignIn = (provider: "apple" | "google") =>
-    run(async () => window.location.assign(await auth.oauthUrl(provider)));
+    run(async () =>
+      window.location.assign(await fromForm(() => auth.oauthUrl(provider))),
+    );
   const authenticate = () =>
     run(async () => {
       if (signup && !terms) return;
       let a: auth.MembershipAccount | null;
       try {
-        a = signup
-          ? await auth.signUp(email.trim(), password)
-          : await auth.signIn(email.trim(), password);
+        a = await fromForm(() =>
+          signup
+            ? auth.signUp(email.trim(), password)
+            : auth.signIn(email.trim(), password),
+        );
       } catch (e) {
         setRetryableSignIn(auth.isRetryableAuthError(e));
         throw e;
@@ -258,7 +295,7 @@ export function useFoundingAccess() {
     });
   const emailLink = () =>
     run(async () => {
-      await auth.sendSignInLink(email.trim());
+      await fromForm(() => auth.sendSignInLink(email.trim()));
       setNotice(
         "If this email has an account, a sign-in link is on its way. Open it in this same browser. If you use Apple or Google in the app, use that button instead.",
       );
@@ -290,6 +327,7 @@ export function useFoundingAccess() {
     turnstileRef,
     checkout,
     destination,
+    emailChoice,
     setEmail,
     setPassword,
     setSignup,

@@ -1,6 +1,5 @@
 import { type Translate, t } from "@persistence/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import { refusedAssigns } from "@/application/commands/coachResources.command";
 import type {
   AssignRefusal,
@@ -28,6 +27,7 @@ import {
 } from "@/ui/presenters/coachResources/ResourceFormSheets";
 import { useNewResourceFlow } from "./useNewResourceFlow";
 import { useT } from "@/ui/hooks/useT";
+import { showPopUp } from "@/ui/components/foundation";
 
 export function firstNameOf(name: string | null): string {
   return name?.trim().split(/\s+/)[0] || t("coachTools:resources.yourClient");
@@ -173,7 +173,7 @@ export function ClientResourcesContainer(p: {
 
   const onRow = useCallback(
     (row: ClientResource) => {
-      Alert.alert(
+      showPopUp(
         t("coachTools:resources.removeTitle", { title: row.resource.title }),
         t("coachTools:resources.removeBody", { name: firstName }),
         [
@@ -183,7 +183,7 @@ export function ClientResourcesContainer(p: {
             style: "destructive",
             onPress: async () => {
               if (!online) {
-                Alert.alert(
+                showPopUp(
                   t("coachTools:resources.offlineTitle"),
                   t("coachTools:resources.removeOffline"),
                 );
@@ -191,7 +191,7 @@ export function ClientResourcesContainer(p: {
               }
               const result = await actions.remove(p.clientId, row);
               if (!result.ok) {
-                Alert.alert(
+                showPopUp(
                   t("coachTools:resources.couldntRemove"),
                   result.message,
                 );

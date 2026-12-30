@@ -1,5 +1,4 @@
 import { useCallback } from "react";
-import { Alert } from "react-native";
 import { localIdFactory } from "@/application/commands/localId";
 import { USER_MEALS_MAX } from "@/domain/models/userMeals";
 import {
@@ -11,6 +10,7 @@ import {
   reorderUserMeals,
 } from "@/domain/services/userMeals.service";
 import { useFuelSheets } from "@/state/fuel-sheets";
+import { showPopUp } from "@/ui/components/foundation";
 import { useT } from "@/ui/hooks/useT";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { YourMealsSheetPresenter } from "@/ui/presenters/fuel/YourMealsSheetPresenter";
@@ -47,7 +47,7 @@ export function YourMealsSheetContainer() {
     (id: string) => {
       const meal = meals.find((m) => m.id === id);
       if (!meal || !canRemoveUserMeal(meals, id)) return;
-      Alert.alert(
+      showPopUp(
         t("fuel:mealsYours.removeTitle", {
           name: displayDefaultName(meal.name),
         }),

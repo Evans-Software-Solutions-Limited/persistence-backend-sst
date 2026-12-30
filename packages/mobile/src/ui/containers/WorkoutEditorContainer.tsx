@@ -1,7 +1,6 @@
 import { t as translate } from "@persistence/i18n";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { useForm } from "react-hook-form";
 import { updateWorkoutCommand } from "@/application/commands/update-workout.command";
 import type {
@@ -9,6 +8,7 @@ import type {
   Workout,
   WorkoutExercise,
 } from "@/domain/models/workout";
+import { showPopUp } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useLastTimeHints } from "@/ui/hooks/useLastTimeHints";
@@ -198,11 +198,15 @@ export function WorkoutEditorContainer() {
       router.back();
       return;
     }
-    Alert.alert(
+    showPopUp(
       t("train:workoutForm.discard.title"),
       t("train:workoutForm.discard.body"),
       [
-        { text: t("train:workoutForm.discard.keep"), style: "cancel" },
+        {
+          text: t("train:workoutForm.discard.keep"),
+          style: "cancel",
+          look: "choice",
+        },
         {
           text: t("train:workoutForm.discard.confirm"),
           style: "destructive",

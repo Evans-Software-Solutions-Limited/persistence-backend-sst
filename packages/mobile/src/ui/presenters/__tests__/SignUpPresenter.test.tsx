@@ -7,6 +7,8 @@ const defaultProps = {
   email: "",
   password: "",
   confirmPassword: "",
+  emailUpdates: false,
+  onEmailUpdatesChange: jest.fn(),
   onEmailChange: jest.fn(),
   onPasswordChange: jest.fn(),
   onConfirmPasswordChange: jest.fn(),
@@ -201,5 +203,51 @@ describe("SignUpPresenter safe area (Brad, 15 Dec)", () => {
     expect(
       StyleSheet.flatten(getByTestId("sign-up-screen").props.style),
     ).toMatchObject({ paddingTop: 44, paddingBottom: 34 });
+  });
+});
+
+describe("SignUpPresenter — the email box (PER-266)", () => {
+  const words =
+    "Email me product updates, tips and offers. You can unsubscribe at any time.";
+
+  it("starts unticked, between Confirm Password and Create Account", () => {
+    const { getByTestId, getByText, toJSON } = renderWithTheme(
+      <SignUpPresenter {...defaultProps} />,
+    );
+    expect(getByText(words)).toBeTruthy();
+    expect(getByTestId("email-updates-box").props.accessibilityState).toEqual({
+      checked: false,
+      disabled: false,
+    });
+    const tree = JSON.stringify(toJSON());
+    expect(tree.indexOf('"email-updates-box"')).toBeGreaterThan(
+      tree.indexOf('"confirm-password"'),
+    );
+    expect(tree.indexOf('"email-updates-box"')).toBeLessThan(
+      tree.indexOf('"sign-up"'),
+    );
+  });
+
+  it("ticks and unticks", () => {
+    const onEmailUpdatesChange = jest.fn();
+    const { getByTestId, rerender } = renderWithTheme(
+      <SignUpPresenter
+        {...defaultProps}
+        onEmailUpdatesChange={onEmailUpdatesChange}
+      />,
+    );
+    fireEvent.press(getByTestId("email-updates-box"));
+    expect(onEmailUpdatesChange).toHaveBeenLastCalledWith(true);
+
+    rerender(
+      <SignUpPresenter
+        {...defaultProps}
+        emailUpdates
+        onEmailUpdatesChange={onEmailUpdatesChange}
+      />,
+    );
+    expect(
+      getByTestId("email-updates-box").props.accessibilityState.checked,
+    ).toBe(true);
   });
 });

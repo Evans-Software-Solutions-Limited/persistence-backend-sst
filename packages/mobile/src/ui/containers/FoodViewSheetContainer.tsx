@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import { t } from "@persistence/i18n";
 import * as Haptics from "expo-haptics";
 import { useFuelSheets } from "@/state/fuel-sheets";
+import { showPopUp } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
@@ -50,7 +50,7 @@ const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
 /** The view's entry has gone from the day: close, and say so. */
 function entryGone(close: () => void) {
   close();
-  Alert.alert(t("fuel:food.notFoundTitle"), t("fuel:food.notFoundBody"));
+  showPopUp(t("fuel:food.notFoundTitle"), t("fuel:food.notFoundBody"));
 }
 
 export function FoodViewSheetContainer() {

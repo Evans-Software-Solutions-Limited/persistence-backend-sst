@@ -9,6 +9,7 @@ import { AppEventsLogger, Settings } from "react-native-fbsdk-next";
 import {
   canRequestSystemTracking,
   bootstrapMetaAttribution,
+  trackingRequestPossibleThisSession,
   denyMetaAttributionConsent,
   grantMetaAttributionConsent,
   resetMetaAttributionForTests,
@@ -675,5 +676,47 @@ describe("ATT pending/error recovery", () => {
     });
     await expect(grantMetaAttributionConsent()).resolves.toBe("failed");
     expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+  });
+});
+
+describe("trackingRequestPossibleThisSession (PER-266)", () => {
+  const undetermined = {
+    status: "undetermined",
+    granted: false,
+    canAskAgain: true,
+  };
+
+  beforeEach(() => {
+    resetMetaAttributionForTests();
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
+  });
+
+  it("stays true for the session once iOS had not been asked at the start", async () => {
+    (getTrackingPermissionsAsync as jest.Mock).mockResolvedValue(undetermined);
+    await bootstrapMetaAttribution();
+    // Asked and answered later in the same session.
+    (getTrackingPermissionsAsync as jest.Mock).mockResolvedValue({
+      status: "granted",
+      granted: true,
+      canAskAgain: false,
+    });
+    await expect(trackingRequestPossibleThisSession()).resolves.toBe(true);
+  });
+
+  it("is false once iOS was answered in an earlier session", async () => {
+    await expect(trackingRequestPossibleThisSession()).resolves.toBe(false);
+  });
+
+  it("is false on Android, which has no such request", async () => {
+    Object.defineProperty(Platform, "OS", {
+      configurable: true,
+      value: "android",
+    });
+    await expect(trackingRequestPossibleThisSession()).resolves.toBe(false);
+  });
+
+  it("is false in a build that never asks", async () => {
+    extra.metaConfigured = false;
+    await expect(trackingRequestPossibleThisSession()).resolves.toBe(false);
   });
 });

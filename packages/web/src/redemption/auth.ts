@@ -1,3 +1,4 @@
+import { clearEmailChoice } from "@/lib/emailChoice";
 import { t } from "@persistence/i18n";
 /** Customer authentication is deliberately separate from the admin session. */
 export interface RedemptionSession {
@@ -177,6 +178,10 @@ export async function activeSession(): Promise<RedemptionSession> {
       const next = tokenSession(
         await authRequest("/token?grant_type=refresh_token", {
           refresh_token: current.refreshToken,
+        }).catch((error: unknown) => {
+          // The session is over: the next sign-in is asked afresh.
+          if (!isRetryableAuthError(error)) clearEmailChoice("voucher_redeem");
+          throw error;
         }),
       );
       if (loadSession()?.accessToken !== current.accessToken)
@@ -341,4 +346,5 @@ export async function completeAppleCallback(
 export function signOut() {
   beginAuthentication();
   sessionStorage.removeItem(PROOF_KEY);
+  clearEmailChoice("voucher_redeem");
 }

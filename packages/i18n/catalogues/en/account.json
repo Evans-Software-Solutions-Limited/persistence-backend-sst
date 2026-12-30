@@ -12,7 +12,7 @@
     "freeTrial": "FREE TRIAL",
     "dailyReminder": "Daily reminder · 7:00 AM",
     "privacy": "Privacy",
-    "privacySub": "Data & policy · Account",
+    "privacySub": "Email updates · Data · Account",
     "deleteAccount": "Delete account",
     "deleteAccountSub": "Permanently delete your account and data",
     "signOutSub": "Sign back in any time",
@@ -523,7 +523,7 @@
     "templates": "Show template workouts",
     "templatesBody": "Display Persistence templates below your saved workouts.",
     "data": "Data & Privacy",
-    "dataBody": "Your data is stored securely and used only to provide the service. Contact support to request a copy of your data.",
+    "dataBody": "Your data is stored securely and used to provide the service. Contact support to request a copy of your data.",
     "ads": "Advertising measurement",
     "adsBody": "Allow Meta to use this device's advertising identifier to measure app installs. Workout, health, purchase and account data are never included.",
     "adsAllow": "Allow Meta advertising measurement",
@@ -1313,5 +1313,18 @@
     "use": "Use these {{items}}",
     "editList": "Edit the full equipment list",
     "another": "Try another photo"
+  },
+  "emailUpdates": {
+    "signUpBox": "Email me product updates, tips and offers. You can unsubscribe at any time.",
+    "title": "Email updates",
+    "body": "Product updates, tips and offers by email. You can unsubscribe at any time.",
+    "saveFailed": "We couldn’t save that change. Please try again.",
+    "existingTitle": "You were here before we could ask",
+    "existingBody": "You joined before we had email updates. Want product updates, tips and offers in 2027? You can unsubscribe at any time.",
+    "newTitle": "Hear about new features first",
+    "newBody": "Want product updates, tips and offers by email? You can unsubscribe at any time.",
+    "yes": "Yes, email me",
+    "no": "No thanks",
+    "changeIn": "Change this in"
   }
 }

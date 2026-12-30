@@ -88,7 +88,12 @@ describe("PrivacySettingsContainer — delete account", () => {
       deleteAccount,
     });
     (useAdapters as jest.Mock).mockReturnValue({
-      api: { updateProfile: jest.fn() },
+      api: {
+        updateProfile: jest.fn(),
+        // PER-266: covered in PrivacySettingsContainer.emailUpdates.test.tsx.
+        getEmailUpdates: jest.fn(async () => ({ ok: false })),
+        setEmailUpdates: jest.fn(),
+      },
       storage: {
         invalidateProfilePage: jest.fn(),
         getCachedProfilePage,
@@ -156,6 +161,8 @@ describe("PrivacySettingsContainer — delete account", () => {
     expect(Alert.alert).toHaveBeenCalledWith(
       "Error",
       "Failed to update privacy settings",
+      expect.any(Array),
+      expect.any(Object),
     );
   });
 
@@ -204,6 +211,7 @@ describe("PrivacySettingsContainer — delete account", () => {
         "iOS is no longer asking about tracking",
         expect.stringContaining("only once per install"),
         expect.any(Array),
+        expect.any(Object),
       ),
     );
     expect(mockProbe.props!.metaAttributionEnabled).toBe(false);
@@ -233,11 +241,14 @@ describe("PrivacySettingsContainer — delete account", () => {
     expect(Alert.alert).toHaveBeenCalledWith(
       "Tracking permission was not shown",
       expect.stringContaining("Advertising measurement remains off"),
+      expect.any(Array),
+      expect.any(Object),
     );
     expect(Alert.alert).not.toHaveBeenCalledWith(
       "iOS is no longer asking about tracking",
       expect.anything(),
       expect.anything(),
+      expect.any(Object),
     );
   });
 
@@ -254,6 +265,8 @@ describe("PrivacySettingsContainer — delete account", () => {
       expect(Alert.alert).toHaveBeenCalledWith(
         "Couldn't enable advertising measurement",
         "We couldn't safely save that change. Please try again.",
+        expect.any(Array),
+        expect.any(Object),
       ),
     );
   });
@@ -271,12 +284,15 @@ describe("PrivacySettingsContainer — delete account", () => {
       expect(Alert.alert).toHaveBeenCalledWith(
         "Couldn't enable advertising measurement",
         expect.any(String),
+        expect.any(Array),
+        expect.any(Object),
       ),
     );
     expect(Alert.alert).not.toHaveBeenCalledWith(
       "iOS is no longer asking about tracking",
       expect.any(String),
       expect.any(Array),
+      expect.any(Object),
     );
   });
 
@@ -390,6 +406,8 @@ describe("PrivacySettingsContainer — delete account", () => {
       expect(Alert.alert).toHaveBeenCalledWith(
         "Couldn't update advertising measurement",
         "We couldn't safely save that change. Please try again.",
+        expect.any(Array),
+        expect.any(Object),
       );
     });
   });
@@ -430,6 +448,8 @@ describe("PrivacySettingsContainer — delete account", () => {
       expect(Alert.alert).toHaveBeenCalledWith(
         "Account scheduled for deletion",
         expect.stringContaining("12 August 2026"),
+        expect.any(Array),
+        expect.any(Object),
       );
     });
   });
@@ -469,6 +489,8 @@ describe("PrivacySettingsContainer — delete account", () => {
       expect(Alert.alert).toHaveBeenCalledWith(
         "Couldn't delete your account",
         "Something went wrong. Please try again.",
+        expect.any(Array),
+        expect.any(Object),
       );
     });
   });

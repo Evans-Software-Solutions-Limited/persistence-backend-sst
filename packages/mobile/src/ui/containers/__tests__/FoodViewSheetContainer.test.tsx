@@ -1,6 +1,6 @@
-import { Alert } from "react-native";
 import { act, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
@@ -200,7 +200,9 @@ describe("FoodViewSheetContainer (canvas N3)", () => {
   });
 
   it("closes and says so for an entry that's no longer on the day", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     setup([entry()]);
     act(() => useFuelSheets.getState().openFood("gone", "Gone"));
     await act(async () => {});
@@ -236,7 +238,9 @@ describe("FoodViewSheetContainer (canvas N3)", () => {
     });
 
     it("closes and says so when the tapped row has gone", async () => {
-      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const alert = jest
+        .spyOn(popUps, "showPopUp")
+        .mockImplementation(() => ({ dismiss: () => {} }));
       const tapped = entry({ id: "local-abc" });
       const { storage } = setup([tapped]);
       act(() => storage.cacheFuelToday(USER, TODAY, day([])));
@@ -376,7 +380,9 @@ describe("FoodViewSheetContainer (canvas N3)", () => {
 
   describe("when the entry has gone", () => {
     it("closes and says so instead of saving", async () => {
-      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const alert = jest
+        .spyOn(popUps, "showPopUp")
+        .mockImplementation(() => ({ dismiss: () => {} }));
       const { storage } = setup([entry()]);
       act(() => useFuelSheets.getState().openFood("e-bagel", "Bagel"));
       await waitFor(() => expect(mockProbe.last?.amountText).toBe("1.25"));
@@ -396,7 +402,9 @@ describe("FoodViewSheetContainer (canvas N3)", () => {
     });
 
     it("closes and says so instead of removing", async () => {
-      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const alert = jest
+        .spyOn(popUps, "showPopUp")
+        .mockImplementation(() => ({ dismiss: () => {} }));
       const { storage } = setup([entry({ id: "local-abc" })]);
       act(() => useFuelSheets.getState().openFood("local-abc", "Bagel"));
       await waitFor(() => expect(mockProbe.last?.amountText).toBe("1.25"));

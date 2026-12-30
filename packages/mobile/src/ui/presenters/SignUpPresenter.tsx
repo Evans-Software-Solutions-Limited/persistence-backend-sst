@@ -1,4 +1,10 @@
-import { Platform, Pressable, StyleSheet } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text as RNText,
+  View as RNView,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { View, Text as TamaguiText } from "@tamagui/core";
@@ -13,6 +19,7 @@ import {
   OAuthButton,
   AppleSignInButton,
 } from "@/ui/components";
+import { IconCheck } from "@/ui/components/icons";
 import { useBrandTitleStyle } from "@/ui/hooks/useBrandTitleStyle";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
 import { useT } from "@/ui/hooks/useT";
@@ -22,6 +29,9 @@ type SignUpPresenterProps = {
   email: string;
   password: string;
   confirmPassword: string;
+  /** PER-266: the optional "Email me…" box. */
+  emailUpdates: boolean;
+  onEmailUpdatesChange: (ticked: boolean) => void;
   onEmailChange: (text: string) => void;
   onPasswordChange: (text: string) => void;
   onConfirmPasswordChange: (text: string) => void;
@@ -45,6 +55,8 @@ export function SignUpPresenter({
   email,
   password,
   confirmPassword,
+  emailUpdates,
+  onEmailUpdatesChange,
   onEmailChange,
   onPasswordChange,
   onConfirmPasswordChange,
@@ -58,7 +70,7 @@ export function SignUpPresenter({
   mayAlreadyExist = false,
 }: SignUpPresenterProps) {
   const t = useT();
-  const { edge, pick, wash } = usePalette();
+  const { color, edge, pick, wash } = usePalette();
   const insets = useSafeAreaInsets();
   const isAnyLoading = isLoading || oauthLoading !== null;
 
@@ -304,6 +316,43 @@ export function SignUpPresenter({
                     }
                     testID="confirm-password"
                   />
+                  <Pressable
+                    style={styles.optIn}
+                    onPress={() => onEmailUpdatesChange(!emailUpdates)}
+                    disabled={isAnyLoading}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{
+                      checked: emailUpdates,
+                      disabled: isAnyLoading,
+                    }}
+                    accessibilityLabel={t("account:emailUpdates.signUpBox")}
+                    testID="email-updates-box"
+                  >
+                    <RNView
+                      style={[
+                        styles.box,
+                        {
+                          borderColor: emailUpdates
+                            ? pick(color.$primary, color.$primaryLine)
+                            : color.$controlLine,
+                          backgroundColor: emailUpdates
+                            ? color.$primary
+                            : "transparent",
+                        },
+                      ]}
+                    >
+                      {emailUpdates ? (
+                        <IconCheck
+                          size={16}
+                          strokeWidth={3.5}
+                          color={color.$ink}
+                        />
+                      ) : null}
+                    </RNView>
+                    <RNText style={[styles.optInText, { color: color.$text2 }]}>
+                      {t("account:emailUpdates.signUpBox")}
+                    </RNText>
+                  </Pressable>
                 </Column>
               </Animated.View>
 
@@ -359,4 +408,24 @@ export function SignUpPresenter({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1 },
+  optIn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 44,
+  },
+  box: {
+    width: 24,
+    height: 24,
+    borderWidth: 1.5,
+    borderRadius: 7,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  optInText: {
+    flex: 1,
+    fontFamily: "Geist",
+    fontSize: 14,
+    lineHeight: 20,
+  },
 });

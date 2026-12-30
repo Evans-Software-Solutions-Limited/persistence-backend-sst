@@ -65,6 +65,7 @@ jest.mock("expo-router", () => ({
   },
   useRouter: () => ({ replace: mockReplace }),
   useSegments: () => mockUseSegments(),
+  usePathname: () => "/",
   useGlobalSearchParams: () => mockUseGlobalSearchParams(),
   enableLegacyHeaderAppearance: jest.fn(),
 }));
@@ -158,6 +159,13 @@ jest.mock("../../src/ui/hooks/useWorkoutInProgress", () => ({
   useWorkoutInProgress: () => mockUseWorkoutInProgress(),
 }));
 
+// PER-266: sends a waiting email answer; needs the adapters (covered in
+// src/ui/hooks/__tests__/useEmailUpdatesSync.test.tsx).
+const mockUseEmailUpdatesSync = jest.fn<void, []>();
+jest.mock("../../src/ui/hooks/useEmailUpdatesSync", () => ({
+  useEmailUpdatesSync: () => mockUseEmailUpdatesSync(),
+}));
+
 // Mock usePurchasesIdentity — same rationale: the real hook calls
 // useAdapters/useAuth and throws without the provider plumbing (its own
 // behaviour is covered in
@@ -184,7 +192,7 @@ jest.mock("../../src/ui/hooks/useChatDeviceRelease", () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { render, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 // eslint-disable-next-line import/first
 import { useAppearance } from "../../src/ui/theme/appearance";
 // eslint-disable-next-line import/first
@@ -198,7 +206,9 @@ import { usePasswordRecovery } from "../../src/state/password-recovery";
 // eslint-disable-next-line import/first
 import * as Notifications from "expo-notifications";
 // eslint-disable-next-line import/first
-import { Platform, StyleSheet } from "react-native";
+import { Alert, Platform, StyleSheet } from "react-native";
+// eslint-disable-next-line import/first
+import { showPopUp } from "../../src/ui/components/foundation/popUpQueue";
 
 const SIGNED_IN_SESSION = {
   accessToken: "t",
@@ -252,6 +262,23 @@ describe("AuthGate", () => {
     expect(
       providers[0].findAll((node) => node.props.testID === "router-slot"),
     ).not.toHaveLength(0);
+  });
+
+  it("draws showPopUp() calls from the root, with the app's own pop-up (PER-266)", () => {
+    mockUseAuth.mockReturnValue({ session: null, isLoading: true });
+    mockUseSegments.mockReturnValue([]);
+    const systemAlert = jest.spyOn(Alert, "alert");
+
+    const view = render(<RootLayout />);
+    act(() => {
+      showPopUp("Add a set first", "Log at least one complete set.");
+    });
+
+    expect(view.getByText("Add a set first")).toBeTruthy();
+    expect(systemAlert).not.toHaveBeenCalled();
+    fireEvent.press(view.getByText("OK"));
+    expect(view.queryByText("Add a set first")).toBeNull();
+    systemAlert.mockRestore();
   });
 
   it("runs the chat push release at the root, signed out too (PER-153)", () => {
@@ -1163,5 +1190,17 @@ describe("PurchasesIdentityBootstrap (RevenueCat identity wiring, M12)", () => {
     render(<RootLayout />);
 
     expect(mockUsePurchasesIdentity).toHaveBeenCalled();
+  });
+});
+
+describe("EmailUpdatesSync (PER-266)", () => {
+  it("sends a waiting email answer from the root", () => {
+    mockUseEmailUpdatesSync.mockClear();
+    mockUseAuth.mockReturnValue({ session: null, isLoading: true });
+    mockUseSegments.mockReturnValue([]);
+
+    render(<RootLayout />);
+
+    expect(mockUseEmailUpdatesSync).toHaveBeenCalled();
   });
 });

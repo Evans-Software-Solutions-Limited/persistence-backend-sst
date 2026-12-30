@@ -14,7 +14,7 @@ import { useDeleteEntry } from "@/ui/hooks/useDeleteEntry";
 import { useMealQuickActions } from "@/ui/hooks/useMealQuickActions";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useFuelSheets } from "@/state/fuel-sheets";
-import { usePlanSheets } from "@/state/plan-sheets";
+import { usePlanSheets, type FuelMealRef } from "@/state/plan-sheets";
 import { addDaysISO, displayLocale, localDayISO } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
 import {
@@ -383,15 +383,30 @@ export function FuelContainer() {
   // opens on it (Brad, 15 Dec), clamped like every other day pick.
   const requestedSection = usePlanSheets((s) => s.fuelSection);
   const requestedDate = usePlanSheets((s) => s.fuelDate);
+  // PER-266: the meal a quick log went into, until it's been scrolled to.
+  const requestedMeal = usePlanSheets((s) => s.fuelMeal);
+  const [reveal, setReveal] = useState<FuelMealRef | null>(null);
   useEffect(() => {
     if (requestedSection === null) return;
     setSection(requestedSection);
+    setReveal(requestedMeal);
     if (requestedDate !== null) {
       const today = localDayISO();
       setDate(requestedDate > today ? today : requestedDate);
     }
     usePlanSheets.getState().showFuelSection(null);
-  }, [requestedSection, requestedDate]);
+  }, [requestedSection, requestedDate, requestedMeal]);
+  const onMealRevealed = useCallback(() => setReveal(null), []);
+  // The meal on screen it shows under: the one named, else the slot's.
+  const revealMealKey = useMemo(() => {
+    if (!reveal) return null;
+    const fallback = defaultUserMealIdForSlot(userMeals.meals, reveal.mealSlot);
+    const meal =
+      slots.find((m) => m.key === reveal.userMealId) ??
+      slots.find((m) => m.key === fallback) ??
+      slots.find((m) => m.slot === reveal.mealSlot);
+    return meal?.key ?? null;
+  }, [reveal, slots, userMeals.meals]);
   const plans = useNutritionPlans(section === "plan");
   // The shopping list row on Log and Meals (staging review, 13 Dec). The Plan
   // tab reads the list itself, so only these two sections fetch it here; the
@@ -414,6 +429,8 @@ export function FuelContainer() {
   return (
     <FuelPresenter
       scrollRef={scrollRef}
+      revealMealKey={revealMealKey}
+      onMealRevealed={onMealRevealed}
       dateLabel={fuelDayLabel(date)}
       selectedDate={date}
       hasData={data !== null}

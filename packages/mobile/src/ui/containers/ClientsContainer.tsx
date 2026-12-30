@@ -5,13 +5,14 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   router,
   useFocusEffect,
   useLocalSearchParams,
   type Href,
 } from "expo-router";
+import { showPopUp } from "@/ui/components/foundation";
 import { Button } from "@/ui/components/Button";
 import { ErrorState } from "@/ui/components/ErrorState";
 import { ScreenShell } from "@/ui/components/ScreenShell";
@@ -234,10 +235,10 @@ export function ClientsContainer() {
       // the actor here (accepting a client-initiated pending), so a 402
       // entitlement denial is the expected shape (mirrors #195/#196).
       if (result.error.code === "entitlement_denied") {
-        Alert.alert(t("coach:clients.noSeats"), t("coach:clients.noSeatsBody"));
+        showPopUp(t("coach:clients.noSeats"), t("coach:clients.noSeatsBody"));
         return;
       }
-      Alert.alert(
+      showPopUp(
         t("coach:clients.error"),
         result.error.message || t("coach:clients.updateFailed"),
       );

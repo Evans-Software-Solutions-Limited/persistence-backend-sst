@@ -1,4 +1,10 @@
-import type { ReactNode, RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -110,6 +116,12 @@ export type FuelPresenterProps = {
   onDeleteEntry?: (id: string, slot: MealSlot) => void;
   scrollRef?: RefObject<ScrollViewInstance | null>;
   /**
+   * PER-266: a meal to bring into view on Log, after a quick log.
+   * `onMealRevealed` runs once it has been scrolled to.
+   */
+  revealMealKey?: string | null;
+  onMealRevealed?: () => void;
+  /**
    * PER-133: the Plan (N6–N10) or Meals (N11–N12) section's content, shown
    * under the header instead of the day's log when `section` isn't "log".
    */
@@ -122,6 +134,9 @@ export type FuelPresenterProps = {
   onOpenShoppingList?: () => void;
   testID?: string;
 };
+
+/** Long enough for the tab to show and the log to lay out. */
+export const REVEAL_DELAY_MS = 350;
 
 export function FuelPresenter(props: FuelPresenterProps) {
   const { color } = usePalette();
@@ -158,6 +173,8 @@ export function FuelPresenter(props: FuelPresenterProps) {
     onPressRow,
     onDeleteEntry,
     scrollRef,
+    revealMealKey = null,
+    onMealRevealed,
     sectionContent,
     onNew,
     shoppingList,
@@ -165,6 +182,38 @@ export function FuelPresenter(props: FuelPresenterProps) {
     testID = "fuel-screen",
   } = props;
   const t = useT();
+
+  // Where each meal sits in the Log, kept so that a tab already laid out
+  // (which reports nothing new) can still be scrolled.
+  const bodyY = useRef<number | null>(null);
+  const listY = useRef<number | null>(null);
+  const mealYs = useRef(new Map<string, number>());
+  const [laidOut, setLaidOut] = useState(0);
+  const onLaidOut = () => {
+    if (revealMealKey !== null) setLaidOut((n) => n + 1);
+  };
+  // Each layout while one is wanted starts the wait again, so the scroll
+  // goes to where the meal settles.
+  useEffect(() => {
+    if (revealMealKey === null || section !== "log") return;
+    const timer = setTimeout(() => {
+      const meal = mealYs.current.get(revealMealKey);
+      if (
+        meal === undefined ||
+        bodyY.current === null ||
+        listY.current === null ||
+        !scrollRef?.current
+      ) {
+        return;
+      }
+      scrollRef.current.scrollTo({
+        y: bodyY.current + listY.current + meal,
+        animated: true,
+      });
+      onMealRevealed?.();
+    }, REVEAL_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [revealMealKey, section, laidOut, scrollRef, onMealRevealed]);
 
   const shoppingEntry =
     shoppingList && onOpenShoppingList ? (
@@ -289,7 +338,14 @@ export function FuelPresenter(props: FuelPresenterProps) {
       }
     >
       {header}
-      <View paddingHorizontal={20}>
+      <View
+        paddingHorizontal={20}
+        testID={`${testID}-log`}
+        onLayout={(e) => {
+          bodyY.current = e.nativeEvent.layout.y;
+          onLaidOut();
+        }}
+      >
         <View gap={14}>
           <FuelLogSummaryPresenter
             eatenKcal={consumedKcal}
@@ -312,6 +368,14 @@ export function FuelPresenter(props: FuelPresenterProps) {
           onEditMeals={onEditMeals}
           onPressRow={onPressRow}
           onDeleteEntry={onDeleteEntry}
+          onLayoutY={(y) => {
+            listY.current = y;
+            onLaidOut();
+          }}
+          onMealLayoutY={(key, y) => {
+            mealYs.current.set(key, y);
+            onLaidOut();
+          }}
         />
         {shoppingEntry ? <View marginTop={18}>{shoppingEntry}</View> : null}
       </View>

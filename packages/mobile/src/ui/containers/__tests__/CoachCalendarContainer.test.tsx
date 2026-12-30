@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   backToEnglish,
   leftAfterGerman,
@@ -1095,5 +1096,34 @@ describe("CoachCalendarContainer in German (PER-246)", () => {
       v.getByText("Du bist offline. Das ist der zuletzt geladene Kalender."),
     ).toBeTruthy();
     expect(v.getByText("Nichts gebucht")).toBeTruthy();
+  });
+});
+
+describe("CoachCalendarContainer on a day asked for (PER-266)", () => {
+  it("opens on it, and follows a later request", async () => {
+    const h = harness({ online: true });
+    h.api.calendarSessions = [];
+    let ask = (_key: string) => {};
+    function Linked() {
+      const [openDay, setOpenDay] = useState({ key: "2026-10-30" });
+      ask = (key) => setOpenDay({ key });
+      return (
+        <CoachCalendarContainer
+          onShowQueue={() => {}}
+          openDay={openDay}
+          now={now}
+        />
+      );
+    }
+    const v = h.render(<Linked />);
+    await act(async () => {});
+    expect(v.getByTestId("calendar-day-2026-10-30")).toBeTruthy();
+    expect(
+      v.getByTestId("calendar-day-2026-10-30").props.accessibilityState,
+    ).toMatchObject({ selected: true });
+    await act(async () => ask("2026-11-04"));
+    expect(
+      v.getByTestId("calendar-day-2026-11-04").props.accessibilityState,
+    ).toMatchObject({ selected: true });
   });
 });

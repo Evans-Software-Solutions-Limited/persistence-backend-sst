@@ -119,7 +119,8 @@ export function ScheduleSheetContainer({
   /** Active clients for "Who" (from the calendar); null from Client Detail. */
   clients?: PickableClient[] | null;
   onClose(): void;
-  onSaved(message: string): void;
+  /** `open` is false when the sheet was closed before the save landed. */
+  onSaved(message: string, saved: { startsAt: string; open: boolean }): void;
   onLocalWrite?: () => void;
   now?: () => Date;
 }) {
@@ -256,7 +257,11 @@ export function ScheduleSheetContainer({
           );
           return;
         }
-        closeAfterSave(onClose);
+        let open = false;
+        closeAfterSave(() => {
+          open = true;
+          onClose();
+        });
         onSaved(
           result.queued
             ? translate("coach:schedule.savedOffline")
@@ -265,10 +270,12 @@ export function ScheduleSheetContainer({
                   count: result.sessions.length,
                 })
               : translate("coach:schedule.updatedOne"),
+          { startsAt: editing.startsAt, open },
         );
         return;
       }
-      const result = await actions.create(toNewSession(v), {
+      const input = toNewSession(v);
+      const result = await actions.create(input, {
         idempotencyKey,
         names,
         workoutName,
@@ -281,7 +288,11 @@ export function ScheduleSheetContainer({
         );
         return;
       }
-      closeAfterSave(onClose);
+      let open = false;
+      closeAfterSave(() => {
+        open = true;
+        onClose();
+      });
       onSaved(
         result.queued
           ? translate("coach:schedule.scheduledOffline")
@@ -290,6 +301,7 @@ export function ScheduleSheetContainer({
                 count: result.sessions.length,
               })
             : translate("coach:schedule.scheduledOne"),
+        { startsAt: input.startsAt, open },
       );
     } finally {
       setBusy(false);

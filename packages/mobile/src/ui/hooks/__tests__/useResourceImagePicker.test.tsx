@@ -137,6 +137,8 @@ describe("useResourceImagePicker (PER-143, PER-163)", () => {
     expect(alert).toHaveBeenLastCalledWith(
       "Something went wrong",
       "We couldn't use that photo. Please try again.",
+      expect.any(Array),
+      expect.anything(),
     );
 
     // Nothing gets under 800 KB (UploadImageTooLargeError).
@@ -180,6 +182,8 @@ describe("useResourceImagePicker (PER-143, PER-163)", () => {
     expect(alert).toHaveBeenLastCalledWith(
       "Permission required",
       "We need camera access to take a photo to share.",
+      expect.any(Array),
+      expect.anything(),
     );
 
     jest.restoreAllMocks();
@@ -191,6 +195,8 @@ describe("useResourceImagePicker (PER-143, PER-163)", () => {
     expect(alert2).toHaveBeenLastCalledWith(
       "Permission required",
       "We need photo-library access to choose a photo to share.",
+      expect.any(Array),
+      expect.anything(),
     );
     expect(manipulate).not.toHaveBeenCalled();
   });

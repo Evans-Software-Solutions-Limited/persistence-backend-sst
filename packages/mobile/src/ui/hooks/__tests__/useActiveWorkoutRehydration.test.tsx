@@ -20,6 +20,11 @@ import {
   type UseActiveWorkoutRehydrationOptions,
 } from "@/ui/hooks/useActiveWorkoutRehydration";
 
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({
+  router: { push: (...a: unknown[]) => mockPush(...a) },
+}));
+
 const mockLoadoutGate = { allowed: true, isResolved: true };
 jest.mock("@/ui/hooks/useLoadoutGate", () => ({
   useLoadoutGate: () => mockLoadoutGate,
@@ -114,6 +119,7 @@ beforeEach(() => {
   mockGetItem.mockResolvedValue(null);
   mockLoadoutGate.allowed = true;
   mockLoadoutGate.isResolved = true;
+  mockPush.mockClear();
 });
 
 it("recovers pre-migration provenance without adopting, prompting, or discarding", async () => {
@@ -328,7 +334,7 @@ it("stale live session (>24h) → prompts; discard cancels + clears", async () =
   expect(storage.getActiveSession(USER)).toBeNull();
 });
 
-it("stale live session → resume keeps it minimised", async () => {
+it("stale live session → Resume opens the workout full screen (PER-266)", async () => {
   const { adapters, storage, auth } = makeAdapters();
   signIn(auth);
   const old = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
@@ -341,10 +347,51 @@ it("stale live session → resume keeps it minimised", async () => {
   await waitFor(() => {
     expect(confirm).toHaveBeenCalledTimes(1);
   });
+  expect(mockPush).toHaveBeenCalledWith(
+    `/(app)/session?sessionId=${session.id}`,
+  );
   expect(useActiveWorkout.getState().active?.sessionId).toBe(session.id);
-  expect(useActiveWorkout.getState().expanded).toBe(false);
   expect(storage.getActiveSession(USER)).not.toBeNull();
 });
+
+it.each([
+  ["your own", {}],
+  [
+    "a coach's client",
+    { withClient: { id: "client-9", name: "Jordan", initials: "JB" } },
+  ],
+])(
+  "the pop-up asks Resume first, then Discard, and opens %s session (PER-266)",
+  async (_whose, over) => {
+    const { adapters, storage, auth } = makeAdapters();
+    signIn(auth);
+    const old = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
+    const session = makeSession({ startedAt: old, ...over });
+    storage.cacheActiveSession(USER, session);
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+
+    render(adapters, {});
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    const [title, , buttons, options] = alert.mock.calls[0]!;
+    expect(title).toBe("Resume workout?");
+    expect(buttons!.map((b) => [b.text, b.style])).toEqual([
+      ["Resume", "default"],
+      ["Discard", "destructive"],
+    ]);
+    // No answer: tapping outside does nothing, and the workout is kept.
+    expect(options).toMatchObject({ cancelable: false });
+    options!.onDismiss!();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(storage.getActiveSession(USER)?.id).toBe(session.id);
+
+    buttons![0]!.onPress!();
+    expect(mockPush).toHaveBeenCalledWith(
+      `/(app)/session?sessionId=${session.id}`,
+    );
+    alert.mockRestore();
+  },
+);
 
 it("runs once per user — a re-render does not re-read storage", async () => {
   const { adapters, storage, auth } = makeAdapters();
@@ -404,6 +451,8 @@ it("retains an old Together workout when Discard cannot finalize it", async () =
     expect(alert).toHaveBeenCalledWith(
       "Workout saved on this device",
       expect.stringContaining("Result saving is not available yet"),
+      expect.any(Array),
+      expect.anything(),
     ),
   );
   expect(storage.getActiveSession(USER)).toEqual(session);

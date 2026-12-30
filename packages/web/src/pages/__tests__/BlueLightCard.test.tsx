@@ -743,7 +743,7 @@ describe("BlueLightCard", () => {
       );
       expect(auth.signUp).not.toHaveBeenCalled();
 
-      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(screen.getByRole("checkbox", { name: /I agree to the/ }));
       fireEvent.click(screen.getByRole("button", { name: "Create account" }));
       expect(
         await screen.findByText(/Check your email to confirm/),
@@ -1074,14 +1074,16 @@ describe("BlueLightCard", () => {
           name: "New to Persistence? Create an email account",
         }),
       );
-      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(screen.getByRole("checkbox", { name: /I agree to the/ }));
       fireEvent.click(
         screen.getByRole("button", { name: "Send me a sign-in link" }),
       );
       expect(screen.queryByLabelText("Create a password")).toBeNull();
       usePassword();
       expect(screen.getByLabelText("Password")).toBeDefined();
-      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(
+        screen.queryByRole("checkbox", { name: /I agree to the/ }),
+      ).toBeNull();
     });
 
     it("logging out resets the sign-in form to its first state", async () => {
@@ -1129,5 +1131,69 @@ describe("BlueLightCard", () => {
         .querySelector('meta[name="robots"]')
         ?.getAttribute("content"),
     ).toBe("noindex, nofollow");
+  });
+
+  describe("marketing email (PER-266)", () => {
+    const BOX = "Don’t email me these";
+    const box = () =>
+      screen.getByRole<HTMLInputElement>("checkbox", { name: BOX });
+
+    async function toSignIn() {
+      arriveViaAffiliate();
+      render("/blue-light-card?tduid=click-1");
+      await applyCode();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Continue with Premium" }),
+      );
+      await screen.findByRole("checkbox", { name: BOX });
+    }
+
+    it("asks, unticked, on the sign-in card with and without a password", async () => {
+      stubApi();
+      await toSignIn();
+      expect(box().checked).toBe(false);
+      fireEvent.click(box());
+      usePassword();
+      expect(screen.getAllByRole("checkbox", { name: BOX })).toHaveLength(1);
+      expect(box().checked).toBe(true);
+      fireEvent.click(
+        screen.getByRole("button", { name: /Create an email account/ }),
+      );
+      expect(box().checked).toBe(true);
+    });
+
+    it("does not ask again before paying, and sends nothing with the checkout", async () => {
+      const fetcher = stubApi();
+      vi.mocked(auth.signIn).mockResolvedValue(ACCOUNT);
+      await toSignIn();
+      usePassword();
+      fireEvent.change(screen.getByLabelText("Email"), {
+        target: { value: ACCOUNT.email },
+      });
+      fireEvent.change(screen.getByLabelText("Password"), {
+        target: { value: "password-1" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+      await screen.findByRole("heading", { name: "Confirm your plan" });
+      expect(screen.queryByRole("checkbox", { name: BOX })).toBeNull();
+      expect(
+        fetcher.mock.calls.filter(([url]) => url.includes("email-updates")),
+      ).toHaveLength(0);
+    });
+
+    it("asks an already signed-in member above the pay button", async () => {
+      stubApi();
+      vi.mocked(auth.currentAccount).mockResolvedValue(ACCOUNT);
+      await toSignIn();
+      await screen.findByRole("heading", { name: "Confirm your plan" });
+      expect(box().checked).toBe(false);
+      expect(
+        box().compareDocumentPosition(
+          screen.getByRole("button", { name: "Continue to secure payment" }),
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+      expect(box().checked).toBe(false);
+    });
   });
 });

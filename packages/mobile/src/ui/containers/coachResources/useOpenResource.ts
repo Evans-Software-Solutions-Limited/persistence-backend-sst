@@ -1,6 +1,6 @@
 import { t } from "@persistence/i18n";
 import { useCallback } from "react";
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
 import type { AthleteResource } from "@/domain/models/coachResources";
 import { fileLinkUsable } from "@/domain/services/coachResources.service";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -8,6 +8,7 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import type { CachedResourceState } from "@/ui/hooks/useCachedResource";
 import { useMarkResourceOpened } from "@/ui/hooks/useCoachResources";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { showPopUp } from "@/ui/components/foundation";
 
 /**
  * The athlete opens a resource from the Coach tab. A link opens straight
@@ -32,7 +33,7 @@ export function useOpenResource(
       if (!row) return;
       if (!fileLinkUsable(row, new Date())) {
         if (!online) {
-          Alert.alert(
+          showPopUp(
             t("coachTools:resources.offlineTitle"),
             t("coachTools:resources.offlineOpen"),
           );
@@ -45,7 +46,7 @@ export function useOpenResource(
               ?.find((r) => r.assignmentId === assignmentId)
           : undefined;
         if (!row || !fileLinkUsable(row, new Date())) {
-          Alert.alert(
+          showPopUp(
             t("coachTools:resources.couldntOpen"),
             t("coachTools:resources.unavailable"),
           );
@@ -55,7 +56,7 @@ export function useOpenResource(
       try {
         await Linking.openURL(row.url!);
       } catch {
-        Alert.alert(
+        showPopUp(
           t("coachTools:resources.couldntOpen"),
           t("coachTools:resources.tryInAMoment"),
         );

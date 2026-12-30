@@ -67,6 +67,12 @@ jest.mock("@/ui/presenters/fuel/QuickLogSheetPresenter", () => ({
   },
 }));
 
+// PER-266: where a quick-action log goes; the moves have their own tests.
+const mockShowLoggedFood = jest.fn();
+jest.mock("@/ui/navigation/showLogged", () => ({
+  showLoggedFood: (...a: unknown[]) => mockShowLoggedFood(...a),
+}));
+
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 let mockParams: Record<string, string> = {};
@@ -837,6 +843,32 @@ describe("QuickLogSheetContainer (N2e)", () => {
     });
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])(
+    "goes to Fuel only if it started in quick actions: %s (PER-266)",
+    async (fromQuickActions, moves) => {
+      mockShowLoggedFood.mockClear();
+      const { Wrapper } = setup();
+      render(<QuickLogSheetContainer />, { wrapper: Wrapper });
+      act(() =>
+        useFuelSheets.getState().openQuickAdd("lunch", null, fromQuickActions),
+      );
+      act(() => useFuelSheets.getState().openQuickLog("lunch"));
+      await waitFor(() => expect(probe.quick?.selectedMealKey).toBe("um-l"));
+      act(() => probe.quick!.onChange("kcal", "450"));
+      await act(async () => probe.quick!.onLog());
+      expect(mockShowLoggedFood).toHaveBeenCalledTimes(moves);
+      if (moves) {
+        expect(mockShowLoggedFood).toHaveBeenCalledWith(
+          expect.objectContaining({ mealSlot: "lunch" }),
+          TODAY,
+        );
+      }
+    },
+  );
 
   it.each([
     ["en", "de", "1,500"],

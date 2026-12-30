@@ -1,12 +1,12 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import { getApiBaseUrl } from "@/adapters/api";
 import {
   processSyncQueue,
   updateProfileCommand,
   type UpdateProfileInput,
 } from "@/application/commands";
+import { showPopUp } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useAvatarUpload } from "@/ui/hooks/useAvatarUpload";
@@ -41,7 +41,7 @@ import { t } from "@persistence/i18n";
  *
  * Save: PATCH /profile via the existing endpoint, then invalidate the
  * profile-page cache so the Profile tab re-fetches on focus. Discard
- * back-press is intercepted with a confirmation Alert when the form is
+ * back-press is intercepted with a confirmation pop-up when the form is
  * dirty.
  */
 
@@ -286,11 +286,15 @@ export function EditProfileContainer({
       else router.back();
       return;
     }
-    Alert.alert(
+    showPopUp(
       t("account:profile.discardTitle"),
       t("account:profile.discardBody"),
       [
-        { text: t("account:profile.keepEditing"), style: "cancel" },
+        {
+          text: t("account:profile.keepEditing"),
+          style: "cancel",
+          look: "choice",
+        },
         {
           text: t("account:profile.discard"),
           style: "destructive",

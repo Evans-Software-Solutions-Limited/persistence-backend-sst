@@ -4,7 +4,6 @@ import {
   useDiscardConfirmation,
 } from "@/state/discard-workout";
 import { useRef, useEffect } from "react";
-import { Alert } from "react-native";
 import { router } from "expo-router";
 import { discardTogetherSession } from "@/application/commands/session/discard-together-session.command";
 import { cancelSessionCommand } from "@/application/commands/session";
@@ -14,6 +13,7 @@ import {
   captureTogetherFinishFailure,
   captureTogetherFinishStop,
 } from "@/lib/sentry";
+import { showPopUp } from "@/ui/components/foundation/popUpQueue";
 
 /** Every exit binds its confirmation to this account and workout, never a newer draft. */
 export function useDiscardWorkout(
@@ -102,7 +102,7 @@ export function useDiscardWorkout(
           router.dismissAll();
         } catch (error) {
           captureTogetherFinishFailure(error, "discard");
-          Alert.alert(
+          showPopUp(
             t("train:session.discard.keptTitle"),
             t("train:session.discard.failed"),
           );

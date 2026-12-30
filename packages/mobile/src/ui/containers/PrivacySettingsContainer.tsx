@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Linking } from "react-native";
+import { AccessibilityInfo, Linking } from "react-native";
+import { showPopUp } from "@/ui/components/foundation";
 import {
   PrivacySettingsPresenter,
   type PrivacyVisibility,
@@ -16,6 +17,14 @@ import {
   grantMetaAttributionConsent,
   isMetaAttributionConfigured,
 } from "@/application/analytics/metaAttribution";
+import {
+  answerFor,
+  dropPendingAnswer,
+  lastKnownEmailOn,
+  rememberEmailOn,
+  sendPendingAnswer,
+  setSignedInEmail,
+} from "@/application/emailUpdates/emailUpdates";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
 import { t } from "@persistence/i18n";
 
@@ -36,7 +45,7 @@ import { t } from "@persistence/i18n";
 export function PrivacySettingsContainer() {
   const router = useRouter();
   const { api, storage } = useAdapters();
-  const { session } = useAuth();
+  const { session, isLoading } = useAuth();
   const profilePage = useProfilePage();
 
   const cachedIsPublic = profilePage.payload?.profile.isProfilePublic ?? null;
@@ -44,6 +53,68 @@ export function PrivacySettingsContainer() {
     ? profilePage.payload.profile.showTemplateWorkouts !== false
     : null;
   const hydrated = cachedIsPublic !== null;
+
+  // PER-266: "Email updates". `null` until the position is known.
+  const [emailUpdatesOn, setEmailUpdatesOn] = useState<boolean | null>(null);
+  const [emailUpdatesFailed, setEmailUpdatesFailed] = useState(false);
+  const emailTouchedRef = useRef(false);
+  const emailSavingRef = useRef(false);
+  const userId = session?.userId ?? null;
+  const email = session?.email || null;
+  // A held answer only goes out while its own address is signed in. Not while
+  // this is still reading the session: "don't know yet" is not "signed out",
+  // and saying so would stop an answer that is on its way.
+  if (!isLoading) setSignedInEmail(email);
+
+  useEffect(() => {
+    if (!userId) return;
+    let current = true;
+    // A save made while this was loading wins over what it read.
+    const stale = () => !current || emailTouchedRef.current;
+    void (async () => {
+      const known = await lastKnownEmailOn(userId);
+      if (known !== null && !stale()) setEmailUpdatesOn(known);
+      if (email) await sendPendingAnswer(api, email);
+      const answer = await api.getEmailUpdates();
+      if (!answer.ok || stale()) return;
+      const on = answer.value.status === "on";
+      setEmailUpdatesOn(on);
+      await rememberEmailOn(userId, on);
+    })();
+    return () => {
+      current = false;
+    };
+  }, [api, email, userId]);
+
+  const onSetEmailUpdates = useCallback(
+    async (wants: boolean) => {
+      if (!userId || emailSavingRef.current) return;
+      emailSavingRef.current = true;
+      emailTouchedRef.current = true;
+      setEmailUpdatesFailed(false);
+      setEmailUpdatesOn(wants);
+      const saved = await api.setEmailUpdates(answerFor(wants, "app_settings"));
+      // A reply that was lost may still have been saved, so ask. The switch
+      // stays locked meanwhile: a late answer must not undo a newer choice.
+      const real = saved.ok ? saved : await api.getEmailUpdates();
+      emailSavingRef.current = false;
+      if (!real.ok || (!saved.ok && (real.value.status === "on") !== wants)) {
+        // Back to its real position; if that can't be read, as it was.
+        setEmailUpdatesOn(real.ok ? real.value.status === "on" : !wants);
+        setEmailUpdatesFailed(true);
+        AccessibilityInfo.announceForAccessibility(
+          t("account:emailUpdates.saveFailed"),
+        );
+        return;
+      }
+      const on = real.value.status === "on";
+      setEmailUpdatesOn(on);
+      // This is the newest answer: nothing older may overwrite it.
+      if (email) await dropPendingAnswer(email);
+      await rememberEmailOn(userId, on);
+    },
+    [api, email, userId],
+  );
 
   const [isProfilePublic, setIsProfilePublic] = useState<boolean>(
     cachedIsPublic ?? false,
@@ -90,7 +161,7 @@ export function PrivacySettingsContainer() {
       );
       if (!result.ok) {
         setShowTemplateWorkouts(!enabled);
-        Alert.alert(
+        showPopUp(
           t("account:support.error"),
           t("account:privacy.libraryFailed"),
         );
@@ -120,7 +191,7 @@ export function PrivacySettingsContainer() {
       });
       if (!result.ok) {
         setIsProfilePublic(prev);
-        Alert.alert(
+        showPopUp(
           t("account:support.error"),
           t("account:privacy.updateFailed"),
         );
@@ -177,7 +248,7 @@ export function PrivacySettingsContainer() {
       if (outcome === "activated") return;
 
       if (outcome === "pending") {
-        Alert.alert(
+        showPopUp(
           t("account:privacy.notShown"),
           t("account:privacy.notShownBody"),
         );
@@ -185,7 +256,7 @@ export function PrivacySettingsContainer() {
       }
 
       if (outcome === "failed") {
-        Alert.alert(
+        showPopUp(
           t("account:privacy.enableFailed"),
           t("account:privacy.saveFailed"),
         );
@@ -196,7 +267,7 @@ export function PrivacySettingsContainer() {
       // needs no follow-up. If it could not be shown, the only remaining
       // control lives in iOS Settings, so say where.
       if (!wasPresentable) {
-        Alert.alert(
+        showPopUp(
           t("account:privacy.noLongerAsks"),
           t("account:privacy.noLongerAsksBody"),
           [
@@ -214,7 +285,7 @@ export function PrivacySettingsContainer() {
       const revoked = await denyMetaAttributionConsent();
       setMetaAttributionEnabled(!revoked);
       if (!revoked) {
-        Alert.alert(
+        showPopUp(
           t("account:privacy.changeFailed"),
           t("account:privacy.saveFailed"),
         );
@@ -231,6 +302,10 @@ export function PrivacySettingsContainer() {
       onOpenPrivacyPolicy={onOpenPrivacyPolicy}
       onOpenTerms={onOpenTerms}
       onDeleteAccount={onDeleteAccount}
+      emailUpdatesOn={emailUpdatesOn ?? false}
+      emailUpdatesReady={emailUpdatesOn !== null}
+      emailUpdatesFailed={emailUpdatesFailed}
+      onSetEmailUpdates={onSetEmailUpdates}
       metaAttributionAvailable={isMetaAttributionConfigured()}
       metaAttributionEnabled={metaAttributionEnabled}
       onSetMetaAttributionEnabled={onSetMetaAttributionEnabled}

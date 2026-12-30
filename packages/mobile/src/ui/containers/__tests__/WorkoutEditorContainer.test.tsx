@@ -11,6 +11,10 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { WorkoutEditorContainer } from "@/ui/containers/WorkoutEditorContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  safeAnswer,
+  type PopUpButton,
+} from "@/ui/components/foundation/popUpQueue";
 
 const buildExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   id: overrides.id ?? "ex-1",
@@ -420,6 +424,10 @@ describe("WorkoutEditorContainer", () => {
     fireEvent.press(getByTestId("editor-back-button"));
     expect(alertSpy).toHaveBeenCalledTimes(1);
     expect(alertSpy.mock.calls[0][0]).toBe("Discard Changes");
+    // What a tap outside presses: never the destructive one.
+    expect(safeAnswer(alertSpy.mock.calls[0][2]! as PopUpButton[])?.text).toBe(
+      "Keep Editing",
+    );
   });
 
   it("toggles visibility through the segmented control", async () => {

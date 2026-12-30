@@ -474,7 +474,8 @@
       "checkEmail": "Wir haben dir einen Bestätigungslink an die E-Mail deines Mitgliedskontos geschickt. Komm nach dem Bestätigen hierher zurück. Wenn du schon ein Konto hast, melde dich stattdessen an.",
       "signedIn": "Angemeldet als {{email}}. Mach weiter, um deinen Gutschein zu prüfen.",
       "linkOnWay": "Wenn es zu dieser E-Mail ein Konto gibt, ist ein Anmeldelink unterwegs. Öffne ihn, um weiterzumachen. Neu bei Persistence? Wähle „Konto erstellen“."
-    }
+    },
+    "emailUpdatesBox": "Schickt mir Produktneuigkeiten, Tipps und Angebote per E-Mail. Du kannst dich jederzeit abmelden."
   },
   "pricing": {
     "tab": {

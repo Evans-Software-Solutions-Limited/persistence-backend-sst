@@ -25,8 +25,8 @@
  */
 
 import { t } from "@persistence/i18n";
+import { router } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Alert } from "react-native";
 import { cancelSessionCommand } from "@/application/commands/session";
 import { sessionDisplayName } from "@/domain/services/sessionService";
 import { displayLocale } from "@/shared/utils/locale";
@@ -35,6 +35,7 @@ import {
   STALE_THRESHOLD_HOURS,
   useActiveWorkout,
 } from "@/state/active-workout";
+import { showPopUp } from "@/ui/components/foundation/popUpQueue";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 import { useLoadoutGate } from "./useLoadoutGate";
@@ -66,22 +67,23 @@ function defaultConfirm(args: {
   onResume: () => void;
   onDiscard: () => void;
 }): void {
-  Alert.alert(
+  showPopUp(
     t("train:session.resume.title"),
     t("train:session.resume.body", {
       name: sessionDisplayName(args.name),
       date: formatStartedAt(args.startedAt),
     }),
+    // No cancel button: closing it without an answer keeps the workout.
     [
-      {
-        text: t("train:session.resume.discard"),
-        style: "destructive",
-        onPress: args.onDiscard,
-      },
       {
         text: t("train:session.resume.resume"),
         style: "default",
         onPress: args.onResume,
+      },
+      {
+        text: t("train:session.resume.discard"),
+        style: "destructive",
+        onPress: args.onDiscard,
       },
     ],
   );
@@ -159,8 +161,10 @@ export function useActiveWorkoutRehydration(
         confirm({
           name: live.name,
           startedAt: live.startedAt,
+          // The workout full screen, as quick actions' "Open workout" does.
+          // A coach's client session opens the same way.
           onResume: () => {
-            // Already restored minimised — nothing further to do.
+            router.push(`/(app)/session?sessionId=${live.id}` as never);
           },
           onDiscard: () => {
             // Coach Start-live: a discarded on-behalf session records
@@ -176,7 +180,7 @@ export function useActiveWorkoutRehydration(
               !result.ok &&
               result.error.kind === "together_completion_pending"
             ) {
-              Alert.alert(
+              showPopUp(
                 t("train:session.resume.savedTitle"),
                 result.error.message,
               );

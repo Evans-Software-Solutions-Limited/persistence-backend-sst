@@ -14,6 +14,10 @@
       "specifier": "./eslint-rules/no-raw-hex-colors.js"
     },
     {
+      "name": "pop-ups",
+      "specifier": "./eslint-rules/no-system-alert.js"
+    },
+    {
       "name": "copy",
       "specifier": "../i18n/lint/no-hard-coded-copy.js"
     }
@@ -201,6 +205,17 @@
       "excludeFiles": ["**/__tests__/**"],
       "rules": {
         "copy/no-hard-coded-copy": "error"
+      }
+    },
+    {
+      "files": ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
+      "excludeFiles": [
+        "**/__tests__/**",
+        "**/*.test.{ts,tsx}",
+        "src/ui/components/foundation/popUpQueue.ts"
+      ],
+      "rules": {
+        "pop-ups/no-system-alert": "error"
       }
     },
     {

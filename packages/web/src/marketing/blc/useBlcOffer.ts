@@ -8,6 +8,8 @@ import {
 } from "react";
 import { useLocation } from "react-router";
 import * as auth from "@/founding/auth";
+import { signInFromForm } from "@/lib/emailChoice";
+import { useEmailChoice } from "@/lib/useEmailChoice";
 import { subscribe } from "@/lib/consent";
 import { marketingApiBase } from "@/lib/marketingApiBase";
 import {
@@ -168,6 +170,8 @@ export function useBlcOffer() {
   const [account, setAccount] = useState<auth.MembershipAccount | null>(null);
   const [retryableSignIn, setRetryableSignIn] = useState(false);
   const [busy, setBusy] = useState(true);
+  // The first sign-in check is over: what shows now is really the step.
+  const [started, setStarted] = useState(false);
   const running = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -261,7 +265,10 @@ export function useBlcOffer() {
         );
       })
       .finally(() => {
-        if (alive) setBusy(false);
+        if (alive) {
+          setBusy(false);
+          setStarted(true);
+        }
       });
     return () => {
       alive = false;
@@ -324,6 +331,7 @@ export function useBlcOffer() {
 
   function changeAccount() {
     auth.signOut();
+    emailChoice.reset();
     setAccount(null);
     setRetryableSignIn(false);
     setError("");
@@ -367,18 +375,28 @@ export function useBlcOffer() {
     });
   }
 
+  const fromForm = <T>(signIn: () => Promise<T>) => {
+    // With a retry still pending, this is a new sign-in and maybe a new
+    // person: the unclaimed answer isn't theirs. "Retry sign-in" skips this.
+    if (retryableSignIn) emailChoice.dropUnclaimed();
+    return signInFromForm("blc_checkout", signIn, auth.isRetryableAuthError);
+  };
   const socialSignIn = (provider: "apple" | "google") =>
     run(async () =>
-      window.location.assign(await auth.oauthUrl(provider, flowOptions())),
+      window.location.assign(
+        await fromForm(() => auth.oauthUrl(provider, flowOptions())),
+      ),
     );
   const authenticate = () =>
     run(async () => {
       if (signup && !terms) return;
       let a: auth.MembershipAccount | null;
       try {
-        a = signup
-          ? await auth.signUp(email.trim(), password, flowOptions())
-          : await auth.signIn(email.trim(), password);
+        a = await fromForm(() =>
+          signup
+            ? auth.signUp(email.trim(), password, flowOptions())
+            : auth.signIn(email.trim(), password),
+        );
       } catch (e) {
         setRetryableSignIn(auth.isRetryableAuthError(e));
         throw e;
@@ -405,7 +423,7 @@ export function useBlcOffer() {
     });
   const emailLink = () =>
     run(async () => {
-      await auth.sendSignInLink(email.trim(), flowOptions());
+      await fromForm(() => auth.sendSignInLink(email.trim(), flowOptions()));
       setNotice(
         "If this email has an account, a sign-in link is on its way. Open it in this same browser. If you use Apple or Google in the app, use that button instead.",
       );
@@ -421,6 +439,17 @@ export function useBlcOffer() {
         : account === null
           ? "account"
           : "checkout";
+
+  const emailChoice = useEmailChoice(
+    "blc_checkout",
+    step === "checkout"
+      ? "pay"
+      : // A sign-in waiting to be retried is not "signed out".
+        step === "account" && started && !retryableSignIn
+        ? "account"
+        : null,
+    account?.id,
+  );
 
   const codeMessage =
     codeStatus === "invalid"
@@ -454,6 +483,7 @@ export function useBlcOffer() {
     turnstile,
     turnstileRef,
     checkout,
+    emailChoice,
     setCode,
     setCadence,
     setEmail,

@@ -136,7 +136,10 @@ describe("ScheduleSheetContainer from Client Detail (C4c)", () => {
       reminderMinutes: 120,
       repeat: { frequency: "weekly", count: 12, weekdays: [1, 4] },
     });
-    expect(onSaved).toHaveBeenCalledWith("12 sessions scheduled");
+    expect(onSaved).toHaveBeenCalledWith("12 sessions scheduled", {
+      startsAt: new Date(2026, 9, 29, 7).toISOString(),
+      open: true,
+    });
   });
 
   it("closes itself once saved, but nothing if it was closed while saving", async () => {
@@ -157,8 +160,9 @@ describe("ScheduleSheetContainer from Client Detail (C4c)", () => {
     b.v.unmount();
     await held.release();
     expect(b.onClose).not.toHaveBeenCalled();
-    // It was still booked, so it still says so.
+    // It was still booked, so it still says so, marked as closed (PER-266).
     expect(b.onSaved).toHaveBeenCalledTimes(1);
+    expect(b.onSaved.mock.calls[0]![1]).toMatchObject({ open: false });
   });
 
   it("keeps the coach's own pick when the programme answers later", async () => {

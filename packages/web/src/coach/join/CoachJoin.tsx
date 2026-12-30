@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +18,14 @@ import {
   type TierPricing,
 } from "@persistence/subscription-catalog";
 import { t as translate } from "@persistence/i18n";
+import { EmailChoiceBox } from "@/components/EmailChoiceBox";
+import {
+  accountIdOf,
+  clearEmailChoice,
+  signInFromForm,
+} from "@/lib/emailChoice";
 import { messageAt } from "@/lib/form";
+import { restoredTick, useKeepEmailChoice } from "@/lib/useEmailChoice";
 import { planText } from "@/lib/planText";
 import { useT } from "@/lib/useT";
 import { fetchLiveTierPricing } from "@/lib/tierPricing";
@@ -63,7 +77,10 @@ const BAND_LABEL = {
 
 export interface JoinAccountViewProps {
   values: JoinAccountValues;
-  onChange: (field: keyof JoinAccountValues, value: string) => void;
+  onChange: <K extends keyof JoinAccountValues>(
+    field: K,
+    value: JoinAccountValues[K],
+  ) => void;
   onSubmit: () => void;
   busy: boolean;
   errors: Partial<Record<keyof JoinAccountValues, string>>;
@@ -80,7 +97,7 @@ export function JoinAccountView({
 }: JoinAccountViewProps) {
   const t = useT();
   const field = (
-    name: keyof JoinAccountValues,
+    name: Exclude<keyof JoinAccountValues, "noEmails">,
     label: string,
     type: string,
     autoComplete: string,
@@ -127,6 +144,13 @@ export function JoinAccountView({
         "password",
         "new-password",
       )}
+      <EmailChoiceBox
+        variant="coach"
+        line={t("webCoachTools:join.emailLine")}
+        label={t("webCoachTools:join.noEmails")}
+        checked={values.noEmails}
+        onChange={(checked) => onChange("noEmails", checked)}
+      />
       {error && <Notice tone="error">{error}</Notice>}
       <button className="btn v sm" type="submit" disabled={busy}>
         {busy
@@ -329,6 +353,8 @@ export interface JoinPlansViewProps {
   alreadyCoach: boolean;
   email: string | null;
   onSignOut: () => void;
+  /** Only for someone the account form didn't ask about marketing email. */
+  showEmailChoice: boolean;
 }
 
 export function JoinPlansView({
@@ -344,6 +370,7 @@ export function JoinPlansView({
   alreadyCoach,
   email,
   onSignOut,
+  showEmailChoice,
 }: JoinPlansViewProps) {
   const t = useT();
   const order = [
@@ -459,6 +486,15 @@ export function JoinPlansView({
           )}
         </Notice>
       )}
+      {showEmailChoice && (
+        <EmailChoiceBox
+          variant="coach"
+          line={t("webCoachTools:join.emailLine")}
+          label={t("webCoachTools:join.noEmails")}
+          checked={values.noEmails}
+          onChange={(checked) => onChange("noEmails", checked)}
+        />
+      )}
       <button className="btn v sm" type="submit" disabled={busy}>
         {busy
           ? t("webCoachTools:join.openingPayment")
@@ -500,16 +536,27 @@ export function CoachJoin() {
     };
   }, []);
 
+  // Kept over the sign-in redirect and a reload (PER-266).
+  const [noEmails] = useState(() => restoredTick("coach_sign_up"));
   const account = useForm<JoinAccountValues>({
     resolver: accountResolver,
-    defaultValues: { email: "", password: "", confirmPassword: "" },
+    defaultValues: {
+      email: "",
+      password: "",
+      confirmPassword: "",
+      noEmails,
+    },
   });
   const questions = useForm<JoinQuestionValues>({
     resolver: questionsResolver,
     defaultValues: { band: "", trainsSelf: "" },
   });
   const plans = useForm<JoinPlanValues>({
-    defaultValues: { tier: "start_up_coach_plus", cadence: "annual" },
+    defaultValues: {
+      tier: "start_up_coach_plus",
+      cadence: "annual",
+      noEmails,
+    },
   });
   // One per Pay press, so a double click makes one Stripe Session.
   const attempt = useRef<string | null>(null);
@@ -526,6 +573,30 @@ export function CoachJoin() {
     return () => window.removeEventListener("pageshow", restored);
   }, []);
 
+  const signedIn = stage.kind === "questions" || stage.kind === "plans";
+  const { setValue: setAccountValue } = account;
+  const { setValue: setPlanValue } = plans;
+  const setNoEmails = useCallback(
+    (ticked: boolean) => {
+      setAccountValue("noEmails", ticked);
+      setPlanValue("noEmails", ticked);
+    },
+    [setAccountValue, setPlanValue],
+  );
+  const emailChoice = useKeepEmailChoice(
+    "coach_sign_up",
+    stage.kind === "account"
+      ? "account"
+      : stage.kind === "plans"
+        ? "pay"
+        : null,
+    signedIn ? accountIdOf(loadSession()?.accessToken) : undefined,
+    stage.kind === "account"
+      ? account.watch("noEmails")
+      : plans.watch("noEmails"),
+    setNoEmails,
+  );
+
   const pricingQuery = useQuery({
     queryKey: ["public-subscription-tier-pricing"],
     queryFn: fetchLiveTierPricing,
@@ -537,10 +608,12 @@ export function CoachJoin() {
     setBusy(true);
     setError(null);
     try {
-      const result = await signUpWithPassword(
-        values.email.trim(),
-        values.password,
-        joinCallbackUrl(window.location.origin),
+      const result = await signInFromForm("coach_sign_up", () =>
+        signUpWithPassword(
+          values.email.trim(),
+          values.password,
+          joinCallbackUrl(window.location.origin),
+        ),
       );
       if (result.kind === "signedIn") {
         saveSession(result.session);
@@ -600,6 +673,9 @@ export function CoachJoin() {
 
   const leave = async () => {
     await signOut();
+    // Someone else may be next: ask them afresh.
+    clearEmailChoice("coach_sign_up");
+    setNoEmails(false);
     setError(null);
     setStage({ kind: "account" });
   };
@@ -627,9 +703,11 @@ export function CoachJoin() {
       return (
         <JoinAccountView
           values={v}
-          onChange={(field, value) =>
-            account.setValue(field, value, { shouldDirty: true })
-          }
+          onChange={(field, value) => {
+            if (field === "noEmails") emailChoice.change(value as boolean);
+            // Typed by the view props; RHF's path generics cannot follow `K`.
+            else account.setValue(field, value as never, { shouldDirty: true });
+          }}
           onSubmit={() => void createAccount()}
           busy={busy}
           errors={{
@@ -674,11 +752,17 @@ export function CoachJoin() {
           recommended={stage.recommended}
           values={plans.watch()}
           onChange={(field, value) => {
+            // The box is not part of the checkout: same attempt.
+            if (field === "noEmails") {
+              emailChoice.change(value as boolean);
+              return;
+            }
             plans.setValue(field, value as never, { shouldDirty: true });
             attempt.current = null;
           }}
           pricing={pricingQuery.data}
           pricingFailed={pricingQuery.isError}
+          showEmailChoice={emailChoice.show}
           onBack={() => setStage({ kind: "questions" })}
           onSubmit={() => void pay()}
           busy={busy}

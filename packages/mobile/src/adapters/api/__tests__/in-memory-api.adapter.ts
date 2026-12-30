@@ -1,4 +1,8 @@
 import type {
+  EmailAnswerInput,
+  EmailUpdatesView,
+} from "@/domain/models/emailUpdates";
+import type {
   ClientWorkout,
   ClientWorkoutError,
   ClientWorkouts,
@@ -435,6 +439,29 @@ export class InMemoryApiAdapter implements ApiPort {
       };
     }
     return ok({ restored: true });
+  }
+
+  emailUpdates: EmailUpdatesView = {
+    status: "not_asked",
+    basis: null,
+    answeredAt: null,
+  };
+  emailAnswers: EmailAnswerInput[] = [];
+
+  async getEmailUpdates(): Promise<Result<EmailUpdatesView, ApiError>> {
+    return ok(this.emailUpdates);
+  }
+
+  async setEmailUpdates(
+    input: EmailAnswerInput,
+  ): Promise<Result<EmailUpdatesView, ApiError>> {
+    this.emailAnswers.push(input);
+    this.emailUpdates = {
+      status: input.wants ? "on" : "off",
+      basis: input.wants ? "consent" : null,
+      answeredAt: new Date().toISOString(),
+    };
+    return ok(this.emailUpdates);
   }
 
   async getOnboarding(): Promise<Result<OnboardingState | null, ApiError>> {

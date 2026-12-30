@@ -1,5 +1,6 @@
 import { t } from "@persistence/i18n";
 import { decodeJwtPayload, supabaseConfig } from "@/admin/adminAuth";
+import { clearAllEmailChoices } from "@/lib/emailChoice";
 
 /**
  * Coach sign-in for the web workspace (PER-124). Same GoTrue magic-link flow
@@ -500,6 +501,7 @@ export function onSignedOut(listener: () => void): () => void {
 /** Clear the session and tell the workspace, which returns to sign-in. */
 export function endSession(): void {
   saveSession(null);
+  clearAllEmailChoices();
   for (const listener of [...signedOutListeners]) listener();
 }
 
@@ -528,6 +530,7 @@ export async function signOut(fetchImpl: typeof fetch = fetch): Promise<void> {
   const cfg = supabaseConfig();
   const current = loadSession();
   saveSession(null);
+  clearAllEmailChoices();
   if (!cfg || !current) return;
   try {
     // scope=local ends only this browser's session. GoTrue's default (global)

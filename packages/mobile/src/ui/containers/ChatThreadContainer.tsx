@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Keyboard } from "react-native";
+import { Keyboard } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { showPopUp } from "@/ui/components/foundation";
 import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useForm } from "react-hook-form";
 
@@ -381,7 +382,7 @@ export function ChatThreadContainer() {
     // They went elsewhere while it was read.
     if (!inFront.current) return;
     if (has()) router.push(linkRoute(link, "athlete") as never);
-    else Alert.alert(t("somethingWentWrong"));
+    else showPopUp(t("somethingWentWrong"));
   };
 
   const onOpenLink = (link: ChatLink, messageId: string) => {
@@ -459,7 +460,7 @@ export function ChatThreadContainer() {
         err instanceof Error ? err.message : err,
         { uri: photo.uri, width: photo.width, height: photo.height },
       );
-      Alert.alert(t("somethingWentWrong"), t("together:chat.error.photo"));
+      showPopUp(t("somethingWentWrong"), t("together:chat.error.photo"));
     }
   };
 
@@ -468,7 +469,7 @@ export function ChatThreadContainer() {
       void addPhoto();
       return;
     }
-    Alert.alert(t("together:chat.attachTitle"), undefined, [
+    showPopUp(t("together:chat.attachTitle"), undefined, [
       { text: t("together:chat.photo"), onPress: () => void addPhoto() },
       {
         text: t("together:chat.attachLink"),
@@ -479,7 +480,7 @@ export function ChatThreadContainer() {
   };
 
   const reportTranslation = async (id: string) => {
-    Alert.alert(
+    showPopUp(
       (await report(id))
         ? t("together:partners.done.reported")
         : t("somethingWentWrong"),
@@ -494,7 +495,7 @@ export function ChatThreadContainer() {
         chosenLine.showsOriginal ? (original ?? "") : chosenLine.text,
       );
     } catch {
-      Alert.alert(t("somethingWentWrong"));
+      showPopUp(t("somethingWentWrong"));
     }
   };
 

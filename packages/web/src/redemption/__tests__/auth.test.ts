@@ -198,3 +198,29 @@ it("does not expose unknown provider error details", async () => {
     "Check your details",
   );
 });
+
+describe("the voucher email choice", () => {
+  const KEY = "persistence.email-choice.voucher_redeem";
+  const tick = () =>
+    sessionStorage.setItem(
+      KEY,
+      JSON.stringify({ ticked: true, step: "account", account: "user-1" }),
+    );
+
+  it("is forgotten on sign-out", () => {
+    tick();
+    auth.signOut();
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it.each([
+    ["rejected", 400, true],
+    ["only unavailable", 503, false],
+  ])("after a refresh that is %s", async (_, status, forgotten) => {
+    auth.saveSession({ ...session, expiresAt: 0 });
+    tick();
+    fetcher.mockResolvedValue(json({}, status));
+    await expect(auth.activeSession()).rejects.toThrow();
+    expect(sessionStorage.getItem(KEY) === null).toBe(forgotten);
+  });
+});

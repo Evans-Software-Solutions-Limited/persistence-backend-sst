@@ -11,6 +11,7 @@ import {
   type WeighInUnit,
 } from "@/ui/presenters/WeighInSheetPresenter";
 import { useHomeSheets } from "@/state/home-sheets";
+import { showLoggedWeight } from "@/ui/navigation/showLogged";
 
 /**
  * Wires the weigh-in sheet to the offline-first measurement log
@@ -131,6 +132,9 @@ export function WeighInSheetContainer(props: WeighInSheetContainerProps = {}) {
           name: "measurement_logged_from_history",
           properties: { metric: measurementContext },
         });
+      }
+      if (measurementOrigin === "quickActions" && save.isOpen()) {
+        showLoggedWeight();
       }
       save.close();
     },

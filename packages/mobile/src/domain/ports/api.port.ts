@@ -63,6 +63,10 @@ import type {
 } from "@/domain/models/mealprint";
 import type { ProfilePageData } from "@/domain/models/profilePage";
 import type {
+  EmailAnswerInput,
+  EmailUpdatesView,
+} from "@/domain/models/emailUpdates";
+import type {
   AnalyticsEventInput,
   OnboardingState,
   OnboardingUpdateInput,
@@ -334,6 +338,13 @@ export interface ApiPort extends ReferralsPort {
    * screen.
    */
   restoreAccount(): Promise<Result<{ restored: true }, ApiError>>;
+
+  // -- Email updates (PER-266) --
+  /** The signed-in account's own answer about marketing email. */
+  getEmailUpdates(): Promise<Result<EmailUpdatesView, ApiError>>;
+  setEmailUpdates(
+    input: EmailAnswerInput,
+  ): Promise<Result<EmailUpdatesView, ApiError>>;
 
   // -- Onboarding --
   getOnboarding(): Promise<Result<OnboardingState | null, ApiError>>;

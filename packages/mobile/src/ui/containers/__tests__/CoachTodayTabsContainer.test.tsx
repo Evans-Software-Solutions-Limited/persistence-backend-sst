@@ -7,7 +7,7 @@ import { CoachTodayTabsContainer } from "@/ui/containers/CoachTodayTabsContainer
  * they are stand-ins that show which one is open and press their tab.
  */
 
-let mockParams: { view?: string } = {};
+let mockParams: { view?: string; day?: string } = {};
 const mockSetParams = jest.fn((next: { view?: string }) => {
   mockParams = { ...mockParams, ...next };
 });
@@ -35,6 +35,7 @@ jest.mock("@/ui/containers/CoachCalendarContainer", () => ({
   CoachCalendarContainer: (p: {
     onShowQueue(): void;
     openSessionId?: string | null;
+    openDay?: { key: string } | null;
     now?: () => Date;
   }) => {
     const { Pressable, Text } = jest.requireActual("react-native");
@@ -42,6 +43,7 @@ jest.mock("@/ui/containers/CoachCalendarContainer", () => ({
       <Pressable testID="calendar-body" onPress={p.onShowQueue}>
         <Text>{p.now ? "Calendar body (clock)" : "Calendar body"}</Text>
         <Text>{`Session: ${p.openSessionId ?? "none"}`}</Text>
+        <Text>{`Day: ${p.openDay?.key ?? "none"}`}</Text>
       </Pressable>
     );
   },
@@ -53,6 +55,20 @@ beforeEach(() => {
 });
 
 describe("CoachTodayTabsContainer", () => {
+  it("opens Calendar on the day a link names, then forgets the link (PER-266)", () => {
+    const v = render(<CoachTodayTabsContainer />);
+    mockParams = { view: "calendar", day: "2027-01-04" };
+    act(() => v.rerender(<CoachTodayTabsContainer />));
+    expect(v.getByText("Day: 2027-01-04")).toBeTruthy();
+    expect(mockSetParams).toHaveBeenLastCalledWith({ view: "", day: "" });
+    act(() => v.rerender(<CoachTodayTabsContainer />));
+    expect(v.getByTestId("calendar-body")).toBeTruthy();
+    // Queue and back by hand starts on the calendar's own day.
+    fireEvent.press(v.getByTestId("calendar-body"));
+    fireEvent.press(v.getByTestId("queue-body"));
+    expect(v.getByText("Day: none")).toBeTruthy();
+  });
+
   it("opens on Queue and switches between the tabs", () => {
     const v = render(<CoachTodayTabsContainer />);
     expect(v.getByTestId("queue-body")).toBeTruthy();

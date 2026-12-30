@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 
 import type { Notification } from "@/domain/models/notification";
@@ -8,6 +7,7 @@ import {
   refreshNotifications,
 } from "@/application/notifications/queries/list-notifications.query";
 import { groupNotificationsByDate } from "@/application/notifications/grouping";
+import { showPopUp } from "@/ui/components/foundation";
 import { resolveAndPrimeNotificationRoute } from "@/ui/navigation/notificationRoute";
 import { markNotificationReadCommand } from "@/application/notifications/commands/mark-read.command";
 import { markAllNotificationsReadCommand } from "@/application/notifications/commands/mark-all-read.command";
@@ -282,7 +282,7 @@ export function NotificationsListContainer() {
       "",
     );
     if (seenAt === "") return;
-    Alert.alert(t("account:notices.clearAllConfirm"), undefined, [
+    showPopUp(t("account:notices.clearAllConfirm"), undefined, [
       { text: t("cancel"), style: "cancel" },
       {
         text: t("account:notices.clearAll"),

@@ -12,7 +12,7 @@
     "freeTrial": "TESTPHASE",
     "dailyReminder": "Tägliche Erinnerung · 07:00",
     "privacy": "Datenschutz",
-    "privacySub": "Daten & Richtlinien · Konto",
+    "privacySub": "E-Mail-Updates · Daten · Konto",
     "deleteAccount": "Konto löschen",
     "deleteAccountSub": "Dein Konto und deine Daten endgültig löschen",
     "signOutSub": "Du kannst dich jederzeit wieder anmelden",
@@ -523,7 +523,7 @@
     "templates": "Vorlagen anzeigen",
     "templatesBody": "Zeigt Vorlagen von Persistence unter deinen gespeicherten Workouts.",
     "data": "Daten & Datenschutz",
-    "dataBody": "Deine Daten werden sicher gespeichert und nur verwendet, um den Dienst bereitzustellen. Wende dich an den Support, um eine Kopie deiner Daten anzufordern.",
+    "dataBody": "Deine Daten werden sicher gespeichert und verwendet, um den Dienst bereitzustellen. Wende dich an den Support, um eine Kopie deiner Daten anzufordern.",
     "ads": "Werbemessung",
     "adsBody": "Erlaube Meta, die Werbe-ID dieses Geräts zu nutzen, um App-Installationen zu messen. Workout-, Gesundheits-, Kauf- und Kontodaten sind nie enthalten.",
     "adsAllow": "Werbemessung durch Meta erlauben",
@@ -1313,5 +1313,18 @@
     "use": "{{items}} übernehmen",
     "editList": "Ganze Geräteliste bearbeiten",
     "another": "Anderes Foto versuchen"
+  },
+  "emailUpdates": {
+    "signUpBox": "Schickt mir Produktneuigkeiten, Tipps und Angebote per E-Mail. Du kannst dich jederzeit abmelden.",
+    "title": "E-Mail-Updates",
+    "body": "Produktneuigkeiten, Tipps und Angebote per E-Mail. Du kannst dich jederzeit abmelden.",
+    "saveFailed": "Diese Änderung konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
+    "existingTitle": "Du warst schon da, bevor wir fragen konnten",
+    "existingBody": "Als du dich angemeldet hast, gab es bei uns noch keine E-Mail-Updates. Möchtest du 2027 Produktneuigkeiten, Tipps und Angebote bekommen? Du kannst dich jederzeit abmelden.",
+    "newTitle": "Erfahre als Erstes von neuen Funktionen",
+    "newBody": "Möchtest du Produktneuigkeiten, Tipps und Angebote per E-Mail bekommen? Du kannst dich jederzeit abmelden.",
+    "yes": "Ja, schickt mir E-Mails",
+    "no": "Nein, danke",
+    "changeIn": "Ändern kannst du das unter"
   }
 }

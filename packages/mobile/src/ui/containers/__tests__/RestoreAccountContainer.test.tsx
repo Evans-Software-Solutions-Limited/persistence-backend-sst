@@ -120,6 +120,8 @@ describe("RestoreAccountContainer", () => {
     expect(Alert.alert).toHaveBeenCalledWith(
       "Couldn't restore your account",
       "Something went wrong. Please try again.",
+      expect.any(Array),
+      expect.any(Object),
     );
     expect(refresh).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
@@ -15,7 +16,6 @@ import { ClientHabitsContainer } from "@/ui/containers/coachClients/ClientHabits
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
-import { Alert } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -681,7 +681,9 @@ describe("ClientDetailContainer — degraded", () => {
     let alertSpy: jest.SpyInstance;
 
     beforeEach(() => {
-      alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      alertSpy = jest
+        .spyOn(popUps, "showPopUp")
+        .mockImplementation(() => ({ dismiss: () => {} }));
     });
 
     afterEach(() => {
@@ -810,19 +812,21 @@ describe("ClientDetailContainer — degraded", () => {
       expect(api.removeClientCalls).toEqual([]);
     });
 
-    it("re-arms the guard on Android dialog dismiss (onDismiss) so the kebab isn't left dead", async () => {
+    it("re-arms the guard when the pop-up is dismissed (onDismiss) so the kebab isn't left dead", async () => {
       const { adapters, api } = makeAdapters();
       api.clientDetails["client-1"] = fullDetail();
       renderWith(adapters);
       await waitFor(() => expect(props().detail).not.toBeNull());
 
       props().onRemoveClient();
-      // Android tap-outside / hardware-back fires only options.onDismiss.
-      const options = alertSpy.mock.calls[0][3] as {
-        cancelable?: boolean;
-        onDismiss?: () => void;
-      };
-      expect(options.cancelable).toBe(true);
+      // Tapping outside or Android back stands for Cancel, never Remove.
+      const [, , buttons, options] = alertSpy.mock.calls[0] as [
+        string,
+        string,
+        popUps.PopUpButton[],
+        popUps.PopUpOptions,
+      ];
+      expect(popUps.safeAnswer(buttons, options)?.style).toBe("cancel");
       options.onDismiss?.();
 
       props().onRemoveClient();
@@ -1206,7 +1210,9 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
 
   it("PER-144: the header calendar button opens the C4c sheet for this client", async () => {
     delete mockParams.tab;
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail();
     const view = renderWith(adapters);
@@ -1582,7 +1588,9 @@ describe("ClientDetailContainer — tabs and fallbacks (PER-190)", () => {
       ending: false,
     });
     // End coaching is the header's Remove client.
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     act(() => (body().props.onEndCoaching as () => void)());
     expect(alert.mock.calls[0]?.[0]).toBe("Remove Jordan Blake?");
     alert.mockRestore();
@@ -1614,7 +1622,9 @@ describe("ClientDetailContainer — tabs and fallbacks (PER-190)", () => {
     expect(body().props.clientFirst).toBe("Jordan");
     expect(props().clientName).toBe("Jordan");
 
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     act(() => props().onRemoveClient());
     expect(alert.mock.calls[0]?.[0]).toBe("Remove Jordan?");
     alert.mockRestore();
@@ -1648,7 +1658,9 @@ describe("ClientDetailContainer — tabs and fallbacks (PER-190)", () => {
   it("with no name at all, the copy says 'this client' and 'Client'", async () => {
     delete mockParams.name;
     mockParams.tab = "settings";
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const { adapters } = makeAdapters();
     renderWith(adapters);
     await waitFor(() => expect(props().error).not.toBeNull());

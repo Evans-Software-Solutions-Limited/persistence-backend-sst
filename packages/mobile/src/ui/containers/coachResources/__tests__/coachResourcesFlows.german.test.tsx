@@ -109,6 +109,7 @@ describe("sharing resources in German", () => {
       "Technik entfernen?",
       "Für Sam ist es dann nicht mehr sichtbar. In deiner Bibliothek bleibt es erhalten.",
       expect.anything(),
+      expect.anything(),
     );
     await pressAlert("Entfernen");
     expect(view.getByText("Technik für Sam entfernt.")).toBeTruthy();
@@ -285,6 +286,7 @@ describe("sharing resources in German", () => {
     expect(alert).toHaveBeenLastCalledWith(
       "Technik löschen?",
       expect.stringMatching(/^Es wird aus deiner Bibliothek/),
+      expect.anything(),
       expect.anything(),
     );
     await pressAlert("Löschen");

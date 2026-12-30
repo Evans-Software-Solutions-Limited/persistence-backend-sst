@@ -1,16 +1,19 @@
 import { useCallback, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { compressImageForUpload } from "@/shared/utils/uploadImage";
 import { pickImage, type ImageSource } from "./imagePicker";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 import { t } from "@persistence/i18n";
+import {
+  showPopUp,
+  type PopUpButton,
+} from "@/ui/components/foundation/popUpQueue";
 
 /**
  * M6 PR-3: avatar selection + upload + remove flow.
  *
  * Mirrors the legacy `persistence-mobile` Profile tab:
- *   handleSelectProfilePicture → Alert.alert with [Camera, Library, Remove?, Cancel]
+ *   handleSelectProfilePicture → showPopUp with [Camera, Library, Remove?, Cancel]
  *   handleImagePicker(source)   → permission → picker (1:1, allowsEditing) →
  *                                 resize to 512×512 JPEG q80 → upload
  *   handleRemoveProfilePicture  → DELETE /profile/avatar
@@ -37,7 +40,7 @@ export type AvatarUploadState = {
   cacheKey: number;
   /** True while any action (permission, picker, resize, upload) is in flight. */
   isWorking: boolean;
-  /** Open the 3-or-4-option Alert (Camera / Library / Remove? / Cancel). */
+  /** Open the 3-or-4-option pop-up (Camera / Library / Remove? / Cancel). */
   showAvatarSheet: () => void;
 };
 
@@ -79,7 +82,7 @@ export function useAvatarUpload(
       });
 
       if (!result.ok) {
-        Alert.alert(
+        showPopUp(
           t("account:avatar.uploadFailed"),
           result.error.message || t("account:avatar.uploadFailedBody"),
         );
@@ -98,7 +101,7 @@ export function useAvatarUpload(
       });
 
       if (picked.status === "denied") {
-        Alert.alert(
+        showPopUp(
           t("photo.permissionRequired"),
           source === "camera"
             ? t("account:avatar.cameraAccess")
@@ -116,7 +119,7 @@ export function useAvatarUpload(
   const handleRemove = useCallback(async () => {
     const result = await api.deleteAvatar();
     if (!result.ok) {
-      Alert.alert(
+      showPopUp(
         t("account:avatar.removeFailed"),
         result.error.message || t("account:avatar.removeFailedBody"),
       );
@@ -129,7 +132,7 @@ export function useAvatarUpload(
   // catch. Without the catch, native-module rejections from expo-image-picker
   // (e.g. camera unavailable on simulator, native bridge errors) or from
   // expo-image-manipulator (invalid input) would escape as unhandled promise
-  // rejections — the user would see no alert because `Alert.alert("Upload
+  // rejections — the user would see no alert because `showPopUp("Upload
   // failed")` only fires on `!result.ok` from the API layer, and `isWorking`
   // would still flip back via finally so the surface looks normal. Inspector
   // Brad PR #68 medium-severity find: silent no-op on native throws.
@@ -151,7 +154,7 @@ export function useAvatarUpload(
         "[useAvatarUpload] action threw:",
         err instanceof Error ? err.message : err,
       );
-      Alert.alert(t("somethingWentWrong"), t("account:avatar.updateFailed"));
+      showPopUp(t("somethingWentWrong"), t("account:avatar.updateFailed"));
     } finally {
       setIsWorking(false);
       isWorkingRef.current = false;
@@ -161,7 +164,7 @@ export function useAvatarUpload(
   const showAvatarSheet = useCallback(() => {
     if (isWorkingRef.current) return;
 
-    const buttons: Parameters<typeof Alert.alert>[2] = [
+    const buttons: PopUpButton[] = [
       {
         text: t("photo.camera"),
         onPress: () => {
@@ -188,7 +191,7 @@ export function useAvatarUpload(
 
     buttons.push({ text: t("cancel"), style: "cancel" });
 
-    Alert.alert(t("account:avatar.title"), t("photo.chooseOption"), buttons);
+    showPopUp(t("account:avatar.title"), t("photo.chooseOption"), buttons);
   }, [currentAvatarUrl, handlePickerSource, handleRemove, run]);
 
   return { cacheKey, isWorking, showAvatarSheet };

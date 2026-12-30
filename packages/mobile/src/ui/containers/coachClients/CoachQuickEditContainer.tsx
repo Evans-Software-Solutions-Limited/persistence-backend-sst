@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, BackHandler } from "react-native";
+import { BackHandler } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useForm } from "react-hook-form";
 import type {
@@ -79,6 +79,7 @@ import {
   SwapExerciseSheet,
 } from "@/ui/presenters/coach/ClientWorkoutSheets";
 import { useT } from "@/ui/hooks/useT";
+import { showPopUp } from "@/ui/components/foundation";
 
 /**
  * PER-262 (canvas C14b–C14f, C14k, C14l): `/clients/[id]/quick-edit`, a
@@ -501,7 +502,7 @@ export function CoachQuickEditContainer() {
         (result.error.status !== 409 &&
           (problem === "offline" || problem === "failed"))
       )
-        Alert.alert(t("coach:quickEdit.error.failed"));
+        showPopUp(t("coach:quickEdit.error.failed"));
       return;
     }
     tellOpener(result.value, read.version === "once" ? "next" : "client");
@@ -517,7 +518,7 @@ export function CoachQuickEditContainer() {
   };
   const onBackToLibrary = () =>
     !saving &&
-    Alert.alert(
+    showPopUp(
       t("coach:clientWorkout.backToLibrary"),
       dirty && read
         ? t("coach:clientWorkout.leaveBody", { workout: read.workout.name })
@@ -526,6 +527,7 @@ export function CoachQuickEditContainer() {
         { text: t("cancel"), style: "cancel" },
         {
           text: t("coach:clientWorkout.backToLibrary"),
+          style: "destructive",
           onPress: () => void backToLibrary(),
         },
       ],
@@ -539,11 +541,15 @@ export function CoachQuickEditContainer() {
     if (isSaved) return leaveAfterSave(goBack);
     if (saving) return;
     if (!asksToLeave) return goBack();
-    Alert.alert(
+    showPopUp(
       t("coach:clientWorkout.leaveTitle"),
       t("coach:clientWorkout.leaveBody", { workout: read!.workout.name }),
       [
-        { text: t("coach:clientWorkout.keepEditing"), style: "cancel" },
+        {
+          text: t("coach:clientWorkout.keepEditing"),
+          style: "cancel",
+          look: "choice",
+        },
         {
           text: t("coach:clientWorkout.leave"),
           style: "destructive",

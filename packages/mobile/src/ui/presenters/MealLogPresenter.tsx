@@ -70,6 +70,9 @@ export type MealLogProps = {
   onPressRow?: (id: string, slot: MealSlot) => void;
   /** Swipe a logged row left to reveal Delete; tap it to remove the entry. */
   onDeleteEntry?: (id: string, slot: MealSlot) => void;
+  /** Where the list sits in its parent, and each meal within the list. */
+  onLayoutY?: (y: number) => void;
+  onMealLayoutY?: (mealKey: string, y: number) => void;
   testID?: string;
 };
 
@@ -308,16 +311,23 @@ export function MealLogPresenter({
   onEditMeals,
   onPressRow,
   onDeleteEntry,
+  onLayoutY,
+  onMealLayoutY,
   testID = "fuel-meal-log",
 }: MealLogProps) {
   const { color } = usePalette();
   const t = useT();
   return (
-    <View testID={testID}>
+    <View testID={testID} onLayout={(e) => onLayoutY?.(e.nativeEvent.layout.y)}>
       {slots.map((m) => {
         const empty = m.rows.length === 0;
         return (
-          <View key={m.key} marginTop={18} testID={`fuel-meal-${m.key}`}>
+          <View
+            key={m.key}
+            marginTop={18}
+            testID={`fuel-meal-${m.key}`}
+            onLayout={(e) => onMealLayoutY?.(m.key, e.nativeEvent.layout.y)}
+          >
             <View flexDirection="row" alignItems="center" gap={10}>
               <Text
                 flex={1}

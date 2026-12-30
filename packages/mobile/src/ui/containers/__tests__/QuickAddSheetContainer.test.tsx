@@ -87,6 +87,12 @@ function answerSnapChoice(index: number) {
   json: async () => ({ data: {} }),
 }));
 
+// PER-266: where a quick-action log goes; the moves have their own tests.
+const mockShowLoggedFood = jest.fn();
+jest.mock("@/ui/navigation/showLogged", () => ({
+  showLoggedFood: (...a: unknown[]) => mockShowLoggedFood(...a),
+}));
+
 const USER = "user-1";
 const food: Food = {
   id: "f1",
@@ -781,6 +787,184 @@ describe("QuickAddSheetContainer", () => {
     expect(mockedPicker.launchCameraAsync).not.toHaveBeenCalled();
     expect(mockedPicker.launchImageLibraryAsync).not.toHaveBeenCalled();
     await settle();
+  });
+
+  describe("after a save, from quick actions (PER-266)", () => {
+    async function openWithMeal(fromQuickActions: boolean) {
+      const made = makeAdapters();
+      made.storage.cacheMeals(USER, [meal]);
+      (made.adapters.api as InMemoryApiAdapter).meals = [meal];
+      const view = render(
+        <Wrapper adapters={made.adapters}>
+          <QuickAddSheetContainer />
+        </Wrapper>,
+      );
+      act(() =>
+        useFuelSheets
+          .getState()
+          .openQuickAdd("breakfast", null, fromQuickActions),
+      );
+      act(() => mockProbe.last!.onTab("meals"));
+      await waitFor(() => expect(mockProbe.last?.rows).toHaveLength(1));
+      act(() => mockProbe.last!.onToggleRow("m:m1"));
+      return { ...made, view };
+    }
+    const add = () =>
+      act(async () => {
+        mockProbe.last!.onAddPicked();
+      });
+    const logged = (storage: InMemoryStorageAdapter) =>
+      storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.breakfast;
+
+    it("goes to Fuel, on today, naming the meal", async () => {
+      const { storage } = await openWithMeal(true);
+      await add();
+      expect(logged(storage)).toHaveLength(1);
+      expect(mockShowLoggedFood).toHaveBeenCalledWith(
+        expect.objectContaining({ mealSlot: "breakfast" }),
+        localDayISO(),
+      );
+      expect(useFuelSheets.getState().sheet).toBeNull();
+      await settle();
+    });
+
+    it("goes there offline too, with the entry already on the phone", async () => {
+      const fetchMock = (globalThis as { fetch: unknown }).fetch as jest.Mock;
+      const before = fetchMock.getMockImplementation()!;
+      fetchMock.mockRejectedValue(new TypeError("offline"));
+      try {
+        const { storage } = await openWithMeal(true);
+        await add();
+        expect(logged(storage)).toHaveLength(1);
+        expect(mockShowLoggedFood).toHaveBeenCalledTimes(1);
+        await settle();
+      } finally {
+        fetchMock.mockImplementation(before);
+      }
+    });
+
+    it("stays put when the same log started in Fuel", async () => {
+      const { storage } = await openWithMeal(false);
+      await add();
+      expect(logged(storage)).toHaveLength(1);
+      expect(mockShowLoggedFood).not.toHaveBeenCalled();
+      await settle();
+    });
+
+    it("moves nobody who closed the sheet before the save landed", async () => {
+      await openWithMeal(true);
+      await act(async () => {
+        mockProbe.last!.onAddPicked();
+        useFuelSheets.getState().close();
+      });
+      expect(mockShowLoggedFood).not.toHaveBeenCalled();
+      await settle();
+    });
+
+    it("moves nobody on cancel", async () => {
+      await openWithMeal(true);
+      act(() => mockProbe.last!.onClose());
+      expect(mockShowLoggedFood).not.toHaveBeenCalled();
+      await settle();
+    });
+
+    it("goes to Fuel after a searched food", async () => {
+      const made = makeAdapters();
+      render(
+        <Wrapper adapters={made.adapters}>
+          <QuickAddSheetContainer />
+        </Wrapper>,
+      );
+      act(() => useFuelSheets.getState().openQuickAdd("lunch", null, true));
+      act(() => mockProbe.last!.onSelect(food));
+      await act(async () => {
+        mockProbe.last!.onAdd();
+      });
+      expect(mockShowLoggedFood).toHaveBeenCalledWith(
+        expect.objectContaining({ mealSlot: "lunch" }),
+        localDayISO(),
+      );
+      await settle();
+    });
+
+    it("goes to Fuel after a described meal", async () => {
+      const made = makeAdapters();
+      const api = made.adapters.api as InMemoryApiAdapter;
+      jest.spyOn(api, "estimateFromText").mockResolvedValue(
+        ok({
+          foods: [
+            {
+              name: "Banana",
+              quantity: 1,
+              unit: "piece",
+              estimatedGrams: 118,
+              kcal: 105,
+              proteinG: 1,
+              carbsG: 27,
+              fatG: 0,
+              confidence: 0.9,
+            },
+          ],
+          overallConfidence: 0.9,
+        }) as never,
+      );
+      render(
+        <Wrapper adapters={made.adapters}>
+          <QuickAddSheetContainer />
+        </Wrapper>,
+      );
+      act(() => useFuelSheets.getState().openQuickAdd("lunch", null, true));
+      act(() => mockProbe.last!.onDescribeTextChange("a banana"));
+      await act(async () => {
+        mockProbe.last!.onSubmitDescribe();
+      });
+      await act(async () => {
+        mockProbe.last!.onConfirmDescribe();
+      });
+      expect(mockShowLoggedFood).toHaveBeenCalledWith(
+        expect.objectContaining({ mealSlot: "lunch" }),
+        localDayISO(),
+      );
+      await settle();
+    });
+
+    it("keeps the origin through Scan, Quick log and the Snap camera", async () => {
+      const { adapters } = makeAdapters();
+      mockAiGate.allowed = true;
+      mockedPicker.launchCameraAsync.mockResolvedValue({
+        canceled: false,
+        assets: [{ uri: "file://cam.jpg", width: 100, height: 100 }],
+      } as never);
+      answerSnapChoice(0);
+      render(
+        <Wrapper adapters={adapters}>
+          <QuickAddSheetContainer />
+        </Wrapper>,
+      );
+      const open = () =>
+        act(() => useFuelSheets.getState().openQuickAdd("lunch", null, true));
+      open();
+      act(() => mockProbe.last!.onScan());
+      expect(useFuelSheets.getState()).toMatchObject({
+        sheet: "scan",
+        fromQuickActions: true,
+      });
+      open();
+      act(() => mockProbe.last!.onQuickLog());
+      expect(useFuelSheets.getState()).toMatchObject({
+        sheet: "quickLog",
+        fromQuickActions: true,
+      });
+      open();
+      await act(async () => {
+        mockProbe.last!.onSnap();
+      });
+      expect(useFuelSheets.getState()).toMatchObject({
+        sheet: "snap",
+        fromQuickActions: true,
+      });
+      await settle();
+    });
   });
 
   it("onSnap (PER-165): one tap → Take photo → camera → the Snap sheet with the photo, slot and meal", async () => {

@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Alert, Linking, Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 import {
   SUBSCRIPTION_CATALOG,
   type CatalogTierId,
@@ -23,6 +23,7 @@ import {
   isFoundingAccess as isFoundingAccessCheck,
   TRAINER_TIER_NAMES,
 } from "@/domain/services/subscriptionService";
+import { showPopUp } from "@/ui/components/foundation";
 import { useLanguage } from "@/ui/hooks/useT";
 import type { PayUpFrontIntroOffer } from "@/domain/ports/purchases.port";
 import {
@@ -383,7 +384,7 @@ export function IOSPurchaseFlowContainer({
 
       const pkg = findPackageForTier(packages, tier, billingCycle);
       if (pkg === null) {
-        Alert.alert(
+        showPopUp(
           t("account:plan.buy.unavailable"),
           t(
             billingCycle === "yearly"
@@ -421,17 +422,17 @@ export function IOSPurchaseFlowContainer({
         if (!purchasedTierIsActive) {
           await refetchSubscription();
           if (syncedTier !== null && syncedTier !== tier) {
-            Alert.alert(
+            showPopUp(
               t("account:plan.buy.changePending"),
               t("account:plan.buy.changePendingBody"),
             );
           } else if (syncedTier === tier) {
-            Alert.alert(
+            showPopUp(
               t("account:plan.buy.confirmed"),
               t("account:plan.buy.confirmedDevice"),
             );
           } else {
-            Alert.alert(
+            showPopUp(
               t("account:plan.buy.activationPending"),
               t("account:plan.buy.activationPendingBody"),
             );
@@ -443,7 +444,7 @@ export function IOSPurchaseFlowContainer({
 
         if (syncedTier !== tier) {
           await refetchSubscription();
-          Alert.alert(
+          showPopUp(
             t("account:plan.buy.confirmed"),
             t("account:plan.buy.confirmedApple"),
           );
@@ -462,13 +463,13 @@ export function IOSPurchaseFlowContainer({
         // user rather than showing a "Purchase Error", and don't navigate —
         // the entitlement isn't active until the purchase is approved.
         if (error.kind === "pending") {
-          Alert.alert(
+          showPopUp(
             t("account:plan.buy.pending"),
             t("account:plan.buy.pendingBody"),
           );
           return;
         }
-        Alert.alert(
+        showPopUp(
           t("account:plan.buy.error"),
           error.message ?? t("somethingWentWrongRetry"),
         );
@@ -515,7 +516,7 @@ export function IOSPurchaseFlowContainer({
     try {
       const entitlements = await restoreMutation.mutateAsync();
       if (entitlements.length === 0) {
-        Alert.alert(
+        showPopUp(
           t("account:plan.restore.nothing"),
           t("account:plan.restore.nothingBody"),
         );
@@ -537,7 +538,7 @@ export function IOSPurchaseFlowContainer({
           );
           return;
         }
-        Alert.alert(
+        showPopUp(
           t("account:plan.restore.unconfirmed"),
           t(
             Platform.OS === "android"
@@ -546,14 +547,14 @@ export function IOSPurchaseFlowContainer({
           ),
         );
       } catch {
-        Alert.alert(
+        showPopUp(
           t("account:plan.restore.almost"),
           t("account:plan.restore.almostBody"),
         );
       }
     } catch (err) {
       const error = err as { message?: string };
-      Alert.alert(
+      showPopUp(
         t("account:plan.restore.failed"),
         error.message ?? t("account:plan.restore.failedBody"),
       );

@@ -1,11 +1,11 @@
-import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { runNativePermissionRequest } from "@/lib/nativePermissionQueue";
 import { t } from "@persistence/i18n";
+import { showPopUp } from "@/ui/components/foundation/popUpQueue";
 
 /**
  * The app's photo-picking flow, shared by the profile picture
- * (`useAvatarUpload`) and progress photos (PER-137): a native alert with
+ * (`useAvatarUpload`) and progress photos (PER-137): a pop-up with
  * Camera / Photo Library / Cancel, then the permission prompt and the
  * system camera or photo picker (`expo-image-picker`, in 1.2.0).
  */
@@ -17,13 +17,13 @@ export type PickImageResult =
   | { status: "denied" }
   | { status: "cancelled" };
 
-/** The Camera / Photo Library / Cancel alert. Resolves null on cancel. */
+/** The Camera / Photo Library / Cancel pop-up. Resolves null on cancel. */
 export function chooseImageSource(
   title: string,
   message = t("photo.chooseOption"),
 ): Promise<ImageSource | null> {
   return new Promise((resolve) => {
-    Alert.alert(
+    showPopUp(
       title,
       message,
       [
@@ -31,7 +31,7 @@ export function chooseImageSource(
         { text: t("photo.library"), onPress: () => resolve("library") },
         { text: t("cancel"), style: "cancel", onPress: () => resolve(null) },
       ],
-      { cancelable: true, onDismiss: () => resolve(null) },
+      { onDismiss: () => resolve(null) },
     );
   });
 }

@@ -1,6 +1,7 @@
 import { setCurrentLanguage } from "@persistence/i18n";
 import { act, fireEvent } from "@testing-library/react-native";
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
@@ -165,7 +166,9 @@ describe("AcceptInviteContainer", () => {
     mockNav.canGoBack = true;
     mockBack.mockReset();
     mockReplace.mockReset();
-    alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    alertSpy = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
   });
   afterEach(() => {
     alertSpy.mockRestore();

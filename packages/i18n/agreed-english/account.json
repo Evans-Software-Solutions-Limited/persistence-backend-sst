@@ -210,5 +210,18 @@
   "Appearance": "PER-261: the Appearance setting (canvas LM3).",
   "Automatic": "PER-261: the Appearance setting (canvas LM3).",
   "Light": "PER-261: the Appearance setting (canvas LM3).",
-  "Dark": "PER-261: the Appearance setting (canvas LM3)."
+  "Dark": "PER-261: the Appearance setting (canvas LM3).",
+  "Email me product updates, tips and offers. You can unsubscribe at any time.": "New text from the PER-266 design canvas \"Email updates\".",
+  "Email updates": "New text from the PER-266 design canvas \"Email updates\".",
+  "Product updates, tips and offers by email. You can unsubscribe at any time.": "New text from the PER-266 design canvas \"Email updates\".",
+  "We couldn’t save that change. Please try again.": "New text from the PER-266 design canvas \"Email updates\".",
+  "You were here before we could ask": "New text from the PER-266 design canvas \"Email updates\".",
+  "You joined before we had email updates. Want product updates, tips and offers in 2027? You can unsubscribe at any time.": "New text from the PER-266 design canvas \"Email updates\".",
+  "Hear about new features first": "New text from the PER-266 design canvas \"Email updates\".",
+  "Want product updates, tips and offers by email? You can unsubscribe at any time.": "New text from the PER-266 design canvas \"Email updates\".",
+  "Yes, email me": "New text from the PER-266 design canvas \"Email updates\".",
+  "No thanks": "New text from the PER-266 design canvas \"Email updates\".",
+  "Change this in": "New text from the PER-266 design canvas \"Email updates\".",
+  "Email updates · Data · Account": "PER-266: the menu row now says that Privacy holds the email switch.",
+  "Your data is stored securely and used to provide the service. Contact support to request a copy of your data.": "PER-266: \"only\" removed, as the ticket asks, now that there are email updates."
 }

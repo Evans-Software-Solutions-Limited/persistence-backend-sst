@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CoachTodayTabsContainer } from "../../../src/ui/containers/CoachTodayTabsContainer";
+import { EmailUpdatesPromptMount } from "../../../src/ui/containers/EmailUpdatesPromptMount";
 import { HomeContainer } from "../../../src/ui/containers/HomeContainer";
 import { SyncBlockedBannerMount } from "../../../src/ui/containers/SyncBlockedBannerMount";
 import { SyncFailedBannerMount } from "../../../src/ui/containers/SyncFailedBannerMount";
@@ -42,6 +43,8 @@ export default function Home() {
       <SyncBlockedBannerMount />
       <SyncFailedBannerMount />
       {mode === "coach" ? <CoachTodayTabsContainer /> : <HomeContainer />}
+      {/* PER-266: the one-time email question, on the athlete's Home. */}
+      {mode === "coach" ? null : <EmailUpdatesPromptMount />}
     </View>
   );
 }

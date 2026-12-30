@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { sendEmailChoice } from "@/lib/emailChoice";
 import { useT } from "@/lib/useT";
 import { SUPPORT_MAILTO } from "@/marketing/config";
 import "../coach.css";
+import { getAccessToken } from "../api/coachAuth";
 import { isCoachApiError } from "../api/coachApi";
 import { coachCheckoutStatus } from "../api/coachCheckout";
 import { Loading, Notice } from "../ui/parts";
@@ -90,11 +92,18 @@ export function CoachJoinDone() {
     sessionId ? "waiting" : "missing",
   );
   const started = useRef<number | null>(null);
+  const answerSent = useRef(false);
 
   const check = useCallback(async (): Promise<boolean> => {
     if (!sessionId) return false;
     try {
       const status = await coachCheckoutStatus(sessionId);
+      // Paid (the plan may still be on its way): now the marketing-email
+      // answer counts. Never awaited.
+      if (status.status === "completed" && !answerSent.current) {
+        answerSent.current = true;
+        void sendEmailChoice("coach_sign_up", () => getAccessToken());
+      }
       if (status.accessReady) {
         void navigate("/coach/you/setup", { replace: true });
         return false;

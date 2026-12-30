@@ -45,12 +45,16 @@ describe("pickFormPhoto (the shared picker, PER-130)", () => {
     expect(shown).toHaveBeenLastCalledWith(
       "Permission required",
       "We need camera access to take this photo.",
+      expect.any(Array),
+      expect.anything(),
     );
     choose.mockResolvedValueOnce("library");
     await expect(pickFormPhoto()).resolves.toBeNull();
     expect(shown).toHaveBeenLastCalledWith(
       "Permission required",
       "We need photo-library access to choose this photo.",
+      expect.any(Array),
+      expect.anything(),
     );
   });
 });

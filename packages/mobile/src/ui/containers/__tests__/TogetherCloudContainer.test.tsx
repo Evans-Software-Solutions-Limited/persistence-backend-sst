@@ -33,6 +33,10 @@ import type {
 import type { WorkoutSession } from "@/domain/models/session";
 import { useTogetherSettings } from "@/state/together-settings";
 import { rosterSeen, forgetRoster } from "@/ui/state/togetherRosterSeen";
+import {
+  safeAnswer,
+  type PopUpButton,
+} from "@/ui/components/foundation/popUpQueue";
 // Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
 // fallback, so the Online-only flow stays covered: those tests set
 // mockNearby.enabled = false.
@@ -1142,6 +1146,10 @@ it("does not remove someone after the removal dialog account has changed", async
   const settings = r.UNSAFE_getByType(TogetherSharingPresenter)
     .props as React.ComponentProps<typeof TogetherSharingPresenter>;
   act(() => settings.onRemove!("v"));
+  // What a tap outside presses: never the destructive one.
+  expect(safeAnswer(alert.mock.calls.at(-1)![2]! as PopUpButton[])?.text).toBe(
+    "Keep training",
+  );
   const confirm = alert.mock.calls
     .at(-1)![2]!
     .find((b) => b.text === "Remove")!.onPress!;

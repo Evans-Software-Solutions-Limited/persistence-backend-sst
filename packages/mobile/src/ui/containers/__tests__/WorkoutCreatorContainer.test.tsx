@@ -11,6 +11,10 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { WorkoutCreatorContainer } from "@/ui/containers/WorkoutCreatorContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { settleDelay } from "../../../../__tests__/settle";
+import {
+  safeAnswer,
+  type PopUpButton,
+} from "@/ui/components/foundation/popUpQueue";
 
 const buildExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   id: overrides.id ?? "ex-1",
@@ -183,6 +187,10 @@ describe("WorkoutCreatorContainer", () => {
     fireEvent.press(getByTestId("creator-back-button"));
     expect(alertSpy).toHaveBeenCalledTimes(1);
     expect(alertSpy.mock.calls[0][0]).toBe("Discard Changes");
+    // What a tap outside presses: never the destructive one.
+    expect(safeAnswer(alertSpy.mock.calls[0][2]! as PopUpButton[])?.text).toBe(
+      "Keep Editing",
+    );
   });
 
   it("set editor: 10 / 8 / 8–10 is queued as setTargets with the derived range", async () => {

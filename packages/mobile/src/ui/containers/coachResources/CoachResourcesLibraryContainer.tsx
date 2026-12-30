@@ -1,6 +1,5 @@
 import type { Translate } from "@persistence/i18n";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { useFocusEffect } from "expo-router";
 import type { CoachResource } from "@/domain/models/coachResources";
 import {
@@ -28,6 +27,7 @@ import {
 import { refusalMessage } from "./ClientResourcesContainer";
 import { useNewResourceFlow } from "./useNewResourceFlow";
 import { useT } from "@/ui/hooks/useT";
+import { showPopUp } from "@/ui/components/foundation";
 
 /**
  * Library → Resources on iPhone. Cache-first (works offline); a link made
@@ -184,7 +184,7 @@ export function CoachResourcesLibraryContainer({
 
   const onRow = useCallback(
     (resource: CoachResource) => {
-      Alert.alert(resource.title, undefined, [
+      showPopUp(resource.title, undefined, [
         {
           text: t("coachTools:resources.shareWithClients"),
           onPress: () => {
@@ -197,8 +197,8 @@ export function CoachResourcesLibraryContainer({
         {
           text: t("delete"),
           style: "destructive",
-          onPress: () =>
-            Alert.alert(
+          onPress: () => {
+            showPopUp(
               t("coachTools:resources.deleteTitle", { title: resource.title }),
               t("coachTools:resources.deleteBody"),
               [
@@ -208,7 +208,7 @@ export function CoachResourcesLibraryContainer({
                   style: "destructive",
                   onPress: async () => {
                     if (!online) {
-                      Alert.alert(
+                      showPopUp(
                         t("coachTools:resources.offlineTitle"),
                         t("coachTools:resources.deleteOffline"),
                       );
@@ -216,7 +216,7 @@ export function CoachResourcesLibraryContainer({
                     }
                     const result = await actions.archive(resource);
                     if (!result.ok) {
-                      Alert.alert(
+                      showPopUp(
                         t("coachTools:resources.couldntDelete"),
                         result.message,
                       );
@@ -232,7 +232,8 @@ export function CoachResourcesLibraryContainer({
                   },
                 },
               ],
-            ),
+            );
+          },
         },
         { text: t("cancel"), style: "cancel" },
       ]);

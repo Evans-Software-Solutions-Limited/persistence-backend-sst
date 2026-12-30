@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { EmailChoiceBox } from "@/components/EmailChoiceBox";
 import { AppleIcon } from "@/marketing/icons";
 import { Honeypot, TurnstileWidget } from "@/marketing/LeadForms";
 import { turnstileConfigured } from "@/lib/turnstile";
@@ -363,6 +364,22 @@ function Terms() {
   );
 }
 
+/* ── Marketing email ─────────────────────────────────────────────────── */
+
+function EmailChoice({ view }: { view: BlcOfferView }) {
+  if (!view.emailChoice.show) return null;
+  return (
+    <EmailChoiceBox
+      variant="blc"
+      line={BLC_COPY.emailLine}
+      label={BLC_COPY.noEmails}
+      checked={view.emailChoice.ticked}
+      disabled={view.busy}
+      onChange={view.emailChoice.setTicked}
+    />
+  );
+}
+
 /* ── Sign-in interstitial ────────────────────────────────────────────── */
 
 function chosenLine(view: BlcOfferView): string {
@@ -456,6 +473,7 @@ function SignIn({ view }: { view: BlcOfferView }) {
               disabled={view.busy}
               onChange={(e) => view.setEmail(e.target.value)}
             />
+            {!view.passwordMode && <EmailChoice view={view} />}
             {!view.passwordMode && (
               <button
                 type="submit"
@@ -520,6 +538,7 @@ function SignIn({ view }: { view: BlcOfferView }) {
                     </span>
                   </label>
                 )}
+                <EmailChoice view={view} />
                 <button
                   type="submit"
                   className="btn btn-fill btn-block"
@@ -615,6 +634,7 @@ function Checkout({ view }: { view: BlcOfferView }) {
             <p className="blc-help">{BLC_COPY.receiptEmailHint}</p>
             <TurnstileWidget ref={turnstileRef} onToken={setTurnstile} />
             <Honeypot value={view.hp} onChange={view.setHp} />
+            <EmailChoice view={view} />
             <button
               type="submit"
               className="btn btn-accent btn-block"

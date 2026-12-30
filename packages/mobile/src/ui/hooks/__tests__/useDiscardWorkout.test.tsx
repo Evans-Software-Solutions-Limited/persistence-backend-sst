@@ -141,6 +141,8 @@ it("keeps durable work when retirement fails", async () => {
   expect(Alert.alert).toHaveBeenLastCalledWith(
     "Workout kept on this device",
     expect.any(String),
+    expect.any(Array),
+    expect.anything(),
   );
   expect(mockFailure).toHaveBeenCalledWith(
     expect.objectContaining({ message: "disk" }),
@@ -170,6 +172,8 @@ it("supports a personal-workout discard and preserves it on failure", async () =
   expect(Alert.alert).toHaveBeenLastCalledWith(
     "Workout kept on this device",
     expect.any(String),
+    expect.any(Array),
+    expect.anything(),
   );
 });
 it("leaves a guest without terminating its peers and contains close or cancellation failures", async () => {

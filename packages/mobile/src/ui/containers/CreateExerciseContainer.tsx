@@ -1,9 +1,9 @@
 import { t } from "@persistence/i18n";
 import { router } from "expo-router";
 import { useCallback } from "react";
-import { Alert } from "react-native";
 
 import { createExerciseCommand } from "@/application/commands/create-exercise.command";
+import { showPopUp } from "@/ui/components/foundation";
 import {
   toCreateExerciseInput,
   type NewExerciseInput,
@@ -48,7 +48,7 @@ export function CreateExerciseContainer() {
   const onSave = useCallback(
     async (input: NewExerciseInput) => {
       if (!userId) {
-        Alert.alert(
+        showPopUp(
           t("train:exercise.create.signInTitle"),
           t("train:exercise.create.signInBody"),
         );
@@ -62,7 +62,7 @@ export function CreateExerciseContainer() {
         const firstFieldMessage =
           Object.values(result.error.fields)[0] ??
           t("train:exercise.create.failed");
-        Alert.alert(t("train:exercise.create.invalid"), firstFieldMessage);
+        showPopUp(t("train:exercise.create.invalid"), firstFieldMessage);
         throw new Error(firstFieldMessage);
       }
       markChanged();

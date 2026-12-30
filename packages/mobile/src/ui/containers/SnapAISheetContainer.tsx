@@ -40,6 +40,7 @@ import {
 } from "@/ui/presenters/SnapAISheetPresenter";
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useT } from "@/ui/hooks/useT";
+import { showLoggedFood } from "@/ui/navigation/showLogged";
 
 /** The photo as the sheet draws it (PER-174). */
 function photoView(photo: SnapPhoto): SnapPhotoView {
@@ -481,10 +482,12 @@ export function SnapAISheetContainer() {
   const { target } = choice;
   const onConfirm = useCallback(async () => {
     const save = startSave();
+    const { fromQuickActions, date } = useFuelSheets.getState();
     const count = await confirm(target);
     if (count === 0) return;
     notifyMutated();
     if (!save.isOpen()) return;
+    if (fromQuickActions) showLoggedFood(target, date);
     setStage("added");
     save.close(900);
   }, [confirm, target, notifyMutated, startSave]);

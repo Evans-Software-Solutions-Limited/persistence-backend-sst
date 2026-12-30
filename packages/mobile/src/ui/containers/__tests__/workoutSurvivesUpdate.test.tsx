@@ -69,6 +69,8 @@ const mockNative: Record<string, unknown> = {
 jest.mock("expo", () => ({
   requireOptionalNativeModule: (key: string) => mockNative[key] ?? null,
 }));
+// The rehydration hook can open the workout; the router is native.
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@/lib/sentry", () => ({ isSentryEnabled: () => false }));
 jest.mock("@/adapters/api", () => ({ getApiBaseUrl: () => "https://api" }));
 jest.mock("@/adapters/appUpdate/loadPolicy", () => ({

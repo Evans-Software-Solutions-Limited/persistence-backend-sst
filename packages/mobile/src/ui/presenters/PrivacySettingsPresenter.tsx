@@ -47,6 +47,12 @@ export type PrivacySettingsPresenterProps = {
   onOpenPrivacyPolicy: () => void;
   onOpenTerms: () => void;
   onDeleteAccount: () => void;
+  /** PER-266: "Email updates". */
+  emailUpdatesOn: boolean;
+  /** False until the app knows which way the switch is set. */
+  emailUpdatesReady: boolean;
+  emailUpdatesFailed: boolean;
+  onSetEmailUpdates: (on: boolean) => void;
   metaAttributionAvailable: boolean;
   metaAttributionEnabled: boolean;
   onSetMetaAttributionEnabled: (enabled: boolean) => void;
@@ -63,6 +69,10 @@ export function PrivacySettingsPresenter({
   onOpenPrivacyPolicy,
   onOpenTerms,
   onDeleteAccount,
+  emailUpdatesOn,
+  emailUpdatesReady,
+  emailUpdatesFailed,
+  onSetEmailUpdates,
   metaAttributionAvailable,
   metaAttributionEnabled,
   onSetMetaAttributionEnabled,
@@ -103,7 +113,7 @@ export function PrivacySettingsPresenter({
             choice. Container wiring retained; see the module header. */}
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
             {t("account:privacy.library")}
           </Text>
           <View style={styles.option} testID="settings-show-template-workouts">
@@ -124,10 +134,35 @@ export function PrivacySettingsPresenter({
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t("account:privacy.data")}</Text>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {t("account:privacy.data")}
+          </Text>
           <Text style={styles.sectionDescription}>
             {t("account:privacy.dataBody")}
           </Text>
+          <View style={styles.option} testID="privacy-settings-email-updates">
+            <View style={styles.optionContent}>
+              <Text style={styles.optionTitle}>
+                {t("account:emailUpdates.title")}
+              </Text>
+              <Text style={styles.optionDescription}>
+                {t("account:emailUpdates.body")}
+              </Text>
+              {emailUpdatesFailed ? (
+                <Text style={styles.optionError} accessibilityRole="alert">
+                  {t("account:emailUpdates.saveFailed")}
+                </Text>
+              ) : null}
+            </View>
+            <Switch
+              value={emailUpdatesOn}
+              onValueChange={onSetEmailUpdates}
+              disabled={!emailUpdatesReady}
+              accessibilityLabel={t("account:emailUpdates.title")}
+              accessibilityHint={t("account:emailUpdates.body")}
+              testID="privacy-settings-email-switch"
+            />
+          </View>
           {metaAttributionAvailable ? (
             <View
               style={styles.option}
@@ -154,11 +189,14 @@ export function PrivacySettingsPresenter({
             row points at this settings screen rather than straight at the
             policy. Keeps the (App Store–required) policy reachable. */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t("account:privacy.legal")}</Text>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {t("account:privacy.legal")}
+          </Text>
           <TouchableOpacity
             style={styles.option}
             onPress={onOpenPrivacyPolicy}
             testID="privacy-settings-policy"
+            accessibilityRole="button"
           >
             <View style={styles.optionContent}>
               <Text style={styles.optionTitle}>
@@ -171,6 +209,7 @@ export function PrivacySettingsPresenter({
             style={styles.option}
             onPress={onOpenTerms}
             testID="privacy-settings-terms"
+            accessibilityRole="button"
           >
             <View style={styles.optionContent}>
               <Text style={styles.optionTitle}>
@@ -184,7 +223,9 @@ export function PrivacySettingsPresenter({
         {/* Account deletion — App Store Guideline 5.1.1(v). Destructive,
             irreversible; the container gates it behind a double-confirm. */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t("account:delete.confirm")}</Text>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {t("account:delete.confirm")}
+          </Text>
           <Text style={styles.sectionDescription}>
             {t("account:delete.what")}
           </Text>
@@ -273,6 +314,13 @@ const useStyles = themedStyles(({ color, shadowOpacity }) => ({
     color: color.$text2,
     fontSize: 13,
     lineHeight: 18,
+    paddingRight: 12,
+  },
+  optionError: {
+    color: color.$errorText,
+    fontSize: 13,
+    lineHeight: 18,
+    paddingTop: 6,
     paddingRight: 12,
   },
 }));

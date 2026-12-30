@@ -1,8 +1,9 @@
 import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { showPopUp } from "@/ui/components/foundation";
 import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useAcceptInviteCode } from "@/ui/hooks/useTrainerInviteCodes";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -204,12 +205,12 @@ export function AcceptInviteContainer() {
                 : "/(app)/(tabs)/you") as never,
             ),
           );
-          Alert.alert(t("coach:join.connected", { name: data.trainerName }));
+          showPopUp(t("coach:join.connected", { name: data.trainerName }));
           return;
         }
         // General code (or a backend without `relationshipStatus`): the coach
         // still has to accept.
-        Alert.alert(
+        showPopUp(
           t("coach:join.sentTitle"),
           t("coach:join.sentBody", { name: data.trainerName }),
           [

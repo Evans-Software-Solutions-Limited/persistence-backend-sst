@@ -505,6 +505,8 @@ describe("prepareProgressPhoto / useProgressPhotoCapture", () => {
     expect(alert).toHaveBeenLastCalledWith(
       "Permission required",
       "We need camera access to take your progress photos.",
+      expect.any(Array),
+      expect.anything(),
     );
     alert.mockImplementationOnce((_t, _m, buttons) => {
       buttons?.find((b) => b.text === "Photo Library")?.onPress?.();
@@ -516,6 +518,8 @@ describe("prepareProgressPhoto / useProgressPhotoCapture", () => {
     expect(alert).toHaveBeenLastCalledWith(
       "Permission required",
       "We need photo-library access to choose your progress photos.",
+      expect.any(Array),
+      expect.anything(),
     );
   });
 });

@@ -20,3 +20,9 @@ export function renderPage(
     </QueryClientProvider>,
   );
 }
+
+/** An unsigned Supabase-shaped access token for account `sub`. */
+export function tokenFor(sub: string): string {
+  const part = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, "");
+  return `${part({ alg: "none" })}.${part({ sub, exp: 9e9 })}.s`;
+}

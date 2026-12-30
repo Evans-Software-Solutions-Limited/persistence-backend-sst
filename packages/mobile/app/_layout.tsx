@@ -6,6 +6,7 @@ import {
   enableLegacyHeaderAppearance,
   Slot,
   useGlobalSearchParams,
+  usePathname,
   useRouter,
   useSegments,
 } from "expo-router";
@@ -13,6 +14,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import * as Notifications from "expo-notifications";
 import { ErrorBoundary } from "../src/ui/components/ErrorBoundary";
+import { PopUpHost } from "../src/ui/components/foundation/PopUpHost";
 import { ErrorState } from "../src/ui/components/ErrorState";
 import { ScreenBackground } from "../src/ui/components/ScreenBackground";
 import { PLogoDrawLoader } from "../src/ui/components/PLogoDrawLoader";
@@ -43,6 +45,7 @@ import { initAuthCallbackCapture } from "@/ui/hooks/useAuthCallbackUrl";
 import { usePurchasesIdentity } from "../src/ui/hooks/usePurchasesIdentity";
 import { useAccountLanguage } from "../src/ui/hooks/useAccountLanguage";
 import { useFoodMarketDefault } from "../src/ui/hooks/useFoodMarketDefault";
+import { useEmailUpdatesSync } from "../src/ui/hooks/useEmailUpdatesSync";
 import { usePushNotifications } from "../src/ui/hooks/usePushNotifications";
 import { useUserModeEligibility } from "../src/ui/hooks/useUserModeEligibility";
 import { useMetaAttribution } from "../src/ui/hooks/useMetaAttribution";
@@ -109,6 +112,15 @@ Notifications.setNotificationHandler({
  * notifications and auth are independent concerns — keep the
  * coupling visible at the layout level.
  */
+/**
+ * PER-266: draws every `showPopUp()` call. A route that opens after a pop-up
+ * is placed above it on iPhone, so the route on screen is the host's key: a
+ * change of route puts the pop-up back in front.
+ */
+function RootPopUpHost() {
+  return <PopUpHost layerKey={usePathname()} />;
+}
+
 function NotificationPermissionsBootstrap() {
   useNotificationPermissions(true);
   return null;
@@ -238,6 +250,12 @@ function AccountLanguage() {
 /** Gives an account with no food market the phone's (PER-246). */
 function AccountFoodMarket() {
   useFoodMarketDefault();
+  return null;
+}
+
+/** Sends an email answer still waiting for the signed-in account (PER-266). */
+function EmailUpdatesSync() {
+  useEmailUpdatesSync();
   return null;
 }
 
@@ -599,11 +617,15 @@ function RootLayout() {
                 <ScreenBackground>
                   <AccountLanguage />
                   <AccountFoodMarket />
+                  <EmailUpdatesSync />
                   <AuthGate />
                 </ScreenBackground>
               </AppProviders>
             </AppUpdateGate>
           </ErrorBoundary>
+          {/* PER-266: draws every showPopUp() call. Outside the update gate,
+            the providers and the error boundary, so it serves all three. */}
+          <RootPopUpHost />
         </KeyboardProvider>
       </AppRoot>
     </AppMode>

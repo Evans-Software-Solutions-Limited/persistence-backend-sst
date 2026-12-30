@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, Linking, Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 import {
   act,
   fireEvent,
@@ -9,6 +9,7 @@ import {
   within,
 } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
 import { MockPurchasesAdapter } from "@/adapters/purchases/__tests__/mock.adapter";
@@ -42,7 +43,7 @@ jest.mock("expo-router", () => ({
 const openURLSpy = jest
   .spyOn(Linking, "openURL")
   .mockResolvedValue(true as never);
-const alertSpy = jest.spyOn(Alert, "alert");
+const alertSpy = jest.spyOn(popUps, "showPopUp");
 
 const PREMIUM: SubscriptionTier = {
   tierName: "premium",

@@ -1,5 +1,7 @@
 import { t } from "@persistence/i18n";
 import { useEffect, useRef, useState } from "react";
+import { sendEmailChoice, signInFromForm } from "@/lib/emailChoice";
+import { useEmailChoice } from "@/lib/useEmailChoice";
 import * as auth from "./auth";
 import { voucherApi, type Challenge, type Redemption } from "./api";
 import {
@@ -23,6 +25,14 @@ export function useRedemption() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [retryableSignIn, setRetryableSignIn] = useState(false);
+  // The opt-in box sits on the account form, and on the confirm step for
+  // anyone who never saw that (PER-266).
+  const emailChoice = useEmailChoice(
+    "voucher_redeem",
+    stage === "account" ? "account" : stage === "confirm" ? "pay" : null,
+    // The account form is for whoever signs in next, not who is signed in.
+    stage === "account" ? undefined : account?.id,
+  );
   const startup = useRef<Promise<auth.MembershipAccount | null> | null>(null);
   const [callback] = useState(() =>
     window.location.pathname.replace(/\/+$/, "") === "/redeem/callback"
@@ -123,7 +133,12 @@ export function useRedemption() {
       setChallenge(null);
       if (account?.email.toLowerCase() === next.accountEmail)
         await prepare(next);
-      else setStage("account");
+      else {
+        // The opt-in starts unticked every time the account form opens: an
+        // earlier tick may be someone else's, and ticked means subscribe.
+        emailChoice.reset();
+        setStage("account");
+      }
     });
 
   async function recheckBeforeAuth(apple = false) {
@@ -139,11 +154,14 @@ export function useRedemption() {
     }
   }
 
+  const fromForm = <T>(signIn: () => Promise<T>) =>
+    signInFromForm("voucher_redeem", signIn, auth.isRetryableAuthError);
+
   const apple = () =>
     run(async () => {
       await recheckBeforeAuth(true);
       saveDraft(draft);
-      const url = await auth.appleOAuthUrl();
+      const url = await fromForm(() => auth.appleOAuthUrl());
       setAccount(null);
       setChallenge(null);
       window.location.assign(url);
@@ -170,13 +188,12 @@ export function useRedemption() {
         throw new Error(t("marketing:redeem.error.enterEmail"));
       saveDraft(draft);
       await recheckBeforeAuth();
-      const a =
+      const address = draft.accountEmail.trim().toLowerCase();
+      const a = await fromForm(() =>
         mode === "signup"
-          ? await auth.signUp(draft.accountEmail.trim().toLowerCase(), password)
-          : await auth.signIn(
-              draft.accountEmail.trim().toLowerCase(),
-              password,
-            );
+          ? auth.signUp(address, password)
+          : auth.signIn(address, password),
+      );
       if (!a) {
         setNotice(t("marketing:redeem.error.checkEmail"));
         return;
@@ -194,7 +211,9 @@ export function useRedemption() {
         throw new Error(t("marketing:redeem.error.enterEmail"));
       saveDraft(draft);
       await recheckBeforeAuth();
-      await auth.sendSignInLink(draft.accountEmail.trim().toLowerCase());
+      await fromForm(() =>
+        auth.sendSignInLink(draft.accountEmail.trim().toLowerCase()),
+      );
       setNotice(t("marketing:redeem.error.linkOnWay"));
     });
 
@@ -212,6 +231,11 @@ export function useRedemption() {
       clearDraft();
       setResult(completed);
       setStage("complete");
+      // Redeemed: a ticked box counts now. Never awaited.
+      void sendEmailChoice(
+        "voucher_redeem",
+        async () => (await auth.activeSession()).accessToken,
+      );
     });
   const restart = () => {
     setChallenge(null);
@@ -221,6 +245,7 @@ export function useRedemption() {
   };
   const changeAccount = () => {
     auth.signOut();
+    emailChoice.reset();
     setRetryableSignIn(false);
     setAccount(null);
     setDraft((current) => ({ ...current, accountEmail: "" }));
@@ -229,6 +254,7 @@ export function useRedemption() {
   return {
     draft,
     setDraft,
+    emailChoice,
     requiresEligibilityEmail,
     account,
     stage,

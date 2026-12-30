@@ -210,5 +210,9 @@
   "Couldn't refresh. This is the history as last loaded.": "PER-247: the new history page for one exercise, asked for by Brad (25 Dec).",
   "Couldn't load older workouts.": "PER-247: the new history page for one exercise, asked for by Brad (25 Dec).",
   "Couldn't open the workout": "PER-247: the new history page for one exercise, asked for by Brad (25 Dec).",
-  "Check your connection and try again.": "PER-247: the new history page for one exercise, asked for by Brad (25 Dec)."
+  "Check your connection and try again.": "PER-247: the new history page for one exercise, asked for by Brad (25 Dec).",
+  "Added. You're on Fuel.": "PER-266: said to screen readers after a quick action log, with where they are now.",
+  "Weight added. You're on your weight history.": "PER-266: said to screen readers after a quick action log, with where they are now.",
+  "Weight added. You're on {}'s page.": "PER-266: said to screen readers after a quick action log, with where they are now.",
+  "You're on your calendar.": "PER-266: said to screen readers after a quick action log, with where they are now."
 }

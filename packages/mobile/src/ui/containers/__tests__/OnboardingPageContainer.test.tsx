@@ -10,6 +10,10 @@ import type {
 } from "@/domain/models/onboarding";
 import type { SubscriptionSelectionContainerProps } from "@/ui/containers/SubscriptionSelectionContainer";
 import { OnboardingPageContainer } from "@/ui/containers/OnboardingPageContainer";
+import {
+  safeAnswer,
+  type PopUpButton,
+} from "@/ui/components/foundation/popUpQueue";
 
 // The off state: production while `release.json` has German switched off.
 jest.mock("../../../../../i18n/src/release.json", () => ({
@@ -695,10 +699,13 @@ describe("OnboardingPageContainer recommendation", () => {
         expect.objectContaining({ text: "Keep setting up", style: "cancel" }),
         expect.objectContaining({ text: "Skip setup", style: "destructive" }),
       ]),
+      expect.any(Object),
     );
 
     const buttons = alert.mock.calls[0]?.[2];
     const confirm = buttons?.find((button) => button.text === "Skip setup");
+    // What a tap outside presses: never the destructive one.
+    expect(safeAnswer(buttons! as PopUpButton[])?.text).toBe("Keep setting up");
     act(() => void confirm?.onPress?.());
 
     await waitFor(() => {

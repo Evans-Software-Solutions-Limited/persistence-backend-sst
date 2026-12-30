@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { useForm } from "react-hook-form";
 import { createWorkoutCommand } from "@/application/commands/create-workout.command";
 import type { CreateWorkoutInput } from "@/domain/models/workout";
+import { showPopUp } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useLastTimeHints } from "@/ui/hooks/useLastTimeHints";
@@ -172,7 +172,7 @@ export function WorkoutCreatorContainer() {
           if (!assigned.ok) {
             // Workout was created — keep it; surface the assign failure so the
             // coach can retry from the assign sheet rather than losing work.
-            Alert.alert(
+            showPopUp(
               t("train:workoutErrors.assignFailedTitle"),
               t("train:workoutErrors.assignFailedBody"),
             );
@@ -242,11 +242,15 @@ export function WorkoutCreatorContainer() {
       router.back();
       return;
     }
-    Alert.alert(
+    showPopUp(
       t("train:workoutForm.discard.title"),
       t("train:workoutForm.discard.body"),
       [
-        { text: t("train:workoutForm.discard.keep"), style: "cancel" },
+        {
+          text: t("train:workoutForm.discard.keep"),
+          style: "cancel",
+          look: "choice",
+        },
         {
           text: t("train:workoutForm.discard.confirm"),
           style: "destructive",

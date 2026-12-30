@@ -1,6 +1,5 @@
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { useEffect, useMemo } from "react";
-import { Alert } from "react-native";
 import { chatThreadRoute } from "@/application/notifications/chatPushRoute";
 import { newMessageTargets } from "@/domain/services/chat.service";
 import { useQuickActions } from "@/state/quick-actions";
@@ -9,6 +8,7 @@ import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSh
 import { useChatThreads } from "@/ui/hooks/useChat";
 import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
 import { useT } from "@/ui/hooks/useT";
+import { showScheduledSession } from "@/ui/navigation/showLogged";
 import { ChatNewMessagePresenter } from "@/ui/presenters/chat/ChatNewMessagePresenter";
 import { PickerSheetPresenter } from "@/ui/presenters/coachMealPlans/CoachPlanSheets";
 
@@ -38,6 +38,7 @@ function MessageSheet({ onClose }: { onClose: () => void }) {
 
 function CoachSheets() {
   const t = useT();
+  const pathname = usePathname();
   const sheet = useQuickActions((s) => s.sheet);
   const onClose = useQuickActions((s) => s.closeSheet);
   const picking = sheet === "train" || sheet === "weight";
@@ -61,7 +62,16 @@ function CoachSheets() {
     const params = { id: client.id, name: client.name };
     router.push(
       (sheet === "weight"
-        ? { pathname: "/(app)/clients/[id]/log-weight", params }
+        ? {
+            pathname: "/(app)/clients/[id]/log-weight",
+            params: {
+              ...params,
+              from:
+                pathname === `/clients/${client.id}`
+                  ? "quickActionsOnClient"
+                  : "quickActions",
+            },
+          }
         : // The session starts from a workout on the client's Training tab.
           {
             pathname: "/(app)/clients/[id]",
@@ -97,7 +107,9 @@ function CoachSheets() {
           target={{ mode: "create" }}
           clients={active}
           onClose={onClose}
-          onSaved={(message) => Alert.alert(message)}
+          onSaved={(message, saved) => {
+            if (saved.open) showScheduledSession(saved.startsAt, message);
+          }}
         />
       ) : null}
     </>

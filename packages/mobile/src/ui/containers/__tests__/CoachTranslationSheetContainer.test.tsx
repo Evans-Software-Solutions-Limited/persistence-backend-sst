@@ -1,8 +1,9 @@
 import { act, fireEvent } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { setCurrentLanguage } from "@persistence/i18n";
 
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { fail } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
@@ -24,7 +25,9 @@ let alert: jest.SpyInstance;
 beforeEach(() => {
   copy.mockReset();
   copy.mockResolvedValue(true);
-  alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  alert = jest
+    .spyOn(popUps, "showPopUp")
+    .mockImplementation(() => ({ dismiss: () => {} }));
   useCoachTranslations.setState({
     originals: new Set(),
     options: null,

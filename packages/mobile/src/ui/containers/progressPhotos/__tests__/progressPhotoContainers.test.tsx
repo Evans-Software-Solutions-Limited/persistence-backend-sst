@@ -468,8 +468,14 @@ describe("AddProgressPhotosContainer (Y3b)", () => {
       "Share progress photos with your coaches",
       "Share your progress photos with your coaches. Only your current coaches can see them, and they lose access when coaching ends.",
       expect.any(Array),
-      { cancelable: false },
+      { cancelable: false, onDismiss: expect.any(Function) },
     );
+    // Outside tap or Android back answers nothing, so it never declines.
+    act(() => alert.mock.calls[0]![3]!.onDismiss!());
+    expect(storage.getPendingMutations()).toEqual([]);
+    expect(
+      storage.getCachedProgressPhotos(USER)?.sharingPromptAnsweredFor ?? [],
+    ).toEqual([]);
     const buttons = alert.mock.calls[0]![2]!;
     act(() => void buttons.find((b) => b.text === "Share")!.onPress!());
     expect(storage.getPendingMutations()[0]?.endpoint).toBe(
@@ -494,6 +500,8 @@ describe("AddProgressPhotosContainer (Y3b)", () => {
     expect(alert).toHaveBeenCalledWith(
       "Something went wrong",
       "We couldn't use that photo. Please try again.",
+      expect.any(Array),
+      expect.anything(),
     );
     await act(async () => {
       fireEvent.press(s.getByTestId("add-photo-slot-front"));
@@ -527,6 +535,8 @@ describe("AddProgressPhotosContainer (Y3b)", () => {
     expect(alert).toHaveBeenCalledWith(
       "Something went wrong",
       "We couldn't save your photos. Please try again.",
+      expect.any(Array),
+      expect.anything(),
     );
     expect(mockBack).not.toHaveBeenCalled();
   });

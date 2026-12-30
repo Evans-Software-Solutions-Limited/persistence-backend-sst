@@ -1,9 +1,9 @@
 import { t } from "@persistence/i18n";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { remoteWorkout } from "@/application/queries/youRemote";
 import { DAY_MS, type HistoryRange } from "@/domain/services/historyChart";
+import { showPopUp } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useExercise } from "@/ui/hooks/useExercise";
@@ -105,7 +105,7 @@ export function ExerciseHistoryContainer() {
         setOpeningId(null);
         if (!remoteWorkout(workoutId)) {
           busy.current = false;
-          Alert.alert(
+          showPopUp(
             t("train:exercise.history.openErrorTitle"),
             t("train:exercise.history.openErrorBody"),
           );

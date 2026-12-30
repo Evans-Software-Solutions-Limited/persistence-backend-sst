@@ -1,8 +1,8 @@
 import { act, fireEvent } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
-import { Alert } from "react-native";
 import { setCurrentLanguage } from "@persistence/i18n";
 
+import * as popUps from "@/ui/components/foundation/popUpQueue";
 import {
   signedTranslation,
   TEST_TRANSLATION_KEY,
@@ -179,7 +179,9 @@ describe("translated messages (PER-246, M1–M7)", () => {
   });
 
   it("says so when copying fails", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     copy.mockRejectedValueOnce(new Error("no clipboard"));
     const { v } = await open([fromCoach()]);
     fireEvent(v.getByTestId("chat-translated-m1"), "longPress");
@@ -191,7 +193,9 @@ describe("translated messages (PER-246, M1–M7)", () => {
   });
 
   it("reports a translation, and says whether it was sent", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const alert = jest
+      .spyOn(popUps, "showPopUp")
+      .mockImplementation(() => ({ dismiss: () => {} }));
     const { h, v } = await open([fromCoach()]);
     fireEvent(v.getByTestId("chat-translated-m1"), "longPress");
     await act(async () => {

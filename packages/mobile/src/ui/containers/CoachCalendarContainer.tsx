@@ -55,6 +55,9 @@ import {
 } from "./coachCalendar/ScheduleSheetContainer";
 import { useT } from "@/ui/hooks/useT";
 
+/** Noon, so the day is the same in every time zone. */
+const dateOfKey = (key: string) => new Date(`${key}T12:00:00`);
+
 /** Rows of the session sheet. */
 export function sessionRows(
   s: CoachSession,
@@ -109,12 +112,15 @@ export function sessionRows(
 export function CoachCalendarContainer({
   onShowQueue,
   openSessionId = null,
+  openDay = null,
   now = () => new Date(),
 }: {
   /** PER-195: the Queue tab. */
   onShowQueue(): void;
   /** Opens on this session (a row in the queue). */
   openSessionId?: string | null;
+  /** PER-266: show this day (`YYYY-MM-DD`). */
+  openDay?: { key: string } | null;
   now?: () => Date;
 }) {
   const t = useT();
@@ -123,7 +129,12 @@ export function CoachCalendarContainer({
   const { session } = useAuth();
   const userId = session?.userId ?? null;
   const online = useOnlineStatus();
-  const [day, setDay] = useState(() => startOfDay(now()));
+  const [day, setDay] = useState(() =>
+    startOfDay(openDay ? dateOfKey(openDay.key) : now()),
+  );
+  useEffect(() => {
+    if (openDay) setDay(startOfDay(dateOfKey(openDay.key)));
+  }, [openDay]);
   const week = weekStart(day);
   const calendar = useCoachCalendar(week);
   const clients = useGetTrainerClients();

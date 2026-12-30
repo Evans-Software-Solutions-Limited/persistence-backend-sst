@@ -1,4 +1,3 @@
-import { Alert } from "react-native";
 import * as Clipboard from "expo-clipboard";
 
 import { firstNameOf } from "@/domain/services/chat.service";
@@ -6,6 +5,7 @@ import {
   type CoachTranslationOptions,
   useCoachTranslations,
 } from "@/state/coach-translations";
+import { showPopUp } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useT } from "@/ui/hooks/useT";
 import { ChatTranslationSheet } from "@/ui/presenters/chat/ChatTranslationSheet";
@@ -30,13 +30,13 @@ function Sheet({ options }: { options: CoachTranslationOptions }) {
     try {
       await Clipboard.setStringAsync(shown);
     } catch {
-      Alert.alert(t("somethingWentWrong"));
+      showPopUp(t("somethingWentWrong"));
     }
   };
 
   const report = async () => {
     const sent = await api.reportTranslation(line.ids);
-    Alert.alert(
+    showPopUp(
       sent.ok ? t("together:partners.done.reported") : t("somethingWentWrong"),
     );
   };
