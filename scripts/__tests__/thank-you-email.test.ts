@@ -6,6 +6,7 @@ import {
   buildEmail,
   checkImages,
   loadRecipients,
+  readOurRecords,
   readResults,
   scheduleAll,
   SEND_AT,
@@ -227,18 +228,56 @@ describe("reading from Supabase and Resend", () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (url.includes("&per_page") && url.includes("page=1&"))
         return json({ users: full });
-      if (url.includes("/admin/users"))
-        return json({ users: [user("last", "last@example.com")] });
-      if (url.includes("/profiles")) return json(active("u0", "last"));
-      return json([
-        { email: "u0@example.com", user_id: "u0", status: "declined" },
-      ]);
+      return json({ users: [user("last", "last@example.com")] });
     });
     const { recipients } = await loadRecipients(
       { leaveOutApple: false },
       fetchMock as unknown as typeof fetch,
+      async () => ({
+        profiles: active("u0", "last"),
+        subscriptions: [
+          { email: "u0@example.com", user_id: "u0", status: "declined" },
+        ],
+      }),
     );
     expect(recipients.map((r) => r.email)).toEqual(["last@example.com"]);
+  });
+
+  const fakeDb = (from: () => Promise<unknown[]>) => {
+    const end = vi.fn(async () => {});
+    const db = { select: () => ({ from }), $client: { end } };
+    return { db: db as unknown as Parameters<typeof readOurRecords>[0], end };
+  };
+
+  it("reads profiles and email choices from the database, then disconnects", async () => {
+    const answer = { email: "a@example.com", user_id: "a", status: "declined" };
+    const { db, end } = fakeDb(
+      vi
+        .fn()
+        .mockResolvedValueOnce([
+          { id: "a", deletedAt: null },
+          { id: "b", deletedAt: new Date(confirmed) },
+        ])
+        .mockResolvedValueOnce([answer]),
+    );
+    expect(await readOurRecords(db)).toEqual({
+      profiles: [
+        { id: "a", deleted_at: null },
+        { id: "b", deleted_at: "2026-09-01T00:00:00.000Z" },
+      ],
+      subscriptions: [answer],
+    });
+    expect(end).toHaveBeenCalledOnce();
+  });
+
+  it("hides the driver's message and still disconnects when a read fails", async () => {
+    const { db, end } = fakeDb(async () => {
+      throw new Error("no route to db.secret-host");
+    });
+    await expect(readOurRecords(db)).rejects.toThrow(
+      /^Reading the database failed\.$/,
+    );
+    expect(end).toHaveBeenCalledOnce();
   });
 
   it("counts only this email's results, across pages, and stops at older ones", async () => {

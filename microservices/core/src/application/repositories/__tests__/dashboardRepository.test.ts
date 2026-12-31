@@ -293,7 +293,7 @@ describe("DashboardRepository pure helpers", () => {
       const row: SubscriptionRow = {
         tierName: "free",
         paymentStatus: "active",
-        expiresAt: new Date("2027-01-01T00:00:00Z"),
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         cancelledAt: null,
         isTrainerTier: false,
         tierDbName: "free",
@@ -370,7 +370,7 @@ describe("DashboardRepository pure helpers", () => {
       const row: SubscriptionRow = {
         tierName: "pro",
         paymentStatus: "active",
-        expiresAt: new Date("2027-01-01T00:00:00Z"),
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         cancelledAt: null,
         isTrainerTier: false,
         tierDbName: "pro",
@@ -382,7 +382,7 @@ describe("DashboardRepository pure helpers", () => {
       const row: SubscriptionRow = {
         tierName: "pro",
         paymentStatus: "trialing",
-        expiresAt: new Date("2027-01-01T00:00:00Z"),
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         cancelledAt: null,
         isTrainerTier: false,
         tierDbName: "pro",
@@ -429,7 +429,7 @@ describe("DashboardRepository pure helpers", () => {
       const row: SubscriptionRow = {
         tierName: "pro",
         paymentStatus: "past_due",
-        expiresAt: new Date("2027-01-01T00:00:00Z"),
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         cancelledAt: null,
         isTrainerTier: false,
         tierDbName: "pro",
@@ -618,7 +618,7 @@ describe("DashboardRepository sub-query composition", () => {
             {
               tierName: "pro",
               paymentStatus: "active",
-              expiresAt: new Date("2027-01-01T00:00:00Z"),
+              expiresAt: new Date("2099-01-01T00:00:00Z"),
               cancelledAt: null,
               isTrainerTier: true,
               tierDbName: "pro",
