@@ -11,6 +11,8 @@
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { emailMarketingSubscriptions, profiles } from "@persistence/db";
+import { createDb } from "@persistence/db/client";
 import {
   isRetryableEmailError,
   ResendSendError,
@@ -131,9 +133,42 @@ function env(name: string): string {
   return value;
 }
 
+type OurRecords = { profiles: Profile[]; subscriptions: Subscription[] };
+
+/** Read from the database itself: Supabase's Data API is off on purpose. */
+export async function readOurRecords(
+  db = createDb(env("DATABASE_URL")),
+): Promise<OurRecords> {
+  try {
+    const people = await db
+      .select({ id: profiles.id, deletedAt: profiles.deletedAt })
+      .from(profiles);
+    const answers = await db
+      .select({
+        email: emailMarketingSubscriptions.email,
+        user_id: emailMarketingSubscriptions.userId,
+        status: emailMarketingSubscriptions.status,
+      })
+      .from(emailMarketingSubscriptions);
+    return {
+      profiles: people.map((p) => ({
+        id: p.id,
+        deleted_at: p.deletedAt?.toISOString() ?? null,
+      })),
+      subscriptions: answers,
+    };
+  } catch {
+    // The driver's own message can name the host and user.
+    throw new Error("Reading the database failed.");
+  } finally {
+    await db.$client.end({ timeout: 5 });
+  }
+}
+
 export async function loadRecipients(
   options: { leaveOutApple: boolean },
   fetchImpl: typeof fetch = fetch,
+  readRecords: () => Promise<OurRecords> = readOurRecords,
 ) {
   const base = `https://${env("SUPABASE_PROJECT_REF")}.supabase.co`;
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
@@ -152,17 +187,13 @@ export async function loadRecipients(
     users.push(...body.users);
     if (body.users.length < 200) break;
   }
-  const profiles = await get<Profile[]>(
-    "/rest/v1/profiles?select=id,deleted_at&limit=1000",
+  const records = await readRecords();
+  return pickRecipients(
+    users,
+    records.profiles,
+    records.subscriptions,
+    options,
   );
-  const subscriptions = await get<Subscription[]>(
-    "/rest/v1/email_marketing_subscriptions?select=email,user_id,status&limit=1000",
-  );
-  // The API stops at 1,000 rows: a cut-off list could miss someone's "no".
-  if (profiles.length >= 1000 || subscriptions.length >= 1000) {
-    throw new Error("Too many rows to read in one go.");
-  }
-  return pickRecipients(users, profiles, subscriptions, options);
 }
 
 interface ListedEmail {
