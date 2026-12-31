@@ -48,3 +48,6 @@ app-store-tracker.html
 # Cowork mirrors session outputs here at the repo root. Untracked working
 # copies of documents whose home is specs/ — never committed, never reflowed.
 Claude outputs/
+
+# Sent byte for byte as Brad approved it (one-off email, 31 Dec 2026).
+scripts/thank-you-email/email.html

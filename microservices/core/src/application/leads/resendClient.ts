@@ -157,6 +157,8 @@ export interface SendEmailInput {
   from?: string;
   /** Extra headers, such as `List-Unsubscribe`. */
   headers?: Record<string, string>;
+  /** ISO time for Resend to hold the email until, at most 30 days ahead. */
+  scheduledAt?: string;
 }
 
 /**
@@ -188,6 +190,7 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
       ...(input.html ? { html: input.html } : {}),
       ...(input.replyTo ? { reply_to: input.replyTo } : {}),
       ...(input.headers ? { headers: input.headers } : {}),
+      ...(input.scheduledAt ? { scheduled_at: input.scheduledAt } : {}),
     }),
     ...(input.signal ? { signal: input.signal } : {}),
   });

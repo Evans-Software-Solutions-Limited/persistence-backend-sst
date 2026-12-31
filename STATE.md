@@ -1,5 +1,15 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-31 — One-off thank-you email from Brad (no ticket)
+
+**Branch `chore/thank-you-email-sender`; the photo is separate, PR [#839](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/839).** Nothing sent yet: Brad approves the count first.
+
+- **How it runs.** Workflow "Thank-you email (one-off)" (by hand, `main` only): `dry-run`, `test`, `send`, `results`. The production keys stay in GitHub; logs show counts only. `send` needs the approved count and "send it", and gives Resend each email to hold until 16:00 on 31 Dec 2026 (`sendEmail` gained `scheduledAt`).
+- **No repeats.** One idempotency key per inbox (Resend keeps them 24 hours), and `send` only works in the 24 hours before the send time; it refuses from 15:55 that day for good.
+- **Who.** Confirmed, not deleted, not declined or unsubscribed, not a company address, one per mailbox (`mailboxKey`). It uses `sendEmail`, not `sendMarketingEmail`, at Brad's request, and changes no contact or marketing choice.
+- **Unknown.** About a third of recipients are Apple private addresses. Apple bounces mail from a sender that isn't registered for its relay, and no email from `noreply.…` to one is on record at Resend. `leave_out_apple` skips them.
+- **Afterwards.** Delete the workflow, `scripts/thank-you-email` and its test.
+
 ### 2026-12-30 — UK subscription rules: draft wording, and coaches can cancel a card plan on the website (no ticket yet)
 
 **Branch `feat/uk-subscription-rights`, not merged.** Prompted by the UK subscription rules in force from 1 January 2027 (SI 2026/1275): new consumer contracts only, not business customers. **All wording is a draft for Brad's solicitor.**
