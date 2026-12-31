@@ -361,7 +361,7 @@ describe("ProfileRepository.getProfilePageData", () => {
         {
           tierName: "premium",
           paymentStatus: "active",
-          expiresAt: new Date("2026-12-31T00:00:00Z"),
+          expiresAt: new Date("2099-12-31T00:00:00Z"),
           cancelledAt: null,
           isTrainerTier: false,
           tierDbName: "premium",
@@ -652,7 +652,7 @@ describe("ProfileRepository.getProfilePageData", () => {
         {
           tierName: "premium",
           paymentStatus: "active",
-          expiresAt: new Date("2026-12-31T00:00:00Z"),
+          expiresAt: new Date("2099-12-31T00:00:00Z"),
           cancelledAt: null,
           isTrainerTier: false,
           tierDbName: "premium",
@@ -681,7 +681,7 @@ describe("ProfileRepository.getProfilePageData", () => {
         {
           tierName: "founder",
           paymentStatus: "active",
-          expiresAt: new Date("2026-12-31T00:00:00Z"),
+          expiresAt: new Date("2099-12-31T00:00:00Z"),
           cancelledAt: null,
           isTrainerTier: false,
           tierDbName: "founder",
@@ -712,7 +712,7 @@ describe("ProfileRepository.getProfilePageData", () => {
         {
           tierName: "small_business",
           paymentStatus: "active",
-          expiresAt: new Date("2026-12-31T00:00:00Z"),
+          expiresAt: new Date("2099-12-31T00:00:00Z"),
           cancelledAt: null,
           isTrainerTier: true,
           tierDbName: "small_business",
@@ -773,7 +773,7 @@ describe("ProfileRepository.getProfilePageData", () => {
         {
           tierName: "premium_annual",
           paymentStatus: "active",
-          expiresAt: new Date("2026-12-31T00:00:00Z"),
+          expiresAt: new Date("2099-12-31T00:00:00Z"),
           cancelledAt: null,
           isTrainerTier: false,
           tierDbName: "premium_annual",
@@ -877,7 +877,7 @@ describe("ProfileRepository.getProfilePageData", () => {
         {
           tierName: "premium",
           paymentStatus: "cancelled",
-          expiresAt: new Date("2026-12-31T00:00:00Z"),
+          expiresAt: new Date("2099-12-31T00:00:00Z"),
           cancelledAt: new Date("2026-06-01T00:00:00Z"),
           isTrainerTier: false,
           tierDbName: "premium",
@@ -893,7 +893,7 @@ describe("ProfileRepository.getProfilePageData", () => {
     const repo = new ProfileRepository();
     const result = await repo.getProfilePageData("user-1");
 
-    expect(result?.subscription.expiresAt).toBe("2026-12-31T00:00:00.000Z");
+    expect(result?.subscription.expiresAt).toBe("2099-12-31T00:00:00.000Z");
     expect(result?.subscription.cancelledAt).toBe("2026-06-01T00:00:00.000Z");
     expect(result?.subscription.status).toBe("cancelled");
   });
