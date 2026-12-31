@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.34.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.33.0...persistence-v1.34.0) (2026-12-31)
+
+
+### Features
+
+* **web:** add Brad's photo for the thank-you email ([#839](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/839)) ([2657b9c](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/2657b9c1b93546c4b24eea7de1e5dca76d1d57c7))
+
+
+### Bug Fixes
+
+* read thank-you email recipients from the database; refresh expired test dates ([#842](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/842)) ([e9672d0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/e9672d0fec45b33db1e2c4d5af52090b926a9dff))
+
 ## [1.33.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.32.1...persistence-v1.33.0) (2026-12-30)
 
 
