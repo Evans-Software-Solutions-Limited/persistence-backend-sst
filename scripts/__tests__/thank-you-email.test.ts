@@ -111,7 +111,7 @@ describe("the email", () => {
       createHash("sha1")
         .update(buildEmail("a@example.com").html ?? "")
         .digest("hex"),
-    ).toBe("706b5136bddf3ab51682e1bfc7e66252f49b5fc7");
+    ).toBe("76ca4f5c1384f530f9121589841b617a511139b5");
   });
 
   it("has a plain-text version with the same words", () => {
@@ -143,7 +143,7 @@ describe("scheduleAll", () => {
         subject: "Thank you",
         from: "Brad at Persistence <brad@noreply.evans-software-solutions.com>",
         replyTo: "admin@evans-software-solutions.com",
-        scheduledAt: "2026-12-31T16:00:00.000Z",
+        scheduledAt: "2027-01-01T18:00:00.000Z",
       },
       { to: "b@example.com" },
     ]);
@@ -285,7 +285,7 @@ describe("reading from Supabase and Resend", () => {
     const mine = {
       from: "Brad at Persistence <brad@noreply.evans-software-solutions.com>",
       subject: "Thank you",
-      created_at: "2026-12-31T10:00:00.000Z",
+      created_at: "2027-01-01T10:00:00.000Z",
     };
     const fetchMock = vi
       .fn()

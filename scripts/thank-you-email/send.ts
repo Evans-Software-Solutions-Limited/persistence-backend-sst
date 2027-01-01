@@ -1,5 +1,5 @@
 /**
- * One-off thank-you email from Brad, 31 December 2026. Run only through the
+ * One-off thank-you email from Brad, 1 January 2027. Run only through the
  * "Thank-you email (one-off)" workflow, which holds the production keys.
  *
  * It can't go out twice: every inbox has its own idempotency key, which Resend
@@ -27,8 +27,8 @@ import {
   type Subscription,
 } from "./recipients";
 
-/** 16:00 in the UK, which is on GMT in December. */
-export const SEND_AT = "2026-12-31T16:00:00.000Z";
+/** 18:00 in the UK, which is on GMT in January. */
+export const SEND_AT = "2027-01-01T18:00:00.000Z";
 const OPENS_AT = Date.parse(SEND_AT) - 24 * 3_600_000;
 const CLOSES_AT = Date.parse(SEND_AT) - 5 * 60_000;
 export const SUBJECT = "Thank you";

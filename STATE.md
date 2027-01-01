@@ -4,11 +4,12 @@
 
 **Branch `chore/thank-you-email-sender`; the photo is separate, PR [#839](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/839).** Nothing sent yet: Brad approves the count first.
 
-- **How it runs.** Workflow "Thank-you email (one-off)" (by hand, `main` only): `dry-run`, `test`, `send`, `results`. The production keys stay in GitHub; logs show counts only. `send` needs the approved count and "send it", and gives Resend each email to hold until 16:00 on 31 Dec 2026 (`sendEmail` gained `scheduledAt`).
-- **No repeats.** One idempotency key per inbox (Resend keeps them 24 hours), and `send` only works in the 24 hours before the send time; it refuses from 15:55 that day for good.
+- **How it runs.** Workflow "Thank-you email (one-off)" (by hand, `main` only): `dry-run`, `test`, `send`, `results`. The production keys stay in GitHub; logs show counts only. `send` needs the approved count and "send it", and gives Resend each email to hold until 18:00 on 1 Jan 2027 (`sendEmail` gained `scheduledAt`).
+- **No repeats.** One idempotency key per inbox (Resend keeps them 24 hours), and `send` only works in the 24 hours before the send time; it refuses from 17:55 that day for good.
 - **Who.** Confirmed, not deleted, not declined or unsubscribed, not a company address, one per mailbox (`mailboxKey`). It uses `sendEmail`, not `sendMarketingEmail`, at Brad's request, and changes no contact or marketing choice.
 - **Fixed on the day.** The first dry run got a 503 (`PGRST002`): it read `profiles` and the email choices through Supabase's Data API, which is off on purpose. It now reads them over `DATABASE_URL`. Accounts still come from the Auth API.
 - **Apple relay.** Brad confirmed on 31 Dec that the sender is registered with Apple, so everyone stays in. About a third of recipients are Apple private addresses. `leave_out_apple` skips them.
+- **Moved to New Year's Day.** The 31 Dec slot passed without approval, so nobody but Brad (test) was emailed. The dated wording changed to suit. Brad's test landed in Outlook's junk; the likely cause is the sending subdomain, verified only on 29 Dec (not confirmed from headers). Brad chose to keep that sender.
 - **Afterwards.** Delete the workflow, `scripts/thank-you-email` and its test.
 
 ### 2026-12-30 — UK subscription rules: draft wording, and coaches can cancel a card plan on the website (no ticket yet)
