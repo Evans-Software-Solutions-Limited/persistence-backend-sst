@@ -58,10 +58,15 @@ beforeEach(() => setOnline(true));
 afterEach(() => {
   cleanup();
   setOnline(true);
+  vi.useRealTimers();
 });
 
 describe("C12e Library → Workouts", () => {
   it("lists every workout with sets, programmes and the hidden marker; previews one", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-01T12:00:00Z"),
+    });
     openList(
       fakeLibraryApi({
         workouts: vi.fn().mockResolvedValue(WORKOUTS),

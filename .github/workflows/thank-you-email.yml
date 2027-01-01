@@ -1,6 +1,6 @@
 name: Thank-you email (one-off)
 
-# Brad's one-off thank-you email, 31 December 2026. Started by hand only.
+# Brad's one-off thank-you email, 1 January 2027. Started by hand only.
 # "send" needs the approved count and the words "send it", and refuses for good
 # once the send time has passed. Delete with scripts/thank-you-email afterwards.
 on:

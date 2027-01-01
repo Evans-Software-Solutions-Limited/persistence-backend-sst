@@ -133,7 +133,7 @@ describe("scheduleAll", () => {
   ];
   const approved = { expected: 2, confirm: "send it", now: before };
 
-  it("schedules one email each, with a key per person", async () => {
+  it("sends one email each at once, with a key per person", async () => {
     const send = vi.fn<Send>(async () => {});
     const result = await scheduleAll(people, approved, send, noWait);
     expect(result).toEqual({ scheduled: 2, failures: [] });
@@ -143,12 +143,12 @@ describe("scheduleAll", () => {
         subject: "Thank you",
         from: "Brad at Persistence <brad@noreply.evans-software-solutions.com>",
         replyTo: "admin@evans-software-solutions.com",
-        scheduledAt: "2026-12-31T16:00:00.000Z",
       },
       { to: "b@example.com" },
     ]);
     const keys = send.mock.calls.map(([e]) => e.idempotencyKey);
     expect(new Set(keys).size).toBe(2);
+    expect(send.mock.calls[0]?.[0].scheduledAt).toBeUndefined();
     expect(keys.join()).not.toContain("example");
   });
 
@@ -285,7 +285,7 @@ describe("reading from Supabase and Resend", () => {
     const mine = {
       from: "Brad at Persistence <brad@noreply.evans-software-solutions.com>",
       subject: "Thank you",
-      created_at: "2026-12-31T10:00:00.000Z",
+      created_at: "2027-01-01T10:00:00.000Z",
     };
     const fetchMock = vi
       .fn()
