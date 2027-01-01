@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.1](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.34.0...persistence-v1.34.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* let the thank-you email go out on New Year's Day ([#843](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/843)) ([9628747](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/9628747d19e299080c3c3e97838936342e550871))
+
 ## [1.34.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.33.0...persistence-v1.34.0) (2026-12-31)
 
 
