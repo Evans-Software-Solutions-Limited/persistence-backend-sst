@@ -61,6 +61,10 @@ describe("Library → Meal plans (C5a, PER-210)", () => {
   const row = (name: string) => screen.getByRole("button", { name });
 
   it("lists plans in a table with their client counts, the first in the side panel", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-01T12:00:00Z"),
+    });
     openLibrary();
     const table = await screen.findByRole("table");
     expect(
