@@ -1,16 +1,14 @@
 # Project memory · persistence-backend-sst
 
-### 2026-12-31 — One-off thank-you email from Brad (no ticket)
+### 2027-01-01 — One-off thank-you email from Brad: sent, code removed (no ticket)
 
-**Branch `chore/thank-you-email-sender`; the photo is separate, PR [#839](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/839).** Nothing sent yet: Brad approves the count first.
+**Sent at about 12:52 on 1 Jan 2027 to 85 people: 79 delivered, 6 bounced, 0 failed** (PRs #839, #840, #842, #843). The script, workflow, test and `scheduledAt` on `sendEmail` are removed; they are in git history.
 
-- **How it runs.** Workflow "Thank-you email (one-off)" (by hand, `main` only): `dry-run`, `test`, `send`, `results`. The production keys stay in GitHub; logs show counts only. `send` needs the approved count and "send it", and sends each email at once.
-- **No repeats.** One idempotency key per inbox (Resend keeps them 24 hours), and `send` only works in the 24 hours before the send time; it refuses from 17:55 that day for good.
-- **Who.** Confirmed, not deleted, not declined or unsubscribed, not a company address, one per mailbox (`mailboxKey`). It uses `sendEmail`, not `sendMarketingEmail`, at Brad's request, and changes no contact or marketing choice.
-- **Fixed on the day.** The first dry run got a 503 (`PGRST002`): it read `profiles` and the email choices through Supabase's Data API, which is off on purpose. It now reads them over `DATABASE_URL`. Accounts still come from the Auth API.
-- **Apple relay.** Brad confirmed on 31 Dec that the sender is registered with Apple, so everyone stays in. About a third of recipients are Apple private addresses. `leave_out_apple` skips them.
-- **Moved to New Year's Day.** The 31 Dec slot passed without approval, so nobody but Brad (test) was emailed. At Brad's request the wording is unchanged and it goes out at once, not at a set time. Brad's test landed in Outlook's junk; the likely cause is the sending subdomain, verified only on 29 Dec (not confirmed from headers). Brad chose to keep that sender.
-- **Afterwards.** Delete the workflow, `scripts/thank-you-email` and its test.
+- **Keep `packages/web/public/email/brad-avatar.jpg` and `/apple-touch-icon.png`.** Sent emails load them from the live site.
+- **Junk.** Brad's test went to Outlook's junk. The likely cause, not confirmed from headers, is the new sending subdomain `noreply.evans-software-solutions.com`, verified in Resend only on 29 Dec. The app's update emails use it too. Resend counts junk as delivered.
+- **Bounces.** Five Apple private addresses and one other. Resend said the two checked don't exist and has stopped sending to them. The other 24 Apple addresses were delivered, so the sender is registered with Apple.
+- **For next time.** Production's Supabase Data API is off on purpose (503 `PGRST002`): read tables over `DATABASE_URL`, and accounts through the Auth API.
+- **Tests with fixed dates.** Six tests broke, or were about to, when 2026 ended; they now use far-future or held dates.
 
 ### 2026-12-30 — UK subscription rules: draft wording, and coaches can cancel a card plan on the website (no ticket yet)
 
