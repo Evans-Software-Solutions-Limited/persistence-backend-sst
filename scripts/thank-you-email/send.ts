@@ -3,8 +3,8 @@
  * "Thank-you email (one-off)" workflow, which holds the production keys.
  *
  * It can't go out twice: every inbox has its own idempotency key, which Resend
- * remembers for 24 hours, and scheduling only works in the 24 hours before the
- * send time. It is refused from five minutes before then onwards, for good.
+ * remembers for 24 hours, and sending only works in the 24 hours before the
+ * closing time. It is refused from five minutes before then onwards, for good.
  *
  * The repo's workflow logs can be public, so this prints counts only: never an
  * address, a key or a response body.
@@ -27,7 +27,7 @@ import {
   type Subscription,
 } from "./recipients";
 
-/** 18:00 in the UK, which is on GMT in January. */
+/** The one-day window ends here: 18:00 in the UK. Emails go out at once. */
 export const SEND_AT = "2027-01-01T18:00:00.000Z";
 const OPENS_AT = Date.parse(SEND_AT) - 24 * 3_600_000;
 const CLOSES_AT = Date.parse(SEND_AT) - 5 * 60_000;
@@ -69,7 +69,7 @@ async function sendWithRetry(input: SendEmailInput, send: Send, pause: Wait) {
   }
 }
 
-/** Schedules one email per person, about four a second (Resend allows ten). */
+/** Sends one email per person, about four a second (Resend allows ten). */
 export async function scheduleAll(
   recipients: Recipient[],
   options: { expected: number; confirm: string; now: number },
@@ -98,7 +98,6 @@ export async function scheduleAll(
       await sendWithRetry(
         {
           ...buildEmail(email),
-          scheduledAt: SEND_AT,
           idempotencyKey: `thank-you-2026/${key}`,
         },
         send,
@@ -270,7 +269,7 @@ async function main() {
         confirm: inputs.confirm ?? "",
         now: Date.now(),
       });
-      console.log({ scheduledFor: SEND_AT, scheduled, failed: failures });
+      console.log({ sent: scheduled, failed: failures });
       if (failures.length > 0) process.exitCode = 1;
       return;
     }

@@ -111,7 +111,7 @@ describe("the email", () => {
       createHash("sha1")
         .update(buildEmail("a@example.com").html ?? "")
         .digest("hex"),
-    ).toBe("76ca4f5c1384f530f9121589841b617a511139b5");
+    ).toBe("706b5136bddf3ab51682e1bfc7e66252f49b5fc7");
   });
 
   it("has a plain-text version with the same words", () => {
@@ -133,7 +133,7 @@ describe("scheduleAll", () => {
   ];
   const approved = { expected: 2, confirm: "send it", now: before };
 
-  it("schedules one email each, with a key per person", async () => {
+  it("sends one email each at once, with a key per person", async () => {
     const send = vi.fn<Send>(async () => {});
     const result = await scheduleAll(people, approved, send, noWait);
     expect(result).toEqual({ scheduled: 2, failures: [] });
@@ -143,12 +143,12 @@ describe("scheduleAll", () => {
         subject: "Thank you",
         from: "Brad at Persistence <brad@noreply.evans-software-solutions.com>",
         replyTo: "admin@evans-software-solutions.com",
-        scheduledAt: "2027-01-01T18:00:00.000Z",
       },
       { to: "b@example.com" },
     ]);
     const keys = send.mock.calls.map(([e]) => e.idempotencyKey);
     expect(new Set(keys).size).toBe(2);
+    expect(send.mock.calls[0]?.[0].scheduledAt).toBeUndefined();
     expect(keys.join()).not.toContain("example");
   });
 
